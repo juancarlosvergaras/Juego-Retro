@@ -10,3 +10,12 @@ async function game(mission,query,initial={}){const data=new Map(Object.entries(
  context.ArcadeZombieForm={...context.ArcadeZombieForm,...Object.fromEntries(['setRunSheet','setShockSheet','setSheet','setExtra','setCastSheet','setPlayerSheets','setIdleSheet'].map(k=>[k,()=>{}]))};context.window=context;const renderer={create:()=>({riders:Array(12).fill([0,0,10,10]),divers:Array(16).fill([0,0,10,10]),draw(c,s,p,e){view={s,p,e};}})};context.ArcadeSeaRenderer=context.ArcadeRoadRenderer=renderer;vm.runInNewContext(fs.readFileSync('mall-renderer.js','utf8'),{window:context});context.ArcadeMallRenderer.create=renderer.create;context.ArcadeMallWorld=require('../mall-world');context.ArcadeSpaceWorld=require('../space-world');context.ArcadeSpaceRenderer={...renderer,paths:JSON.parse(fs.readFileSync('space-renderer.js','utf8').match(/const paths=(\{.*?\});function create/)[1])};context.ArcadeMallArcadeUI={create:o=>({active:false,show(){this.active=true;},close(){this.active=false;o.onClose();}})};context.ArcadeSoldierAnimation=require('../soldier-animation');context.ArcadeJetpackRenderer={setSheet(){}};context.ArcadeFormTransition={setSheet(){},setEndpoint(){}};context.ArcadeImpact={setSheet(){}};
  vm.runInNewContext(fs.readFileSync(mission===7?'level-seven-game.js':mission===6?'level-six-game.js':mission===5?'level-five-game.js':'level-four-game.js','utf8'),context);await new Promise(r=>setImmediate(r));let now=0;const tick=t=>{for(let i=0;i<Math.ceil(t*120);i++){now+=1000/120;frame(now);}};tick(.02);return{data,el,tick,loader:()=>loader(),play:()=>el('play-two').click(),key:(code,down=true)=>listeners[down?'keydown':'keyup']?.({code,key:code.slice(-1),repeat:false,preventDefault(){}}),pagehide:()=>listeners.pagehide?.(),get menu(){return menu;},get navigation(){return navigation;},get view(){return view;}};
 }
+test('saucers stay inside the hull and beacons keep deployed powers',()=>{
+ const W=require('../space-world'),P=require('../physics'),C=require('../mission-combat');
+ const s=W.create({floor:0,started:true}),p=P.createPlayer(),e=C.create({owned:[1,3],selected:3,ammo:{3:200}});W.configure(s,p,e);
+ const pilot=s.enemies.find(n=>n.kind==='alienPilot');pilot.x=80;p.x=40;p.y=472;
+ for(let i=0;i<240;i++)W.enemyUpdate(pilot,p,1/60,[],{left:0,right:960});
+ assert.ok(pilot.x>=60,'the saucer does not cross the left edge');
+ s.intro=4;p.x=2510;s.checkpointX=140;const events=W.update(s,p,e,{},1/60);
+ const beacon=events.find(ev=>ev.type==='checkpoint');assert.ok(beacon);assert.equal(beacon.keepPowers,true);
+});

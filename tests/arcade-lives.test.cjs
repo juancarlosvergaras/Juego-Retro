@@ -92,3 +92,31 @@ test('shots hit the fighter and the chase car again when respawn protection expi
     assert.ok(actor.hp < hp);
   }
 });
+
+test('running out of lives restarts only the mission where it happened', () => {
+  const data = new Map(), store = {getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key)};
+  store.setItem('cap-dollar.mission-five.v1', JSON.stringify({dead: true, sea: {checkpoint: 2}}));
+  store.setItem('cap-dollar.mission-four.v1', JSON.stringify({road: {distance: 5200}}));
+  let profile = progress.load(store);
+  for (let n=0; n<3; n++) progress.loseLife(profile, {}, 'cap-dollar.mission-five.v1');
+  assert.equal(profile.lives, 0);
+  progress.save(profile, store);
+  profile = progress.load(store);
+  assert.equal(profile.gameOver, 'cap-dollar.mission-five.v1');
+  // Opening another mission refills the lives, keeps that mission and clears the one that was lost.
+  assert.equal(progress.restartLives(profile, store, 'cap-dollar.mission-four.v1'), false);
+  assert.equal(profile.lives, 3);
+  assert.equal(store.getItem('cap-dollar.mission-five.v1'), null);
+  assert.ok(store.getItem('cap-dollar.mission-four.v1'));
+  assert.equal(progress.load(store).gameOver, null);
+  // In the mission that was lost, the page restarts it.
+  for (let n=0; n<3; n++) progress.loseLife(profile, {}, 'cap-dollar.mission-four.v1');
+  assert.equal(progress.restartLives(profile, store, 'cap-dollar.mission-four.v1'), true);
+  assert.equal(store.getItem('cap-dollar.mission-four.v1'), null);
+});
+
+test('a lost-mission marker is ignored once lives remain', () => {
+  const store = storage();
+  store.setItem('obra10.progress.v1', JSON.stringify({lives: 2, gameOver: 'cap-dollar.mission-two.v1'}));
+  assert.equal(progress.load(store).gameOver, null);
+});

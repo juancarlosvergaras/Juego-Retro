@@ -47,7 +47,9 @@
     // Lápidas: ceden ante balas, explosiones y golpes cuerpo a cuerpo.
     for(const stone of s.stones){
       if(stone.hp<=0)continue;stone.shake=Math.max(0,stone.shake-dt);let hits=0;
-      for(const b of e.bullets||[])if(!b.enemy&&b.life>0&&Math.abs(b.x-stone.x)<11&&b.y>GROUND-34&&b.y<GROUND){b.life=0;hits+=b.damage>=3?2:1;}
+      // Los explosivos no se apagan en la piedra: el cohete revienta en ella en su último instante
+      // (mission-combat hace estallar lo que agota su vida) y la granada sigue hasta su espoleta; la onda rompe la lápida.
+      for(const b of e.bullets||[])if(!b.enemy&&b.life>0&&b.slot!==9&&Math.abs(b.x-stone.x)<11&&b.y>GROUND-34&&b.y<GROUND){if(b.slot===6){b.life=Math.min(b.life,.001);continue;}b.life=0;hits+=b.damage>=3?2:1;}
       for(const blast of e.explosions||[])if(!blast.stoneChecked?.has(stone.id)&&blast.kind!=='plasma'&&Math.hypot(blast.x-stone.x,blast.y-(GROUND-15))<(blast.radius||80)){(blast.stoneChecked??=new Set()).add(stone.id);hits+=2;}
       const melee=(p.wolfAttack&&!p.wolfAttack.stoneHit&&p.wolfAttack.age>=p.wolfAttack.duration*.38)||(e.weaponAction?.melee&&!e.weaponAction.stoneHit&&e.weaponAction.age>=e.weaponAction.duration*.28);
       if(melee&&Math.abs(p.y-GROUND)<40&&(stone.x-p.x)*(p.facing||1)>-6&&Math.abs(stone.x-p.x)<58){hits+=2;if(p.wolfAttack)p.wolfAttack.stoneHit=true;if(e.weaponAction?.melee)e.weaponAction.stoneHit=true;}

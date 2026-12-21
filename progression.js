@@ -55,17 +55,25 @@ function addLifePoints(profile,amount){
   profile.lives=(profile.lives??START_LIVES)+bonus;
   return bonus;
 }
-function loseLife(profile,attempt){
+// where: clave de guardado de la misión en curso. Al agotar las vidas el perfil
+// recuerda en qué misión ocurrió, porque solo esa debe empezar de nuevo.
+function loseLife(profile,attempt,where){
   if(attempt.lifeLost)return;
   attempt.lifeLost=true;
   profile.lives=Math.max(0,(profile.lives??START_LIVES)-1);
+  if(profile.lives===0)profile.gameOver=typeof where==='string'?where:null;
 }
+// Repone las vidas y borra el guardado de la misión donde se agotaron. Devuelve
+// true si esa misión es la de esta página (o el perfil no lo recuerda), y la
+// página debe empezar de cero; false si se agotaron en otra misión: la partida
+// de esta página sigue intacta y ya cuenta con las vidas repuestas.
 function restartLives(profile,storage,missionKey){
   if(profile.lives!==0)return false;
-  if(missionKey)try{storage.removeItem(missionKey);}catch{}
-  profile.lives=START_LIVES;
+  const where=profile.gameOver||null,here=!where||where===missionKey;
+  for(const key of new Set([where,here?missionKey:null]))if(key)try{storage.removeItem(key);}catch{}
+  profile.lives=START_LIVES;profile.gameOver=null;
   save(profile,storage);
-  return true;
+  return here;
 }
 function protect(player,remaining=RESPAWN_SECONDS){
   player.respawnProtection=Number.isFinite(remaining)?Math.max(0,Math.min(RESPAWN_SECONDS,remaining)):0;
@@ -86,8 +94,8 @@ function showLives(doc,profile){
   const counter=doc.getElementById('life-count');
   if(counter&&counter.textContent!==String(profile.lives))counter.textContent=String(profile.lives);
 }
-function fresh(){return{version:1,jetpackMk2:false,tankUnlocked:false,heroUnlocked:false,fighterUnlocked:false,robotUnlocked:false,zombieUnlocked:false,wallet:0,earned:0,lives:START_LIVES,lifePoints:0,levels:Object.fromEntries(catalog.filter(c=>c.kind==='upgrade').map(c=>[c.id,0])),owned:[],equipped:null,shield:0};}
-function load(storage){const p=fresh();try{const r=JSON.parse(storage.getItem('obra10.progress.v1'));if(!r)return p;p.tankUnlocked=r.tankUnlocked===true;p.heroUnlocked=r.heroUnlocked===true;p.fighterUnlocked=r.fighterUnlocked===true;p.robotUnlocked=r.robotUnlocked===true;p.zombieUnlocked=r.zombieUnlocked===true;p.jetpackMk2=r.jetpackMk2===true;p.wallet=Math.max(0,Math.floor(Number(r.wallet)||0));p.earned=Math.max(p.wallet,Math.floor(Number(r.earned)||0));p.lives=Number.isSafeInteger(r.lives)&&r.lives>=0?r.lives:START_LIVES;p.lifePoints=Number.isSafeInteger(r.lifePoints)&&r.lifePoints>=0?r.lifePoints%LIFE_INTERVAL:p.earned%LIFE_INTERVAL;for(const c of catalog.filter(c=>c.kind==='upgrade'))p.levels[c.id]=Math.max(0,Math.min(c.max,Math.floor(Number(r.levels?.[c.id])||0)));p.owned=catalog.filter(c=>c.kind==='power'&&r.owned?.includes(c.id)).map(c=>c.id);p.equipped=p.owned.includes(r.equipped)?r.equipped:p.owned[0]||null;p.shield=Math.max(0,Math.min(10,Math.floor(Number(r.shield)||0)));}catch{}return p;}
+function fresh(){return{version:1,jetpackMk2:false,tankUnlocked:false,heroUnlocked:false,fighterUnlocked:false,robotUnlocked:false,zombieUnlocked:false,wallet:0,earned:0,lives:START_LIVES,gameOver:null,lifePoints:0,levels:Object.fromEntries(catalog.filter(c=>c.kind==='upgrade').map(c=>[c.id,0])),owned:[],equipped:null,shield:0};}
+function load(storage){const p=fresh();try{const r=JSON.parse(storage.getItem('obra10.progress.v1'));if(!r)return p;p.tankUnlocked=r.tankUnlocked===true;p.heroUnlocked=r.heroUnlocked===true;p.fighterUnlocked=r.fighterUnlocked===true;p.robotUnlocked=r.robotUnlocked===true;p.zombieUnlocked=r.zombieUnlocked===true;p.jetpackMk2=r.jetpackMk2===true;p.wallet=Math.max(0,Math.floor(Number(r.wallet)||0));p.earned=Math.max(p.wallet,Math.floor(Number(r.earned)||0));p.lives=Number.isSafeInteger(r.lives)&&r.lives>=0?r.lives:START_LIVES;p.gameOver=p.lives===0&&typeof r.gameOver==='string'?r.gameOver:null;p.lifePoints=Number.isSafeInteger(r.lifePoints)&&r.lifePoints>=0?r.lifePoints%LIFE_INTERVAL:p.earned%LIFE_INTERVAL;for(const c of catalog.filter(c=>c.kind==='upgrade'))p.levels[c.id]=Math.max(0,Math.min(c.max,Math.floor(Number(r.levels?.[c.id])||0)));p.owned=catalog.filter(c=>c.kind==='power'&&r.owned?.includes(c.id)).map(c=>c.id);p.equipped=p.owned.includes(r.equipped)?r.equipped:p.owned[0]||null;p.shield=Math.max(0,Math.min(10,Math.floor(Number(r.shield)||0)));}catch{}return p;}
 function save(p,storage){try{storage.setItem('obra10.progress.v1',JSON.stringify(p));return true;}catch{return false;}}
 function beginWorld(p){run=null;p.shield=0;if(p.equipped==='shield')p.equipped=p.owned[0]||null;}
 // Abona `amount` ponderado por la misión y la dificultad en curso; devuelve lo abonado.

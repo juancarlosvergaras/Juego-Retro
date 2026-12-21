@@ -77,7 +77,7 @@
     $('level-two-message').textContent=won?(river?'El convoy está a salvo. Vega te espera en el hangar.':'El Cénit ha caído. El canal de evacuación vuelve a estar en manos de la ciudad.'):(state.reason||'El vehículo ha quedado inutilizado.')+' Punto de control '+(state.checkpoint+1)+' de '+(river?6:3)+'.';
     $('play-two').textContent=won?(river?'Despegar · Misión 10':'Volver al mapa'):'Volver al punto de control';
     if(won){
-      const report=river?[...state.awards].filter(id=>id.startsWith('patrol-')).length+' patrulleras hundidas · '+[...state.awards].filter(id=>id.startsWith('rig-guard-')).length+' guardias vencidos':state.kills+' aeronaves derribadas';
+      const report=river?[...state.awards].filter(id=>id.startsWith('patrol-')).length+' patrulleras hundidas · '+[...state.awards].filter(id=>id.startsWith('rig-guard-')).length+' guardias vencidos':state.kills+(state.kills===1?' aeronave derribada':' aeronaves derribadas');
       $('level-two-message').textContent+=' '+report+' · '+state.score.toLocaleString('es-CO')+' puntos.';
     }else ArcadeProgression.showGameOver(document,profile);
     $('play-two').focus({preventScroll:true});hud();
@@ -85,7 +85,7 @@
   function run(){
     mode='play';clear();last=performance.now();$('level-two-menu').hidden=true;canvas.focus({preventScroll:true});audio.setRunning(true);
     if(river&&!state.rig&&!deckUI.ready)deckUI.load().catch(()=>{});
-    if(state.t<1&&tutorial.state.enabled)radio(river?'J dispara · K torpedo · Espacio turbo':'← → maniobra · Cañón J · Misil K al fijar',5);
+    if(state.t<1&&!state.checkpoint&&tutorial.state.enabled)radio(river?'J dispara · K torpedo · Espacio turbo':'← → maniobra · Cañón J · Misil K al fijar',5);
     hud();save();
   }
   function endStory(){endingSeen=true;save();result();}
@@ -104,7 +104,7 @@
   function pause(){if(mode==='play'){if(river)$('shop').hidden=true;mode='paused';clear();save();audio.setRunning(false);}}
   const events={cenitCharge:['orbital',.31],cenitVolley:['rocket',.40],cenitDown:['titanBlast',.82],hullBreak:['steelTear',.7],ram:['coverHit',.8],patrolGun:['rifle',.42],deckGun:['rifle',.42],torpedo:['rocket',.48],throw:['grenade',.42],board:['splash',.62],stern:['distant',.24],foremanTell:['coverHit',.40],foremanStrike:['steelTear',.50],slam:['explosion',.72],foremanDown:['coverHit',.36],foremanImpact:['debris',.62],gun:['rifle',.22],missile:['rocket',.60],hurt:['coverHit',.64],jump:['jump',.42],splash:['splash',.66],gate:['pickup',.34],blast:['explosion',.65],boss:['orbital',.62]};
   function update(input,dt){
-    const options=ArcadeDeveloperMode.isolated?ArcadeDeveloperMode.settings:null;
+    const options=ArcadeDeveloperMode.options();
     state.god=!!options?.god;
     if(options?.resources){state.boost=1;state.usingBoost=false;}
     if(state.rig){
@@ -124,7 +124,7 @@
       if(note.type==='stern')radio('Vega · Contacto por popa.',2);
       if(note.type==='points'){ArcadeProgression.credit(profile,note.points);changed=true;}
       if(note.type==='checkpoint')changed=true;
-      if(note.type==='lost'){ArcadeProgression.loseLife(profile,state);save();result();return;}
+      if(note.type==='lost'){ArcadeProgression.loseLife(profile,state,key);save();result();return;}
       if(note.type==='won'){
         ArcadeCampaign.markCompleted(store,level);save();renderer.draw(state);hud();
         audio.loop(river?'jeep':'jetpack',0);

@@ -123,3 +123,20 @@ test('the jetpack soldier is no taller than a standing soldier',()=>{
 test('mission labels use two digits everywhere in missions 1 to 3',()=>{
  for(const file of ['game.js','level-two-game.js','level-three-game.js','mission-endings.js','level-four-game.js','road-renderer.js'])assert.doesNotMatch(read(file),/MISIÓN [1-4](?!\d)/,file);
 });
+test('review fixes: debrief counts the whole pit, difficulty rescales built rooms, the checkpoint notice survives a retry',()=>{
+ assert.match(read('level-two-game.js'),/enemies:\[\.\.\.tallyCity\(\),\.\.\.interiorEnemies\]/,'mission 2 counts La Fosa from its saved kills');
+ assert.match(read('level-two-game.js'),/cemetery\.pit\.kills\.has\(pit\.ids\+i\)/);
+ assert.match(read('level-six-game.js'),/s\.rooms\.values\(\)\]\.flatMap\(r=>r\.enemies/,'mission 6 rescales rooms already built');
+ assert.match(read('horizon-game.js'),/state\.t<1&&!state\.checkpoint&&tutorial\.state\.enabled/,'the tutorial radio does not cover the checkpoint notice');
+ assert.match(read('level-four-game.js'),/play\.onclick=\(\)=>\{if\(!loaded\|\|story\?\.briefingOpen\(\)\)return;/,'mission 4 ignores play while its briefing is open');
+});
+test('review fixes in the mission 6 to 8 renderers: warnings match the real hit areas and the ending text is reachable',()=>{
+ const space=read('space-renderer.js'),mall=read('mall-stage-art.js'),ny=read('new-york-renderer.js');
+ assert.match(space,/n\.shot<=\.42&&!n\.flash&&!\(n\.frozen>0\)/,'aliens that were never frozen still show the charge glow');
+ assert.match(space,/half=b\.phase==='lashWarn'\?65:40/,'the tentacle mark covers its 65 px reach');
+ assert.match(space,/globalAlpha=Math\.max\(0,Math\.min\(1,\(1-Math\.abs\(s\.travel-1\)\)\*1\.25\)\)/);
+ assert.match(mall,/h\.type==='fist'\?63:35/,'the landing fist keeps its wide mark');
+ assert.match(mall,/sh-4-y\*5/,'the horse reflection stays inside its sheet');
+ assert.match(ny,/strokeRect\(x-75,463,150,8\)/,'the Titan missile mark covers its 75 px blast');
+ assert.doesNotMatch(ny,/ending>7|ending<7/,'the mission 8 ending stops at 5.2 s');
+});

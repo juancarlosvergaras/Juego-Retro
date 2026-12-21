@@ -122,3 +122,13 @@ test('each police resupply in the plaza grants only one randomly selected ammuni
   assert.deepEqual(e.inventory.ammo,{...before,[slot]:(before[slot]||0)+35});
  }
 });
+test('reloading during the final collapse keeps the Titan where it fell, at full robot size',()=>{
+ const again=M.create({floor:2,started:true,ending:true,endingTime:3});assert.equal(again.boss.stage,2);assert.deepEqual([again.boss.x,again.boss.w,again.boss.h],[800,168,238]);
+});
+test('crossing a police post or recruiting an officer keeps deployed powers; a new district clears them',()=>{
+ const g=setup(0),events=[];g.p.x=M.checkpoints[0]+5;g.s.checkpointX=0;
+ events.push(...M.update(g.s,g.p,g.e,{},1/60));
+ const post=events.find(ev=>ev.type==='checkpoint');assert.ok(post,'a post checkpoint fires');assert.equal(post.keepPowers,true);
+ const read=f=>require('fs').readFileSync(require('path').join(__dirname,'..',f),'utf8');
+ for(const f of ['level-six-game.js','level-seven-game.js','level-eight-game.js'])assert.match(read(f),/if\(ev\.type==='checkpoint'\)\{if\(!ev\.keepPowers\)\{powers\.beams=\[\]/,f);
+});

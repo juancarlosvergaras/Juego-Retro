@@ -80,3 +80,15 @@ test('la escolta entra por fuera del encuadre y la colisión alcanza el casco en
  }
  assert.equal(R.guard(s,0).w,R.spawn(s,0).w);
 });
+test('the boss drops fresh ammunition crates on every attempt, while collected stars stay collected',()=>{
+ const s=R.create({distance:9600,checkpoint:7800,taken:['boss-ammo-28','boss-ammo-39','road-supply-3'],collected:['road-supply-3']});
+ assert.equal(s.taken.has('boss-ammo-28'),false);assert.equal(s.taken.has('boss-ammo-39'),false);
+ assert.equal(s.taken.has('road-supply-3'),true);assert.equal(s.collected.has('road-supply-3'),true);
+ const again=R.retry(s);assert.equal(again.taken.has('road-supply-3'),true);
+});
+test('harder difficulty still hurts the half-damage forms more than normal',()=>{
+ for(const form of ['zombie','tank']){
+  const hits=damage=>{const g=game(100,form);g.e.invincible=0;g.e.combatDamage=damage;const start=g.e.hp;g.s.hitWait=0;R.hurt(g.s,g.p,g.e);return start-g.e.hp;};
+  assert.equal(hits(1),.5);assert.equal(hits(1.5),.75);assert.equal(hits(2),1);
+ }
+});

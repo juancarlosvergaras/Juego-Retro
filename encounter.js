@@ -100,8 +100,10 @@
     m.struck=struck;
     return hit!==null;
   }
-  function transformWolf(e,p){if(e.dead)return;
+  function transformWolf(e,p){
+    // La animación de muerte del Capataz arranca aunque el cazador caiga en el mismo instante; la transformación espera a la reaparición.
     if(e.boss.hp<=0&&e.boss.deathAge===undefined){Object.assign(e.boss,{deathAge:0,death:3.2,phase:'dead',flash:0,ladder:null,traverse:null,descending:false,vy:0});}
+    if(e.dead)return;
 p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?require('./zombie-form'):root.ArcadeZombieForm).setBody(p,'wolf');p.heroFlight=false;p.jetpack=false;p.transform=1.2;p.claw=0;e.maxHp=8+(p.healthBonus||0);e.hp=e.maxHp;e.invincible=1.5;e.bullets=[];e.boss.active=false;e.won=true;}
   function transformationFrame(p){const progress=Math.max(0,Math.min(7,Math.floor((1.2-p.transform)/1.2*8)));return p.form==='soldier'?7-progress:progress;}
   function hitForeman(b,damage){

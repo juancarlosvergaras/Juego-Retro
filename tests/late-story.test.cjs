@@ -138,9 +138,9 @@ function fakeStory(story){
  return{api,state,close(){state.open=false;const done=state.done;state.done=null;done?.();}};
 }
 async function game(mission,query,initial={},{story,results}={}){
- const data=new Map(Object.entries(initial)),els=new Map(),listeners={};let frame,view,loader,menu,navigation;
+ const data=new Map(Object.entries(initial)),els=new Map(),listeners={},replaced=[];let frame,view,loader,menu,navigation;
  const el=id=>{if(!els.has(id))els.set(id,{hidden:id==='victory-screen',disabled:false,style:{},classList:{toggle(){}},parentElement:{setAttribute(){}},setAttribute(){},focus(){},addEventListener(){},querySelectorAll:()=>[],getContext:()=>({}),click(){this.onclick?.();}});return els.get(id);};
- const context={console,Math,Set,Map,Number,JSON,String,URLSearchParams,location:{search:query,assign:u=>navigation=u},history:{replaceState(){}},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},document:{hidden:false,getElementById:el,querySelector:el,querySelectorAll:()=>[],addEventListener(){}},addEventListener:(n,f)=>listeners[n]=f,requestAnimationFrame:f=>frame=f,Image:class{set src(v){this.width=120;this.height=120;queueMicrotask(()=>this.onload());}},prepareWhiteDeath:x=>x,
+ const context={console,Math,Set,Map,Number,JSON,String,URLSearchParams,location:{search:query,assign:u=>navigation=u},history:{replaceState(_s,_t,u){replaced.push(u);}},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},document:{hidden:false,getElementById:el,querySelector:el,querySelectorAll:()=>[],addEventListener(){}},addEventListener:(n,f)=>listeners[n]=f,requestAnimationFrame:f=>frame=f,Image:class{set src(v){this.width=120;this.height=120;queueMicrotask(()=>this.onload());}},prepareWhiteDeath:x=>x,
   ArcadeDeveloperMode:{storage:s=>s,prepare(){},tick(){},poll(){}},ArcadeControls:{poll(){},decorate:i=>i},ArcadeFrameBudget:{create:()=>({plan:()=>({render:true,hud:true})})},ArcadeAudio:{create:()=>({play(){},loop(){},setRunning(){},unlock(){}})},ArcadeCampaign:require('../campaign'),ArcadeProgression:require('../progression'),ArcadeMissionCombat:require('../mission-combat'),ArcadeSoundEvents:require('../sound-events'),ArcadePhysics:require('../physics'),ArcadePowers:require('../powers'),ArcadeDifficulty:require('../difficulty'),ArcadeArsenal:require('../arsenal'),ArcadeRoadWar:require('../road-war'),ArcadeSeaWar:require('../sea-war'),ArcadeZombieForm:require('../zombie-form'),ArcadeAdvancedForms:{load:()=>Promise.resolve()},ArcadeRobotForm:{load:()=>Promise.resolve(),installDock:()=>()=>{},cycle(){}},ArcadeMissionHud:{create:()=>({update(){}})},ArcadeCharacterWheel:{create:()=>({update(){},setSprites(){}})},ArcadeTutorial:{create:()=>({})},ArcadeLoading:{begin(){},step(){},finish(){},fail(){throw Error('Asset load failed');}},ArcadePowerSprites:{setSpriteSheet(){},setOrbitalSheet(){}},ArcadeCheckpoints:{setSheet(){}},ArcadeMainMenu:{create:o=>{menu=o;return{isOpen:()=>false,defer:f=>loader=f,ready:({autoPlay})=>{if(autoPlay)o.onPlay();},show(){},fail(){}};}},SOLDIER_V2_FRAMES:[[[0,0,10,10]]],ACTION_FRAMES:{wolf:[[0,0,0,0,0,0,0,[0,0,10,10]]]}};
  context.ArcadeZombieForm={...context.ArcadeZombieForm,...Object.fromEntries(['setRunSheet','setShockSheet','setSheet','setExtra','setCastSheet','setPlayerSheets','setIdleSheet'].map(k=>[k,()=>{}]))};context.window=context;
  const renderer={create:()=>({riders:Array(12).fill([0,0,10,10]),divers:Array(16).fill([0,0,10,10]),draw(c,s,p,e){view={s,p,e};}})};context.ArcadeSeaRenderer=renderer;
@@ -155,7 +155,7 @@ async function game(mission,query,initial={},{story,results}={}){
  let now=0;const tick=t=>{for(let i=0;i<Math.ceil(t*120);i++){now+=1000/120;frame(now);}};tick(.02);
  // Avanza sin que el jefe pueda tumbar al cazador mientras se escucha la radio.
  const survive=t=>{for(let i=0;i<Math.ceil(t*4);i++){view.e.hp=view.e.maxHp;view.e.dead=false;tick(.25);}};
- return{data,el,tick,survive,loader:()=>loader(),play:()=>el('play-two').click(),key:(code,down=true)=>listeners[down?'keydown':'keyup']?.({code,key:code.slice(-1),repeat:false,preventDefault(){}}),get menu(){return menu;},get navigation(){return navigation;},get view(){return view;}};
+ return{data,el,tick,survive,replaced,loader:()=>loader(),play:()=>el('play-two').click(),key:(code,down=true)=>listeners[down?'keydown':'keyup']?.({code,key:code.slice(-1),repeat:false,preventDefault(){}}),get menu(){return menu;},get navigation(){return navigation;},get view(){return view;}};
 }
 const saveKey=m=>'cap-dollar.mission-'+m.name+'.v1',world={5:'sea',6:'mall',7:'space',8:'newYork'},intro={5:5,6:4,7:4,8:4};
 const fakeResults=()=>{const r={shown:[],open:false,show(card){r.shown.push(card);r.open=true;},isOpen:()=>r.open};return r;};
@@ -180,6 +180,17 @@ test('una partida nueva abre el informe una sola vez y el juego no corre hasta q
   g.view.e.dead=true;g.tick(.2);assert.equal(story.state.blocked,true,'sin radio al caer');
   g.play();g.tick(.3);assert.equal(g.view.e.dead,false);assert.equal(story.state.opened,1,'el reintento no repite el informe');assert.equal(story.state.blocked,false);
   assert.deepEqual([...story.state.missing],[],'misión '+m.n+': el contexto trae todo lo que la radio consulta');
+ }
+});
+
+test('repetir una misión conserva ?entry= hasta guardar la partida nueva, para que recargar en el informe no vuelva a la anterior',async()=>{
+ for(const m of missions){
+  const story=fakeStory(m.story),old={[saveKey(m)]:JSON.stringify({hp:8,[world[m.n]]:{started:true,complete:true}})},g=await game(m.n,'?entry=select',old,{story});
+  assert.equal(story.state.opened,1,'misión '+m.n);assert.deepEqual(g.replaced,[],'misión '+m.n+': la URL sigue pidiendo una partida nueva durante el informe');
+  assert.equal(JSON.parse(g.data.get(saveKey(m)))[world[m.n]].complete,true,'el guardado anterior sigue intacto mientras tanto');
+  story.close();g.tick(.2);
+  assert.equal(JSON.parse(g.data.get(saveKey(m)))[world[m.n]].complete,false,'misión '+m.n+': la partida nueva ya está guardada');
+  assert.equal(g.replaced.length,1,'misión '+m.n);assert.ok(!g.replaced[0].includes('?'));
  }
 });
 

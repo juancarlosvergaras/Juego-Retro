@@ -77,8 +77,10 @@
       clear(){remaining=0;slot=null;},
       tick(dt,p,e,previousAction){
         remaining=Math.max(0,remaining-dt);
-        const weapon=weapons[e.inventory.selected];
-        if(e.weaponAction!==previousAction||e.dead||p.form==='wolf'||p.transform>0||p.rope||p.ladder||slot!==e.inventory.selected||p.form!=='fighter'&&weapon.ammo!==null&&!(e.inventory.ammo[slot]>0))remaining=0;
+        // Luchador, tanque y héroe no gastan munición; el robot dispara mientras le quede algún cañón cargado.
+        const loaded=n=>!!weapons[n]&&(weapons[n].ammo===null||e.inventory.ammo[n]>0);
+        const armed=p.form==='fighter'||p.form==='tank'||p.form==='hero'||loaded(slot)||p.form==='robot'&&e.inventory.owned.some(n=>n>=3&&loaded(n));
+        if(e.weaponAction!==previousAction||e.dead||p.form==='wolf'||p.transform>0||p.rope||p.ladder||slot!==e.inventory.selected||!armed)remaining=0;
         return remaining>0;
       }
     };

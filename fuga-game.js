@@ -12,7 +12,7 @@
   function panel(id,tag,title,copy,button){screen=id;keyboard.clear();touchPad?.clear();touch.clear();driftTap=false;audio.setRunning(false);$('pause').disabled=true;$('panel').hidden=false;$('tag').textContent=tag;$('title').textContent=title;$('copy').textContent=copy;$('go').disabled=false;$('go').textContent=button;$('go').focus({preventScroll:true});}
   function drive(id){screen=id;carry=0;keyboard.clear();touchPad?.clear();touch.clear();$('panel').hidden=true;$('pause').disabled=false;audio.unlock();audio.setRunning(true);canvas.focus({preventScroll:true});}
   function start(){
-    const reset=ArcadeProgression.restartLives(profile,store);
+    const reset=ArcadeProgression.restartLives(profile,store,retryKey);
     let retry=screen==='lost';try{retry=retry||store.getItem(retryKey)==='1';store.removeItem(retryKey);}catch{}
     s=FugaRoad.create();
     if(retry&&!reset)ArcadeProgression.protect(s);
@@ -50,7 +50,7 @@
       if(event==='grenade')$('notice').textContent='¡Granada en la carretera!';if(event==='wreck')$('notice').textContent='Un vehículo de la escolta ha salido de la carretera.';if(event==='go')$('notice').textContent='Cierra la distancia antes del peaje.';}
     if(s.mode==='caught'){window.ArcadeStoryIllustrations?.load('fuga-outro');s.finishSpeed=s.speed;s.finishLane=s.boss.x>=s.x?2.6:-2.6;stored=grant();endTime=0;screen='ending';$('notice').textContent='Vega · Lo tengo. Módulo de camuflaje recuperado.';audio.play('pickup');}
     if(s.mode==='escaped'||s.mode==='wrecked'){
-      ArcadeProgression.loseLife(profile,s);ArcadeProgression.save(profile,store);
+      ArcadeProgression.loseLife(profile,s,retryKey);ArcadeProgression.save(profile,store);
       try{store.setItem(retryKey,'1');}catch{}
       const end=ArcadeProgression.gameOver;
       if(!profile.lives)panel('lost','COSTA SUR',end.title,end.message,end.action);

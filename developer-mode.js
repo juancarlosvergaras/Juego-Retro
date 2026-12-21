@@ -37,7 +37,8 @@
    poll();
   }
   function poll(){if(navigating)return;const second=Math.max(0,Math.ceil(((cached?.expires||0)-Date.now())/1000));if(second===lastSecond)return;lastSecond=second;if(mode.isolated){cached=mode.settings;if(!cached||cached.expires<=Date.now()){mode.stop();reload();return;}}if(status)status.textContent=mode.isolated?'ACTIVO · '+Math.floor(second/60)+':'+String(second%60).padStart(2,'0')+' restantes · No guarda en tu partida normal.':'Desactivado. Tu partida conserva sus reglas y desbloqueos normales.';}
-  mount();return{...mode,poll,prepare(profile,p,e,powers){if(!mode.active())return;grant(profile,p,e,powers,root.ArcadeProgression);sustain(p,e,cached);refill=()=>{grant(profile,p,e,powers,root.ArcadeProgression);sustain(p,e,cached);};},tick(p,e){if(mode.isolated&&cached&&cached.expires>Date.now())sustain(p,e,cached);else e.developerInvulnerable=false;}};
+  // settings se copia al publicar el objeto; options() da siempre las opciones vigentes de la sesión de prueba.
+  mount();return{...mode,poll,options(){return mode.isolated?cached:null;},prepare(profile,p,e,powers){if(!mode.active())return;grant(profile,p,e,powers,root.ArcadeProgression);sustain(p,e,cached);refill=()=>{grant(profile,p,e,powers,root.ArcadeProgression);sustain(p,e,cached);};},tick(p,e){if(mode.isolated&&cached&&cached.expires>Date.now())sustain(p,e,cached);else e.developerInvulnerable=false;}};
  }
  const api={create,grant,sustain,inventory,KEY,PREFIX,SAVE_KEYS};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeDeveloperMode={...api,...install()};
 })(typeof window!=='undefined'?window:globalThis);

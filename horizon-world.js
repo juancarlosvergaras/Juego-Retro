@@ -319,7 +319,7 @@
   }
   function retry(s){
     const next=create(s.level,s.difficulty),cp=s.checkpoint;
-    next.checkpoint=cp;next.score=s.score;next.awards=new Set(s.awards);next.grace=5;
+    next.checkpoint=cp;next.score=s.score;next.awards=new Set(s.awards);next.kills=s.kills;next.grace=5;
     if(s.level===9){next.route=Math.min(cp*3200,riverLength);next.wave=Math.max(0,Math.ceil((next.route-50)/485));if(cp>=3){
         next.rig=Rig.create(cp,s.difficulty);next.rig.arrival=0;next.speed=0;
         if(s.rig){const kit=Rig.saveLoadout(s.rig);if(kit)next.rig.respawnKit={form:s.rig.p.form,inventory:kit.inventory,cooldowns:kit.cooldowns};}

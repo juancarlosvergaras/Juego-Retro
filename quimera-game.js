@@ -59,7 +59,7 @@
       state.mode='won';state.wave=state.clears=Q.waves.length;state.score=Number.isFinite(saved.finalScore)?saved.finalScore:state.score;
       prizeSaved=savePrize();scene('ending');return;
     }
-    if(ArcadeProgression.restartLives(profile,store)){
+    if(ArcadeProgression.restartLives(profile,store,saveKey)){
       saved={};state=Q.create(saved);lifeScore=0;screen='ready';saveCheckpoint();
     }else if(screen==='down'||saved.dead){
       state=Q.create(Q.checkpoint(state));ArcadeProgression.protect(state.player);
@@ -132,7 +132,7 @@
       if(e==='overheat')$('notice').textContent='¡Cañón recalentado! Acércate al artillero.';
       const sound={grenade:'grenade',blast:'explosion',gas:'grenade',flask:'grenade',shatter:'debris',acid:'plasma',tail:'claw',leap:'jump',land:'kick',equip:'pickup',playerShot:'rifle',batHit:'axe',shot:'rifle',vial:'grenade',hit:'kick',swing:'claw',jump:'jump',hurt:'hurt',block:'debris',boxHit:'kick',boxBreak:'debris',points:'pickup',knockout:'brake',heal:'pickup',checkpoint:'pickup',morph:'thunder',roar:'whiteRoar'}[e];if(sound)audio.play(sound,{gain:.34});}
     if(state.mode==='down'){
-      ArcadeProgression.loseLife(profile,state);ArcadeProgression.save(profile,store);saveCheckpoint();
+      ArcadeProgression.loseLife(profile,state,saveKey);ArcadeProgression.save(profile,store);saveCheckpoint();
       const end=ArcadeProgression.gameOver;
       if(!profile.lives)show('down',end.title,end.message,end.action);
       else show('down','Has caído','Vuelve al inicio de la zona con cinco segundos de protección.','Reintentar zona');
@@ -522,7 +522,9 @@
   Promise.all(Object.entries(paths).map(([key,url])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{art[key]=img;ArcadeLoading.step();resolve();};img.onerror=()=>reject(Error(url));img.src=url;}))).then(()=>{
     backdrop();
     const portrait=$('portrait').getContext('2d');portrait.imageSmoothingEnabled=false;portrait.drawImage(art.fighter,31,14,43,43,0,0,36,36);
-    ready=true;ArcadeLoading.finish();$('go').disabled=false;$('go').textContent=saved.ending?'Ver desenlace':state.checkpoint?'Continuar zona':'Ver informe de misión';$('go').focus({preventScroll:true});requestAnimationFrame(frame);
+    ready=true;ArcadeLoading.finish();$('go').disabled=false;$('go').textContent=saved.ending?'Ver desenlace':state.checkpoint?'Continuar zona':'Ver informe de misión';
+    // Al recargar tras caer, el panel dice lo que hará el botón: reintentar la zona o, sin vidas, reiniciar la especial.
+    if(!saved.ending&&(profile.lives===0||saved.dead)){const end=ArcadeProgression.gameOver,over=profile.lives===0;$('heading').textContent=over?end.title:'Has caído';$('description').textContent=over?end.message:'Vuelve al inicio de la zona con cinco segundos de protección.';$('go').textContent=over?end.action:'Reintentar zona';}$('go').focus({preventScroll:true});requestAnimationFrame(frame);
   }).catch(()=>{ArcadeLoading.fail();});
   if(new URLSearchParams(location.search).has('debug'))window.__quimera={get state(){return state;},get screen(){return screen;},tick,render};
 })();

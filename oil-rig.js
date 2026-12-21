@@ -16,7 +16,7 @@
     const retry=r.respawnKit;
     if(retry)carry={...carry,...retry};
     const saved=r.loadout,inv=campaign.inventory(saved?.inventory||carry.inventory);
-    if(!saved){if(!inv.owned.includes(5))inv.owned.push(5);inv.ammo[5]=retry?Math.max(60,inv.ammo[5]||0):(inv.ammo[5]||0)+300;if(!carry.inventory)inv.selected=5;}
+    if(!saved){if(!inv.owned.includes(5))inv.owned.push(5);inv.ammo[5]=retry?Math.max(60,inv.ammo[5]||0):Math.max(inv.ammo[5]||0,Math.min((inv.ammo[5]||0)+300,600));if(!carry.inventory)inv.selected=5;}
     const e=combat.create(inv),powers=powerSystem.create();
     const resting={fuel:p.fuel,shield:p.shield,form:p.form,formCooldown:p.formCooldown};
     progression.apply(profile,p,e,true);
@@ -24,6 +24,8 @@
       const maxHp=e.maxHp,prior=saved.encounter||{hp:saved.hp,invincible:saved.invincible||0};
       Object.assign(p,resting);forms.restoreBody(p,resting.form,true);p.fuel=Math.min(p.fuel??p.fuelMax,p.fuelMax);
       Object.assign(e,prior,{maxHp,hp:Math.max(0,Math.min(maxHp,(prior.hp??maxHp)+Math.max(0,maxHp-(prior.maxHp??maxHp))))});
+      // El guardado copia las cubiertas por valor: los charcos de plasma vuelven a apoyarse en las de verdad.
+      for(const a of [...(e.playerPools||[]),...(e.plasmaDrips||[])])a.surface=platforms[a.surface?.id]||a.surface;
       Object.assign(powers,saved.powers||{});
       const byId=new Map([...r.guards,r.boss].map(n=>[n.id??'contramaestre',n]));
       for(const beam of powers.beams)beam.hits=new Set((Array.isArray(beam.hits)?beam.hits:[]).map(id=>byId.get(id)).filter(Boolean));

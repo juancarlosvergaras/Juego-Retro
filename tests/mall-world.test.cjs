@@ -128,3 +128,12 @@ test('the rocks leave the rooftop giant and land at the warning marks',()=>{
  for(let i=0;i<200&&!s.debris.length;i++)M.update(s,p,e,{},1/120);
  assert.equal(s.debris.length,2);assert.ok(s.debris.every((d,i)=>Math.abs(d.x-[240,430][i])<5));
 });
+test('a Colossus felled as the hunter steps onto the stairs still starts the ending at once',()=>{
+ const {s,p,e}=setup(3);s.boss.active=true;s.boss.phase='fistWarn';s.boss.hp=0;
+ Object.assign(p,{x:M.landingX+10,y:M.FLOOR,grounded:true,vx:0,vy:0});p.ground=s.geometry.platforms.find(f=>f.kind==='ground')||s.geometry.platforms[0];
+ const events=M.update(s,p,e,{left:true},1/60);
+ assert.ok(s.ending>=0,'the ending begins');assert.equal(s.stairs.active,false,'the hunter stays on the roof');assert.ok(events.some(ev=>ev.type==='ending'));
+});
+test('dying in free flight lands the hunter so the stairs respond again',()=>{
+ const {s,p,e}=setup(1);p.heroFlight=true;M.configure(s,p,e);assert.equal(p.heroFlight,false);
+});

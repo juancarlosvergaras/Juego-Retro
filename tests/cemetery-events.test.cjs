@@ -90,3 +90,13 @@ test('lanterns and the bolt light the scene; everything draws on whole pixels',(
  C.drawBack(c,s,view);C.drawFront(c,s,view);s.strike={x:10700,age:C.STRIKE.warn+.1,hit:true,seed:1};C.drawFront(c,s,view);C.fog(c,s,{x:10200,y:200},890,424,1);
  assert.ok(rects.length>250);assert.ok(rects.every(r=>r.every(Number.isInteger)),'hard pixels only');
 });
+test('rockets burst on a headstone and grenades keep rolling instead of vanishing',()=>{
+ const M=require('../mission-combat.js'),A=require('../arsenal.js'),s=C.create(),stone=s.stones[0];
+ const e=M.create(A.createInventory()),p=player({x:stone.x-300,facing:1});e.invincible=999;
+ e.bullets=[{x:stone.x-4,y:C.GROUND-12,vx:600,vy:0,life:2,slot:6,damage:4,enemy:false}];
+ const ctx=world(s,{player:p,stats:e});
+ for(let i=0;i<6;i++){M.update(e,p,{},1/120,[],require('../powers.js').create(),require('../progression.js').fresh(),{left:0,right:20000,top:0,bottom:800});C.update(s,{...ctx,dt:1/120});}
+ assert.ok(e.explosions.some(x=>Math.abs(x.x-stone.x)<20),'the rocket explodes at the stone');
+ const grenade={x:s.stones[1].x,y:C.GROUND-10,vx:20,vy:0,life:1.5,slot:9,damage:4,enemy:false};e.bullets=[grenade];C.update(s,{...ctx,dt:1/120});
+ assert.ok(grenade.life>1,'the grenade is not consumed by the stone');
+});

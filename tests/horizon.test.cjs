@@ -293,3 +293,23 @@ test('la derrota del Cénit conserva sus ocho poses al guardar y entrega una sol
   for(const event of ['cenitDown','hullBreak','won'])assert.equal(notes.filter(n=>n.type===event).length,1);
   assert.equal(current.shots.length,0);
 });
+test('los charcos de plasma del zombi siguen sobre su cubierta tras guardar y reanudar',()=>{
+  const s=W.retry({...W.create(9),checkpoint:3}),gear=Rig.equip(s);
+  const deck=Rig.platforms[1];gear.e.playerPools=[{x:deck.x+90,y:deck.y,surface:deck,age:.2,life:4,radius:34}];
+  gear.e.plasmaDrips=[{x:deck.x+120,y:deck.y-30,vx:0,vy:40,surface:deck,age:0,life:1}];
+  const copy=W.restore(9,JSON.parse(JSON.stringify(W.snapshot(s)))),restored=Rig.equip(copy);
+  assert.equal(restored.e.playerPools.length,1);assert.equal(restored.e.playerPools[0].surface,deck);
+  assert.equal(restored.e.plasmaDrips[0].surface,deck);
+  require('../zombie-form').advancePlasma(restored.e,copy.rig.p,1/120,Rig.platforms);
+  assert.equal(restored.e.playerPools.length>=1,true);
+});
+test('el refuerzo de fusil al abordar no se acumula al reiniciar la misión una y otra vez',()=>{
+  const ammo=start=>{const s=W.retry({...W.create(9),checkpoint:3});delete s.rig.respawnKit;return Rig.equip(s,undefined,{inventory:{owned:[1,3,5],selected:5,ammo:{3:20,5:start}}}).e.inventory.ammo[5];};
+  assert.equal(ammo(100),400);assert.equal(ammo(400),600);assert.equal(ammo(600),600);assert.equal(ammo(900),900);
+});
+test('reintentar en la misión 10 conserva los derribos del parte',()=>{
+  const s=W.create(10);s.kills=24;s.checkpoint=2;const next=W.retry(s);
+  assert.equal(next.kills,24);
+  const src=require('fs').readFileSync(require('path').join(__dirname,'..','horizon-game.js'),'utf8');
+  assert.match(src,/state\.kills===1\?' aeronave derribada':' aeronaves derribadas'/);
+});

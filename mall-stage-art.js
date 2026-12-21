@@ -93,7 +93,7 @@
    // The lacquered stone reflects the lower colours briefly below the base.
    for(let y=0;y<8;y++){
     g.globalAlpha=.2*(1-y/8);
-    g.drawImage(img,i*sw,sh-2-y*5,sw,4,horseX,foot+y,w,1);
+    g.drawImage(img,i*sw,sh-4-y*5,sw,4,horseX,foot+y,w,1);
    }
    g.globalAlpha=1;g.save();g.translate(width/2,foot-1);g.scale(w*.43,2.1);
    const shade=g.createRadialGradient(0,0,0,0,0,1);shade.addColorStop(0,'#282020c4');shade.addColorStop(1,'#28202000');
@@ -309,9 +309,9 @@
     line(c,'#ffca75',2,[[x+dx*r,y+dy*(r-6)],[x+dx*r,y+dy*r],[x+dx*(r-6),y+dy*r]]);
    c.restore();
   }
-  const marks=b.targets.concat(s.hazards.filter(h=>h.type==='rock'||h.type==='fist').map(h=>h.targetX??h.x));
-  for(const x of marks){
-   const w=b.phase==='fistWarn'?63:35;
+  // Cada marca cubre lo que golpea: el puño ±65 también al caer, las rocas ±35.
+  const marks=b.targets.map(x=>[x,b.phase==='fistWarn'?63:35]).concat(s.hazards.filter(h=>h.type==='rock'||h.type==='fist').map(h=>[h.targetX??h.x,h.type==='fist'?63:35]));
+  for(const [x,w] of marks){
    c.fillStyle='#f8ae4850';c.fillRect(x-w,ground-5,w*2,4);
    for(const sign of [-1,1])polygon(c,'#ffbf62',[[x+sign*w,ground-5],[x+sign*(w+7),ground-12],[x+sign*(w+7),ground-5]]);
   }

@@ -70,3 +70,22 @@ test('both missions share trigger mapping, including independent pointer and key
   assert.equal(e.inventory.ammo[3],35);const b=e.bullets.find(b=>!b.enemy);assert.ok(b);assert.equal(Math.sign(b.vx),facing);assert.equal(Math.sign(b.vy),['KeyC','KeyM'].includes(key)?1:-1);
  }
 });
+test('tank and hero keep a buffered tap with an empty pistol; the robot keeps it while any gun is loaded',()=>{
+ for(const [form,owned,ammo,kept] of [['tank',[1,3],{3:0},true],['hero',[1,3],{3:0},true],['robot',[1,3,5],{3:0,5:20},true],['robot',[1,3,5],{3:0,5:0},false],['soldier',[1,3],{3:0},false]]){
+  const buffer=A.createFireBuffer(),p=P.createPlayer(),e=E.createEncounter();p.form=form;e.inventory.owned=owned;e.inventory.ammo=ammo;e.inventory.selected=3;buffer.press(3);e.cooldown=1;
+  assert.equal(buffer.tick(.01,p,e,e.weaponAction),kept,form+' '+JSON.stringify(ammo));
+ }
+});
+test('a foreman felled as the hunter falls still plays his death, and the wolf comes on respawn',()=>{
+ const e=E.createEncounter(),p=P.createPlayer();e.boss.hp=0;e.dead=true;E.transformWolf(e,p);
+ assert.equal(e.boss.phase,'dead');assert.equal(e.boss.deathAge,0);assert.notEqual(p.form,'wolf','no transformation while down');
+ e.dead=false;E.transformWolf(e,p);assert.equal(p.form,'wolf');assert.equal(e.won,true);
+});
+test('weapon cycling only walks the guns the current form can hold, in every mission',()=>{
+ const fs=require('fs'),path=require('path'),read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+ assert.match(read('game.js'),/inv\.owned\.filter\(s=>ArcadeArsenal\.canEquip\(player\.form,s\)\)/);
+ for(const f of ['level-two-game.js','level-three-game.js'])assert.match(read(f),/inv\.owned\.filter\(s=>ArcadeArsenal\.canEquip\(player\.form,s\)\)/,f);
+ for(const f of ['level-four-game.js','level-five-game.js','level-six-game.js','level-seven-game.js','level-eight-game.js'])assert.match(read(f),/e\.inventory\.owned\.filter\(s=>ArcadeArsenal\.canEquip\(p\.form,s\)\)/,f);
+ const owned=[1,2,3,5,9],robot=owned.filter(s=>A.canEquip('robot',s));assert.deepEqual(robot,[3,5,9]);
+ assert.equal((read('game.js').match(/if\(arrival\?\.active\)\{say\('La tienda abre al bajar del jeep\.'\)/g)||[]).length,2,'no shopping during the jeep arrival');
+});

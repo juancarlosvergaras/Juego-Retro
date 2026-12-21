@@ -124,7 +124,7 @@
   updateCamera(s,s.x);
   const ground=groundAt(s,s.x),surface=P.surfaceY(ground,s.x),y=Math.min(s.y,surface);
   Object.assign(p,{x:s.x,y,vx:0,vy:0,grounded:y===surface,ground:y===surface?ground:null,
-   fallPeak:y,jumps:0,rope:null,ladder:null,jetpack:false,burrow:null,submersible:false,swimming:false,onMotorcycle:false,inSeaMission:false});
+   fallPeak:y,jumps:0,rope:null,ladder:null,jetpack:false,heroFlight:false,burrow:null,submersible:false,swimming:false,onMotorcycle:false,inSeaMission:false});
   e.enemies=s.enemies;e.bullets=[];e.explosions=[];e.debris=[];e.playerPools=[];e.playerPlasma=[];e.plasmaDrips=[];e.zombieEffects=[];e.invincible=2;
  }
  const emit=(s,type,data={})=>s.events.push({type,...data});
@@ -263,7 +263,8 @@
   for(const n of s.enemies)if(n.hp<=0&&!s.awarded.has(n.id)){s.awarded.add(n.id);emit(s,'points',{amount:150,text:'Guardia neutralizado'});}
   if(s.stairs.active){ride(s,p,e,dt);return s.events;}
   if(!e.dead)rearPatrol(s,p,dt);
-  if(board(s,p,e,input||{}))return s.events;
+  // Un Coloso abatido en el mismo instante en que el jugador baja de la azotea debe arrancar el final, no esperar a que vuelva.
+  if(!(s.floor===3&&s.boss.active&&s.boss.hp<=0)&&board(s,p,e,input||{}))return s.events;
   collect(s,p,e);bossUpdate(s,p,e,dt);e.enemies=s.floor===3&&s.boss.active&&s.boss.phase!=='arrival'?[s.boss]:s.enemies;
   if(s.floor===3&&s.boss.active){s.supplyAge+=dt;if(s.supplyAge>12){s.supplyAge=0;const slot=Math.random()<.5?3:5;Arsenal.grantAmmo(e.inventory,slot,30);emit(s,'pickup',{text:'Reserva de emergencia · '+Arsenal.weapons[slot].name});}}
   return s.events;

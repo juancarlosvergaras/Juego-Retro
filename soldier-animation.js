@@ -20,29 +20,73 @@
     }
     return pendingSheets.get(form);
   }
+  const strides={soldier:['walk','run','low'],robot:['robot'],fighter:['fighter'],zombie:['shuffle','charge']};
+  // Source columns come in pairs. Follow the same arm from back to front
+  // opposite the leading leg. Extend the crop just under each low glove.
+  const torsos={
+    walk:{split:21},run:{split:21},low:{split:14},
+    fighter:{split:24,arms:[0,0,3,1,4,2,2,2,4,1,3,5],
+      hands:[[[-10,9,8]],[[-6,10,6]],[[-12,7,3]],[[-6,9,8],[4,6,4]],[[-9,6,4]],[[-9,8,6]]]},
+    shuffle:{split:27,arms:[0,0,2,3,1,4,4,4,1,3,2,5],
+      hands:[[[-10,10,8],[12,9,4]],[[-1,17,4]],[[-7,10,7],[11,9,2]],[[-1,11,5],[12,10,4]],[[13,15,3]],[[-9,11,8],[12,13,4]]]},
+    charge:{split:26,arms:[2,2,0,1,3,4,4,4,3,1,0,5],
+      hands:[[[-16,11,2]],[[-7,9,6]],[],[],[],[]]},
+    jump:{split:20,arms:[0,0,1,1,2,2,2,3,3,4,4,4]}
+  };
+  function drawStride(c,sheet,row,style,frame){
+    const stride=root.ArcadePixelStride,torso=torsos[style==='fighterRun'?'fighter':style];
+    stride.draw(c,style,frame);
+    if(!torso)return; // The robot has a separate torso with two gun mounts.
+    const source=torso.arms?torso.arms[frame]*2:frame,bob=stride.bob(style,frame);
+    const sx=source*256,sy=row*192,h=84-torso.split;
+    c.drawImage(sheet,sx,sy,256,h*2,-64,bob-84,128,h);
+    if(torso.hands)for(const [x,w,d] of torso.hands[source/2]){
+      c.drawImage(sheet,sx+128+x*2,sy+h*2,w*2,d*2,x,bob-torso.split,w,d);
+    }
+  }
+  function cycleFrame(phase){
+    return Math.min(11,Math.floor((phase-Math.floor(phase))*12));
+  }
   function baseSprite(c,p,row,phase,options={}){
     const form=p.form||'soldier',sheet=baseSheets.get(form);
     if(!sheet)return false;
-    const u=options.once?Math.max(0,Math.min(.99999,phase)):phase-Math.floor(phase);
-    const frame=Math.min(11,Math.floor(u*12));
+    const frame=cycleFrame(options.once?Math.max(0,Math.min(.99999,phase)):phase);
     c.save();c.imageSmoothingEnabled=false;
     c.translate(Math.round(p.x),Math.round(p.y+(options.bob||0)));
     c.scale(options.facing??(p.facing||1),1);
-    c.drawImage(sheet,frame*256,row*192,256,192,-64,-84,128,96);c.restore();
+    const sprint=(form==='fighter'||form==='robot')&&Math.abs(p.vx)>170;
+    const stride=root.ArcadePixelStride,style=options.style||(sprint?form+'Run':strides[form]?.[row]);
+    if(stride&&form==='soldier'&&row===6&&p.ladder&&p.ladder.bottom>p.ladder.top){
+      stride.climb(c,sheet,p);
+    }else if(stride&&style){
+      drawStride(c,sheet,row,style,frame);
+    }else if(form==='soldier'&&row===4){
+      const bob=breath(p);
+      c.drawImage(sheet,0,row*192+124,256,44,-64,-22,128,22);
+      c.drawImage(sheet,0,row*192,256,128,-64,-84+bob,128,64);
+    }else c.drawImage(sheet,frame*256,row*192,256,192,-64,-84,128,96);
+    c.restore();
     return true;
+  }
+  function breath(p){
+    return Math.round(Math.sin((p.anim||0)*2.7)*.85);
+  }
+  function resting(p,encounter){
+    const action=encounter.weaponAction;
+    return Math.abs(p.vx||0)<=15&&(!action||action.age>=action.duration);
   }
   function basePose(c,p,mode={},encounter={}){
     if(p.transform||p.jetpack||p.rescueGrip||p.victoryAge!==undefined)return false;
     if(p.form==='wolf')return !!(p.ladder||p.rope?.mantle)&&baseSprite(c,p,0,-p.y/32,{facing:1});
     if(p.form&&p.form!=='soldier')return false;
-    if(p.ladder||p.rope?.mantle)return baseSprite(c,p,6,-p.y/32,{facing:1});
+    if(p.ladder)return baseSprite(c,p,6,-p.y/32,{facing:1});
+    if(p.rope?.mantle)return baseSprite(c,p,6,p.rope.mantle.age/.65,{facing:1,once:true});
     if(p.rope)return baseSprite(c,p,7,p.rope.surface?(p.hangCycle||0)/4:(p.anim||0)*.9);
     const poseNow=pose(p,mode,encounter);
     if(poseNow.sheet==='slide')return baseSprite(c,p,3,1-p.slide/.44,{once:true});
     if(poseNow.sheet==='crouch')return baseSprite(c,p,2,p.walkCycle||0);
-    if(!p.grounded&&!poseNow.armed&&!poseNow.sheet)return baseSprite(c,p,5,(p.vy+400)/970,{once:true});
-    if(poseNow.row===5&&!poseNow.sheet&&(!encounter.weaponAction||encounter.weaponAction.age>=encounter.weaponAction.duration)&&Math.abs(p.vx||0)<8)
-      return baseSprite(c,p,4,(p.anim||0)*.68);
+    if(!p.grounded&&!poseNow.armed&&!poseNow.sheet)return baseSprite(c,p,5,(p.vy+430)/860,{once:true,style:'jump'});
+    if(poseNow.row===5&&!poseNow.sheet&&resting(p,encounter))return baseSprite(c,p,4,0);
     return false;
   }
   // Interior morph poses use the current soldier's costume and pixel detail.
@@ -143,6 +187,11 @@
     if(p.form!=='wolf'||!p.grounded||Math.abs(p.vx)<=15||p.sprinting||p.ladder||p.rope||p.jetpack||p.transform>0||p.hurt>0||p.landing>0||p.claw>0||p.kick>0||p.slide>0||mode.crouching||mode.sliding)return null;
     return{row:0,frame:Math.floor(((p.walkCycle||0)%1+1)%1*8)};
   }
+  // At running speed a full 240 ms recovery would slide the planted feet
+  // over 50 pixels. Resume the stride after the impact pose.
+  function landingPose(p){
+    return p.landing>0&&(Math.abs(p.vx||0)<=15||p.landing>.16);
+  }
   function pose(p,mode={},encounter={}){
     // Position drives the climbing cycle, so stopping on a rung freezes the pose.
     if(p.ladder)return{sheet:'mobility',row:0,frame:((Math.floor(p.y/6.5)%4)+4)%4,armed:false};
@@ -150,11 +199,11 @@
     if(p.rope)return{sheet:'mobility',row:1,frame:p.rope.surface?Math.floor(p.hangCycle||0)%4:Math.floor((p.anim||0)*4)%4,armed:false};
     const slot=encounter.inventory?.selected,action=encounter.weaponAction;
     const melee=slot===1||slot===2,attacking=!!action&&action.slot===slot&&action.age<action.duration;
-    if(melee&&!mode.sliding&&!mode.crouching&&!p.crouching&&!(p.landing>0)&&(p.grounded||p.jetpack||attacking))return{sheet:'melee',row:slot-1,frame:meleeFrame(action,slot),armed:false};
+    if(melee&&!mode.sliding&&!mode.crouching&&!p.crouching&&!landingPose(p)&&(p.grounded||p.jetpack||attacking))return{sheet:'melee',row:slot-1,frame:meleeFrame(action,slot),armed:false};
     if(p.jetpack){const a=p.aim||{x:p.facing,y:0};return{row:a.y?(a.y<0?6:7):5,frame:a.y?(Math.abs(a.x)>.2?3:0):attacking&&action.age<.1?1:0,armed:true};}
-    const moving=Math.abs(p.vx)>15,cycle=Math.floor((p.walkCycle||0)*6)%6;
+    const moving=Math.abs(p.vx)>15,cycle=cycleFrame(p.walkCycle||0)>>1;
     if(mode.sliding&&p.grounded)return{sheet:'slide',row:0,frame:Math.min(5,Math.floor((1-p.slide/.44)*6)),armed:false};
-    if(p.landing>0&&p.grounded)return{row:4,frame:p.landing>.14?3:p.landing>.06?4:5,armed:false};
+    if(landingPose(p)&&p.grounded)return{row:4,frame:p.landing>.14?3:p.landing>.06?4:5,armed:false};
     if(!p.grounded){
       const action=encounter.weaponAction;
       const firing=action&&(!encounter.inventory||action.slot===encounter.inventory.selected)&&action.age<Math.max(.26,Math.min(action.duration||0,.4));
@@ -177,10 +226,13 @@
   }
   function grip(p,mode={},encounter={}){
     const f=pose(p,mode,encounter);
-    if(f.sheet==='crouch')return{x:10,y:-17};
+    if(f.sheet==='crouch')return{x:10,y:-17+(root.ArcadePixelStride?.bob('low',cycleFrame(p.walkCycle||0))||0)};
     const points={1:[[10,-24],[11,-24],[12,-24],[11,-24],[12,-24],[12,-24]],2:[[16,-25],[18,-24],[16,-25],[16,-27],[19,-24],[16,-25]],5:[[13,-30],[13,-33],[13,-30],[13,-30],[13,-33],[13,-30]],6:[[6,-45],[6,-44],[6,-44],[13,-39],[13,-39],[14,-39]],7:[[7,-19],[7,-19],[7,-19],[10,-21],[10,-21],[10,-21]]};
     points[3]=[[12,-24],[13,-32],[13,-26],[13,-26],[12,-24],[12,-24]];
-    const [x,y]=(points[f.row]||points[5])[f.frame]||points[5][0];
+    const [x,handY]=(points[f.row]||points[5])[f.frame]||points[5][0];
+    // Grips and projectile origins use the same shift as the torso on every map.
+    const idle=f.row===5&&p.grounded&&!p.jetpack&&baseSheets.has('soldier')&&resting(p,encounter);
+    const y=handY+(idle?breath(p):gait(p,mode,encounter)?.bob||0);
     if(encounter.inventory?.selected===7){const aim=p.aim||{x:p.facing||1,y:0},angle=Math.atan2(aim.y,aim.x*(p.facing||1));return{x:x+Math.cos(angle)*9,y:y+Math.sin(angle)*9};}
     return{x,y};
   }
@@ -193,13 +245,27 @@
   function gait(p,mode={},encounter){
     if(p.ladder||p.rope||p.transform>0||p.form==='wolf')return null;
     if(p.jetpack)return{row:4,frame:0,split:21,bob:0,flight:true};
-    if(!p.grounded||Math.abs(p.vx)<=15||p.landing>0||mode.crouching||mode.sliding)return null;
-    const phase=((p.walkCycle||0)%1+1)%1,frame=Math.floor(phase*6),running=Math.abs(p.vx)>170;
+    if(!p.grounded||Math.abs(p.vx)<=15||landingPose(p)||p.crouching||mode.crouching||mode.sliding)return null;
+    const phase=p.walkCycle||0,index=cycleFrame(phase),frame=index>>1,running=Math.abs(p.vx)>170;
+    const stride=root.ArcadePixelStride;
+    if(stride&&baseSheets.has('soldier')&&(!p.form||p.form==='soldier')){
+      const style=running?'run':'walk',poseNow=pose(p,mode,encounter||{});
+      // Running torsos have individually trimmed bounds. Cancel that crop
+      // offset before applying the compression and lift of the new stride.
+      const trim=poseNow.row===2?[0,-1,0,2,-1,0][frame]:0;
+      return{row:running?2:1,frame,index,style,split:21,bob:trim+stride.bob(style,index)};
+    }
     if(running&&encounter){const torso=pose(p,mode,encounter);if(!torso.sheet&&torso.row===2)return{row:2,frame,split:21,bob:-RUN_LIFT[frame],full:true};}
     return{row:running?2:1,frame,split:21,bob:-(Math.sin(phase*Math.PI*2)**2)*1.2};
   }
   function advanceWalk(p,dt){
-    if(p.grounded)p.walkCycle=(p.walkCycle||0)+Math.abs(p.vx)*dt/(p.form==='wolf'?110:Math.abs(p.vx)>170?104:52);
+    if(!p.grounded||!p.vx)return;
+    const soldier=!p.form||p.form==='soldier';
+    const running=Math.abs(p.vx)>170;
+    const distance=p.form==='wolf'?110:p.form==='robot'?(running?114:57):
+      p.form==='fighter'?(running?125:62):p.crouching?40:running?104:52;
+    const backwards=(soldier||p.form==='robot'||p.form==='fighter')&&p.vx*p.facing<0;
+    p.walkCycle=(p.walkCycle||0)+(backwards?-1:1)*Math.abs(p.vx)*dt/distance;
   }
   // All missions compose the equipped torso over the same distance-driven feet.
   // In particular, a melee sheet must not bypass locomotion with its idle legs.
@@ -207,11 +273,14 @@
     if(!steps)return drawTorso(0);
     const base=baseSheets.has('soldier')&&!steps.flight&&(!p.form||p.form==='soldier');
     if(steps.full&&!base)return drawTorso(steps.bob);
-    ctx.save();ctx.beginPath();ctx.rect(p.x-80,p.y-steps.split,160,steps.split+3);ctx.clip();
+    const x=Math.round(p.x),y=Math.round(p.y);
+    ctx.save();ctx.beginPath();ctx.rect(x-80,y-(steps.style?30:steps.split),160,steps.style?30:steps.split+3);ctx.clip();
     if(steps.flight){const sway=Math.max(-.08,Math.min(.08,(p.vx||0)/3500))+Math.sin((p.anim||0)*4)*.025;ctx.translate(p.x,p.y-steps.split);ctx.rotate(sway);ctx.translate(-p.x,-(p.y-steps.split));}
-    if(base)baseSprite(ctx,p,steps.row===2?1:0,p.walkCycle||0,{bob:steps.full?steps.bob:0});
+    if(steps.style){
+      ctx.translate(x,y);ctx.scale(p.facing||1,1);root.ArcadePixelStride.draw(ctx,steps.style,steps.index);
+    }else if(base)baseSprite(ctx,p,steps.row===2?1:0,p.walkCycle||0,{bob:steps.full?steps.bob:0});
     else drawLegs(steps.frame);ctx.restore();
-    ctx.save();ctx.beginPath();ctx.rect(p.x-80,p.y-100,160,100-steps.split+1);
+    ctx.save();ctx.beginPath();ctx.rect(x-80,y-100,160,100-steps.split+1+(steps.style?steps.bob:0));
     // Low-held blades and a downward axe swing extend below the belt, in front
     // of the legs. Keep that part of the original art instead of cutting it off.
     if(melee){

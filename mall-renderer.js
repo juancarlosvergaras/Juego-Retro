@@ -38,7 +38,7 @@
     if(player.rope&&player.rope.length>4){ctx.strokeStyle='#a6c5c2';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(player.x,player.y-44);ctx.lineTo(player.rope.x,player.rope.y);ctx.stroke();}
     if(pose.sheet==='mobility')sprite(images.climb,CLIMB_FRAMES,pose.row,pose.frame,CLIMB_SCALE);
     else{
-      const gait=ArcadeSoldierAnimation.gait(player,mode);
+      const gait=ArcadeSoldierAnimation.gait(player,mode,stats);
       const img=pose.sheet==='crouch'?images.crouch:pose.sheet==='melee'?images.melee:pose.sheet==='slide'?images.slide:images.soldier;
       const frames=pose.sheet==='crouch'?CROUCH_FRAMES:pose.sheet==='melee'?MELEE_FRAMES:pose.sheet==='slide'?SLIDE_FRAMES:SOLDIER_V2_FRAMES;
       const scale=pose.sheet==='crouch'?CROUCH_SCALE:pose.sheet==='melee'?MELEE_SCALE:pose.sheet==='slide'?SLIDE_SCALE:SOLDIER_V2_SCALE;
@@ -103,7 +103,7 @@
     const rise=ArcadeMallWorld.treadY(stair,p.x+span/2)-ArcadeMallWorld.treadY(stair,p.x-span/2);
     c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(rise,span));c.translate(-p.x,-p.y);drawPlayer();c.restore();
    }else drawPlayer();
-   if(s.ending<0&&!p.rope&&!p.ladder&&!p.transform&&!['wolf','zombie'].includes(p.form))ArcadeWeaponRenderer.draw(c,p,e);
+   if(s.ending<0&&!p.rope&&!p.ladder&&!p.transform&&!['wolf','zombie'].includes(p.form))ArcadeWeaponRenderer.drawEquipped(c,p,e,mode);
    if(p.jetpack)drawJetpack('front');
    c.restore();
    ArcadeMissionCombat.draw(c,e,powers,p,{left:s.camera.x,right:s.camera.x+960,top:s.camera.y,bottom:s.camera.y+540});

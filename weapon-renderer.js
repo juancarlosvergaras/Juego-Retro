@@ -190,5 +190,10 @@
     return h+24;
   }
   function pickup(ctx,slot,x,y){ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(itemSprite(slot),Math.round(x)-22,Math.round(y)-17);ctx.restore();}
-  root.ArcadeWeaponRenderer={draw,pickup,itemArtwork};
+  // A melee pose already includes its blade. Traversal, falling and the
+  // slide also have their own hand drawings.
+  function drawEquipped(ctx,p,e,mode){
+    if(p.form==='robot'||root.ArcadeSoldierAnimation.pose(p,mode,e).armed)draw(ctx,p,e);
+  }
+  root.ArcadeWeaponRenderer={draw,drawEquipped,pickup,itemArtwork};
 })(typeof window!=='undefined'?window:globalThis);

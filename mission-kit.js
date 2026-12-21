@@ -50,8 +50,6 @@
     if((player.form==='soldier'||player.form==='robot')&&!player.transform&&!player.rope&&!player.ladder&&!powers.flame){
       const pose=ArcadeSoldierAnimation.pose(player,mode,stats);
       if(pose.armed||player.form==='robot'){
-        const gait=player.form==='robot'?null:ArcadeSoldierAnimation.gait(player,mode,stats);
-        if(gait)ctx.translate(0,gait.bob);
         ArcadeWeaponRenderer.draw(ctx,player,stats);
       }
     }

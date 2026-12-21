@@ -54,7 +54,7 @@
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const floors=[805,670,541,412,296];
   const platforms=floors.map((y,i)=>({id:i,x:[0,48,34,61,14][i],y,w:[729,635,660,612,701][i],kind:i?'deck':'ground',thickness:12}));
-  const ladders=[165,559,207,464].map((x,i)=>({id:i,x,top:floors[i+1],bottom:floors[i]}));
+  const ladders=[165,559,207,464].map((x,i)=>({id:i,x,top:floors[i+1],bottom:floors[i],rungSpacing:9}));
   const steps={barrel:{label:'Barril rodante',wind:.79,act:.63},wrench:{label:'Llave búmeran',wind:.63,act:.68},
     rush:{label:'Embestida',wind:.8,act:.92},stomp:{label:'Pisotón sísmico',wind:.56,act:.92},crane:{label:'Gancho de grúa',wind:.98,act:.78}};
   const names=Object.keys(steps);

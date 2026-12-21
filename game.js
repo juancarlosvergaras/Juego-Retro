@@ -311,7 +311,7 @@
       bob=>sprite(img,frames,row,frame,player.x,player.y+bob-lift,scale,facing),img===meleeSoldier.texture?{row,frame}:null);
     if(player.jetpack&&player.form!=='wolf'&&!encounter.extraction)drawJetpack('front');
     const armed=!powers.flame&&!encounter.extraction&&player.form!=='wolf'&&!player.ladder&&!player.rope&&!player.transform&&ArcadeSoldierAnimation.pose(player,mode,encounter).armed;
-    if(armed){ctx.save();if(gait)ctx.translate(0,gait.bob);ArcadeWeaponRenderer.draw(ctx,player,encounter);ctx.restore();}
+    if(armed)ArcadeWeaponRenderer.draw(ctx,player,encounter);
     if(mode.sliding&&player.grounded){ctx.fillStyle='#b9a08080';for(let i=0;i<4;i++){const phase=(player.anim*9+i*.23)%1;ctx.fillRect(player.x-player.facing*(15+phase*25),player.y-2-phase*5,4-phase*2,2);}}
     if(player.landing>0){const spread=(.24-player.landing)*80;ctx.fillStyle='#d9c5a088';for(const side of [-1,1])ctx.fillRect(player.x+side*(12+spread)-3,player.y-3,6,3);}
     if(player.transform>0){ctx.strokeStyle='#bad9df';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y-30,27+Math.sin(player.anim*22)*3,42,0,0,Math.PI*2);ctx.stroke();}

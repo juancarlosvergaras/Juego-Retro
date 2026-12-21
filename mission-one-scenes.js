@@ -390,7 +390,6 @@
       const body=melee?actors?.melee:images.soldier,frames=melee?root.MELEE_FRAMES:F;
       animation.drawGait(c,p,gait,i=>frame(c,images.soldier,F[1][i],0,0,46/145),
         bob=>frame(c,body,frames[pose.row][pose.frame],0,bob,melee?root.MELEE_SCALE:46/145),melee?pose:null);
-      if(gait)c.translate(0,gait.bob);
       if(pose.armed)root.ArcadeWeaponRenderer?.draw(c,p,loadout);
     }else root.ArcadeZombieForm?.drawPlayer(c,p);
     c.restore();

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cap Dollar · Estudio de movimiento</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#0c131d;color:#edf4ef;font:15px system-ui}
+    main{max-width:980px;margin:auto;padding:24px 16px}
+    header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{justify-content:space-between;margin-bottom:20px}
+    h1{font-size:clamp(22px,4vw,32px);letter-spacing:-1px;margin:3px 0}
+    small,figcaption{font:bold 12px monospace;letter-spacing:1.3px;color:#f6c66d;text-transform:uppercase}
+    button,select{background:#1b2a39;color:inherit;border:1px solid #425465;font:inherit;border-radius:6px;padding:8px 11px;cursor:pointer}
+    button:hover,select:hover{border-color:#8adde0}#pause{background:#88e0ce;color:#122a30;font-weight:700}
+    section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    figure{margin:0;position:relative;border:1px solid #314151;overflow:hidden;border-radius:8px;background:#202d3e}
+    canvas{display:block;width:100%;image-rendering:pixelated}
+    figcaption{position:absolute;top:10px;left:12px;color:#d8ebe8;letter-spacing:1px}
+    output{color:#a9c1d2;float:right}p{font-size:14px;color:#a9c1d2}
+    @media(max-width:690px){section{grid-template-columns:repeat(2,1fr);gap:6px}figcaption{font-size:10px;top:5px;left:6px}}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><small>Cap Dollar / Pixel art</small><h1>Estudio de movimiento</h1></div>
+      <nav aria-label="Reproducción">
+        <button id="pause">Pausar</button>
+        <button id="step">+1 cuadro</button>
+        <button id="flip">Girar</button>
+        <select id="speed" aria-label="Velocidad">
+          <option value="1">Velocidad real</option><option value=".5">½ velocidad</option><option value=".25">¼ velocidad</option>
+        </select>
+      </nav>
+    </header>
+    <section id="frames"></section>
+    <p id="note">Cargando los personajes…</p>
+  </main>
+  <script src="physics.js"></script>
+  <script src="soldier-v2-atlas.js"></script><script src="melee-atlas.js"></script>
+  <script src="pixel-stride.js"></script><script src="soldier-animation.js"></script>
+  <script src="weapon-renderer.js"></script>
+  <script src="progression.js"></script><script src="zombie-form.js"></script>
+  <script src="mission-kit.js"></script>
+  <script>
+    const A=ArcadeSoldierAnimation,images={},get=id=>document.getElementById(id);
+    const studies=[
+      ['Marcha',52/145],['Carrera',104/220],['Paso bajo',40/65],
+      ['Puntería',104/220],['Salto',1.18],['Escalada',26/95],
+      ['Luchador',62/(145*1.1)],['Zombi',73/145],['Persecución',140/220]
+    ];
+    const panels=studies.map(([label,period])=>{
+      const figure=document.createElement('figure'),canvas=document.createElement('canvas');
+      canvas.width=152;canvas.height=108;
+      const caption=document.createElement('figcaption');caption.textContent=label;
+      figure.append(canvas,caption);get('frames').append(figure);
+      const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+      return {c,period,phase:0};
+    });
+    let paused=false,facing=1,last=0;
+    function pause(value){paused=value;get('pause').textContent=paused?'Reproducir':'Pausar';}
+    get('pause').onclick=()=>pause(!paused);
+    get('flip').onclick=()=>{facing*=-1;};
+    get('step').onclick=()=>{pause(true);for(const panel of panels)panel.phase=((Math.floor(panel.phase*12)+1)%12+.01)/12;};
+    function paint({c,phase:t,period},i){
+      const dir=facing,x=76,y=94;
+      c.fillStyle='#1c2b3b';c.fillRect(0,0,152,108);
+      for(let j=0;j<5;j++){
+        c.fillStyle=['#223344','#283b4c','#304354','#394d5b','#415562'][j];
+        c.fillRect(0,20+j*15,152,15);
+      }
+      c.fillStyle='#111d29';c.fillRect(0,y,152,14);
+      c.fillStyle='#85939a';c.fillRect(0,y,152,1);
+      c.fillStyle='#536575';c.fillRect(0,y+1,152,3);
+      const running=i===1||i===3||i===8,dist=[52,104,40,104,0,0,62,73,140][i];
+      c.fillStyle='#1e2b36';
+      for(let j=-12;j<13;j++)c.fillRect(x+dir*Math.round(j*dist/4-t*dist),y+1,2,3);
+      const p=Object.assign(ArcadePhysics.createPlayer(),{x,y,facing:dir,walkCycle:t,anim:t*period,
+        aim:{x:dir,y:0},vx:dir*(running?220:145),crouching:i===2});
+      if(i===2)p.vx=dir*65;
+      if(i===3)p.aim={x:dir*Math.SQRT1_2,y:-Math.SQRT1_2};
+      if(i===4){
+        const age=t*period,air=860/1050;
+        p.vx=0;p.grounded=age>=air;
+        p.landing=p.grounded?Math.max(0,.24+air-age):0;
+        if(!p.grounded){p.vy=-430+age*1050;p.y-=Math.round((430*age-525*age*age)*.43);}
+      }
+      if(i===5){
+        const offset=Math.round(t*26);
+        c.fillStyle='#1c2b3b';c.fillRect(0,0,152,108);
+        for(const dx of [-9,7]){c.fillStyle='#a87338';c.fillRect(x+dx,0,3,108);}
+        for(let j=-10;j<2;j++){c.fillStyle='#e1ad56';c.fillRect(x-7,80+offset+j*13,14,2);}
+        p.ladder={top:-54,bottom:214};p.grounded=false;p.y=80-offset;
+        c.save();c.translate(0,offset);A.basePose(c,p);c.restore();return;
+      }
+      if(i>=6){
+        p.form=i===6?'fighter':'zombie';
+        A.baseSprite(c,p,i===8?1:0,t);
+      }else{
+        ArcadeMissionKit.drawShooter(c,p,{crouching:p.crouching},{inventory:{selected:i===3?5:3}},images,{},[]);
+      }
+    }
+    function loop(now){
+      const delta=Math.min(.1,(now-last)/1000)*Number(get('speed').value);last=now;
+      panels.forEach((panel,i)=>{if(!paused)panel.phase=(panel.phase+delta/panel.period)%1;paint(panel,i);});
+      requestAnimationFrame(loop);
+    }
+    images.soldier=new Image();images.soldier.src='assets/sprites/soldado-v2.png';
+    Promise.all([images.soldier.decode(),...['soldier','fighter','zombie'].map(A.loadBase)]).then(()=>{
+      get('note').textContent='Cada ciclo tiene su propio ritmo. Usa +1 cuadro para avanzar una doceava parte de cada ciclo. El arco del salto se muestra a escala reducida.';
+      last=performance.now();requestAnimationFrame(loop);
+    }).catch(error=>get('note').textContent='No se pudo cargar el arte. '+error.message);
+  </script>
+</body>
+</html>

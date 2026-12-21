@@ -29,7 +29,7 @@
     if(e&&im.soldier){
       root.ArcadeNewYorkRenderer.drawCharacter(c,im,p,e,mode,rig.platforms);
       if(['soldier','robot'].includes(p.form)&&!p.transform&&!p.ladder&&!p.rope)
-        root.ArcadeWeaponRenderer.draw(c,p,e);
+        root.ArcadeWeaponRenderer.drawEquipped(c,p,e,mode);
       if(p.jetpack)root.ArcadeJetpackRenderer.draw(c,p,rig.platforms,'front',p.fuelMax);
     }else crew(c,im.crew,0,0,p.x,p.y,p.facing);
     c.restore();

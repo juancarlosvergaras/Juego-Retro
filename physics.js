@@ -126,7 +126,10 @@
       p.rope=null;p.ladder=null;
       if(p.ram)p.ram.blocked=true;
     }
-    if(p.form==='zombie'&&p.grounded)p.zombieStride=(p.zombieStride||0)+Math.abs(p.x-oldX)/88;
+    if(p.form==='zombie'&&p.grounded){
+      const stride=Math.abs(p.vx)>170?140:73;
+      p.zombieStride=(p.zombieStride||0)+Math.abs(p.x-oldX)/stride;
+    }
     advanceJumpTurn(p,dt);
     return result;
   }

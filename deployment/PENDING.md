@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261221T194931Z
+
+Animaciones de 12 fotogramas para los personajes, apoyo en los peldaños y sincronización de las armas con el movimiento. [Cambios y verificación](releases/20261221T194931Z.md)
+
 ## Publicado en Mac mini · 20261221T191133Z
 
 Revisión completa de las misiones en dos pasadas: vidas que solo reinician la misión donde se agotan, jefes que no resucitan, recargas que conservan el progreso, avisos de peligro del tamaño real del daño y 22 pruebas nuevas. [Cambios, verificación y pendientes](releases/20261221T191133Z.md)

@@ -166,7 +166,11 @@
         const shot=cue.shot,length=shot.dur||6,t=still?(shot.still??length*.6):timeline.shotTime();
         c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle='#05080d';c.fillRect(0,0,canvas.width,canvas.height);
         c.setTransform(view.scale,0,0,view.scale,view.ox,view.oy);c.imageSmoothingEnabled=false;
-        c.save();c.beginPath();c.rect(0,0,view.w,STAGE_H);c.clip();try{shot.draw(c,t,{w:view.w,h:STAGE_H,cx:view.w/2,dur:length,u:clamp(t/length),still,data:session.data||{}});}catch(error){if(!session.warned){session.warned=true;root.console?.warn?.('Plano «'+shot.id+'»:',error);}}c.restore();
+        c.save();c.beginPath();c.rect(0,0,view.w,STAGE_H);c.clip();try{
+          const v={w:view.w,h:STAGE_H,cx:view.w/2,dur:length,u:clamp(t/length),still,data:session.data||{}};
+          if(root.ArcadePixelCinema)root.ArcadePixelCinema.shot(c,shot,t,v);
+          else shot.draw(c,t,v);
+        }catch(error){if(!session.warned){session.warned=true;root.console?.warn?.('Plano «'+shot.id+'»:',error);}}c.restore();
         // Cada plano entra desde negro.
         const fade=still?0:1-clamp(timeline.shotTime()/FADE);
         if(fade>0){c.setTransform(1,0,0,1,0,0);c.globalAlpha=fade;c.fillStyle='#05080d';c.fillRect(0,0,canvas.width,canvas.height);c.globalAlpha=1;}
@@ -195,7 +199,7 @@
       timeline.update(dt);if(!session)return;
       shotAudio();
       // Con planos fijos basta repintar al cambiar algo (o cada medio segundo, por si llega una imagen).
-      if(!still||dirty||now-lastPaint>500)paint(now);
+      if(dirty||now-lastPaint>=(still?500:1000/30-1))paint(now);
       raf=root.requestAnimationFrame(frame);
     }
     function advance(){

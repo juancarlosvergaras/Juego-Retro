@@ -56,6 +56,7 @@
     c.drawImage(art.heli,sx,sy,sw,sh,Math.round(pos.x-ax*scale),Math.round(pos.y-ay*scale),sw*scale,sh*scale);c.restore();
   }
   function transmission(c,t,kicker,line){
+    root.ArcadePixelCinema?.finish(c);
     c.fillStyle='#0b151eea';c.fillRect(0,0,960,46);c.fillRect(0,463,960,77);
     c.textAlign='center';c.font='bold 15px Consolas, monospace';c.fillStyle='#f7bf68';c.fillText(kicker,480,29);
     c.fillStyle='#edf1e9';c.font='bold 20px Consolas, monospace';c.fillText(line,480,508,900);c.textAlign='left';

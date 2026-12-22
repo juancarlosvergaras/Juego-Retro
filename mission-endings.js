@@ -7,6 +7,7 @@
     const age=state.endingAge||0,t=state.time,stage=phase(age),scale=Math.min(w/960,h/540);
     c.save();c.imageSmoothingEnabled=false;c.fillStyle='#182a36';c.fillRect(0,0,w,h);
     c.translate((w-960*scale)/2,(h-540*scale)/2);c.scale(scale,scale);
+    c.beginPath();c.rect(0,0,960,540);c.clip();
     const sky=c.createLinearGradient(0,0,0,540);
     sky.addColorStop(0,'#304c66');sky.addColorStop(1,'#e3bd83');
     c.fillStyle=sky;c.fillRect(0,0,960,540);
@@ -24,12 +25,14 @@
       const cableX=heliX+10,end=cableTop+(feet-actorHeight*.75-cableTop)*ease((age-1.7)/1.7);
       c.strokeStyle='#554638';c.lineWidth=2;c.beginPath();c.moveTo(cableX,cableTop);c.lineTo(cableX,Math.max(cableTop,end));c.stroke();
       const actor={...state.player,x:0,y:0,vx:0,vy:0,anim:t,grounded:lift===0,facing:1,
-        jetpack:false,heroFlight:false,rope:null,ladder:null,crouching:false,transform:0,
+        claw:0,slide:0,ram:null,wolfAttack:null,kick:0,landing:0,
+        jetpack:false,heroFlight:false,rope:lift>0?{length:0}:null,hangCycle:Math.floor(t*4),ladder:null,crouching:false,transform:0,
         cloak:0,hurt:0,respawnProtection:0,jumpTurn:null,aim:{x:1,y:0}};
       c.save();c.translate(Math.round(actorX),Math.round(feet));c.scale(actorScale,actorScale);
       root.ArcadeMissionKit.drawShooter(c,actor,{},state.combat,images,{},[]);c.restore();
     }
     root.ArcadePatrolHelicopter.draw(c,images.patrolHeli,heliX,heliY,242-flight*130,t);
+    root.ArcadePixelCinema?.finish(c);
     c.fillStyle='#101b28ed';c.fillRect(0,0,960,64);c.fillRect(0,450,960,90);c.textAlign='center';
     c.fillStyle='#f3d28d';c.font='bold 15px monospace';c.fillText('MISIÓN 03 COMPLETADA',480,29);
     c.fillStyle='#f2f4e9';c.font='bold 29px monospace';c.fillText(age<7?'EL CENTINELA HA CAÍDO':'RUMBO AL PUERTO',480,492);

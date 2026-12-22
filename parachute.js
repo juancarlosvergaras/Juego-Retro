@@ -15,5 +15,15 @@
     c.drawImage(image,a.frame%4*w,Math.floor(a.frame/4)*h,w,h,Math.round(x-192*k),Math.round(y-470*k),384*k,512*k);
     c.restore();
   }
-  const api={advance,sample,drawCanopy,FLIGHT,DURATION};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeParachute=api;
+  // El arnés es el pivote. La brisa desplaza las botas sin soltar las manos.
+  function drawPassenger(c,sheet,p,time,zoom=1){
+    c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(zoom,zoom);
+    c.translate(0,-44);c.rotate(Math.sin(time*2.2)*.085);c.translate(0,44);
+    if(!root.ArcadeSoldierAnimation?.baseSprite?.(c,{x:0,y:0,form:'soldier'},7,time*.7)){
+      const f=root.CLIMB_FRAMES?.[1][Math.floor(time*4)%4],k=.14;
+      if(sheet&&f)c.drawImage(sheet,...f.slice(0,4),-f[2]*k/2,-f[3]*k,f[2]*k,f[3]*k);
+    }
+    c.restore();
+  }
+  const api={advance,sample,drawCanopy,drawPassenger,FLIGHT,DURATION};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeParachute=api;
 })(typeof window!=='undefined'?window:globalThis);

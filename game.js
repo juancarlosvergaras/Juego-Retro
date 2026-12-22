@@ -324,7 +324,7 @@
     ArcadePhysics.jumpTurn.apply(ctx,player);
     const height=drawPlayer();
     ctx.restore();
-    if(height===undefined)return;
+    if(height===undefined||encounter.extraction)return;
     ctx.fillStyle='#ffd176';ctx.beginPath();ctx.moveTo(player.x-4,player.y-height-10);ctx.lineTo(player.x+4,player.y-height-10);ctx.lineTo(player.x,player.y-height-5);ctx.fill();
   }
   function drawJetpack(layer='back'){ArcadeJetpackRenderer.draw(ctx,player,platforms,layer,fuelMax);}
@@ -390,12 +390,15 @@
       }
     }
     if(WORLD.ground>camera.y&&WORLD.ground-55<camera.y+canvas.height)window.ArcadeSceneryAnimation?.draw(ctx,'mixer',ambience.t,333,WORLD.ground,58);
-    window.ArcadeWorldLighting?.fixtures(ctx,1,{platforms},camera,canvas.width,canvas.height,ambience.t);ArcadeAmbience.crane(ctx,ambience,building);ArcadeAmbience.workers(ctx,ambience);ArcadeEncounter.drawEnvironment(ctx,encounter,player,platforms);ArcadeChallenges.draw(ctx,challenges);drawPickups();drawFuelTanks();ArcadeCheckpoints.draw(ctx,checkpoints,false,player.anim,{left:camera.x,right:camera.x+canvas.width,top:camera.y,bottom:camera.y+canvas.height});ArcadeMedkits.draw(ctx,encounter.medkits,player,camera,canvas.height);drawTraversal();drawEncounter();if(encounter.extraction)ArcadeExtraction.draw(ctx,encounter.extraction);if(arrival?.visible)ArcadeArrival.draw(ctx,arrival,player);if(!encounter.extraction?.boarded&&!arrival?.active)drawPlayerWithMarker();if(player.fighterImpact)ArcadeAdvancedForms.drawFighterImpact(ctx,player);ArcadeZombieForm.drawEffects(ctx,encounter);if(!encounter.extraction){ArcadePowers.draw(ctx,powers,player,encounter,{top:camera.y,bottom:camera.y+canvas.height});window.ArcadePowerFx?.draw(ctx,powers,player,encounter);}if(player.jetpack){const ratio=Math.max(0,Math.min(1,player.fuel/fuelMax)),x=player.x+20,y=player.y-48;ctx.fillStyle='#10232e';ctx.fillRect(x-2,y-12,40,21);ctx.fillStyle='#e5f5ee';ctx.font='7px monospace';ctx.fillText('GAS '+Math.ceil(ratio*100)+'%',x,y-3);ctx.fillStyle='#364953';ctx.fillRect(x,y,35,5);ctx.fillStyle=ratio<.2?'#ff7257':'#f1c553';ctx.fillRect(x,y,35*ratio,5);}
-    if(player.healGlow>0){ctx.save();ctx.globalAlpha=player.healGlow/.7;ctx.fillStyle='#c4ff84';const hy=player.y-58-(.7-player.healGlow)*24;ctx.fillRect(player.x-2,hy-5,4,12);ctx.fillRect(player.x-6,hy-1,12,4);ctx.restore();}
-    if(player.hurt>0){const t=1-player.hurt/.32;ctx.save();ctx.globalAlpha=1-t;for(let i=0;i<10;i++){const a=i*Math.PI/5,d=8+t*30;ctx.fillStyle=i%2?'#ff805c':'#ffe5ab';ctx.fillRect(Math.round(player.hitX+Math.cos(a)*d),Math.round(player.hitY+Math.sin(a)*d),i%2?4:2,3);}ctx.restore();}ArcadeScore.draw(ctx,score);ctx.restore();
+    window.ArcadeWorldLighting?.fixtures(ctx,1,{platforms},camera,canvas.width,canvas.height,ambience.t);ArcadeAmbience.crane(ctx,ambience,building);ArcadeAmbience.workers(ctx,ambience);ArcadeEncounter.drawEnvironment(ctx,encounter,player,platforms);ArcadeChallenges.draw(ctx,challenges);drawPickups();drawFuelTanks();ArcadeCheckpoints.draw(ctx,checkpoints,false,player.anim,{left:camera.x,right:camera.x+canvas.width,top:camera.y,bottom:camera.y+canvas.height});ArcadeMedkits.draw(ctx,encounter.medkits,player,camera,canvas.height);drawTraversal();drawEncounter();if(encounter.extraction)ArcadeExtraction.draw(ctx,encounter.extraction);if(arrival?.visible)ArcadeArrival.draw(ctx,arrival,player);if(!encounter.extraction?.boarded&&!arrival?.active)drawPlayerWithMarker();
+    const inCombat=!encounter.extraction&&!arrival?.active;
+    if(inCombat){if(player.fighterImpact)ArcadeAdvancedForms.drawFighterImpact(ctx,player);ArcadeZombieForm.drawEffects(ctx,encounter);ArcadePowers.draw(ctx,powers,player,encounter,{top:camera.y,bottom:camera.y+canvas.height});window.ArcadePowerFx?.draw(ctx,powers,player,encounter);}if(inCombat&&player.jetpack){const ratio=Math.max(0,Math.min(1,player.fuel/fuelMax)),x=player.x+20,y=player.y-48;ctx.fillStyle='#10232e';ctx.fillRect(x-2,y-12,40,21);ctx.fillStyle='#e5f5ee';ctx.font='7px monospace';ctx.fillText('GAS '+Math.ceil(ratio*100)+'%',x,y-3);ctx.fillStyle='#364953';ctx.fillRect(x,y,35,5);ctx.fillStyle=ratio<.2?'#ff7257':'#f1c553';ctx.fillRect(x,y,35*ratio,5);}
+    if(inCombat&&player.healGlow>0){ctx.save();ctx.globalAlpha=player.healGlow/.7;ctx.fillStyle='#c4ff84';const hy=player.y-58-(.7-player.healGlow)*24;ctx.fillRect(player.x-2,hy-5,4,12);ctx.fillRect(player.x-6,hy-1,12,4);ctx.restore();}
+    if(inCombat&&player.hurt>0){const t=1-player.hurt/.32;ctx.save();ctx.globalAlpha=1-t;for(let i=0;i<10;i++){const a=i*Math.PI/5,d=8+t*30;ctx.fillStyle=i%2?'#ff805c':'#ffe5ab';ctx.fillRect(Math.round(player.hitX+Math.cos(a)*d),Math.round(player.hitY+Math.sin(a)*d),i%2?4:2,3);}ctx.restore();}ArcadeScore.draw(ctx,score);ctx.restore();
     window.ArcadeMissionOneFx?.draw(ctx,camera,canvas.width,canvas.height,{player,encounter,platforms,powers,time:ambience.t,arrival,checkpoint:checkpoints.active?checkpoint:null},WORLD);
     ArcadeAmbience.rain(ctx,ambience,camera,canvas.width,canvas.height);ctx.restore();
-    if(player.hurt>0){ctx.strokeStyle='rgba(244,93,62,'+(player.hurt/.32*.65)+')';ctx.lineWidth=6;ctx.strokeRect(3,3,canvas.width-6,canvas.height-6);}
+    if(!inCombat)window.ArcadePixelCinema?.finish(ctx);
+    if(inCombat&&player.hurt>0){ctx.strokeStyle='rgba(244,93,62,'+(player.hurt/.32*.65)+')';ctx.lineWidth=6;ctx.strokeRect(3,3,canvas.width-6,canvas.height-6);}
     presentation?.draw(ctx,canvas.width,canvas.height);
     if(!updateHud)return;ArcadeProgression.showLives(document,profile);window.ArcadeMobile?.update(player,encounter,profile,powers,paused||encounter.dead||player.transform>0||!!encounter.extraction||!!arrival?.active);
     document.getElementById('score-value').textContent=profile.wallet.toLocaleString('es-CO');

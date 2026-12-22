@@ -31,7 +31,7 @@ test('mission 2 restores elapsed time only when resuming the same run',async()=>
  const legacy=await game('?entry=resume',{[key]:JSON.stringify({x:400,landed:true})});assert.ok(legacy.state.time<1);
 });
 
-async function game(query='?entry=select',initial={}){
+async function game(query='?entry=select',initial={},setup){
  const requestedImages=[],data=new Map(Object.entries(initial)),listeners={},elements=new Map();let frame,view,wheelState,menuCallbacks,resizeCallback,navigation;
  // Stable loot prevents an unrelated random ammunition pickup during input tests.
  if(data.has('cap-dollar.mission-two.v1')){const saved=JSON.parse(data.get('cap-dollar.mission-two.v1'));saved.lootSeed??=77;data.set('cap-dollar.mission-two.v1',JSON.stringify(saved));}
@@ -40,11 +40,41 @@ async function game(query='?entry=select',initial={}){
  const context={ArcadeJetpackRenderer:require('../jetpack-renderer'),ArcadeCheckpoints:require('../checkpoints'),ArcadeWreckedCars:require('../wrecked-cars'),ArcadeZombieForm:{...require('../zombie-form'),setSheet(){},setExtra(){},setPlayerSheets(){},setIdleSheet(){},setRunSheet(){},setShockSheet(){}},ArcadeStormZombie:require('../storm-zombie'),ArcadeMausoleumKing:{...require('../mausoleum-king'),prepareAtlas:()=>({}),prepareZombieStrips:()=>({}),setRockSheet(){}},ArcadeCemeteryBat:require('../cemetery-bat'),ArcadeCemeteryZombies:require('../cemetery-zombies'),ArcadeWaterCrater:{...require("../water-crater.js"),prepareSprite:image=>image},window,console,Math,Set,Map,Number,JSON,URLSearchParams,ArcadeImpact:require('../impact-effects.js'),location:{search:query,assign:url=>navigation=url},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},document:{getElementById:element,querySelector:element,querySelectorAll:()=>[],addEventListener(){}},ResizeObserver:class{constructor(callback){resizeCallback=callback;}observe(){}},Image:class{set src(v){requestedImages.push(v);queueMicrotask(()=>this.onload());}},requestAnimationFrame:fn=>frame=fn,
  ArcadeMissionCombat:require('../mission-combat.js'),ArcadeCityTank:require('../city-tank.js'),ArcadeMissionTwoLoot:require('../mission-two-loot.js'),ArcadeScore:require('../score.js'),ArcadeDifficulty:require('../difficulty.js'),ArcadeArsenal:require('../arsenal.js'),ArcadePowers:require('../powers.js'),ArcadeSoundEvents:require('../sound-events.js'),ArcadeMissionHud:{create:()=>({update(){}})},ArcadePowerSprites:{setSpriteSheet(){},setOrbitalSheet(){}},prepareWhiteDeath:image=>image,ArcadePhysics:require('../physics.js'),ArcadeLevelTwo:require('../level-two.js'),ArcadeParachute:parachute,ArcadeCampaign:campaign,ArcadeProgression:require('../progression.js'),ArcadeSoldierAnimation:require('../soldier-animation.js'),
  ArcadeAudio:{create:()=>({play(){},loop(){},setRunning(){},unlock(){}})},ArcadeCharacterWheel:{create:()=>({setSprites(){},update(...args){wheelState=args;}})},ArcadeLevelTwoRenderer:{create:()=>({draw(_ctx,state,camera){view={state,camera};}})},SOLDIER_V2_FRAMES:[[[0,0,10,10]]],ACTION_FRAMES:{wolf:[[0,0,0,0,0,0,0,[0,0,10,10]]]}};
+ setup?.(context,element);
  vm.runInNewContext(fs.readFileSync(require.resolve('../level-two-game.js'),'utf8'),context);await new Promise(resolve=>setImmediate(resolve));
  let now=0;function tick(seconds){for(let i=0;i<Math.ceil(seconds*120);i++){now+=1000/120;frame(now);}}
  function key(code,down=true,event={}){listeners[down?'keydown':'keyup']({code,repeat:false,preventDefault(){},...event});}
  tick(.05);return{tick,key,element,data,requestedImages,resize:()=>resizeCallback(),get state(){return view.state;},get camera(){return view.camera;},get wheel(){return wheelState;},get menu(){return menuCallbacks;},get navigation(){return navigation;},pagehide:()=>listeners.pagehide?.()};
 }
+test('mission 2 pickup keeps the shield in inventory, with one actor and no combat layer',async()=>{
+ const saved={inside:true,x:70,landed:true,hp:8,shield:8,king:{defeated:true}};
+ let paint,combat=0,actors=0,passengers=0,results;
+ const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify(saved)},(ctx,element)=>{
+  const noop=()=>{};
+  element('level-two').getContext=()=>({save:noop,restore:noop,translate:noop,scale:noop});
+  ctx.ArcadeLevelTwoRenderer.create=()=>({draw(c,state,camera,w,h,draw){paint={state,draw};}});
+  const script=require('../mission-two-outro');
+  ctx.window.ArcadeMissionTwoOutro=ctx.ArcadeMissionTwoOutro={...script,overlay:noop,
+   draw(c,t,x,image,clock,passenger){if(script.script(t,x).player.hidden){passengers++;passenger();}}};
+  ctx.window.ArcadeMissionResults=ctx.ArcadeMissionResults={rows:noop,show(view){results=view;}};
+  ctx.window.ArcadePowerFx={draw(){combat++;}};
+  ctx.ArcadeMissionKit={drawShooter(){actors++;}};
+  ctx.ArcadeMissionCombat={...ctx.ArcadeMissionCombat,draw(){combat++;}};
+  for(const name of ['ArcadeCheckpoints','ArcadeMissionTwoLoot','ArcadeScore','ArcadeCityTank','ArcadeCemeteryZombies']){
+   ctx[name]={...ctx[name],draw:noop,drawGraves:noop};
+  }
+  ctx.ArcadeMedkits={draw:noop};
+  ctx.window.ArcadeSkyExpedition=null;
+ });
+ g.key('ArrowUp');g.tick(.1);
+ for(const dt of [1,2.3,.4,1,1.4]){
+  g.tick(dt);actors=0;paint.draw();
+  assert.equal(actors,1);assert.equal(combat,0);assert.equal(paint.state.player.shield,8);
+ }
+ assert.equal(passengers,3);
+ g.key('Space');g.tick(.04);results.next.run();
+ assert.equal(JSON.parse(g.data.get('cap-dollar.campaign.v1')).shield,8);
+});
 test('dirigible reward is collected by the actual mission runtime and survives resume and retry',async()=>{
  const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:9000,landed:true,hp:8,tank:{hp:0}})}),p=g.state.player,deck=g.state.geometry.platforms.find(s=>s.airship);
  Object.assign(p,{x:9000,y:deck.y,ground:deck,grounded:true,vx:0,vy:0});g.tick(.03);assert.equal(p.jetpackMk2,true);assert.equal(JSON.parse(g.data.get('obra10.progress.v1')).jetpackMk2,true);

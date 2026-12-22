@@ -49,7 +49,7 @@
  function create(saved={},difficulty=1){
   // Las cajas del jefe se numeran con el reloj del intento, que vuelve a cero: no se recuerdan entre intentos.
   const distance=clamp(finite(saved.distance,0),0,LENGTH),checkpoint=clamp(finite(saved.checkpoint,0),0,7800);
-  return{time:0,elapsed:Math.max(0,finite(saved.elapsed,0)),distance,checkpoint,scroll:distance*5,intro:distance?INTRO:0,ending:saved.complete?ENDING:saved.ending?0:-1,complete:!!saved.complete,
+  return{time:0,elapsed:Math.max(0,finite(saved.elapsed,0)),distance,checkpoint,scroll:distance*5,intro:distance||saved.ending||saved.complete?INTRO:0,ending:saved.complete?ENDING:saved.ending?0:-1,complete:!!saved.complete,
    wave:Math.floor(distance/260),difficulty,grenades:[],bullets:[],effects:[],parts:[],mines:[],pools:[],pickups:[],events:[],enemies:[],
    awarded:new Set(saved.awarded||[]),collected:new Set(saved.collected||[]),taken:new Set((saved.taken||[]).filter(id=>!String(id).startsWith('boss-ammo-'))),supplyAge:0,shootWait:0,plasmaWait:0,
    boss:{id:'road-rig',kind:'road',type:'rig',x:saved.ending?740:1180,y:425,w:410,h:190,hp:saved.complete||saved.ending?0:180*difficulty,maxHp:180*difficulty,active:!!saved.ending||!!saved.complete,stage:0,phase:'entry',age:0,shot:.6,cycle:0,hit:0,frozen:0,slow:0,flash:0,death:0},

@@ -58,7 +58,7 @@
    }
    c.restore();
   }
-  function title(c,small,big,detail){c.fillStyle='#081b29ec';c.fillRect(0,0,960,66);c.fillRect(0,458,960,82);c.textAlign='center';c.fillStyle='#ffc96c';c.font='bold 15px monospace';c.fillText(small,480,39);c.fillStyle='#ebf7ed';c.font='bold 25px monospace';c.fillText(big,480,491);c.fillStyle='#b8d5d6';c.font='12px monospace';c.fillText(detail,480,520);}
+  function title(c,small,big,detail){c.fillStyle='#081b29ec';c.fillRect(0,0,960,66);c.fillRect(0,480,960,60);c.textAlign='center';c.fillStyle='#ffc96c';c.font='bold 15px monospace';c.fillText(small,480,39);c.fillStyle='#ebf7ed';c.font='bold 22px monospace';c.fillText(big,480,505);c.fillStyle='#b8d5d6';c.font='12px monospace';c.fillText(detail,480,528);}
   function background(c,s){
    const img=[images.city,images.midtown,images.plaza][s.floor];
    if(s.floor===2){const height=Math.round(img.height*960/img.width);c.drawImage(img,0,472-Math.round(893*height/1024),960,height);return;}
@@ -97,7 +97,14 @@
     for(const car of s.traffic)if(!car.front)vehicle(c,car);
     if(s.activePickup)ArcadePickupRenderer.draw(c,s.activePickup,s.time,p);
     const stations=ArcadeNewYorkWorld.checkpoints.map(x=>({id:x,x,y:472,inside:false}));ArcadeCheckpoints.draw(c,{stations,active:s.checkpointX,visited:new Set(stations.filter(v=>v.x<=s.checkpointX).map(v=>v.id)),flash:0},false,s.time,{left:s.camera.x,right:s.camera.x+960,top:0,bottom:540});const end=ArcadeNewYorkWorld.widths[s.floor];if(visible(end-200)){c.fillStyle='#11252be8';c.fillRect(end-380,370,350,36);c.fillStyle='#c8e8de';c.font='bold 14px monospace';c.textAlign='center';c.fillText(s.floor===0?'↑ HACIA MIDTOWN':'↑ ENTRAR A LA PLAZA FINAL',end-205,393);}}
-   else boss(c,s);for(const n of s.enemies)if(visible(n.x))troop(c,n);for(const a of s.allies)if(visible(a.x))troop(c,a,true);c.save();if(p.respawnProtection>0)c.globalAlpha*=ArcadeProgression.respawnAlpha(p);if(s.ending<0)ArcadePhysics.jumpTurn.apply(c,p);drawCharacter(c,images,p,e,mode,s.geometry.platforms);if(p.form!=='wolf'&&p.form!=='zombie'&&!p.rope&&!p.ladder&&!p.transform)ArcadeWeaponRenderer.drawEquipped(c,p,e,mode);if(p.jetpack)ArcadeJetpackRenderer.draw(c,p,s.geometry.platforms,'front',p.fuelMax);c.restore();for(const car of s.traffic)if(car.front)vehicle(c,car);ArcadeMissionCombat.draw(c,e,powers,p,{left:s.camera.x,right:s.camera.x+960,top:0,bottom:540});for(const d of s.debris)ArcadeBossAttackSprites.draw(c,'blast',d.age,d.x,d.y,140,110,{ground:true,duration:1,loop:false});c.restore();
+   else boss(c,s);for(const n of s.enemies)if(visible(n.x))troop(c,n);for(const a of s.allies)if(visible(a.x))troop(c,a,true);
+   if(root.ArcadePixelCinema&&(s.intro<4||s.ending>=0)){
+     player=p=root.ArcadePixelCinema.actor(p,s,'walk');
+     mode={};
+   }
+   c.save();if(p.respawnProtection>0)c.globalAlpha*=ArcadeProgression.respawnAlpha(p);if(s.ending<0)ArcadePhysics.jumpTurn.apply(c,p);drawCharacter(c,images,p,e,mode,s.geometry.platforms);if(p.form!=='wolf'&&p.form!=='zombie'&&!p.rope&&!p.ladder&&!p.transform)ArcadeWeaponRenderer.drawEquipped(c,p,e,mode);if(p.jetpack)ArcadeJetpackRenderer.draw(c,p,s.geometry.platforms,'front',p.fuelMax);c.restore();for(const car of s.traffic)if(car.front)vehicle(c,car);const transition=s.intro<4||s.ending>=0||s.travel>=0;
+   if(!transition)ArcadeMissionCombat.draw(c,e,powers,p,{left:s.camera.x,right:s.camera.x+960,top:0,bottom:540});for(const d of s.debris)ArcadeBossAttackSprites.draw(c,'blast',d.age,d.x,d.y,140,110,{ground:true,duration:1,loop:false});c.restore();
+   if(transition)root.ArcadePixelCinema?.finish(c);
    const label={arrival:'EL COMANDANTE',rifleWarn:'RÁFAGA · SALTA O ESQUIVA',grenadeWarn:'GRANADA · MUÉVETE',slideWarn:'EMBESTIDA · SALTA',retreat:'EL COMANDANTE SE RETIRA',climb:'ESTÁ SUBIENDO AL ROBOT',cockpit:'CABINA CERRÁNDOSE',robotArrival:'FASE 2 · TITÁN DE ACERO',gatlingWarn:'AMETRALLADORA · CAMBIA DE ALTURA',missileWarn:'MISILES · SAL DE LAS MARCAS',stompWarn:'PISOTÓN · SALTA LAS ONDAS',sweepWarn:'BARRIDO · ALÉJATE',recover:'¡AHORA! CONTRAATACA'}[s.boss.phase];if(s.floor===2&&s.boss.active&&s.ending<0&&label){c.fillStyle='#12232bdd';c.fillRect(300,40,360,23);c.fillStyle='#ffe1a9';c.font='bold 13px monospace';c.textAlign='center';c.fillText(label,480,56);}if(s.intro<4)title(c,'MISIÓN 08','NUEVA YORK','Sede del Consorcio · Policía aliada');if(s.travel>=0){
     const t=s.travel,shade=Math.min(1,t/1.15,(3-t)/1.15);
     c.save();c.globalAlpha=Math.max(0,shade);c.fillStyle='#0e1924';c.fillRect(0,0,960,540);

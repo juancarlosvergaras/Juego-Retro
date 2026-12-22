@@ -119,7 +119,7 @@
         grounded:t===1,vy:t<.5?-225:185};
       player(c,{...r,p:jumper},im,{...s,grace:0});
     }else player(c,r,im,s);
-    if(r.gear)root.ArcadeMissionCombat.draw(c,r.gear.e,r.gear.powers,p,{left:cx,right:cx+640,top:cy,bottom:cy+360});
+    if(r.gear&&!(r.arrival>0))root.ArcadeMissionCombat.draw(c,r.gear.e,r.gear.powers,p,{left:cx,right:cx+640,top:cy,bottom:cy+360});
     for(const h of r.hazards)hazard(c,h);
     for(const q of r.shots){if(q.kind==='grenade'){
       c.fillStyle='#332d27';c.fillRect(q.x-3,q.y-3,7,7);c.fillStyle='#b8bd70';c.fillRect(q.x-2,q.y-2,4,3);
@@ -129,7 +129,7 @@
     if(r.arrival>0){
       const u=1-r.arrival/1.35,alpha=clamp((1-u)/.38,0,1);
       c.save();c.globalAlpha=alpha;c.drawImage(im.rigBackdrop,0,0,640,360);
-      c.restore();
+      c.restore();root.ArcadePixelCinema?.finish(c);
     }
   }
   root.ArcadeOilArt={paths,draw};

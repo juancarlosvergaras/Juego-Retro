@@ -142,12 +142,15 @@
       objects.sort((a,b)=>b.z-a.z).forEach(o=>o.draw());
       c.restore();if(ui==='ready')return;
       if(ui==='race'&&s.mode==='launch'&&s.age<2.25&&root.ArcadeStoryIllustrations?.draw(c,'fuga-intro',s.age,{w:W,h:H},2.15)){
+        root.ArcadePixelCinema?.finish(c);
         label('EL FUGITIVO SE ADELANTA',480,43,20,'#fff5d7','center');return;
       }
       if(ui==='ending'){
         if(end>=.65&&root.ArcadeStoryIllustrations?.draw(c,'fuga-outro',end-.65,{w:W,h:H},2.85)){
+          root.ArcadePixelCinema?.finish(c);
           label('MÓDULO DE INVISIBILIDAD',480,475,18,'#a5eeef','center');return;
         }
+        root.ArcadePixelCinema?.finish(c);
         const reveal=Math.max(0,Math.min(1,(end-.65)/.45));
         c.save();c.globalAlpha=reveal;
         if(reveal>0){c.fillStyle='#101f2bdc';c.fillRect(342,50,276,150);
@@ -155,6 +158,7 @@
           label('MÓDULO DE INVISIBILIDAD',480,185,15,'#a5eeef','center');}c.restore();
         label('INTERCEPCIÓN CONFIRMADA',480,37,21,'#fff4cf','center');return;
       }
+      if(s.mode==='launch')root.ArcadePixelCinema?.finish(c);
       c.fillStyle='#16212ce8';c.fillRect(18,17,225,48);label('COSTA SUR   /   0'+(zone+1),30,35,12,'#ffc589');label(names[zone],30,55,17,'#fff3d9');
       c.fillStyle='#16212ce8';c.fillRect(697,17,245,48);label('DISTANCIA AL FUGITIVO',711,34,12,'#f8c68e');label(Math.ceil(Math.max(0,s.boss.z-s.z))+' m',927,55,21,'#fff1ce','right');
       c.fillStyle='#16212ce8';c.fillRect(18,469,155,54);label('KM/H',120,508,12,'#e2c593');label(String(Math.round(s.speed*3.6)).padStart(3,'0'),30,509,36,'#fff1d3');

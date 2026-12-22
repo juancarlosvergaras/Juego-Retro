@@ -58,7 +58,7 @@
    for(const item of ArcadeMallWorld.pickups(s))
     if(item.x>=camera-32&&item.x<=camera+992&&!s.taken.has(item.id))root.ArcadePickupRenderer.draw(c,item,s.time,p);
   }
-  function title(c,small,big,detail){c.fillStyle='#081b29eb';c.fillRect(0,0,960,66);c.fillRect(0,458,960,82);c.textAlign='center';c.fillStyle='#ffc96c';c.font='bold 15px monospace';c.fillText(small,480,39);c.fillStyle='#ebf7ed';c.font='bold 25px monospace';c.fillText(big,480,491);c.fillStyle='#b8d5d6';c.font='12px monospace';c.fillText(detail,480,520);}
+  function title(c,small,big,detail){c.fillStyle='#081b29eb';c.fillRect(0,0,960,66);c.fillRect(0,480,960,60);c.textAlign='center';c.fillStyle='#ffc96c';c.font='bold 15px monospace';c.fillText(small,480,39);c.fillStyle='#ebf7ed';c.font='bold 22px monospace';c.fillText(big,480,505);c.fillStyle='#b8d5d6';c.font='12px monospace';c.fillText(detail,480,528);}
   function floorActors(c,s,p){
    if(s.floor<3){
     for(const pl of s.geometry.platforms){
@@ -95,6 +95,10 @@
     floorActors(c,neighbour,p);c.restore();
    }
    floorActors(c,s,p);
+   if(root.ArcadePixelCinema&&(s.intro<4||s.ending>=0)){
+     player=p=root.ArcadePixelCinema.actor(p,s,'walk');
+     mode={};
+   }
    c.save();if(p.respawnProtection>0)c.globalAlpha*=ArcadeProgression.respawnAlpha(p);if(s.ending<0)ArcadePhysics.jumpTurn.apply(c,p);
    if(s.ending>=7&&p.form==='fighter')ArcadeAdvancedForms.draw(c,{...p,victoryAge:s.ending-7});
    else if(p.form==='tank'&&p.grounded&&p.ground?.terrain&&s.floor<3){
@@ -106,11 +110,13 @@
    if(s.ending<0&&!p.rope&&!p.ladder&&!p.transform&&!['wolf','zombie'].includes(p.form))ArcadeWeaponRenderer.drawEquipped(c,p,e,mode);
    if(p.jetpack)drawJetpack('front');
    c.restore();
-   ArcadeMissionCombat.draw(c,e,powers,p,{left:s.camera.x,right:s.camera.x+960,top:s.camera.y,bottom:s.camera.y+540});
+   const transition=s.intro<4||s.ending>=0||s.stairs?.active;
+   if(!transition)ArcadeMissionCombat.draw(c,e,powers,p,{left:s.camera.x,right:s.camera.x+960,top:s.camera.y,bottom:s.camera.y+540});
    for(const f of s.debris)for(let i=0;i<14;i++){const t=f.age,x=f.x+Math.sin(i*7)*100*t,y=f.y-Math.abs(Math.cos(i*4))*130*t+110*t*t;c.fillStyle=i%2?'#b8b49b':'#5f7076';c.fillRect(Math.round(x),Math.round(y),7-i%3,5+i%4);}
    if(s.floor===3&&s.boss.active&&s.ending<0)art.hazards(c,s,images,giantEffects);
    c.restore();
    art.landingRail(c,j);art.veil(c,s);
+   if(transition)root.ArcadePixelCinema?.finish(c);
    if(s.intro<4)title(c,'MISIÓN 06','EL ÚLTIMO CENTRO','La fachada del Consorcio · Sube hasta la antena de la azotea.');
    if(s.ending>=6)title(c,'MISIÓN 06 COMPLETADA','EL COLOSO HA CAÍDO','Antena desconectada · Próximo destino: Nueva York');
    c.restore();

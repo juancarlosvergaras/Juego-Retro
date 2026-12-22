@@ -38,7 +38,7 @@
   }
 
   function art(c,image,f,x,y,k,flip=false){c.save();c.translate(Math.round(x),Math.round(y));c.scale(flip?-1:1,1);c.drawImage(image,...f,-Math.round(f[2]*k/2),-Math.round(f[3]*k),Math.round(f[2]*k),Math.round(f[3]*k));c.restore();}
-  function title(c,small,big,detail){c.fillStyle='#091321e8';c.fillRect(0,0,960,64);c.fillRect(0,454,960,86);c.textAlign='center';c.fillStyle='#94ebe9';c.font='bold 14px monospace';c.fillText(small,480,32);c.fillStyle='#eee6ff';c.font='bold 27px monospace';c.fillText(big,480,491);c.font='12px monospace';c.fillStyle='#c3c4e4';c.fillText(detail,480,520);}
+  function title(c,small,big,detail){c.fillStyle='#091321e8';c.fillRect(0,0,960,64);c.fillRect(0,480,960,60);c.textAlign='center';c.fillStyle='#94ebe9';c.font='bold 14px monospace';c.fillText(small,480,32);c.fillStyle='#eee6ff';c.font='bold 22px monospace';c.fillText(big,480,505);c.font='12px monospace';c.fillStyle='#c3c4e4';c.fillText(detail,480,528);}
   function enemy(c,n){
    const pilot=n.kind==='alienPilot',elite=n.kind==='alienElite',down=n.hp<=0;
    const fallen=down&&(pilot||n.death<.5),moving=!pilot&&!down&&!n.flash&&!n.hit&&Math.abs(n.vx)>5;
@@ -109,12 +109,19 @@
    }
    if(s.floor>0&&s.camera.x<220)airlock(c,140,472,s.travel>=0?Math.min(1,s.travel-1):Math.max(0,1-Math.abs(p.x-140)/110));
    for(const n of s.enemies)if(n.x>s.camera.x-150&&n.x<s.camera.x+1110&&(n.hp>0||n.death>0))enemy(c,n);if(s.floor===2)boss(c,s);
+   if(root.ArcadePixelCinema&&(s.intro<4||s.ending>=0)){
+     if(s.ending<0)root.ArcadePixelCinema.beam(c,p.x,p.y,s.intro);
+     player=p=root.ArcadePixelCinema.actor(p,s,'beam');
+     mode={};
+   }
    c.save();if(p.respawnProtection>0)c.globalAlpha*=ArcadeProgression.respawnAlpha(p);if(s.ending<0)ArcadePhysics.jumpTurn.apply(c,p);drawPlayer();if(!['wolf','zombie'].includes(p.form)&&!p.transform&&!p.rope&&!p.ladder)ArcadeWeaponRenderer.drawEquipped(c,p,e,mode);if(p.jetpack)drawJetpack('front');c.restore();
-   ArcadeMissionCombat.draw(c,e,powers,p,{left:s.camera.x,right:s.camera.x+960,top:0,bottom:540});
+   const transition=s.intro<4||s.ending>=0||s.travel>=0;
+   if(!transition)ArcadeMissionCombat.draw(c,e,powers,p,{left:s.camera.x,right:s.camera.x+960,top:0,bottom:540});
    for(const h of s.hazards){if(h.type==='tentacle'){alienFx(c,0,h.age<.18?0:h.age<.4?1:h.age<.56?2:3,h.x,472,130,120,true);}else if(h.type==='laser'){const frame=fxFrames[4+Math.floor(h.age*18)%4],sx=frame[0]+frame[2]*.34,sw=frame[2]*.66;const mouth=ArcadeSpaceWorld.laserSegment(s.boss,h.y,h.aimX);c.save();c.translate(mouth.x,mouth.y);const dx=mouth.tx-mouth.x,dy=mouth.ty-mouth.y;c.rotate(Math.atan2(dy,dx));c.drawImage(images.sovereignFx,sx,frame[1],sw,frame[3],0,-16,Math.hypot(dx,dy),32);c.restore();}else if(h.type==='wave'){alienFx(c,2,Math.floor(h.age*12)%4,h.x,h.y,66,50,true);}else alienFx(c,3,Math.floor(h.age*10)%2,h.x,h.y,56,65);}
    for(const f of s.debris)alienFx(c,3,2+Math.min(1,Math.floor(f.age*3)),f.x,f.y,95,80,true);
    c.restore();
    if(s.floor===2&&s.boss.active&&s.ending<0){const b=s.boss;for(const target of b.targets){c.fillStyle='#ac86ff44';if(b.phase==='laserWarn'){const a=ArcadeSpaceWorld.laserSegment(b,target,b.laserX);c.save();c.translate(a.x,a.y);c.rotate(Math.atan2(a.ty-a.y,a.tx-a.x));c.fillRect(0,-20,Math.hypot(a.tx-a.x,a.ty-a.y),40);c.restore();}else{const half=b.phase==='lashWarn'?65:40;c.fillRect(target-half,b.phase==='podsWarn'?0:362,half*2,b.phase==='podsWarn'?472:110);}}const text={arrival:'EL SOBERANO DEL VACÍO',lashWarn:'TENTÁCULOS · SAL DE LA MARCA',waveWarn:'ONDA · SALTA',laserWarn:'LÁSER · CAMBIA DE ALTURA',podsWarn:'CÁPSULAS · EVITA LAS MARCAS',recover:'SE REPLIEGA · ¡ATACA!'}[b.phase];if(text){c.font='bold 14px monospace';c.fillStyle='#11192ee6';c.fillRect(480-c.measureText(text).width/2-16,76,c.measureText(text).width+32,22);c.fillStyle='#c7edff';c.font='bold 14px monospace';c.textAlign='center';c.fillText(text,480,92);}}
+   if(transition)root.ArcadePixelCinema?.finish(c);
    if(s.intro<4)title(c,'MISIÓN 07','EL SOBERANO DEL VACÍO','El haz de la antena te deja en el casco. Cruza la nave y corta el suministro.');
    if(s.travel>=0){c.save();c.fillStyle='#091421';c.globalAlpha=Math.max(0,Math.min(1,(1-Math.abs(s.travel-1))*1.25));c.fillRect(0,0,960,540);c.restore();}
    if(s.ending>=0){if(s.ending>3){

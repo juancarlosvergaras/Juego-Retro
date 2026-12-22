@@ -75,9 +75,9 @@
   function save(){if(leavingMission)return;if(stats.dead)ArcadeProgression.loseLife(profile,stats,storageKey);try{profile.shield=player.shield;ArcadeProgression.save(profile,store);const carry={formCooldown:player.formCooldown||0,zombieUnlocked:!!player.zombieUnlocked,robotUnlocked:!!player.robotUnlocked,tankUnlocked:!!player.tankUnlocked,fighterUnlocked:!!player.fighterUnlocked,score:score.total,hp:stats.hp,fuel:player.fuel,shield:player.shield,inventory:stats.inventory,cooldowns:powers.cooldowns};store.setItem(storageKey,JSON.stringify({...carry,respawnProtection:player.respawnProtection,elapsed:state.time,checkpoints:ArcadeCheckpoints.snapshot(checkpoints),x:player.x,inside:state.inside,form:player.form,landed:!arrival?.active,dead:stats.dead,defeated:cityEnemies.filter(n=>n.hp<=0).map(n=>n.id),interiorDefeated:interiorEnemies.filter(n=>n.hp<=0).map(n=>n.id),cars:cars.map(c=>c.hp),king:ArcadeMausoleumKing.snapshot(king),storm:{x:storm.x,hp:storm.hp/storm.maxHp*42,rewarded:score.awarded.has('challenge:storm-zombie')},tank:{x:cityTank.x,hp:cityTank.hp},lootSeed:loot.seed,loot:ArcadeMissionTwoLoot.snapshot(loot),cemetery:cemetery?ArcadeCemeteryEvents.snapshot(cemetery):undefined}));ArcadeCampaign.write(store,{...carry,level:2,arrival:!!arrival?.active});}catch{}}
   let noticeAge=0,notice='';
   function notify(text){notice=text;noticeAge=3;context.textContent=text;}
-  function chooseWeapon(slot){if(['fighter','hero','tank'].includes(player.form))return;if(player.form==='robot'&&slot<3){notify('Robot · Elige un arma de disparo (3–9)');return;}if(paused||arrival?.active||player.transform>0)return;if(player.form==='wolf'||player.form==='zombie'){notify('Vuelve al soldado con T para usar armas.');return;}if(ArcadeArsenal.selectWeapon(stats.inventory,slot,player.form)){save();hud.update(false);}else notify('Todavía no has recogido esa arma.');}
-  function cyclePower(){if(paused||arrival?.active)return;const list=[...profile.owned,...(player.shield>0?['shield']:[])];profile.equipped=list[(list.indexOf(profile.equipped)+1)%list.length]||null;save();}
-  function usePower(){if(paused||arrival?.active)return;if(profile.equipped==='shield')notify('Escudo antibalas · '+player.shield+' impactos restantes');else queue.add('power');}
+  function chooseWeapon(slot){if(outro)return;if(['fighter','hero','tank'].includes(player.form))return;if(player.form==='robot'&&slot<3){notify('Robot · Elige un arma de disparo (3–9)');return;}if(paused||arrival?.active||player.transform>0)return;if(player.form==='wolf'||player.form==='zombie'){notify('Vuelve al soldado con T para usar armas.');return;}if(ArcadeArsenal.selectWeapon(stats.inventory,slot,player.form)){save();hud.update(false);}else notify('Todavía no has recogido esa arma.');}
+  function cyclePower(){if(paused||arrival?.active||outro)return;const list=[...profile.owned,...(player.shield>0?['shield']:[])];profile.equipped=list[(list.indexOf(profile.equipped)+1)%list.length]||null;save();}
+  function usePower(){if(paused||arrival?.active||outro)return;if(profile.equipped==='shield')notify('Escudo antibalas · '+player.shield+' impactos restantes');else queue.add('power');}
   const hud=ArcadeMissionHud.create({player,encounter:stats,profile,powers,canvas,audio,score:()=>score.total,onSelect:chooseWeapon,onPower:usePower,onCycle:cyclePower,onPersist:save});
   function controls(){return{left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp')||queue.has('up'),down:keys.has('KeyS')||keys.has('ArrowDown'),run:keys.has('ShiftLeft')||keys.has('ShiftRight'),jumpPressed:queue.has('jump'),jumpHeld:queue.has('jump')||keys.has('Space'),hookPressed:queue.has('hook'),jetpackPressed:queue.has('jet'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire')),kick:player.form!=='robot'&&(queue.has('kick')||keys.has('KeyL')),power:queue.has('power')||keys.has('KeyG')};}
   function pause(){if(!loaded)return;paused=true;player.wolfQueued=null;keys.clear();firePointers.clear();queue.clear();queuedAim=null;fireBuffer.clear();save();menu.hidden=false;canvas.inert=true;audio.setRunning(false);wheel.update(player.form,true,true,player.zombieUnlocked,player.formCooldown,player.robotUnlocked,player.tankUnlocked,player.fighterUnlocked,player.heroUnlocked);play.textContent='Continuar';document.getElementById('level-two-title').textContent='Partida en pausa';message.textContent='Tu partida queda detenida mientras consultas el menú.';document.getElementById('pause-options').hidden=false;document.getElementById('shop').hidden=true;document.getElementById('shortcuts').hidden=true;const shortcuts=document.getElementById('show-shortcuts');shortcuts.textContent='Ver atajos de teclado';shortcuts.setAttribute('aria-expanded','false');play.focus();}
@@ -103,13 +103,13 @@
     const code=ArcadeArsenal.controlCode(e);
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space',...ArcadeArsenal.fireKeys].includes(code))e.preventDefault();
     if(code==='Escape'||code==='KeyP'){if(!e.repeat){if(paused&&started)play.click();else pause();}return;}
-    if(!paused&&!arrival?.active)keys.add(code);
+    if(!paused&&!arrival?.active&&!outro)keys.add(code);
     if(!e.repeat)press(code);
   });
   window.addEventListener('keyup',e=>{keys.delete(ArcadeArsenal.controlCode(e));keys.delete(e.code);},true);
   // A pointer trigger avoids keyboard rollover limits without changing arrow aim.
   canvas.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!loaded||paused||stats.dead||arrival?.active||mainMenu?.isOpen())return;
+    if(e.button!==0||!loaded||paused||stats.dead||arrival?.active||outro||mainMenu?.isOpen())return;
     e.preventDefault();canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
     firePointers.add(e.pointerId);queueFire();
   });
@@ -161,9 +161,11 @@
   function runOutro(dt){
     if(outro.shown)return;
     const O=ArcadeMissionTwoOutro;outro.age+=dt;state.time+=dt;state.fade=Math.max(0,state.fade-dt*2);
-    const s=O.script(outro.age,L.ENTRANCE);Object.assign(player,{x:s.player.x,y:s.player.y,vx:s.player.vx,vy:0,facing:s.player.facing,grounded:s.player.grounded,jetpack:false,rope:null,ladder:null});
+    const s=O.script(outro.age,L.ENTRANCE);const anchor=s.player.hidden?s.cabin:s.player;
+    Object.assign(player,{x:anchor.x,y:anchor.y,vx:s.player.vx,vy:0,facing:s.player.facing,grounded:s.player.grounded,jetpack:false,rope:null,ladder:null});
     player.aim={x:player.facing,y:0};player.anim+=dt;ArcadeSoldierAnimation.advanceWalk(player,dt);audio.loop('helicopter',s.loud);
-    const targetX=Math.max(0,Math.min(P.WORLD.width-canvas.width,s.pick-canvas.width*.5));camera.x+=(targetX-camera.x)*(1-Math.exp(-5*dt));
+    const focus=Math.max(s.pick,s.player.x-canvas.width*.19)+Math.max(0,s.heli.x-O.DOOR-s.pick)*.27;
+    const targetX=Math.max(0,Math.min(P.WORLD.width-canvas.width,focus-canvas.width*.5));camera.x+=(targetX-camera.x)*(1-Math.exp(-5*dt));
     const rise=Math.max(0,Math.min(1,(outro.age-O.BOARD-.4)/3)),targetY=620-canvas.height*.84-rise*70;camera.y+=(targetY-camera.y)*(1-Math.exp(-4*dt));
     if(outro.age>=O.DURATION&&!outro.shown){outro.shown=true;audio.loop('helicopter',0);
       // Los muertos de La Fosa no se recrean al recargar: el parte los cuenta todos por sus bajas guardadas.
@@ -206,7 +208,7 @@
     if(!input.up)doorLatch=false;
     if(input.up&&!input.fire&&!player.burrow&&!doorLatch&&(L.canEnter(player,state.inside)||L.canExit(player,state.inside))){if(!state.inside&&(storm.hp>0||storm.death>0||!profile.zombieUnlocked)){doorLatch=true;notify(storm.hp>0?'Derrota al Heraldo Eléctrico para abrir el mausoleo.':'El Heraldo está cayendo… Recoge su poder antes de entrar.');}else{if(state.inside&&king.defeated){ArcadeCampaign.markCompleted(store,2);
         // With the outro available the hunter walks out to his pickup; otherwise leave at once.
-        if(window.ArcadeMissionTwoOutro&&window.ArcadeMissionResults?.show){doorLatch=true;configure(false,L.ENTRANCE);outro={age:0,shown:false};mode={};notice='';noticeAge=0;context.textContent='';keys.clear();queue.clear();queuedAim=null;fireBuffer.clear();return;}
+        if(window.ArcadeMissionTwoOutro&&window.ArcadeMissionResults?.show){doorLatch=true;configure(false,L.ENTRANCE);outro={age:0,shown:false};mode={};firePointers.clear();player.jumpTurn=null;stats.flash=0;notice='';noticeAge=0;context.textContent='';keys.clear();queue.clear();queuedAim=null;fireBuffer.clear();return;}
         leaveForRoute(3);return;}doorLatch=true;if(state.inside)configure(false,L.ENTRANCE);else enterMausoleum();queue.clear();queuedAim=null;fireBuffer.clear();save();return;}}
     if(!state.inside)window.ArcadeTankGate?.sync(state.geometry.platforms,cityTank);
     if(!state.inside)window.ArcadeSkyExpedition?.update(state.geometry.platforms,player,state.time);
@@ -292,6 +294,17 @@
       if(n.kind!=='zombie'||n.phase==='active')ArcadeMissionKit.enemyBar(ctx,n);
     }
   }
+  // La misma figura pasa del suelo a la puerta. El recorte de la cabina
+  // sigue al helicóptero y no altera el equipo guardado del jugador.
+  function drawBoarding(hop,aboard=false){
+    const scale=1+(Math.min(.82,37/(player.h||46))-1)*hop;
+    const actor={...player,x:0,y:0,respawnProtection:0,grounded:aboard||!hop};
+    ctx.save();
+    if(!aboard)ctx.translate(Math.round(player.x),Math.round(player.y));
+    ctx.scale(scale,scale);
+    ArcadeMissionKit.drawShooter(ctx,actor,{},stats,images,{},[]);
+    ctx.restore();
+  }
   function drawLoadout(){
     const sight={left:camera.x,right:camera.x+canvas.width,top:camera.y,bottom:camera.y+canvas.height};
     if(!state.inside&&cemetery)ArcadeCemeteryEvents.drawBack(ctx,cemetery,sight);
@@ -300,21 +313,28 @@
     if(!state.inside)window.ArcadeTankGate?.draw(ctx,cityTank,state.time,{top:camera.y,left:camera.x,right:camera.x+canvas.width},images.tankWall);
     if(!state.inside){ArcadeMissionTwoLoot.draw(ctx,loot,state.time,{left:camera.x,right:camera.x+canvas.width},player);ArcadeMedkits.draw(ctx,loot.medkits,player,camera,canvas.height);ArcadeCityTank.draw(ctx,cityTank,images.tankBattle,images.tankCrew,images.tankFragments);}
     if(!state.inside)ArcadeCemeteryZombies.drawGraves(ctx,cityEnemies,images.zombie,{left:camera.x,right:camera.x+canvas.width});
-    if(outro)ArcadeMissionTwoOutro.draw(ctx,outro.age,L.ENTRANCE,images.heli,state.time);
+    if(outro)ArcadeMissionTwoOutro.draw(ctx,outro.age,L.ENTRANCE,images.heli,state.time,()=>drawBoarding(1,true));
     // The helicopter that dropped him pulls away above and behind the canopy as it opens.
-    if(arrival?.active&&arrivalAge<3.4&&images.heli&&window.HELICOPTER_FRAMES){const f=HELICOPTER_FRAMES[Math.floor(state.time*16)%HELICOPTER_FRAMES.length],k=window.ArcadeMissionTwoOutro?.HELI||.62,drop=ArcadeParachute.sample(0),hx=drop.x+50+arrivalAge*240,hy=drop.y-175-arrivalAge*32;ctx.save();ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(-.08);ctx.drawImage(images.heli,f[0],f[1],f[2],f[3],Math.round(-(f[4]??f[2]/2)*k),Math.round(-(f[5]??f[3]/2)*k),Math.round(f[2]*k),Math.round(f[3]*k));ctx.restore();}
+    if(arrival?.active&&arrivalAge<3.4&&images.heli){
+      const k=window.ArcadeMissionTwoOutro?.HELI||.62,drop=ArcadeParachute.sample(0);
+      ctx.save();ctx.translate(Math.round(drop.x+50+arrivalAge*240),Math.round(drop.y-175-arrivalAge*32));
+      ctx.rotate(-.08);ArcadeRescueHelicopter.draw(ctx,images.heli,-24,0,504*k,state.time);ctx.restore();
+    }
     ctx.save();window.ArcadeWorldLighting?.shadow(ctx,state.weather);
     if(state.inside)ArcadeMausoleumKing.draw(ctx,king,kingAtlases);
     drawEnemies();
     if(arrival?.active){
       ArcadeParachute.drawCanopy(ctx,images.parachute,player,arrival);
-      if(arrival.flight)sprite(images.climb,CLIMB_FRAMES,1,0,CLIMB_SCALE);
+      if(arrival.flight)ArcadeParachute.drawPassenger(ctx,images.climb,player,arrivalAge);
       else sprite(images.soldier,SOLDIER_V2_FRAMES,arrival.crouch?4:0,arrival.crouch?3:0,SOLDIER_V2_SCALE);
-    }else if(!outro||!ArcadeMissionTwoOutro.script(outro.age,L.ENTRANCE).player.hidden){
+    }else if(outro){
+      const pose=ArcadeMissionTwoOutro.script(outro.age,L.ENTRANCE).player;
+      if(!pose.hidden)drawBoarding(pose.hop);
+    }else{
       ArcadeMissionKit.drawShooter(ctx,player,mode,stats,images,powers,state.geometry.platforms);
     }
     ctx.restore();
-    if(!arrival?.active){ArcadeMissionCombat.draw(ctx,stats,powers,player,{top:camera.y,bottom:camera.y+canvas.height});window.ArcadePowerFx?.draw(ctx,powers,player,stats);}
+    if(!arrival?.active&&!outro){ArcadeMissionCombat.draw(ctx,stats,powers,player,{top:camera.y,bottom:camera.y+canvas.height});window.ArcadePowerFx?.draw(ctx,powers,player,stats);}
     if(state.inside)ArcadeMausoleumKing.drawEffects(ctx,king);
     if(!state.inside&&cemetery)ArcadeCemeteryEvents.drawFront(ctx,cemetery,sight);
     ArcadeScore.draw(ctx,score);
@@ -323,13 +343,14 @@
   const braziers=[200,820,1430,1950,2370].map(x=>({x,y:545,r:190,a:.9,glow:'255,167,68',ga:.12})).concat([{x:96,y:560,r:170,a:.85,glow:'130,150,200',ga:.1}]);
   function drawLight(){const Fx=window.ArcadeMissionOneFx;if(!Fx)return;const env=L.atmosphere(player.x,state.inside),ambient=state.inside?.34:.04+env.dusk*.3;
     const lamps=state.inside?braziers:state.geometry.buildings.filter(b=>b.decks?.[0]&&b.x+b.w>camera.x-200&&b.x<camera.x+canvas.width+200).map(b=>({x:b.decks[0].x+b.decks[0].w*.5,y:b.decks[0].y+50,r:150}));
+    if(outro)lamps.push({x:player.x,y:player.y-24,r:88,a:1,glow:'255,211,139',ga:.09});
     if(!state.inside&&cemetery){lamps.push(...ArcadeCemeteryEvents.lights(cemetery,{left:camera.x,right:camera.x+canvas.width}));ArcadeCemeteryEvents.fog(ctx,cemetery,camera,canvas.width,canvas.height,env.cemetery);}
     const station=ArcadeCheckpoints.spawn(checkpoints,null);
-    Fx.lightmap(ctx,camera,canvas.width,canvas.height,Fx.collect({player,encounter:stats,powers,time:state.time,arrival,lamps,checkpoint:station&&station.inside===state.inside?station:null}),ambient);}
+    Fx.lightmap(ctx,camera,canvas.width,canvas.height,Fx.collect({player,encounter:stats,powers,time:state.time,arrival,departing:!!outro,lamps,checkpoint:station&&station.inside===state.inside?station:null}),ambient);}
   function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.min(880,Math.max(window.ArcadeMobile?.active?430:640,Math.round(r.width/(window.ArcadeMobile?.active?1.1:1.75))));canvas.height=Math.round(r.height/r.width*canvas.width);camera.y=Math.min(620-canvas.height*.84,player.y-canvas.height*.66);}
   new ResizeObserver(resize).observe(canvas);
   const frameBudget=window.ArcadeFrameBudget?.create();
-  function frame(t){window.ArcadeDeveloperMode?.poll();window.ArcadeControls?.poll(t);const budget=frameBudget?.plan(t,{paused,hidden:document.hidden,width:canvas.width,height:canvas.height})||{render:true,hud:true};const dt=Math.min(.08,(t-last)/1000||0);last=t;if(loaded){if(!paused){accumulator+=dt*(presentation?presentation.tick(dt):1);while(accumulator>=1/120){update(1/120);accumulator-=1/120;if(paused||stats.dead){accumulator=0;break;}}}else accumulator=0;if(budget.render){renderer.draw(ctx,state,camera,canvas.width,canvas.height,drawLoadout);drawLight();if(outro)ArcadeMissionTwoOutro.overlay(ctx,outro.age,canvas.width,canvas.height);presentation?.draw(ctx,canvas.width,canvas.height);}story?.render(paused||!!arrival?.active||!!outro);if(budget.hud){updateObjectives();updateRoute();hud.update(paused||arrival?.active||player.transform>0,!!arrival?.active&&!paused&&!(player.transform>0));}}requestAnimationFrame(frame);}
+  function frame(t){window.ArcadeDeveloperMode?.poll();window.ArcadeControls?.poll(t);const budget=frameBudget?.plan(t,{paused,hidden:document.hidden,width:canvas.width,height:canvas.height})||{render:true,hud:true};const dt=Math.min(.08,(t-last)/1000||0);last=t;if(loaded){if(!paused){accumulator+=dt*(presentation?presentation.tick(dt):1);while(accumulator>=1/120){update(1/120);accumulator-=1/120;if(paused||stats.dead){accumulator=0;break;}}}else accumulator=0;if(budget.render){renderer.draw(ctx,state,camera,canvas.width,canvas.height,drawLoadout);drawLight();if(arrival?.active)window.ArcadePixelCinema?.finish(ctx);if(outro)ArcadeMissionTwoOutro.overlay(ctx,outro.age,canvas.width,canvas.height);presentation?.draw(ctx,canvas.width,canvas.height);}story?.render(paused||!!arrival?.active||!!outro);if(budget.hud){updateObjectives();updateRoute();hud.update(paused||arrival?.active||!!outro||player.transform>0,!!arrival?.active&&!paused&&!(player.transform>0));}}requestAnimationFrame(frame);}
   const paths={heli:'assets/sprites/helicoptero-rescate-v3.png',lightning:'assets/sprites/relampago-cementerio-v1.png',zombieCast:'assets/sprites/zombi-disparo-direcciones-v1.png',airship:'assets/worlds/mission-02/dirigible-v1.png',jetMk2:'assets/sprites/jetpack-mk2-v1.png',zombieRun:'assets/sprites/zombi-carrera-v2.png',shock:'assets/sprites/electrocucion-v1.png',checkpointPc:'assets/sprites/checkpoint-pc-v1.png',wolfJump:'assets/sprites/lobo-salto-carrera-v1.png',carDamage:'assets/sprites/carros-dano-v1.png',formTransition:'assets/sprites/transformaciones-jugador-v3.png',mausoleumScaffold:'assets/worlds/mission-02/mausoleum-scaffold-v1.png',kingRock:'assets/sprites/rey-roca-v1.png',zombieIdle:'assets/sprites/zombi-soldado-reposo-v1.png',zombieSoldier:'assets/sprites/zombi-soldado-v1.png',zombieSoldierExtra:'assets/sprites/zombi-soldado-extra-v1.png',tankWall:'assets/worlds/mission-02/tank-wall-v1.png',zombiePlayer:'assets/sprites/zombi-electrico-v1.png',zombieExtra:'assets/sprites/zombi-electrico-extra-v1.png',kingStone:'assets/sprites/rey-piedra-v2.png',kingWalk:'assets/sprites/rey-zombi-marcha-v4.png',kingVomit:'assets/sprites/rey-zombi-plasma-v4.png',kingLeap:'assets/sprites/rey-zombi-salto-v4.png',kingClaw:'assets/sprites/rey-zombi-garras-v4.png',kingDeath:'assets/sprites/rey-zombi-derrota-v4.png',kingTransform:'assets/sprites/rey-transformacion-v1.png',wolfActions:'assets/sprites/lobo-reposo-patadas-v2.png',wolfCombos:'assets/sprites/lobo-combos-v1.png',wolfRam:'assets/sprites/lobo-cabezazo-v1.png',ramHit:'assets/sprites/enemigos-embestida-v1.png',cityBridge:'assets/worlds/mission-02/city-bridge-v1.png',cemeteryTrees:'assets/sprites/cemetery-trees-v2.png',bat:'assets/sprites/cemetery-bat-v1.png',zombie:'assets/sprites/zombi-cementerio-v1.png',wreckedCars:'assets/sprites/carros-destruidos-v1.png',tankFragments:'assets/sprites/tanque-fragmentos-v1.png',crater:'assets/worlds/mission-02/crater-ciudad-v1.png',wolfWalk:'assets/sprites/lobo-caminata-v2.png',crouch:'assets/sprites/soldado-agachado-pasos-v1.png',barricadeCity:'assets/worlds/mission-02/barricada-ciudad-v1.png',barricadeCemetery:'assets/worlds/mission-02/barricada-cementerio-v1.png',turret:'assets/sprites/enemigo-torreta-v1.png',knife:'assets/sprites/enemigo-cuchillo-v1.png',tankCrew:'assets/sprites/tanque-tripulante-granada-v1.png',impact:'assets/sprites/explosion-impacto-v1.png',wolfSprint:'assets/sprites/lobo-carrera-cuatro-patas-v1.png',enemy:'assets/sprites/soldado-enemigo-v1.png',tankBattle:'assets/sprites/tanques-batalla-v1.png',melee:'assets/sprites/soldado-cuchillo-hacha-v1.png',kicks:'assets/sprites/lobo-patadas-v1.png',powerSheet:'assets/sprites/poderes-v1.png',orbitalSheet:'assets/sprites/orbital-superrayo-v1.png',cityObjects:'assets/worlds/mission-02/city-objects-v2.png',civilians:'assets/sprites/civiles-huyendo-v2.png',cityStart:'assets/worlds/mission-02/city-start-v1.png',city:'assets/worlds/mission-02/city-day-v1.png',cemetery:'assets/worlds/mission-02/cemetery-dusk-v1.png',interior:'assets/worlds/mission-02/mausoleum-interior-v1.png',atlas:'assets/worlds/mission-02/environment-atlas-v1.png',effects:'assets/sprites/ambiente-animado-v1.png',soldier:'assets/sprites/soldado-v2.png',climb:'assets/sprites/soldado-escalada-v2.png',walk:'assets/sprites/soldado-pasos-v3.png',slide:'assets/sprites/soldado-deslizamiento-v1.png',wolf:'assets/sprites/soldado-lobo-v1.png',wolfClimb:'assets/sprites/lobo-escalada-v1.png',transformation:'assets/sprites/soldado-transformacion-v2.png',parachute:'assets/sprites/paracaidas-v1.png'};
   const kingStrips=['kingWalk','kingVomit','kingLeap','kingClaw','kingDeath'];
   const mausoleumKeys=new Set(['interior','mausoleumScaffold','kingStone','kingTransform','kingRock',...kingStrips]);
@@ -376,7 +397,7 @@
   loadPromise=Promise.all([window.ArcadeAdvancedForms?.load(player),(player.robotUnlocked||player.form==='robot')?window.ArcadeRobotForm?.load():null,nearDoor?loadMausoleum().then(()=>window.ArcadeLoading?.step()):null,...streetKeys.map(async key=>{images[key]=await readImage(key);window.ArcadeLoading?.step();})]).then(()=>{images.airship=prepareWhiteDeath(images.airship);images.heli=prepareWhiteDeath(images.heli);ArcadeJetpackRenderer.setSheet(prepareWhiteDeath(images.jetMk2));ArcadeZombieForm.setRunSheet(prepareWhiteDeath(images.zombieRun));ArcadeZombieForm.setShockSheet(prepareWhiteDeath(images.shock));ArcadeCheckpoints.setSheet(prepareWhiteDeath(images.checkpointPc));window.ArcadeFormTransition?.setSheet(prepareWhiteDeath(images.formTransition));images.zombie=prepareWhiteDeath(images.zombie);images.crater=ArcadeWaterCrater.prepareSprite(prepareWhiteDeath(images.crater));images.barricadeCity=prepareWhiteDeath(images.barricadeCity);images.barricadeCemetery=prepareWhiteDeath(images.barricadeCemetery);images.turret=prepareWhiteDeath(images.turret);images.knife=prepareWhiteDeath(images.knife);images.tankCrew=prepareWhiteDeath(images.tankCrew);images.tankFragments=prepareWhiteDeath(images.tankFragments);images.wreckedCars=prepareWhiteDeath(images.wreckedCars);ArcadeImpact.setSheet(images.impact);images.wolfJump=prepareWhiteDeath(images.wolfJump);images.carDamage=prepareWhiteDeath(images.carDamage);images.wolfWalk=prepareWhiteDeath(images.wolfWalk);images.wolfActions=prepareWhiteDeath(images.wolfActions);images.crouch=prepareWhiteDeath(images.crouch);images.melee=prepareWhiteDeath(images.melee);ArcadePowerSprites.setSpriteSheet(images.powerSheet);ArcadePowerSprites.setOrbitalSheet(images.orbitalSheet);renderer=ArcadeLevelTwoRenderer.create(images,audio);resize();ArcadeZombieForm.setSheet(prepareWhiteDeath(images.zombiePlayer));ArcadeZombieForm.setExtra(prepareWhiteDeath(images.zombieExtra));ArcadeZombieForm.setCastSheet(prepareWhiteDeath(images.zombieCast));ArcadeZombieForm.setPlayerSheets(prepareWhiteDeath(images.zombieSoldier),prepareWhiteDeath(images.zombieSoldierExtra));ArcadeZombieForm.setIdleSheet(prepareWhiteDeath(images.zombieIdle));wheel.setSprites(images.soldier,SOLDIER_V2_FRAMES[0][0],images.wolf,ACTION_FRAMES.wolf[0][7]);window.ArcadeFormTransition?.setEndpoint('wolf',images.wolfActions,ArcadeSoldierAnimation.wolfActionFrames[0][0],ArcadeSoldierAnimation.wolfActionFrames[0][0][3]*ArcadeSoldierAnimation.wolfActionScale);wheel.update(player.form,true,true,player.zombieUnlocked,player.formCooldown,player.robotUnlocked,player.tankUnlocked,player.fighterUnlocked,player.heroUnlocked);loaded=true;window.ArcadeLoading?.finish();play.disabled=false;play.textContent=Number.isFinite(saved.x)?'Continuar misión 02':'Comenzar misión 02';canvas.inert=true;play.focus();if(mainMenu)mainMenu.ready({autoPlay:!!entry});else if(entry)play.click();if(entry){save();window.history?.replaceState(null,'','level-two.html');}}).catch(error=>{window.ArcadeLoading?.fail();mainMenu?.fail();message.textContent='No se pudo cargar el escenario. Recarga la página para volver a intentarlo.';console.error(error);loadPromise=null;return false;});return loadPromise;}
   if(mainMenu?.defer)mainMenu.defer(loadLevel);
   if(entry||!mainMenu?.defer)loadLevel();
-  if(new URLSearchParams(location.search).has('debug'))window.__game=ArcadeMissionKit.debug({ctx,images,player,stats,state,camera,canvas,king,storm,cityTank,loot,cityEnemies,powers,profile,get paused(){return paused;},get arrival(){return arrival;},enter:(inside,x)=>inside?enterMausoleum(x):configure(false,x)},{step(dt){presentation?.tick(dt);update(dt);},dead:()=>stats.dead,redraw(){renderer.draw(ctx,state,camera,canvas.width,canvas.height,drawLoadout);drawLight();if(outro)ArcadeMissionTwoOutro.overlay(ctx,outro.age,canvas.width,canvas.height);presentation?.draw(ctx,canvas.width,canvas.height);story?.render(false);}});
+  if(new URLSearchParams(location.search).has('debug'))window.__game=ArcadeMissionKit.debug({ctx,images,player,stats,state,camera,canvas,king,storm,cityTank,loot,cityEnemies,powers,profile,get paused(){return paused;},get arrival(){return arrival;},enter:(inside,x)=>inside?enterMausoleum(x):configure(false,x)},{step(dt){presentation?.tick(dt);update(dt);},dead:()=>stats.dead,redraw(){renderer.draw(ctx,state,camera,canvas.width,canvas.height,drawLoadout);drawLight();if(arrival?.active)window.ArcadePixelCinema?.finish(ctx);if(outro)ArcadeMissionTwoOutro.overlay(ctx,outro.age,canvas.width,canvas.height);presentation?.draw(ctx,canvas.width,canvas.height);story?.render(false);}});
   requestAnimationFrame(frame);
 })();
 

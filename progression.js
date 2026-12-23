@@ -102,5 +102,26 @@ function beginWorld(p){run=null;p.shield=0;if(p.equipped==='shield')p.equipped=p
 function credit(p,amount,context=rewardContext()){if(!(amount>0)||!Number.isFinite(amount))return 0;const paid=Math.floor(amount*rewardFactor(context||{}));addLifePoints(p,Math.floor(amount));p.wallet+=paid;p.earned+=paid;return paid;}
 function buy(p,id){const c=catalog.find(c=>c.id===id);if(!c)return{ok:false,message:'Mejora desconocida.'};if(c.rewardOnly&&!p.owned.includes(id))return{ok:false,message:c.rewardHint||'Derrota al Soberano en la misión 7 para desbloquear este poder.'};if(c.kind==='upgrade'&&(p.levels[id]||0)>=c.max||c.kind==='power'&&p.owned.includes(id)||c.kind==='shield'&&p.shield>=10)return{ok:false,message:'Ya tienes el máximo.'};if(p.wallet<c.cost)return{ok:false,message:'Faltan '+(c.cost-p.wallet)+' puntos.'};p.wallet-=c.cost;if(c.kind==='upgrade')p.levels[id]=(p.levels[id]||0)+1;else if(c.kind==='shield')p.shield=10;else{p.owned.push(id);p.equipped=id;}return{ok:true,message:c.name+' comprado. −'+c.cost.toLocaleString('es-CO')+' puntos. Saldo: '+p.wallet.toLocaleString('es-CO')+' puntos.'};}
 function apply(profile,p,e,fill=false){p.tankUnlocked=!!profile.tankUnlocked;p.heroUnlocked=!!profile.heroUnlocked;p.fighterUnlocked=!!profile.fighterUnlocked;p.robotUnlocked=!!profile.robotUnlocked;p.zombieUnlocked=!!profile.zombieUnlocked;p.jetpackMk2=!!profile.jetpackMk2;const l=profile.levels,oldMax=e.maxHp,oldFuel=p.fuelMax||676;p.maxJumps=2+(l.jump||0);p.fuelMax=676+(l.jet||0)*800;p.speedBonus=1+(l.speed||0)*.08;p.damageBonus=1+(l.damage||0)*.1;p.rateBonus=1+(l.rate||0)*.1;p.regenLevel=l.regen||0;p.healthBonus=l.life||0;p.shield=profile.shield;e.maxHp=(e.won?WOLF_HP:START_HP)+p.healthBonus;e.hp=fill?e.maxHp:Math.min(e.maxHp,e.hp+Math.max(0,e.maxHp-oldMax));p.fuel=fill?p.fuelMax:Math.min(p.fuelMax,(p.fuel??oldFuel)+Math.max(0,p.fuelMax-oldFuel));}
-const api={START_LIVES,LIFE_INTERVAL,RESPAWN_SECONDS,addLifePoints,loseLife,restartLives,protect,tickProtection,respawnAlpha,showLives,showGameOver,gameOver,START_HP,WOLF_HP,REPEAT_FACTOR,rewardFactor,rewardContext,rewardNote,beginWorld,catalog,fresh,load,save,credit,buy,apply};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeProgression=api;
+// Las dos bifurcaciones tienen el mismo coste en ambas rutas. Cada nivel
+// comprado y cada poder de pago cuentan una vez, nunca la munición o el escudo.
+const requirements=[0,0,1,2,2,3,4,4,5,6,7];
+function equipment(profile,mission){
+  const required=requirements[mission]||0;
+  let count=0;
+  const prices=[];
+  for(const c of catalog){
+    if(c.kind==='upgrade'){
+      const n=profile.levels[c.id]||0;count+=n;
+      for(let i=n;i<c.max;i++)prices.push(c.cost);
+    }else if(c.kind==='power'&&!c.rewardOnly&&profile.owned.includes(c.id))count++;
+  }
+  const missing=Math.max(0,required-count);
+  const minimum=prices.sort((a,b)=>a-b).slice(0,missing).reduce((a,b)=>a+b,0);
+  return {required,count,missing,minimum,shortfall:Math.max(0,minimum-profile.wallet)};
+}
+function vehicle(profile){
+  const {life=0,speed=0,rate=0,damage=0}=profile.levels;
+  return {armor:1+life*.1,engine:1+speed*.025,rate:1+rate*.1,damage:1+damage*.1};
+}
+const api={equipment,vehicle,START_LIVES,LIFE_INTERVAL,RESPAWN_SECONDS,addLifePoints,loseLife,restartLives,protect,tickProtection,respawnAlpha,showLives,showGameOver,gameOver,START_HP,WOLF_HP,REPEAT_FACTOR,rewardFactor,rewardContext,rewardNote,beginWorld,catalog,fresh,load,save,credit,buy,apply};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeProgression=api;
 })(typeof window!=='undefined'?window:globalThis);

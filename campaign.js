@@ -23,7 +23,16 @@
     if(!root.document)return true;
     const store=root.ArcadeDeveloperMode?.storage(root.localStorage)||root.localStorage;
     const {current,completed,fighter,developer}=profileAccess(store);
-    if(available(id,current,completed,fighter,developer))return true;
+    if(available(id,current,completed,fighter,developer)){
+      const level=Number(id.slice(1));
+      if(developer||!level||completed.includes(level)||!root.ArcadeShopUI?.prepareMission)return true;
+      // Respetar puntos de control creados antes de introducir los requisitos.
+      const entry=new URLSearchParams(root.location.search).get('entry');
+      if(entry!=='select'&&entry!=='campaign'){
+        try{if(JSON.parse(store.getItem('cap-dollar.mission-'+missionKeys[level-1]+'.v1')))return true;}catch{}
+      }
+      return root.ArcadeShopUI.prepareMission(store,level);
+    }
     root.location.replace('index.html?menu=levels#'+id);
     return false;
   }

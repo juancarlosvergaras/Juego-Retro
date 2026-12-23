@@ -39,7 +39,7 @@
   function hurt(s,dmg,source='Impacto',side=0){
     if(s.grace>0||s.god||s.phase!=='play')return;
     const before=s.hp;
-    s.hp=Math.max(0,s.hp-dmg*s.difficulty);s.grace=1.35;s.shieldFlash=.35;
+    s.hp=Math.max(0,s.hp-dmg*s.difficulty/(s.kit?.armor||1));s.grace=1.35;s.shieldFlash=.35;
     if(s.level===9)s.impact={source,side:Math.sign(side),loss:before-s.hp,until:s.t+1.2};
     s.events.push({type:'hurt'});
     if(!s.hp){s.reason=s.rig?'Cap ha caído en la plataforma.':s.level===9?'El casco no resistió el impacto.':'El interceptor perdió el blindaje.';s.phase='lost';s.events.push({type:'lost'});}
@@ -62,7 +62,7 @@
     s.boosting=!!i.boost&&!s.usingBoost&&s.boost>0&&!docking;
     s.boost=clamp(s.boost+(s.boosting?-.31:.055)*dt,0,1);if(!s.boost)s.usingBoost=true;
     const target=s.boosting?142:i.y<-.25?106:i.y>.25?63:92;
-    s.speed=approach(s.speed,mix(target,15,docking),docking?3.8:s.boosting?2.8:1.25,dt);
+    s.speed=approach(s.speed,mix(target*(s.kit?.engine||1),15,docking),docking?3.8:s.boosting?2.8:1.25,dt);
     s.slide=approach(s.slide,steer*(s.air>0?32:54),s.air>0?1.2:4.1,dt);
     s.route=Math.min(riverLength,s.route+s.speed*dt);
     s.lane+=(s.slide*dt-.78*(center(s.route)-center(old)))*(1-docking);
@@ -205,7 +205,7 @@
   }
   function fire(s,from,dir,speed,kind,enemy=false,target=null){
     s.shots.push({x:from.x,y:from.y,z:from.z,vx:dir.x*speed,vy:dir.y*speed,vz:dir.z*speed,
-      kind,enemy,target,life:kind==='missile'?4:enemy?4:2,damage:kind==='missile'?8:1});
+      kind,enemy,target,life:kind==='missile'?4:enemy?4:2,damage:enemy?1:(kind==='missile'?8:1)*(s.kit?.damage||1)});
   }
   function moveJet(s,i,dt){
     const p=s.player,b=s.blend;
@@ -213,7 +213,7 @@
     const yawRate=(i.x||0)*1.12*b;p.yaw=angle(p.yaw+yawRate*dt);
     const requestedPitch=-(i.y||0)*.53*b;
     p.pitch=approach(p.pitch,requestedPitch,3.5,dt);p.roll=approach(p.roll,-(i.x||0)*mix(.48,.98,b),4.6,dt);
-    s.speed=approach(s.speed,i.boost?108:72,2,dt);const f=direction(p.yaw,p.pitch);
+    s.speed=approach(s.speed,i.boost?108*(s.kit?.engine||1):72,2,dt);const f=direction(p.yaw,p.pitch);
     p.x+=((i.x||0)*62*(1-b)+f.x*s.speed*b)*dt;
     if(b<.01)p.x=clamp(p.x,-91,91);
     p.y=clamp(p.y+f.y*s.speed*b*dt,14,120);
@@ -231,7 +231,7 @@
     p.pitch=approach(p.pitch,-(i.y||0)*.43,3.5,dt);
     p.y=clamp(p.y+Math.sin(p.pitch)*63*dt,Math.max(14,b.y-41),Math.min(120,b.y+38));
     p.roll=approach(p.roll,-(i.x||0)*.62,4.6,dt);
-    s.speed=approach(s.speed,i.boost?108:72,2,dt);s.route+=s.speed*dt;
+    s.speed=approach(s.speed,i.boost?108*(s.kit?.engine||1):72,2,dt);s.route+=s.speed*dt;
   }
   function vehicleAim(s){
     return s.level===9?!s.rig:s.level===10&&s.blend===1;
@@ -265,7 +265,7 @@
           }
         }
         fire(s,from,dir,speed,'tracer');
-      }s.gun=.14;s.events.push({type:'gun'});
+      }s.gun=.14/(s.kit?.rate||1);s.events.push({type:'gun'});
     }
     if(i.special&&s.missile<=0&&s.lockTime>=1&&best){fire(s,p,f,195,'missile',false,best.id);s.missile=2.2;s.events.push({type:'missile'});}
   }
@@ -330,7 +330,7 @@
     return s.events;
   }
   function snapshot(s){
-    const {events,fx,god,impact,aim,...save}=s;
+    const {events,fx,god,impact,aim,kit,...save}=s;
     return {...save,rig:s.rig?JSON.parse(JSON.stringify({...s.rig,loadout:Rig.saveLoadout(s.rig)},(k,v)=>k==='ram'?null:v)):null,version:1,awards:[...s.awards],player:{...s.player},rivals:s.rivals.map(r=>({...r})),enemies:s.enemies.map(n=>({...n})),shots:s.shots.map(b=>({...b}))};
   }
   function restore(level,save,difficulty=1){

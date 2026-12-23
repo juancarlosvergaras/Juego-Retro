@@ -4,7 +4,7 @@
   // menu-shell.js; aquí viven la navegación y el enlace con cada misión.
   const PAUSED='Partida en pausa';
   const pages={2:'level-two.html',3:'level-three.html',4:'level-four.html',5:'level-five.html',6:'level-six.html',7:'level-seven.html',8:'level-eight.html',9:'level-nine.html',10:'level-ten.html'};
-  function create({onPlay,onPause,onNewGame,soundControls,onSound,difficulty='normal',onDifficulty,tutorial,hasShop=true,mission=1,resumeAvailable=false,onSelectMission}){
+  function create({onPlay,onPause,onNewGame,soundControls,onSound,difficulty='normal',onDifficulty,tutorial,hasShop=true,onShop,mission=1,resumeAvailable=false,onSelectMission}){
     const layer=document.getElementById('main-menu');
     if(!layer)return null;
     const byId=id=>document.getElementById(id);
@@ -46,6 +46,7 @@
     // La tienda vive en el menú: se traslada el panel que cada misión ya dibuja.
     function openShop(){
       const shop=byId('shop'),host=byId('menu-shop-host'),toggle=byId('show-shop');
+      if(onShop?.(host))return;
       if(!shop||!host||!toggle)return;
       if(shop.parentElement!==host)host.append(shop);
       if(shop.hidden)toggle.click();

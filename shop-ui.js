@@ -30,14 +30,16 @@
     const {profile,inventory,catalog}=state,wallet=profile.wallet;host.replaceChildren();
     const nav=el('div','shop-tabs');nav.setAttribute('role','tablist');
     for(const [id,label,hint] of tabs){const b=el('button','shop-tab'+(id===active?' active':''));b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===active));b.append(el('strong','',label),el('small','',hint));b.onclick=()=>{active=id;render(host,state);host.querySelector('.shop-tab.active')?.focus({preventScroll:true});};nav.append(b);}
-    const grid=el('div','shop-grid');host.append(nav,grid);
+    const grid=el('div','shop-grid');
+    if(!state.permanent)host.append(nav);
+    host.append(grid);
     const card=(item,{title,meta,body,price,label,disabled,status,tone,onClick})=>{
       const node=el('article','shop-card '+tone+(state.flash===(item.slot?'w'+item.slot:item.id)?' bought':'')),info=el('div','shop-info'),button=el('button','shop-buy');
       info.append(el('strong','',title));if(meta)info.append(meta);info.append(el('p','',body),el('small','shop-availability',status));
       button.type='button';button.disabled=disabled;if(item.id)button.dataset.upgrade=item.id;if(item.slot)button.dataset.weapon=item.slot;
       if(price!==null)button.append(el('span','shop-price','◈ '+money(price)));button.append(el('small','',label));button.onclick=onClick;
       node.append(art(item),info,button);grid.append(node);};
-    if(active==='armory'){
+    if(!state.permanent&&active==='armory'){
       const list=root.ArcadeArmory.offers(inventory),top={damage:Math.max(...list.map(o=>o.stats.damage)),rate:Math.max(...list.map(o=>o.stats.rate)),reach:Math.max(...list.map(o=>o.stats.reach))};
       for(const o of list){const stats=el('div','shop-stats');stats.append(bar('Daño',o.stats.damage,top.damage),bar('Cadencia',o.stats.rate,top.rate),bar('Alcance',o.stats.reach,top.reach));
         const can=wallet>=o.cost;
@@ -45,12 +47,65 @@
           status:o.owned?(o.pack===null?'Sin munición · siempre lista':'Tienes '+o.have+' / '+o.limit):o.pack===null?'Cuerpo a cuerpo':'Incluye '+o.pack+' de munición',tone:o.full?'maxed':o.owned?'owned':can?'affordable':'locked',onClick:()=>state.onBuyWeapon(o.slot)});}
       return;
     }
-    for(const c of catalog.filter(c=>active==='powers'?c.kind==='power':c.kind!=='power')){
+    for(const c of catalog.filter(c=>state.permanent?c.kind==='upgrade':active==='powers'?c.kind==='power':c.kind!=='power')){
       const level=profile.levels[c.id]||0,owned=profile.owned.includes(c.id),equipped=profile.equipped===c.id,full=c.kind==='upgrade'?level>=c.max:c.kind==='shield'?profile.shield>=10:owned,can=wallet>=c.cost,reward=c.rewardOnly&&!owned;
       const meta=c.kind==='upgrade'?pips(level,c.max):c.kind==='shield'?pips(profile.shield,10):null;
       card(c,{title:c.name,meta,body:c.text,price:owned||full||reward?null:c.cost,label:reward?(c.rewardLabel||'Recompensa · Misión 7'):owned?(equipped?'Equipado':'Equipar'):full?'Al máximo':'Comprar',disabled:reward||(owned?equipped:full||!can),
         status:reward?(c.rewardHint||'Derrota al Soberano'):owned?'Poder adquirido':full?'Mejora completa':can?'Puedes comprarlo':'Te faltan '+money(c.cost-wallet)+' puntos',tone:equipped?'equipped':owned?'owned':full?'maxed':reward?'locked':can?'affordable':'locked',onClick:()=>owned?state.onEquip(c.id):state.onBuy(c.id)});
     }
   }
-  root.ArcadeShopUI={render,glyph,get tab(){return active;},set tab(id){if(tabs.some(t=>t[0]===id))active=id;}};
+  function permanent(host,profile,store,level,onChange){
+    const P=root.ArcadeProgression,summary=el('section','kit-summary'),text=el('div'),status=el('p','kit-note');
+    const list=el('div'),heading=el('strong'),balance=el('span');
+    list.className='kit-list';if(!doc.getElementById('shop-list'))list.id='shop-list';status.setAttribute('role','status');text.append(heading,balance,status);summary.append(text);
+    host.replaceChildren(summary,list);
+    const catalog=P.catalog.filter(c=>c.kind==='upgrade').sort((a,b)=>a.cost-b.cost);
+    function draw(flash){
+      const kit=P.equipment(profile,level);
+      heading.textContent=level?'Misión '+String(level).padStart(2,'0')+' · Equipo '+kit.count+' / '+kit.required:'Mejoras permanentes';
+      balance.textContent='◈ '+money(profile.wallet)+' puntos';
+      status.textContent=!level?'Salud refuerza el blindaje y Agilidad mejora el motor. Potencia y Reflejos mejoran los cañones del bote y el avión.':
+        !kit.missing?'Equipo listo. Puedes iniciar la misión.':
+        kit.shortfall?'Te faltan al menos '+money(kit.shortfall)+' puntos. Repite una misión completada para conseguirlos.':
+        'Compra '+kit.missing+(kit.missing===1?' mejora':' mejoras')+' a tu elección. Cada nivel comprado y cada poder de pago cuentan para toda la campaña.';
+      render(list,{profile,catalog,permanent:true,flash,onBuy(id){
+        const next=JSON.parse(JSON.stringify(profile)),result=P.buy(next,id);
+        if(!result.ok){status.textContent=result.message;return;}
+        if(!P.save(next,store)){status.textContent='No se pudo guardar. Conservas tus puntos.';return;}
+        Object.assign(profile,next);draw(id);onChange?.(profile);
+      }});
+      // No permitir que una compra cara deje incompleto un equipo que ya se podía pagar.
+      if(kit.missing>1&&!kit.shortfall)for(const b of list.querySelectorAll('[data-upgrade]:enabled')){
+        const next=JSON.parse(JSON.stringify(profile));P.buy(next,b.dataset.upgrade);
+        if(P.equipment(next,level).shortfall){
+          b.disabled=true;b.querySelector('small').textContent='Reserva para las demás mejoras';
+        }
+      }
+      if(flash)list.querySelector('[data-upgrade="'+flash+'"]:enabled')?.focus({preventScroll:true});
+    }
+    draw();return summary;
+  }
+  function prepareMission(store,level){
+    const P=root.ArcadeProgression,profile=P.load(store);
+    if(!P.equipment(profile,level).missing)return true;
+    const layer=doc.getElementById('main-menu'),host=doc.getElementById('menu-shop-host');
+    for(const surface of doc.querySelectorAll('body > main,body > header,body > footer'))surface.inert=true;
+    for(const page of layer.querySelectorAll('[data-menu-page]'))page.hidden=page.dataset.menuPage!=='shop';
+    doc.getElementById('shop-list')?.remove();
+    layer.hidden=false;layer.classList.add('in-game');
+    const back=doc.getElementById('menu-back'),go=el('button','primary','Iniciar misión');
+    back.hidden=false;back.textContent='← Volver al mapa';back.onclick=()=>root.location.assign('index.html?menu=levels#m'+level);
+    go.disabled=true;go.onclick=()=>root.location.reload();
+    const summary=permanent(host,profile,store,level,()=>{
+      go.disabled=P.equipment(profile,level).missing>0;if(!go.disabled)go.focus();
+    });
+    summary.append(go);
+    root.addEventListener('keydown',e=>{if(e.key==='Escape')back.click();});
+    (host.querySelector('button:enabled')||back).focus();
+    if(root.ArcadeControls?.poll){
+      const poll=t=>{root.ArcadeControls.poll(t);root.requestAnimationFrame(poll);};root.requestAnimationFrame(poll);
+    }
+    return false;
+  }
+  root.ArcadeShopUI={prepareMission,permanent,render,glyph,get tab(){return active;},set tab(id){if(tabs.some(t=>t[0]===id))active=id;}};
 })(typeof window!=='undefined'?window:globalThis);

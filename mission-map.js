@@ -62,7 +62,7 @@
     for(const fork of forks){const sign=doc.createElement('div');sign.className='map-fork';sign.style.left=fork.x+'%';sign.style.setProperty('--x',fork.x+'%');sign.innerHTML='<i aria-hidden="true">◆</i><span>BIFURCACIÓN</span><small>elige una ruta</small>';map.append(sign);}
     const cards=nodes.map(node=>{
       if(node.id==='fuga'){
-        const card=doc.createElement('a');card.className='secondary mission-card';card.href='fuga.html';card.innerHTML='<img src="assets/thumbs/especial-fuga.webp" alt="Carretera costera al atardecer"><div><small>ESPECIAL 02 · PERSECUCIÓN</small><strong>Fuga del Sol</strong><span>Persigue al coupé negro por la costa y cruza su escolta antes del peaje.</span><em>Premio · Invisibilidad</em></div>';return card;
+        const card=doc.createElement('a');card.className='secondary mission-card';card.href='fuga.html';card.innerHTML='<img src="assets/thumbs/especial-fuga.webp" alt="Carretera costera al atardecer"><div><small>ESPECIAL 02 · PERSECUCIÓN</small><strong>Fuga del Sol</strong><span>24 km, cinco escenarios y cuatro metas. Intercepta al coupé antes del peaje.</span><em>Premio · Invisibilidad</em></div>';return card;
       }
       if(node.special){
         const card=doc.createElement('a');card.className='secondary mission-card';card.href='quimera.html';
@@ -114,6 +114,15 @@
       buttons.forEach((n,i)=>{n.classList.remove('done','current','choice','open','soon');n.classList.add(current[i]);n.classList.toggle('locked',locked[i]);n.setAttribute('aria-label',(nodes[i].soon||nodes[i].special?'Mundo extra · ':'Misión '+nodes[i].mission+' · ')+n.querySelector('.map-name').textContent+(locked[i]?' · bloqueada. '+requirement(nodes[i].id):words[current[i]]));});
       cards.forEach((card,i)=>{
         if(!card||!notes[i])return;card.classList.toggle('map-locked',locked[i]);notes[i].hidden=!locked[i];
+        if(profile&&nodes[i].mission&&root.ArcadeProgression?.equipment){
+          const kit=root.ArcadeProgression.equipment(profile,nodes[i].mission);
+          const tag=card.querySelector('em');
+          if(tag){
+            tag.dataset.base??=tag.textContent;
+            tag.textContent=developer||locked[i]||!kit.missing||completed.includes(nodes[i].mission)
+              ?tag.dataset.base:'Tienda · Equipo '+kit.count+' / '+kit.required+' · Faltan '+kit.missing+' mejoras';
+          }
+        }
         // Sin href un enlace ni navega ni entra en el recorrido de teclado o mando del menú; se devuelve al desbloquear.
         if(locked[i]){card.setAttribute('aria-disabled','true');if(card.hasAttribute('href')){card.dataset.lockedHref=card.getAttribute('href');card.removeAttribute('href');}}
         else{card.removeAttribute('aria-disabled');if(card.dataset.lockedHref){card.setAttribute('href',card.dataset.lockedHref);delete card.dataset.lockedHref;}}

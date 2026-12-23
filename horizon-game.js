@@ -122,6 +122,7 @@
       deckUI.bind(state);ArcadeDeveloperMode.tick(state.rig.p,state.rig.gear.e);
       input={...input,power:actions.delete('power')||input.power,jet:actions.delete('jet')};
     }
+    if(!state.rig)state.kit=ArcadeProgression.vehicle(profile);
     const flying3D=!river&&world.vehicleAim(state);
     const notes=world.update(state,input,dt);
     if(!river&&!flying3D&&world.vehicleAim(state))radio('Vuelo 3D · Ratón y clic o J para disparar · K misil',4);
@@ -180,7 +181,10 @@
   volume.value=Math.round(audio.status().volume*100);volume.oninput=()=>audio.setVolume(volume.value/100);
   function soundLabel(){mute.textContent=audio.status().muted?'♫ ×':'♫';mute.setAttribute('aria-label',audio.status().muted?'Activar sonido':'Silenciar sonido');}
   mute.onclick=()=>{audio.unlock();audio.setMuted(!audio.status().muted);soundLabel();};soundLabel();
-  menu=ArcadeMainMenu.create({mission:level,hasShop:()=>!!state.rig?.gear,soundControls:document.querySelector('.sound-controls'),tutorial,
+  menu=ArcadeMainMenu.create({mission:level,onShop(host){
+      if(state.rig?.gear){if(host.querySelector('.kit-summary'))host.replaceChildren();return false;}
+      ArcadeShopUI.permanent(host,profile,store,null,()=>{audio.play('pickup');save();});return true;
+    },soundControls:document.querySelector('.sound-controls'),tutorial,
     difficulty:ArcadeDifficulty.load(store),resumeAvailable:!!saved.horizon,onPlay:play,onPause:pause,onSound:()=>audio.setRunning(false),
     onSelectMission(){save();leaving=true;},onDifficulty(id){const next=ArcadeDifficulty.get(id).health,boss=state.enemies.find(n=>n.kind==='carrier');
       if(boss){const ratio=boss.hp/boss.maxHp;boss.maxHp=ArcadeCenit.armor(next);boss.hp=Math.ceil(boss.maxHp*ratio);}

@@ -1,13 +1,36 @@
 (function(root){
   'use strict';
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
-  const finish=8050,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const sectors=[
+    {z:0,name:'Bahía Cobalto'},
+    {z:4800,name:'Viaducto Sur'},
+    {z:9600,name:'Cañón del Sol'},
+    {z:14400,name:'Distrito Industrial'},
+    {z:19200,name:'Puerto Medianoche'}
+  ];
+  const finish=24000,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const lanes=[-3.4,0,3.4],kinds=['sedan','traffic','truck','turret','traffic','sedan','truck','sedan','turret'];
   function center(z){return 43*Math.sin(z/237)+21*Math.sin(z/121+.7)+65*Math.sin(z/537);}
   function slope(z){return 43/237*Math.cos(z/237)+21/121*Math.cos(z/121+.7)+65/537*Math.cos(z/537);}
   function curvature(z){return -43/237**2*Math.sin(z/237)-21/121**2*Math.sin(z/121+.7)-65/537**2*Math.sin(z/537);}
   const roadblocks=[[680,1],[1910,-1],[3230,1],[4590,-1],[6030,-1],[7390,1]];
-  function create(){return {mode:'launch',age:0,time:0,z:0,x:0,vx:0,speed:0,hp:100,nitro:1,boost:false,
+  for(let j=1;j<=2;j++)for(const [z,side] of roadblocks.slice(0,6))roadblocks.push([z+j*8000,j===1?-side:side]);
+  const gates=sectors.slice(1).map(o=>o.z);
+  const repairs=sectors.flatMap((o,i)=>[1,2,3].map(j=>({z:o.z+j*1200,x:lanes[(i+j)%3]})));
+  function checkpoint(s){
+    return {version:1,stage:s.stage,time:s.time,wrecks:s.wrecks,gap:clamp(s.boss.z-s.z,200,430)};
+  }
+  function resume(save){
+    const s=create();
+    if(save?.version!==1||!Number.isInteger(save.stage)||!sectors[save.stage]||!save.stage)return s;
+    s.stage=save.stage;s.z=sectors[s.stage].z;s.mode='race';s.speed=74;
+    s.time=Number.isFinite(save.time)?Math.max(0,save.time):0;s.age=s.time+2.6;
+    s.wrecks=Number.isInteger(save.wrecks)?Math.max(0,save.wrecks):0;
+    s.boss.z=s.z+clamp(Number(save.gap)||280,200,430);
+    s.next=Math.ceil((s.z+60)/136);s.banner=2.4;
+    return s;
+  }
+  function create(){return {mode:'launch',stage:0,banner:0,impacts:[],age:0,time:0,z:0,x:0,vx:0,speed:0,hp:100,nitro:1,boost:false,
     driftSide:0,driftHeld:false,driftBuffer:0,slideTime:0,assistedDrift:false,lastSteer:0,slip:0,skids:[],marking:false,
     posts:roadblocks.map(([z,side])=>({z,side,x:side*3.4,officerX:side*4.65,phase:'watch',reaction:0,steps:0,hitAt:null})),
     boss:{kind:'boss',z:13,x:-2.6,speed:0},cars:[],shots:[],grenades:[],wrecks:0,next:0,immune:0,shake:0,events:[]};}
@@ -17,7 +40,18 @@
       width:kind==='truck'?1.35:1,shot:1.4+i%3,flash:0,bump:0,spin:0,crash:0});
   }
   function wreck(s,n){if(n.crash)return;n.crash=.01;n.speed*=.70;s.wrecks++;if(Math.abs(n.z-s.z)<110){s.shake=.16;s.events.push('wreck');}}
-  function hurt(s,amount){if(s.respawnProtection>0||s.immune>0)return;s.hp=Math.max(0,s.hp-amount);s.immune=1;s.shake=.25;s.events.push('hurt');}
+  function hurt(s,amount,kind,side){
+    if(s.respawnProtection>0||s.immune>0||s.god)return;
+    const loss=amount*(s.difficulty||1)/(s.kit?.armor||1);
+    s.hp=Math.max(0,s.hp-loss);s.immune=s.protection||1.6;s.shake=.25;
+    s.impacts.push({kind,side:Math.sign(side)||1,at:s.time,loss});
+    if(s.impacts.length>24)s.impacts.shift();
+    s.events.push('hurt');
+  }
+  function service(s,points){
+    s.hp=Math.min(100,s.hp+points);
+    while(s.impacts.length&&s.impacts.reduce((sum,h)=>sum+h.loss,0)>100-s.hp+.1)s.impacts.shift();
+  }
   function passingLane(posts,z,lane){
     const post=posts.find(p=>p.hitAt===null&&p.z-z<100&&p.z-z> -10&&Math.abs(lane-p.x)<2.6);
     return post?post.x-post.side*3.65:lane;
@@ -40,11 +74,12 @@
         if(Math.abs(p.officerX)>=9.59)p.phase='safe';
       }
       if(hitsBarrier(p,oldX,oldZ,s.x,s.z,.94)){
-        p.hitAt=s.time;p.impactSpeed=s.speed;s.speed*=.80;s.vx-=p.side*2.8;hurt(s,7);s.events.push('barrier');
+        p.hitAt=s.time;p.impactSpeed=s.speed;s.speed*=.80;s.vx-=p.side*2.8;hurt(s,7,'Valla',p.side);s.events.push('barrier');
       }
     }
   }
   function drive(s,i,dt){
+    s.braking=!!i.brake;
     const steer=Number(!!i.right)-Number(!!i.left),off=Math.abs(s.x)>5.55;
     const handbrake=!!(i.drift||(i.brake&&steer));
     if(steer)s.lastSteer=steer;
@@ -63,7 +98,7 @@
     if(!s.driftSide&&Math.abs(s.slip)<.002)s.slip=0;
     s.boost=!!(i.boost&&!i.brake&&!s.driftSide&&Math.abs(s.slip)<.18&&s.nitro>.005);
     s.nitro=clamp(s.nitro+(s.boost?-.22:i.boost?0:.068)*dt,0,1);
-    let target=s.boost?99:i.gas?83:62;
+    let target=(s.boost?99:i.gas?83:62)*(s.kit?.engine||1);
     if(s.driftSide)target=i.brake?54:i.gas?74:61;
     else if(i.brake)target=27;
     if(off)target=Math.min(target,47);
@@ -104,7 +139,7 @@
       }
       n.shot-=dt;
       if(armed&&delta>10&&delta<105&&n.shot<=0){
-        n.flash=.3;n.shot=n.kind==='turret'?1.45:2.4;
+        n.flash=.3;n.shot=n.kind==='turret'?2.3:3.2;
         if(n.kind==='sedan'&&!n.justLobbed&&!s.grenades.length&&s.speed>22){
           const flight=.58,fuse=.83,targetZ=s.z+s.speed*(flight+fuse);
           s.grenades.push(Grenades.lob(n.x+1,n.z,1.17,s.x,targetZ,2.65,{flight,fuse,rise:2.3}));
@@ -114,7 +149,7 @@
       if(Math.abs(delta)<5.1&&Math.abs(n.x-s.x)<n.width+1&&!n.bump){
         const dir=Math.abs(s.vx)>1?Math.sign(s.vx):(n.x>=s.x?1:-1);
         n.bump=1.2;n.vx=dir*(n.kind==='truck'?5:12);n.lane=clamp(n.x+dir*2.6,-5.7,5.7);
-        s.vx=-dir*4;s.speed*=n.kind==='truck'?.73:.87;s.x-=dir*.35;hurt(s,n.kind==='truck'?15:8);
+        s.vx=-dir*4;s.speed*=n.kind==='truck'?.73:.87;s.x-=dir*.35;hurt(s,n.kind==='truck'?15:8,'Choque',n.x-s.x);
         s.events.push('bump');
       }
     }
@@ -128,11 +163,11 @@
     for(const g of s.grenades){
       if(Grenades.advance(g,dt))s.events.push('blast');
       if(!g.hit&&g.age>=g.flight+g.fuse&&!Grenades.spent(g)&&Grenades.inside(g,s.x,s.z)){
-        g.hit=true;hurt(s,13);
+        g.hit=true;hurt(s,13,'Granada',g.tx-s.x);
       }
     }
     s.grenades=s.grenades.filter(g=>!Grenades.spent(g));
-    for(const b of s.shots){const before=b.z-s.z;b.z+=b.speed*dt;b.x+=b.vx*dt;if(before>=-4&&b.z-s.z<=3&&Math.abs(b.x-s.x)<1.1){hurt(s,5);b.hit=true;}}
+    for(const b of s.shots){const before=b.z-s.z;b.z+=b.speed*dt;b.x+=b.vx*dt;if(before>=-4&&b.z-s.z<=3&&Math.abs(b.x-s.x)<1.1){hurt(s,5,'Disparo',b.x-s.x);b.hit=true;}}
     s.shots=s.shots.filter(b=>!b.hit&&b.z>s.z-6&&b.z<s.z+200);
   }
   function update(s,i={},dt){
@@ -142,13 +177,32 @@
     s.time+=dt;s.immune=Math.max(0,s.immune-dt);s.shake=Math.max(0,s.shake-dt);
     const oldX=s.x,oldZ=s.z;
     drive(s,i,dt);patrols(s,oldX,oldZ,dt);
-    s.boss.speed=s.boss.z<2420?91:s.boss.z<4290?74:62;
+    // La escolta cubre la huida hasta el puerto. Al acabar el viaducto
+    // final el coupé pierde su ventaja y se puede interceptar.
+    const gap=s.boss.z-s.z;
+    s.boss.speed=s.z>=finish-2300?62:
+      clamp(78+Math.sin(s.z/320)*3+(275-gap)*.055,67,110);
+    s.banner=Math.max(0,s.banner-dt);
+    if(s.z<finish-2300&&gap<85)s.boss.speed=Math.max(s.speed+5,s.boss.speed);
     s.boss.z+=s.boss.speed*dt;
     const lane=2.8*Math.sin(s.boss.z/175);
     s.boss.x+=(passingLane(s.posts,s.boss.z,lane)-s.boss.x)*(1-Math.exp(-2.4*dt));
     traffic(s,dt);
-    if(s.hp<=0)s.mode='wrecked';else if(s.boss.z-s.z<=4)s.mode='caught';else if(s.boss.z>=finish)s.mode='escaped';
+    if(s.hp>0){
+      for(const pack of repairs)if(oldZ<pack.z&&s.z>=pack.z&&Math.abs(pack.x-s.x)<1.75){
+        service(s,30);s.events.push('repair');
+      }
+      if(s.z>=gates[s.stage]){
+        s.stage++;s.banner=2.5;service(s,100);s.nitro=1;
+        s.boss.z=s.z+clamp(s.boss.z-s.z,170,430);
+        s.events.push('checkpoint');
+      }
+      if(s.z>=finish-2300&&oldZ<finish-2300)s.events.push('chase');
+    }
+    if(s.hp<=0)s.mode='wrecked';
+    else if(s.boss.z>=finish||s.boss.z-s.z>960)s.mode='escaped';
+    else if(s.stage===gates.length&&s.boss.z-s.z<=4)s.mode='caught';
     if(s.mode!=='race')s.grenades=[];
   }
-  const api={create,update,finish,center,slope};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FugaRoad=api;
+  const api={create,update,finish,center,slope,sectors,gates,repairs,checkpoint,resume};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FugaRoad=api;
 })(typeof window==='undefined'?globalThis:window);

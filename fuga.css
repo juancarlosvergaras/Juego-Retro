@@ -6,3 +6,8 @@
 @media(pointer:coarse){#steer-drift{display:none}.drive-touch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px}.drive-touch button{padding:11px 2px;font-size:clamp(10px,2.8vw,14px)}.keys{display:none}}
 @media(max-width:600px){:root:not(.mobile-play) main{max-width:100%;padding:4px}.highway:has(#panel:not([hidden])) #panel{position:relative;background:#1b2633}.brief{width:100%;padding:15px}.brief h1 em{display:inline}.brief p{font-size:13px;margin:7px 0}.game-footer{font-size:9px}}
 
+
+:root.touch-special body.special-drive main .game-card{display:flex;max-width:none;height:100%}
+:root.touch-special body.special-drive main .game-footer{display:none}
+:root.touch-special body.special-drive main .highway{grid-template-rows:minmax(0,1fr)}
+:root.touch-special body.special-drive main .highway #road{min-width:0;max-height:100%}

@@ -12,7 +12,9 @@ test('la escolta se golpea y un empujón lateral puede sacar un coche de la carr
 test('el objetivo es alcanzar al fugitivo antes del peaje',()=>{
  const s=R.create();for(let t=0;t<320;t++)R.update(s,{},1/120);
  assert.ok(s.boss.z-s.z>100);assert.equal(s.mode,'race');
- s.z=s.boss.z-3;s.speed=80;R.update(s,{gas:true},1/120);assert.equal(s.mode,'caught');
+ s.z=s.boss.z-3;s.speed=80;R.update(s,{gas:true},1/120);assert.equal(s.mode,'race');
+ const chase=R.resume({version:1,stage:4});chase.z=R.finish-200;chase.boss.z=chase.z+3;
+ R.update(chase,{gas:true},1/120);assert.equal(chase.mode,'caught');
  const lost=R.create();lost.mode='race';lost.boss.z=R.finish;R.update(lost,{},1/120);assert.equal(lost.mode,'escaped');
 });
 test('el derrape requiere velocidad, conserva inercia y se corrige al contravirar',()=>{
@@ -69,7 +71,7 @@ test('una valla deja espacio para pasar y un impacto sólo se aplica una vez',()
   if(hit){assert.equal(s.hp,93);assert.ok(s.speed<65);R.update(s,{},1/120);assert.equal(s.events.includes('barrier'),false);}
  }
  const fresh=R.create();assert.ok(fresh.posts.every(post=>post.phase==='watch'&&post.hitAt===null));
- assert.equal(R.finish,8050);assert.ok(fresh.posts.every((p,i)=>p.z<R.finish&&(!i||p.z-fresh.posts[i-1].z>1000)));
+ assert.equal(R.finish,24000);assert.ok(fresh.posts.every((p,i)=>p.z<R.finish&&(!i||p.z-fresh.posts[i-1].z>1000)));
 });
 test('el camuflaje de premio evita el impacto de una bala en vuelo y la detección durante seis segundos',()=>{
  const profile=Progress.fresh(),p=P.createPlayer(),e=Combat.create(Arsenal.createInventory()),powers=Power.create();
@@ -80,4 +82,76 @@ test('el camuflaje de premio evita el impacto de una bala en vuelo y la detecci�
  assert.equal(e.hp,hp);assert.equal(n.alert,false);assert.equal(e.bullets.length,1);assert.ok(e.bullets[0].x>p.x);
  for(let i=0;i<660;i++)Power.update(powers,e,p,profile,false,1/120);
  assert.equal(p.cloak,0);assert.ok(powers.cooldowns.cloak>0);
+});
+
+test('se completa la persecución con el coche básico recogiendo reparaciones y pasando por cuatro metas',()=>{
+ const s=R.create(),visited=[];let repairs=0;
+ for(let i=0;i<420*120&&['launch','race'].includes(s.mode);i++){
+   const pack=R.repairs.find(p=>p.z>s.z&&p.z-s.z<90);
+   const dx=(pack?.x||0)-s.x-s.vx*.11;
+   R.update(s,{gas:true,left:dx<-.18,right:dx>.18},1/120);
+   if(s.events.includes('repair'))repairs++;
+   if(s.events.includes('checkpoint')){
+     visited.push(s.stage);assert.equal(s.hp,100);assert.equal(s.nitro,1);
+     assert.deepEqual(s.impacts,[]);
+     const saved=JSON.parse(JSON.stringify(R.checkpoint(s))),retry=R.resume(saved);
+     assert.equal(retry.z,R.gates[s.stage-1]);assert.equal(retry.time,s.time);
+     assert.equal(retry.stage,s.stage);assert.equal(retry.mode,'race');
+     assert.ok(retry.boss.z>retry.z);assert.equal(retry.hp,100);assert.equal(retry.shots.length,0);
+     R.update(retry,{gas:true},1/120);assert.ok(!retry.events.includes('checkpoint'));
+     assert.ok(retry.cars.every(n=>n.z>retry.z));
+   }
+ }
+ assert.equal(s.mode,'caught');assert.ok(s.z>21000&&s.z<R.finish);assert.ok(repairs>=10);
+ assert.deepEqual(visited,[1,2,3,4]);
+});
+test('el blindaje reduce los daños y un disparo deja marca en el lado del impacto',()=>{
+ const s=R.create();s.mode='race';s.boss.z=300;
+ s.kit=Progress.vehicle({...Progress.fresh(),levels:{life:3}});
+ s.shots.push({x:-.4,z:1,vx:0,speed:0});
+ R.update(s,{},1/120);assert.ok(s.hp>95&&s.hp<100);
+ assert.equal(s.impacts[0].side,-1);assert.equal(s.impacts[0].kind,'Disparo');
+ assert.equal(R.resume(1).mode,'launch');
+ assert.equal(R.resume({version:1,stage:6}).z,0);
+});
+test('los dos caminos de la campaña exigen la misma inversión y respetan compras anteriores',()=>{
+ const p=Progress.fresh();p.wallet=25000;
+ assert.deepEqual(Array.from({length:10},(_,i)=>Progress.equipment(p,i+1).required),[0,1,2,2,3,4,4,5,6,7]);
+ p.owned=['cloak','alien'];Progress.buy(p,'shield');assert.equal(Progress.equipment(p,2).count,0);
+ for(const id of ['damage','jump','speed','speed','flame'])assert.ok(Progress.buy(p,id).ok);
+ assert.equal(Progress.equipment(p,8).missing,0);assert.equal(Progress.equipment(p,9).missing,1);
+ p.wallet=200;assert.equal(Progress.equipment(p,10).shortfall,1800);
+ p.levels.speed=5;assert.equal(Progress.equipment(p,10).missing,0);
+});
+test('el freno y el daño cambian la luz reflejada a cada lado y la reparación la restaura',()=>{
+ const window={FugaRoad:R};
+ for(const file of ['fuga-art','fuga-light']){
+   const code=require('node:fs').readFileSync(require.resolve('../'+file),'utf8');
+   require('node:vm').runInNewContext(code,{window});
+ }
+ // Superficies uniformes para aislar la iluminación del dibujo de las texturas.
+ let pixels;
+ const tile={
+   clearRect(){},drawImage(){},
+   getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4).fill(72)};},
+   createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},
+   putImageData(image){pixels=image.data;}
+ };
+ const ownerDocument={createElement:()=>({getContext:()=>tile})};
+ const light=window.FugaLight.create({canvas:{ownerDocument},drawImage(){}},{});
+ const s=R.create();s.stage=4;s.cars=[];
+ function road(){
+   light.ground(s,200,()=>({x:480,k:100}),0);
+   return [pixels[4*(160*480+203)],pixels[4*(160*480+276)]];
+ }
+ const normal=road();s.braking=true;const brake=road();
+ assert.ok(brake.every((v,i)=>v>normal[i]));
+ s.hp=79;s.impacts.push({side:-1});const damaged=road();
+ assert.ok(damaged[0]<brake[0]);assert.equal(damaged[1],brake[1]);
+ s.hp=100;s.impacts=[];assert.deepEqual(road(),brake);
+ function glass(z){
+   s.z=z;light.car(s,0,1,392,176);
+   return pixels[4*(28*196+126)+2];
+ }
+ assert.ok(glass(0)>glass(window.FugaLight.stride/2));
 });

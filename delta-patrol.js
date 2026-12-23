@@ -42,9 +42,9 @@
     for(const side of [-1,1]){
       const pos=muzzle(p,side,s.aim),dx=aim.x-pos.x,dy=aim.y-pos.y,dz=aim.z-pos.z;
       const speed=(s.speed+215)/(Math.hypot(dx,dy,dz)||1);
-      s.shots.push({kind:'seaRound',...pos,vx:dx*speed,vy:dy*speed,vz:dz*speed,life:1.3,damage:1});
+      s.shots.push({kind:'seaRound',...pos,vx:dx*speed,vy:dy*speed,vz:dz*speed,life:1.3,damage:s.kit?.damage||1});
     }
-    s.gun=.16;s.events.push({type:'gun'});
+    s.gun=.16/(s.kit?.rate||1);s.events.push({type:'gun'});
   }
   function update(s,input,dt,water){
     const {center,swell,clamp,award,hurt,burst}=water,p=s.player;

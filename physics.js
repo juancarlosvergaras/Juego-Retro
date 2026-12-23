@@ -16,7 +16,11 @@
       const y=EXTENSION.cut+i*EXTENSION.tileHeight;
       const layouts=[[[76,210],[475,181]],[[76,180],[320,95],[500,156]],[[76,245],[460,196]],[[76,190],[390,266]],[[76,205],[350,90],[525,131]]];
       for(const [x,w] of layouts[i%5])added.push({x,y,w,kind:'deck',floor:17-i,thickness:19,custom:true});
-      for(const [x,offset,w] of (i%2?[[290,58,110],[420,115,100]]:[[335,58,110],[205,115,100]]))added.push({x,y:y+offset,w,kind:'ledge',floor:0,thickness:9,custom:true});
+      for(const [x,offset,w] of (i%2?[[290,58,110],[420,115,100]]:[[335,58,110],[205,115,100]])){
+        // Tres tramos con escalera o andamio pierden un descanso intermedio.
+        if((i===2||i===9)&&offset===58||i===6&&offset===115)continue;
+        added.push({x,y:y+offset,w,kind:'ledge',floor:0,thickness:9,custom:true});
+      }
       // Side scaffolds make an alternate jumping route through the upper bays.
       if(i<4)added.push({x:i%2?90:530,y:y+84,w:110,kind:'scaffold',floor:0,thickness:10,custom:true,supportBottom:y+EXTENSION.tileHeight});
     }

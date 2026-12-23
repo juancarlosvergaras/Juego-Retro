@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261223T043226Z
+
+Fuga del Sol incorpora cinco escenarios, cuatro metas y reflejos dinámicos. La campaña suma requisitos de equipo, cinemáticas en pixel art, mejoras en el yate y la torre y controles de mira unificados. Pasaron las 1.086 pruebas y se verificaron los 509 archivos públicos. [Informe de publicación y registro de pruebas](releases/20261223T043226Z.md)
+
 ## Publicado en Mac mini · 20261221T194931Z
 
 Animaciones de 12 fotogramas para los personajes, apoyo en los peldaños y sincronización de las armas con el movimiento. [Cambios y verificación](releases/20261221T194931Z.md)

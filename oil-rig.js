@@ -53,6 +53,7 @@
   }
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const floors=[805,670,541,412,296];
+  function camera(r){return {x:Math.round(clamp(r.p.x-320,0,89)),y:Math.round(r.cam)};}
   const platforms=floors.map((y,i)=>({id:i,x:[0,48,34,61,14][i],y,w:[729,635,660,612,701][i],kind:i?'deck':'ground',thickness:12}));
   const ladders=[165,559,207,464].map((x,i)=>({id:i,x,top:floors[i+1],bottom:floors[i],rungSpacing:9}));
   const steps={barrel:{label:'Barril rodante',wind:.79,act:.63},wrench:{label:'Llave búmeran',wind:.63,act:.68},
@@ -70,7 +71,15 @@
         const index=posts.findIndex(([deck,x])=>'rig-guard-'+deck+'-'+x===n.id);
         if(index<0)return null;
         const soldier=guard(posts[index],index,difficulty);
-        return Object.assign(soldier,{x:n.x,y:n.y,facing:n.face||-1,hp:Math.ceil(soldier.maxHp*n.hp/Math.ceil(5*difficulty)),death:n.dead||0});
+        if(n.y===soldier.y) soldier.x=n.x;
+        return Object.assign(soldier,{facing:n.face||-1,hp:Math.ceil(soldier.maxHp*n.hp/Math.ceil(5*difficulty)),death:n.dead||0});
+      }
+      // Recuperar las patrullas que ya habían abandonado su planta en partidas anteriores.
+      const home=platforms[n.deck];
+      if(n.hp>0&&home&&!n.ramHit&&(n.dropRoute||n.dropping||n.y>home.y+1||n.grounded&&n.ground?.id!==home.id)){
+        const post=posts.find(([i,x])=>'rig-guard-'+i+'-'+x===n.id);
+        Object.assign(n,{x:post?.[1]??home.x+home.w/2,y:home.y,ground:home,grounded:true,
+          vx:0,vy:0,dropRoute:null,dropping:null,dropRecovery:0,jumpRoute:null,fallPeak:home.y});
       }
       if(n.ground)n.ground=platforms[n.ground.id]||null;
       return n;
@@ -219,6 +228,7 @@
     forms.tick(p,dt);
     for(const key of ['transform','claw','kick','healGlow'])p[key]=Math.max(0,(p[key]||0)-dt);
     const move={left:i.x<-.2,right:i.x>.2,up:i.y<-.3,down:i.y>.3,run:!!i.run,jumpPressed:!!i.jump&&!r.trigger,jumpHeld:!!i.jump,
+      diagonalUp:i.diagonalUp,diagonalDown:i.diagonalDown,
       fire:!!i.fire,kick:!!i.kick,power:!!i.power,jetpackPressed:!!i.jet};
     arsenal.playerAim(p,move,{turn:false});
     const pose=physics.step(p,move,dt,platforms,{ladders});
@@ -235,10 +245,16 @@
     if(r.deck===4&&!r.boss.active){
       r.boss.active=true;helpers.checkpoint(s,5,'Cap · Contacto en la cima. ¡El contramaestre!');s.events.push({type:'boss'});}
     r.gun-=dt;r.grenade-=dt;
-    const before=e.hp;
+    const before=e.hp,shield=p.shield,falling=p.fallDamage>0;
     e.developerInvulnerable=!!s.god;
     if(s.grace>0)e.invincible=Math.max(e.invincible,Math.min(s.grace,.08));
     r.boss.scriptedAI=true;
+    // Un disparo se oye entre plantas, pero solo la patrulla de la cubierta
+    // ocupada puede perseguirlo. No iniciar rutas de salto tras el jugador.
+    for(const n of r.guards){
+      n.guardPost=Math.abs(p.y-floors[n.deck])>40;
+      n.holdDeck=true;
+    }
     e.enemies=r.boss.active&&r.boss.hp>0?[...r.guards,r.boss]:r.guards;
     r.boss.w=59;r.boss.h=81;
     e.streetTargets=r.hazards.filter(h=>h.kind==='barrel'&&h.life>0).map(h=>({x:h.x-13,y:h.y-13,w:26,thickness:26,
@@ -255,7 +271,12 @@
     r.throwHeld=!!i.special;r.flash=Math.max(0,(r.flash||0)-dt);
     r.guards=r.guards.filter(n=>n.hp>0||n.death>0);
     foreman(s,r,dt,helpers);projectiles(s,r,dt,helpers);
-    if(e.hp<before){s.events.push({type:'hurt'});s.shieldFlash=.32;}
+    if(e.hp<before||p.shield<shield){
+      const absorbed=e.hp===before;
+      s.impact={source:absorbed?'Escudo':falling?'Caída':r.boss.active?'Contramaestre':'Guardia',
+        loss:absorbed?shield-p.shield:before-e.hp,side:absorbed?0:-p.hitDirection,absorbed,until:s.t+1.15};
+      s.events.push({type:absorbed?'ram':'hurt'});s.shieldFlash=.32;
+    }
     s.hp=100*e.hp/e.maxHp;
     if(e.dead&&s.phase==='play'){s.phase='lost';s.reason='Cap ha caído en la plataforma.';s.events.push({type:'lost'});}
     for(const f of r.effects){f.life-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=130*dt;}r.effects=r.effects.filter(f=>f.life>0);
@@ -271,6 +292,6 @@
     const p=r.p,h=hand(r),a=p.aim||{x:p.facing,y:0};
     return {x:p.x+h.x*p.facing+a.x*15+a.y*p.facing*5,y:p.y+h.y+a.y*15-a.x*p.facing*5};
   }
-  const api={equip,saveLoadout,hand,muzzle,create,restoreGuards,update,floors,platforms,ladders,steps,collapseFrame};
+  const api={equip,saveLoadout,hand,muzzle,camera,create,restoreGuards,update,floors,platforms,ladders,steps,collapseFrame};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeOilRig=api;
 })(typeof window!=='undefined'?window:globalThis);

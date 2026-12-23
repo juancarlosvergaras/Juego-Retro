@@ -36,9 +36,12 @@
     for(let i=0;i<count;i++){const a=i*2.399+s.t,n=(i%5+2)*1.6;
       s.fx.push({x:obj.x,y:obj.y||1,z:obj.z,vx:Math.cos(a)*n,vy:2+i%7,vz:Math.sin(a)*n,life:.48+i%6*.12,max:1.15,color});}
   }
-  function hurt(s,dmg){
+  function hurt(s,dmg,source='Impacto',side=0){
     if(s.grace>0||s.god||s.phase!=='play')return;
-    s.hp=Math.max(0,s.hp-dmg*s.difficulty);s.grace=1.35;s.shieldFlash=.35;s.events.push({type:'hurt'});
+    const before=s.hp;
+    s.hp=Math.max(0,s.hp-dmg*s.difficulty);s.grace=1.35;s.shieldFlash=.35;
+    if(s.level===9)s.impact={source,side:Math.sign(side),loss:before-s.hp,until:s.t+1.2};
+    s.events.push({type:'hurt'});
     if(!s.hp){s.reason=s.rig?'Cap ha caído en la plataforma.':s.level===9?'El casco no resistió el impacto.':'El interceptor perdió el blindaje.';s.phase='lost';s.events.push({type:'lost'});}
   }
   function win(s){
@@ -51,40 +54,59 @@
     if(trail.length>19)trail.pop();
   }
   function position(s){return 1+s.rivals.filter(r=>r.z>s.route).length;}
+  function approachRig(z){return ease((z-riverLength+215)/215);}
   function boat(s,i,dt){
     const p=s.player,old=s.route,steer=i.x||0;
+    const docking=approachRig(old);
     if(!i.boost)s.usingBoost=false;
-    s.boosting=!!i.boost&&!s.usingBoost&&s.boost>0;
+    s.boosting=!!i.boost&&!s.usingBoost&&s.boost>0&&!docking;
     s.boost=clamp(s.boost+(s.boosting?-.31:.055)*dt,0,1);if(!s.boost)s.usingBoost=true;
     const target=s.boosting?142:i.y<-.25?106:i.y>.25?63:92;
-    s.speed=approach(s.speed,target,s.boosting?2.8:1.25,dt);
+    s.speed=approach(s.speed,mix(target,15,docking),docking?3.8:s.boosting?2.8:1.25,dt);
     s.slide=approach(s.slide,steer*(s.air>0?32:54),s.air>0?1.2:4.1,dt);
-    s.route+=s.speed*dt;s.lane+=s.slide*dt-.78*(center(s.route)-center(old));
+    s.route=Math.min(riverLength,s.route+s.speed*dt);
+    s.lane+=(s.slide*dt-.78*(center(s.route)-center(old)))*(1-docking);
+    if(docking)s.lane=approach(s.lane,0,2.6*docking,dt);
     const width=breadth(s.route)-3;
-    if(Math.abs(s.lane)>width){s.lane=clamp(s.lane,-width,width);s.slide*=-.28;s.speed=Math.min(s.speed,74);hurt(s,10);}
+    if(Math.abs(s.lane)>width){s.lane=clamp(s.lane,-width,width);s.slide*=-.28;s.speed=Math.min(s.speed,74);hurt(s,10,'Orilla',s.lane);}
     p.x=center(s.route)+s.lane;p.z=s.route;
-    if(s.air>0||s.vy>0){s.vy-=24*dt;s.air=Math.max(0,s.air+s.vy*dt);if(!s.air){s.vy=0;s.events.push({type:'splash'});burst(s,p,'#d3f7e8');}}
+    const water=swell(p.x,p.z,s.t);
+    // El vuelo se integra en altura absoluta. Una ola no levanta el casco en el aire.
+    if(s.air>0||s.vy>0){
+      const height=(s.flightY??p.y)+s.vy*dt-12*dt*dt;
+      s.vy-=24*dt;s.flightY=height;s.air=Math.max(0,height-water);
+      if(!s.air){
+        s.landing=.55;s.vy=0;delete s.flightY;
+        s.events.push({type:'splash'});burst(s,{...p,y:water},'#d3f7e8',20);
+      }
+    }
+    s.landing=Math.max(0,(s.landing||0)-dt);
     const ramp=items.find(o=>o.kind==='ramp'&&o.z>=s.route&&o.z-s.route<14&&Math.abs(p.x-o.x)<7);
     const lift=ramp?2.1*(1-(ramp.z-s.route)/14):0;
-    p.yaw=Math.atan2(center(s.route+4)-center(s.route-4),8)+s.slide*.008;
-    p.roll=approach(p.roll,-steer*.26+Math.sin(s.route*.09)*.035,5,dt);
+    p.yaw=Math.atan2(center(s.route+4)-center(s.route-4),8)+s.slide*.008*(1-docking);
+    p.roll=approach(p.roll,(-steer*.26+Math.sin(s.route*.09)*.035)*(1-docking),5,dt);
     for(const obj of items){
       if(obj.z<old||obj.z>=s.route)continue;
       const dx=Math.abs(p.x-obj.x);
-      if(obj.kind==='ramp'&&dx<7&&s.air<1){s.vy=6+s.speed*.016;s.air=2.1;award(s,obj.id,260);s.events.push({type:'jump'});}
-      if(obj.kind==='mine'&&dx<5&&s.air<2.5){hurt(s,19);s.speed*=.76;burst(s,p,'#ffad64');}
+      if(obj.kind==='ramp'&&dx<7&&s.air<1){
+        s.vy=4.8+s.speed*.034;s.air=2.1;s.flightY=water+s.air;
+        award(s,obj.id,260);s.events.push({type:'jump'});
+      }
+      if(obj.kind==='mine'&&dx<5&&s.air<2.5){hurt(s,19,'Mina',obj.x-p.x);s.speed*=.76;burst(s,p,'#ffad64');}
     }
     const elevation=Math.max(lift,s.air);
-    p.y=swell(p.x,p.z,s.t)+elevation;
-    const pitch=s.air>0?clamp(s.vy*.018,-.15,.17):lift>0?.15:.045*Math.cos(s.route*.079-s.t*2.1);
-    p.pitch=approach(p.pitch,pitch,5,dt);
+    const rebound=Math.sin((.55-s.landing)*16)*s.landing;
+    p.y=water+elevation-rebound*.55;
+    const pitch=s.air>0?clamp(Math.atan2(s.vy,s.speed)*1.6,-.19,.19):lift>0?.15:.045*Math.cos(s.route*.079-s.t*2.1)-rebound*.18;
+    p.pitch=approach(p.pitch,pitch,10,dt);
     waterTrail(p,s.t,p.yaw,elevation);
     Patrol.update(s,i,dt,{center,breadth,swell,clamp,award,hurt,burst,riverLength});
-    for(const n of s.rivals)if(n.hp>0)waterTrail(n,s.t,Math.atan2(center(n.z+4)-center(n.z-4),8)+(n.heading<0?Math.PI:0));
+    for(const n of s.rivals)if(n.hp>0&&!n.airborne)waterTrail(n,s.t,Math.atan2(center(n.z+4)-center(n.z-4),8)+(n.heading<0?Math.PI:0));
     if(s.route>=3200)checkpoint(s,1,'Vega · Entran patrulleras por popa. El torpedo sigue al contacto más cercano.');
-    if(s.route>=6400)checkpoint(s,2,'Vega · Torre petrolera a la vista. Atraca bajo la grúa amarilla.');
+    if(s.route>=6400)checkpoint(s,2,'Vega · Último tramo. Sigue el canal hasta la torre petrolera.');
+    if(old<riverLength-450&&s.route>=riverLength-450)cue(s,'Vega · Sigue las boyas. Reduciré la velocidad para atracar.');
     if(s.route>=riverLength&&s.phase==='play'){
-      s.route=riverLength;s.speed=0;s.boosting=false;s.rivals=[];s.shots=[];s.fx=[];
+      s.route=riverLength;s.speed=0;s.boosting=false;s.rivals=[];s.shots=[];s.fx=[];delete s.impact;delete s.aim;
       s.rig=Rig.create(3,s.difficulty);s.hp=100;s.grace=2;
       checkpoint(s,3,'Cap · Estoy a bordo. Subo al control de la torre.');
       s.events.push({type:'board'});
@@ -211,17 +233,38 @@
     p.roll=approach(p.roll,-(i.x||0)*.62,4.6,dt);
     s.speed=approach(s.speed,i.boost?108:72,2,dt);s.route+=s.speed*dt;
   }
+  function vehicleAim(s){
+    return s.level===9?!s.rig:s.level===10&&s.blend===1;
+  }
   function weapons(s,i,dt){
     const p=s.player,f=direction(p.yaw,p.pitch);
     let best=null,rank=-Infinity;
     for(const n of s.enemies){if(n.hp<=0)continue;const {d,dot}=targetInfo(p,n);
       if(d<510&&dot>(n.kind==='carrier'?.981:s.blend>.5?.935:.96)&&dot-d/15000>rank){rank=dot-d/15000;best=n;}}
+    const cursor=vehicleAim(s)&&i.aim;
+    const pointed=cursor?.id&&s.enemies.find(n=>n.id===cursor.id&&n.hp>0);
+    if(pointed&&targetInfo(p,pointed).d<510)best=pointed;
     if(s.locked!==best?.id)s.lockTime=0;s.locked=best?.id||null;s.lockTime=best?Math.min(1,s.lockTime+dt*1.6):0;
     s.gun-=dt;s.missile-=dt;
     if(i.fire&&s.gun<=0){
       for(const side of [-1,1]){
         const from={x:p.x+f.x*6+Math.cos(p.yaw)*side*3,y:p.y+f.y*6,z:p.z+f.z*6-Math.sin(p.yaw)*side*3};
-        fire(s,from,f,240+s.speed,'tracer');
+        const speed=240+s.speed;
+        let dir=f;
+        if(cursor){
+          const aim=pointed||cursor;
+          const dx=aim.x-from.x,dy=aim.y-from.y,dz=aim.z-from.z;
+          // Estimar el cruce con el blanco a partir de su último movimiento.
+          const velocity=pointed?.motion||{x:0,y:0,z:0};
+          let time=Math.hypot(dx,dy,dz)/speed;
+          for(let k=0;k<3;k++){
+            const x=dx+velocity.x*time,y=dy+velocity.y*time,z=dz+velocity.z*time;
+            const distance=Math.hypot(x,y,z);
+            if(distance<.01)break;
+            dir={x:x/distance,y:y/distance,z:z/distance};time=distance/speed;
+          }
+        }
+        fire(s,from,dir,speed,'tracer');
       }s.gun=.14;s.events.push({type:'gun'});
     }
     if(i.special&&s.missile<=0&&s.lockTime>=1&&best){fire(s,p,f,195,'missile',false,best.id);s.missile=2.2;s.events.push({type:'missile'});}
@@ -244,7 +287,9 @@
     for(const n of s.enemies){
       n.age+=dt;n.flash=Math.max(0,n.flash-dt);n.fire-=dt;
       if(n.kind==='carrier'){Cenit.updateBoss(s,n,dt,fire);continue;}
-      if(escort(s,n,dt)&&n.fire<=0){
+      const {x,y,z}=n,attacking=escort(s,n,dt);
+      if(dt>0&&vehicleAim(s))n.motion={x:(n.x-x)/dt,y:(n.y-y)/dt,z:(n.z-z)/dt};
+      if(attacking&&n.fire<=0){
         const distance=targetInfo(p,n).d;
         if(distance>15&&distance<410)Cenit.wingFire(s,n,fire);
       }
@@ -285,7 +330,7 @@
     return s.events;
   }
   function snapshot(s){
-    const {events,fx,god,...save}=s;
+    const {events,fx,god,impact,aim,...save}=s;
     return {...save,rig:s.rig?JSON.parse(JSON.stringify({...s.rig,loadout:Rig.saveLoadout(s.rig)},(k,v)=>k==='ram'?null:v)):null,version:1,awards:[...s.awards],player:{...s.player},rivals:s.rivals.map(r=>({...r})),enemies:s.enemies.map(n=>({...n})),shots:s.shots.map(b=>({...b}))};
   }
   function restore(level,save,difficulty=1){
@@ -328,6 +373,6 @@
       next.player.z=next.route;if(cp===2){next.blend=1;next.flightTime=32;spawnCarrier(next);}}
     return next;
   }
-  const api={create,update,snapshot,restore,retry,position,center,breadth,canal,swell,items,riverLength,turnAt,orbitLength,direction,targetInfo,angle,ease,clamp,mix};
+  const api={create,update,vehicleAim,snapshot,restore,retry,position,center,breadth,canal,swell,items,riverLength,approachRig,turnAt,orbitLength,direction,targetInfo,angle,ease,clamp,mix};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeHorizon=api;
 })(typeof window!=='undefined'?window:globalThis);

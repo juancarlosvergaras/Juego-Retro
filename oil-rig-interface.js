@@ -35,8 +35,9 @@
       if(ArcadeArsenal.selectWeapon(bound.gear.e.inventory,slot,bound.p.form))save();
     }
     function cycle(){
-      if(!active()||locked||!profile.owned.length)return;
-      profile.equipped=profile.owned[(profile.owned.indexOf(profile.equipped)+1)%profile.owned.length];save();
+      if(!active()||locked||!bound)return;
+      const list=[...profile.owned,...(bound.p.shield>0?['shield']:[])];
+      profile.equipped=list[(list.indexOf(profile.equipped)+1)%list.length]||null;save();
     }
     function bind(s){
       const r=s.rig;if(!r||bound===r)return;

@@ -257,14 +257,14 @@
       if(n.kind==='knife'&&seen&&Math.abs(dx)<54&&Math.abs(dy)<36&&n.grounded&&n.shot<=0){n.attackAge=0;n.shot=1.3;n.facing=Math.sign(dx)||n.facing;n.vx=0;continue;}
       const goal=n.lastKnown||{x:n.x,y:n.y},goalDy=goal.y-n.y;
       if(n.grounded){n.jumpRoute=null;n.standing=(n.standing||0)+dt;}else n.standing=0;
-      const route=!n.guardPost&&n.alert&&goalDy>45&&n.grounded?planDrop(n,p,goal,platforms):null;
+      const route=!n.holdDeck&&!n.guardPost&&n.alert&&goalDy>45&&n.grounded?planDrop(n,p,goal,platforms):null;
       let target=route?.takeoff??n.jumpRoute?.x??goal.x;
       const drop=!!route&&n.jumpWait===0&&Math.abs(n.x-target)<=5&&Math.abs(n.vx)<35;
       const stop=route?Math.max(2,n.vx*n.vx/3400):n.jumpRoute?4:Math.abs(goalDy)>45?12:seen?(n.kind==='knife'?30:130):12;
       let move=!n.guardPost&&n.alert&&Math.abs(target-n.x)>stop,dir=Math.sign(target-n.x);
       const edge=move&&!platforms.some(s=>Math.abs(P.surfaceY(s,n.x)-n.y)<3&&n.x+dir*24>s.x&&n.x+dir*24<s.x+s.w);
       let jump=false;
-      if(!n.guardPost&&!route&&n.alert&&n.grounded&&n.jumpWait===0&&n.standing>.4&&(goalDy< -40||edge)){
+      if(!n.holdDeck&&!n.guardPost&&!route&&n.alert&&n.grounded&&n.jumpWait===0&&n.standing>.4&&(goalDy< -40||edge)){
         n.jumpRoute=jumpRoute(n,goal,platforms,dir,edge);jump=!!n.jumpRoute;
         n.jumpWait=jump?1.8:.7;
         if(jump){target=n.jumpRoute.x;dir=Math.sign(target-n.x);move=Math.abs(target-n.x)>4;}

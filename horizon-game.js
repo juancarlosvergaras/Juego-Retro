@@ -15,6 +15,10 @@
   let started=false,briefed=!!saved.briefed,endingSeen=!!saved.endingSeen,leaving=false,mode='menu',renderer,loading,menu,radioUntil=0;
   let last=0,accumulator=0,hudAt=0,savedAt=0;
   const keys=new Set(),touches=new Map(),actions=new Set();
+  const canAim=()=>mode==='play'&&world.vehicleAim(state);
+  const sight=ArcadeVehicleSight.bind(canvas,canAim);
+  // El enrutador convierte las teclas alternativas en J. Filtrar X antes de esa conversión.
+  ArcadeControls.setKeyFilter((code,action)=>code!=='KeyX'||action!=='fire'||canAim());
   const deckUI=river?ArcadeRigInterface.create({images,profile,carry,canvas,audio,save,difficulty:()=>ArcadeDifficulty.load(store),active:()=>mode==='play',usePower:()=>actions.add('power')}):null;
   let preparingDeck=false;
   function prepareDeck(){
@@ -31,7 +35,7 @@
     else if(code==='KeyG')actions.add('power');else if(code==='KeyF')actions.add('jet');
     else if(/^Digit[1-9]$/.test(code))deckUI.select(Number(code.slice(-1)));
   }
-  function clear(){keys.clear();touches.clear();actions.clear();ArcadeTouchScreen.reset();accumulator=0;}
+  function clear(){sight.reset();keys.clear();touches.clear();actions.clear();ArcadeTouchScreen.reset();accumulator=0;}
   function save(){
     if(!started||leaving)return;
     const gear=state.rig?.gear;
@@ -49,9 +53,16 @@
       const visible=!!rig&&deckUI.ready&&!!rig.gear&&mode==='play';
       $('rig-panel').hidden=!visible;document.body.classList.toggle('on-rig',visible);
       for(const button of document.querySelectorAll('[data-rig]'))button.hidden=!visible;
-      if(visible)deckUI.update(rig.arrival>0||state.phase!=='play');
+      if(visible){
+        deckUI.update(rig.arrival>0||state.phase!=='play');
+        $('boss-hud').hidden=!foreman.active;
+        $('boss-value').textContent=Math.ceil(foreman.hp)+' / '+foreman.max;
+        $('boss-fill').style.width=(100*foreman.hp/foreman.max)+'%';
+        $('boss-fill').parentElement.setAttribute('aria-valuenow',Math.ceil(100*foreman.hp/foreman.max));
+      }
       const sectors=['DELTA · AGUAS ABIERTAS','ASTILLERO · CANAL ESTRECHO','TORRE · APROXIMACIÓN'];
-      $('sector').textContent=foreman?.active?'EL CONTRAMAESTRE · '+Math.ceil(foreman.hp*100/foreman.max)+' %':rig?'TORRE · '+['MUELLE','TALLER','BOMBAS','GRÚAS','CONTROL'][rig.deck]:sectors[state.checkpoint]||'DELTA';
+      $('sector').textContent=rig?'TORRE · '+['MUELLE','TALLER','BOMBAS','GRÚAS','CONTROL'][rig.deck]:
+        state.route>world.riverLength-450?'ATRAQUE · '+Math.ceil(world.riverLength-state.route)+' m':sectors[state.checkpoint]||'DELTA';
       $('route').value=rig?60+rig.deck*7+12*(1-foreman.hp/foreman.max):60*state.route/world.riverLength;
       $('instrument').textContent=rig?(foreman.move?ArcadeOilRig.steps[foreman.move].label.toUpperCase():rig.grenade>0?'GRANADA '+rig.grenade.toFixed(1)+' s':'GRANADA LISTA'):
         (state.missile>0?'TORPEDO '+state.missile.toFixed(1)+' s':'TORPEDO LISTO')+' · TURBO '+Math.round(state.boost*100)+' %';
@@ -77,7 +88,7 @@
     $('level-two-message').textContent=won?(river?'El convoy está a salvo. Vega te espera en el hangar.':'El Cénit ha caído. El canal de evacuación vuelve a estar en manos de la ciudad.'):(state.reason||'El vehículo ha quedado inutilizado.')+' Punto de control '+(state.checkpoint+1)+' de '+(river?6:3)+'.';
     $('play-two').textContent=won?(river?'Despegar · Misión 10':'Volver al mapa'):'Volver al punto de control';
     if(won){
-      const report=river?[...state.awards].filter(id=>id.startsWith('patrol-')).length+' patrulleras hundidas · '+[...state.awards].filter(id=>id.startsWith('rig-guard-')).length+' guardias vencidos':state.kills+(state.kills===1?' aeronave derribada':' aeronaves derribadas');
+      const report=river?[...state.awards].filter(id=>id.startsWith('patrol-')).length+' barcos hundidos · '+[...state.awards].filter(id=>id.startsWith('air-')).length+' derribos · '+[...state.awards].filter(id=>id.startsWith('rig-guard-')).length+' guardias vencidos':state.kills+(state.kills===1?' aeronave derribada':' aeronaves derribadas');
       $('level-two-message').textContent+=' '+report+' · '+state.score.toLocaleString('es-CO')+' puntos.';
     }else ArcadeProgression.showGameOver(document,profile);
     $('play-two').focus({preventScroll:true});hud();
@@ -85,7 +96,7 @@
   function run(){
     mode='play';clear();last=performance.now();$('level-two-menu').hidden=true;canvas.focus({preventScroll:true});audio.setRunning(true);
     if(river&&!state.rig&&!deckUI.ready)deckUI.load().catch(()=>{});
-    if(state.t<1&&!state.checkpoint&&tutorial.state.enabled)radio(river?'J dispara · K torpedo · Espacio turbo':'← → maniobra · Cañón J · Misil K al fijar',5);
+    if(state.t<1&&!state.checkpoint&&tutorial.state.enabled)radio(river?'Ratón y clic o J para disparar · K torpedo · Espacio turbo':'← → maniobra · J cañón · K misil al fijar',5);
     hud();save();
   }
   function endStory(){endingSeen=true;save();result();}
@@ -111,7 +122,9 @@
       deckUI.bind(state);ArcadeDeveloperMode.tick(state.rig.p,state.rig.gear.e);
       input={...input,power:actions.delete('power')||input.power,jet:actions.delete('jet')};
     }
+    const flying3D=!river&&world.vehicleAim(state);
     const notes=world.update(state,input,dt);
+    if(!river&&!flying3D&&world.vehicleAim(state))radio('Vuelo 3D · Ratón y clic o J para disparar · K misil',4);
     let changed=false;
     for(const note of notes){
       if(!river&&note.type==='boss')for(const id of ['cenit-picado','cenit-mar'])window.ArcadeStoryIllustrations?.load(id);
@@ -119,9 +132,10 @@
       if(note.type==='weaponSound')audio.play(note.sound,{gain:.4});
       if(events[note.type]){const [effect,gain]=events[note.type];audio.play(effect,{gain});}
       if(note.type==='radio'&&(river||tutorial.state.enabled||note.text.includes('Cénit')))radio(note.text,4.5);
-      if(note.type==='board'){clear();audio.loop('jeep',0);radio('↑ Escalera · Espacio salto · J fusil · K granada',5);}
+      if(note.type==='board'){ArcadeControls.reset();clear();audio.loop('jeep',0);radio('↑ Escalera · Espacio salto · J fusil · K granada',5);}
       if(note.type==='rearWing')radio('Vega · Cazas a tus seis.',2);
       if(note.type==='stern')radio('Vega · Contacto por popa.',2);
+      if(note.type==='airContact')radio('Vega · '+note.name+' a proa. Usa el cañón.',2);
       if(note.type==='points'){ArcadeProgression.credit(profile,note.points);changed=true;}
       if(note.type==='checkpoint')changed=true;
       if(note.type==='lost'){ArcadeProgression.loseLife(profile,state,key);save();result();return;}
@@ -135,13 +149,18 @@
   }
   function input(){
     const has=(...codes)=>codes.some(code=>keys.has(code)||[...touches.values()].includes(code));
+    if(!canAim()&&sight.cursor)sight.reset();
+    const held=has('KeyJ','Numpad0')||canAim()&&has('KeyX'),click=sight.firing,cursor=sight.cursor;
+    const aim=cursor&&(!held||click)?graphics.aim(state,cursor.x,cursor.y,canvas.width,canvas.height):null;
+    if(cursor)cursor.id=aim?.id;
     return {x:Number(has('ArrowRight','KeyD'))-Number(has('ArrowLeft','KeyA')),y:Number(has('ArrowDown','KeyS'))-Number(has('ArrowUp','KeyW')),
-      power:!!state.rig&&has('KeyG'),jump:has('Space'),run:has('ShiftLeft','ShiftRight'),boost:has('Space','ShiftLeft','ShiftRight'),fire:has('KeyJ','KeyX','Numpad0'),kick:!!state.rig&&has('KeyL'),special:state.rig?has('KeyK'):has('KeyK','KeyL')};
+      aim,diagonalUp:has('KeyQ','KeyO'),diagonalDown:has('KeyC','KeyM'),
+      power:!!state.rig&&has('KeyG'),jump:has('Space'),run:has('ShiftLeft','ShiftRight'),boost:has('Space','ShiftLeft','ShiftRight'),fire:held||click,kick:!!state.rig&&has('KeyL'),special:state.rig?has('KeyK'):has('KeyK','KeyL')};
   }
   addEventListener('keydown',event=>{
     if(mode!=='play'||menu.isOpen()||cinema.isOpen())return;
     if(event.code==='Escape'||event.code==='KeyP'){event.preventDefault();menu.show();return;}
-    if(/^(Arrow|Space|Key[WASDJKLX]|Shift|Numpad0)/.test(event.code)||state.rig&&/^(Key[TFGH]|Digit[1-9])$/.test(event.code)){event.preventDefault();if(!event.repeat)press(event.code);keys.add(event.code);}
+    if(/^(Arrow|Space|Key[WASDJKLX]|Shift|Numpad0)/.test(event.code)||state.rig&&/^(Key[TFGHQOCM]|Digit[1-9])$/.test(event.code)){event.preventDefault();if(!event.repeat)press(event.code);keys.add(event.code);}
   });
   addEventListener('keyup',event=>keys.delete(event.code));
   ArcadeTouchScreen.bindPads(document.querySelectorAll('[data-drive]'),{allow:()=>mode==='play',down:(id,el)=>{touches.set(id,el.dataset.drive);press(el.dataset.drive);},up:id=>touches.delete(id)});
@@ -193,9 +212,9 @@
       if(state.rig&&!deckUI.ready){if(!preparingDeck)prepareDeck();requestAnimationFrame(frame);return;}
       if(state.rig)deckUI.bind(state);
       const held=input();accumulator+=elapsed;
-      while(accumulator>=1/120&&mode==='play'&&(!state.rig||deckUI.ready)){accumulator-=1/120;update(held,1/120);}
+      while(accumulator>=1/120&&mode==='play'&&(!state.rig||deckUI.ready)){accumulator-=1/120;update(held,1/120);sight.consume();}
       if(mode==='play'){
-        renderer.draw(state);
+        renderer.draw(state,null,sight.cursor);
         if(now>=hudAt){
           audio.loop(river?'jeep':'jetpack',state.rig?0:river?.26:.19,0,state.speed/(river?83:76));
           audio.music?.follow(.12,null,null,{boss:state.carrier||state.rig?.boss.active,

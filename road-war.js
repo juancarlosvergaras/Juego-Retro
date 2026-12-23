@@ -97,16 +97,21 @@
   if(p.transform>0||s.crash>0||p.form==='fighter'&&p.hurt>0)return;
   if(p.form==='fighter'){fighterAttack(s,p,input);return;}
   const down=input.fire||input.fireHeld||p.form==='tank'&&input.kick;
-  const aim=A.aimDirection({...input,up:false,down:false,aimUp:input.aimUp,aimDown:input.aimDown},1);p.aim=aim;
+  const origin=p.form==='soldier'?soldierMuzzle(s,p):p.form==='hero'?mountedEyes(s,p):p.form==='tank'?turn.point(p,{x:p.x+40,y:p.y-44}):null;
+  const pivot=origin||(p.form==='zombie'?zombiePalm(s,p):{x:p.x+12,y:p.y-60});
+  const aimVector=input.pointer?{x:input.pointer.x-pivot.x,y:input.pointer.y-pivot.y}:input.aimVector;
+  const aim=A.aimDirection({...input,up:false,down:false,aimVector},1);p.aim=aim;
   if(p.form==='wolf'){
    if((down||input.kick)&&s.ramWait<=0){s.ram=.42;s.ramWait=.85;burst(s,p.x+45,p.y-44,50,'claw');for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<75&&n.x+n.w/2>p.x-50&&n.x-n.w/2<p.x+220)damage(n,4*(p.damageBonus||1));event(s,'attack',{sound:'claw'});}return;
   }
   if(p.form==='zombie'){
    if(down&&s.shootWait<=0){
-    const {x}=zombiePalm(s,p),duration=.22;
-    const targets=[...s.enemies,...(s.boss.active?[s.boss]:[])].filter(n=>n.hp>0&&n.x>x&&n.x-n.w/2<x+470&&Math.abs(n.y-p.y)<65).sort((a,b)=>a.x-b.x);
+    const {x,y}=pivot,duration=.22;
+    const targets=[...s.enemies,...(s.boss.active?[s.boss]:[])].filter(n=>n.hp>0&&
+      (input.pointer?swept({x:x+aim.x*470,y:y+aim.y*470},n,x,y):n.x>x&&n.x-n.w/2<x+470&&Math.abs(n.y-p.y)<65))
+      .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
     const target=targets[0];s.shootWait=.72;s.shotFlash=duration;
-    s.effects.push({target,life:duration,max:duration,color:'ray'});
+    s.effects.push({target,aim:input.pointer?aim:null,life:duration,max:duration,color:'ray'});
     if(target){damage(target,2*(p.damageBonus||1));target.shock=.4;}
     event(s,'attack',{sound:'plasma'});
    }
@@ -117,7 +122,6 @@
   const q={...p,y:p.form==='robot'?p.y:p.y-10,facing:1};const shot=p.form==='robot'?A.fireRobot(e,q):A.fire(e.inventory,q);if(!shot)return;
   s.shootWait=shot.weapon.rate/(p.rateBonus||1);s.shotFlash=p.form==='tank'?.65:.12;event(s,'attack',{sound:p.form==='tank'?'rocket':SOUNDS[shot.weapon.slot||e.inventory.selected]||'pistol'});
   if(shot.weapon.range){for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<65&&n.x-n.w/2<p.x+115&&n.x+n.w/2>p.x)damage(n,shot.weapon.damage*(p.damageBonus||1));burst(s,p.x+65,p.y-40,35,'claw');}
-  const origin=p.form==='soldier'?soldierMuzzle(s,p):p.form==='hero'?mountedEyes(s,p):p.form==='tank'?turn.point(p,{x:p.x+40,y:p.y-44}):null;
   for(const b of shot.bullets){if(origin)Object.assign(b,origin);if(b.slot===9)b.groundLane=p.lane;s.bullets.push(b);}
  }
  function updateBoss(s,p,e,dt){const b=s.boss;b.hit=Math.max(0,b.hit-dt);if(p.cloak>0&&b.hp>0)return;if(!b.active||b.hp<=0)return;b.age+=dt;if(b.poison>0){b.poison-=dt;damage(b,dt*.6);}b.slow=Math.max(0,b.slow-dt);b.flash=Math.max(0,b.flash-dt);b.frozen=Math.max(0,b.frozen-dt);const stage=b.hp<=b.maxHp/3?2:b.hp<=b.maxHp*2/3?1:0;if(stage>b.stage){parts(s,b,8);burst(s,b.x-100+stage*60,b.y-125,95);b.stage=stage;event(s,'armor',{stage});}
@@ -232,8 +236,8 @@
    if(s.crash||s.ending>=0||p.form!=='zombie'||p.transform>0){f.life=0;continue;}
    const palm=zombiePalm(s,p);
    f.x=palm.x;f.y=palm.y;
-   f.toX=f.target?f.target.x-f.target.w/2+12:palm.x+400;
-   f.toY=f.target?f.target.y-f.target.h*.65:palm.y;
+   f.toX=f.target?f.target.x-(f.aim?.x<0?-1:1)*(f.target.w/2-12):palm.x+400*(f.aim?.x??1);
+   f.toY=f.target?f.target.y-f.target.h*.65:palm.y+400*(f.aim?.y||0);
   }
   s.effects=s.effects.filter(f=>f.life>0).slice(-90);for(const part of s.parts){part.age+=dt;part.life-=dt;part.x+=part.vx*dt;part.vy+=380*dt;part.y+=part.vy*dt;part.rotation+=dt*3;if(part.y>480){part.y=480;part.vy=-Math.abs(part.vy)*.35;}}s.parts=s.parts.filter(p=>p.life>0).slice(-60);}
  function snapshot(s){return{elapsed:s.elapsed,distance:s.distance,checkpoint:s.checkpoint,awarded:[...s.awarded],collected:[...s.collected],taken:[...s.taken],complete:s.complete,ending:s.ending>=0};}

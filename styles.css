@@ -226,3 +226,5 @@ button.gamepad-focus,a.gamepad-focus,select.gamepad-focus,input.gamepad-focus{ou
   .main-menu .menu-content:has([data-menu-page="home"]:not([hidden])){padding:6px;gap:3px 12px}
   .menu-brand .eyebrow,.menu-content:has([data-menu-page="exit"]:not([hidden])) .menu-brand{display:none}.menu-actions button{padding:4px 6px}
 }
+
+canvas.aiming{cursor:none}

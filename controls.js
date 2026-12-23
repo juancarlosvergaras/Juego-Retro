@@ -67,6 +67,7 @@
   const doc=root.document;let store;try{store=root.localStorage;}catch{}let settings=load(store),capture=null,aim=null,padIndex=null,wasPad=false,previous=new Set(),neutral=true,lastMenu=null,lastStatus='',statusNode,rows=[],notice,dialog,returnFocus,menuRepeat=0,lastDirection='',focused=true;
   // Teclas cuya pulsación consumió este módulo: solo a ellas se les consume también la suelta.
   const routed=new Set();
+  let keyAllowed=()=>true;
   const emit=(id,down)=>{const a=actions.find(a=>a.id===id);if(!a)return;const e=new KeyboardEvent(down?'keydown':'keyup',{code:a.code,key:a.code==='Escape'?'Escape':a.code,bubbles:true,cancelable:true});Object.defineProperty(e,'arcadeControl',{value:true});doc.dispatchEvent(e);};
   const router=createRouter(emit);
   const visible=el=>el&&!el.hidden&&!el.closest('[hidden]')&&!el.closest('[inert]');
@@ -99,7 +100,7 @@
    // A key may arrive after Continue but before the next animation frame.
    // Acknowledge that transition before recording it, so poll cannot erase it.
    if(surface!==lastMenu){reset();lastMenu=surface;}
-   const a=keyboardAction(settings,e.code,e.key);if(a){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);const continuous=['left','right','up','down','aimUp','aimDown','run','fire','diagonalUp','diagonalDown','diagonalRightUp','diagonalRightDown'].includes(a.id);if(!e.repeat||continuous)router.set('key:'+e.code,[a.id]);}else if(actions.some(a=>a.keys.includes(e.code))){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);}
+   const a=keyboardAction(settings,e.code,e.key);if(a){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);const continuous=['left','right','up','down','aimUp','aimDown','run','fire','diagonalUp','diagonalDown','diagonalRightUp','diagonalRightDown'].includes(a.id);if((!e.repeat||continuous)&&keyAllowed(e.code,a.id))router.set('key:'+e.code,[a.id]);}else if(actions.some(a=>a.keys.includes(e.code))){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);}
   },true);
   // En un menú la suelta pertenece al navegador: Espacio activa botones y casillas al soltarse.
   root.addEventListener('keyup',e=>{if(e.arcadeControl||!routed.delete(e.code))return;e.preventDefault();e.stopImmediatePropagation();router.set('key:'+e.code,[]);},true);
@@ -125,7 +126,7 @@
    menuFocus.clear();const input=sample(pad,settings);if(neutral){if(!input.held.size&&Math.hypot(input.aim.x,input.aim.y)===0)neutral=false;previous=heldButtons;return;}
    aim=Math.hypot(input.aim.x,input.aim.y)>0?input.aim:null;router.set('pad',input.held);previous=heldButtons;
   }
-  mount();return{poll,reset,setTouch:(source,ids)=>router.set('touch:'+source,menu()?[]:ids),decorate:input=>decorateInput(input,router.held,aim)};
+  mount();return{poll,reset,setKeyFilter(filter){keyAllowed=filter;},setTouch:(source,ids)=>router.set('touch:'+source,menu()?[]:ids),decorate:input=>decorateInput(input,router.held,aim)};
  }
  const api={actions,buttonNames,fresh,clean,load,sample,keyboardAction,createRouter,createMenuFocus,decorateInput,bind};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeControls={...api,...install()};}

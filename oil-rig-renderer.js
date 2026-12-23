@@ -24,7 +24,7 @@
   function player(c,r,im,s){
     const p=r.p,mode={crouching:r.crouch,sliding:p.slide>0},e=r.gear?.e;
     if(p.cloak>0&&Math.floor(p.cloak*9)%4!==0)return;
-    c.save();if(s.grace>1.35)c.globalAlpha=.42;else if(p.hurt>0&&Math.floor(p.hurt*26)%2)c.globalAlpha=.55;
+    c.save();if(s.grace>1.35)c.globalAlpha=.82;else if(p.hurt>0&&Math.floor(p.hurt*26)%2)c.globalAlpha=.55;
     root.ArcadePhysics.jumpTurn.apply(c,p);
     if(e&&im.soldier){
       root.ArcadeNewYorkRenderer.drawCharacter(c,im,p,e,mode,rig.platforms);
@@ -100,7 +100,7 @@
     c.restore();
   }
   function draw(c,s,im){
-    const r=s.rig,p=r.p,cx=clamp(p.x-320,0,89),cy=r.cam;
+    const r=s.rig,p=r.p,{x:cx,y:cy}=rig.camera(r);
     c.save();c.imageSmoothingEnabled=false;c.translate(-Math.round(cx),-Math.round(cy));
     c.drawImage(im.rigBackdrop,-563,-57,1863,1242);
     for(let i=0;i<rig.platforms.length;i++)deck(c,rig.platforms[i],i);
@@ -114,9 +114,9 @@
     worker(c,r.boss,im);
     if(r.boss.active&&r.boss.hp>0)bar(c,r.boss.x,r.boss.y-86,52,r.boss.hp,r.boss.max);
     if(r.arrival>0){
-      const t=clamp((1.1-r.arrival)/.94,0,1);
-      const jumper={...p,x:12+(p.x-12)*t,y:p.y+7*(1-t)-Math.sin(t*Math.PI)*34,
-        grounded:t===1,vy:t<.5?-225:185};
+      const t=clamp((1.1-r.arrival)/.87,0,1);
+      const jumper={...p,x:12+(p.x-12)*t,y:p.y+7*(1-t)-4*36*t*(1-t),
+        grounded:t===1,vy:t===1?0:(288*t-151)/.87,landing:t===1?r.arrival*.8:0};
       player(c,{...r,p:jumper},im,{...s,grace:0});
     }else player(c,r,im,s);
     if(r.gear&&!(r.arrival>0))root.ArcadeMissionCombat.draw(c,r.gear.e,r.gear.powers,p,{left:cx,right:cx+640,top:cy,bottom:cy+360});
@@ -127,7 +127,7 @@
     for(const f of r.effects){c.fillStyle=f.color;c.fillRect(f.x,f.y,3,2);}
     c.restore();
     if(r.arrival>0){
-      const u=1-r.arrival/1.35,alpha=clamp((1-u)/.38,0,1);
+      const alpha=clamp((r.arrival-.91)/.38,0,1);
       c.save();c.globalAlpha=alpha;c.drawImage(im.rigBackdrop,0,0,640,360);
       c.restore();root.ArcadePixelCinema?.finish(c);
     }

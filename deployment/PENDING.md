@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T201445Z
+
+El tren de Expreso 13 va cerrado y se sube y se baja por las puertas del costado, con coches nuevos, lámparas con luz y una lona animada para el artillero. Pasaron las 1.244 pruebas y se verificaron los 614 archivos públicos. [Cambios y verificación](releases/20261224T201445Z.md).
+
 ## Publicado en Mac mini · 20261224T190538Z
 
 Expreso 13, el especial que sale de Nueva York, y su premio: lanzamisiles guiado y granadas adhesivas en todo el juego. Pasaron las 1.243 pruebas y se verificaron los 610 archivos públicos. [Cambios y verificación](releases/20261224T190538Z.md).

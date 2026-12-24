@@ -116,14 +116,14 @@ test('la historia no usa láminas con personas ajenas al reparto',()=>{
  const code=read('story-illustrations.js')+read('story-sprites.js')+read('horizon-story.js')+read('fuga-renderer.js')+read('quimera-story.js');
  for(const plate of ['six-intro','eight-intro','eight-outro','nine-intro','nine-outro','quimera-intro','quimera-outro','ten-home','fuga-intro','cine-ines','cine-radio'])assert.ok(!code.includes(plate),plate);
 });
-test('las misiones 1 a 7 usan la misma interfaz, el mismo mouse y los mismos indicadores',()=>{
- for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js'],['level-three.html','level-three-game.js'],['level-four.html','level-four-game.js'],['level-five.html','level-five-game.js'],['level-six.html','level-six-game.js'],['level-seven.html','level-seven-game.js']]){
+test('las misiones 1 a 8 usan la misma interfaz, el mismo mouse y los mismos indicadores',()=>{
+ for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js'],['level-three.html','level-three-game.js'],['level-four.html','level-four-game.js'],['level-five.html','level-five-game.js'],['level-six.html','level-six-game.js'],['level-seven.html','level-seven-game.js'],['level-eight.html','level-eight-game.js']]){
   const html=read(page),code=read(game),at=f=>html.indexOf('src="'+f+'"');
   for(const file of ['mouse-aim.js','combat-hud.js'])assert.ok(at('controls.js')>=0&&at(file)>at('controls.js')&&at(file)<at(game),page+' '+file);
   for(const wire of ['ArcadeMouseAim','ArcadeCombatHud','ArcadeBalance'])assert.ok(code.includes(wire),game+' '+wire);
  }
  const section=page=>read(page).match(/<h3[^>]*>Mouse<\/h3>[\s\S]*?(?=<h3|<\/section>)/)?.[0];
- assert.ok(section('index.html'),'la ayuda explica el mouse');for(const page of ['level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html'])assert.equal(section(page),section('index.html'),'la ayuda del mouse es la misma en '+page);
+ assert.ok(section('index.html'),'la ayuda explica el mouse');for(const page of ['level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html'])assert.equal(section(page),section('index.html'),'la ayuda del mouse es la misma en '+page);
 });
 test('un jefe que también está en la lista de enemigos cuenta un solo golpe',()=>{
  const tracker=Hud.createTracker(),unit={kind:'storm',hp:42,x:0,y:0,h:80},encounter={hp:6,maxHp:6},player={};

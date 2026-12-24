@@ -325,7 +325,7 @@
   // ═════════════════════ MISIÓN 08 · NUEVA YORK ═════════════════════
   // Las avenidas de Nueva York: el asfalto de la imagen (y≈920) se apoya en FLOOR.
   const STREET=[920,FLOOR+12];
-  Scenes.register('eight',{m8city:'assets/worlds/mission-08/manhattan-v1.png',m8midtown:'assets/worlds/mission-08/midtown-v1.png',m8plaza:'assets/worlds/mission-08/plaza-final-v1.png',m8titan:'assets/sprites/titan-nueva-york-v1.png',m8boss:'assets/sprites/comandante-nueva-york-v1.png',m8troops:'assets/sprites/nueva-york-policias-soldados-v1.png'},{
+  Scenes.register('eight',{m8city:'assets/worlds/mission-08/manhattan-v1.png',m8midtown:'assets/worlds/mission-08/midtown-v1.png',m8plaza:'assets/worlds/mission-08/plaza-final-v1.png',m8titan:'assets/sprites/titan-nueva-york-v1.png',m8boss:'assets/sprites/comandante-nueva-york-v1.png',m8troops:'assets/sprites/nueva-york-policias-soldados-v1.png',m8patrol:'assets/sprites/patrulla-marcha-4.webp'},{
     intro:[
       // 1 · La sede: Manhattan tomada, de las torres a la calle.
       {id:'sede',dur:8,draw(c,t,v){
@@ -333,31 +333,48 @@
         if(bg)for(const [i,x] of [280,800,1300].entries())smoke(c,bg.px(x),bg.py(780),t,i*5+1,1.4);
         shade(c,v,'rgba(40,14,10,.24)');vignette(c,v,.6);
       }},
-      // 2 · El Comandante: el hombre que firma las órdenes, entre sus soldados.
-      {id:'comandante',dur:8,draw(c,t,v){
+      // 2 · Los pedidos: tres entregas selladas y una ficha que sigue en blanco.
+      {id:'comandante',dur:9,draw(c,t,v){
         fill(c,v,'#35507c','#141a24');plate(c,images.m8midtown,v,{ground:STREET,u:lerp(.4,.6,drift(t,v.dur)),zoom:1.1});
-        shade(c,v,'rgba(8,12,30,.42)');
-        const troops=atlas('m8troops',4,4);
-        for(const [dx,f] of [[-250,8],[-150,9],[170,8],[260,9]]){shadow(c,v.cx+dx,FLOOR,70);put(c,troops,f,v.cx+dx,FLOOR,112,{flip:dx>0});}
-        const x=v.cx+10;shadow(c,x,FLOOR,110,.6);if(!root.ArcadeStorySprites?.draw(c,'commander',t,x,FLOOR,143,true))put(c,atlas('m8boss',4,4),Math.floor(t*1.2)%4===3?3:0,x,FLOOR,lerp(132,142,drift(t,v.dur)),{flip:true});
-        glow(c,x-6,FLOOR-140,30,'255,60,50',.4+.2*Math.sin(t*3));
+        shade(c,v,'rgba(8,12,30,.5)');
+        const troops=atlas('m8troops',4,4),x=v.cx-190;
+        for(const [dx,f] of [[-120,8],[-215,12]]){shadow(c,x+dx,FLOOR,70);put(c,troops,f,x+dx,FLOOR,112);}
+        shadow(c,x,FLOOR,110,.6);if(!root.ArcadeStorySprites?.draw(c,'commander',t,x,FLOOR,143,false))put(c,atlas('m8boss',4,4),Math.floor(t*1.2)%4===3?3:0,x,FLOOR,lerp(132,142,drift(t,v.dur)));
+        glow(c,x+6,FLOOR-140,30,'255,60,50',.4+.2*Math.sin(t*3));
+        for(const [n,face] of ['capataz','rey',null,'cap'].entries()){
+          const at=.5+n*.75,u=ease(ramp(t,at,at+.35));if(!u)continue;
+          const w=104,h=146,px=Math.round(v.cx-70+n*114),py=Math.round(lerp(-160,TOP+70+(n%2)*16,u));
+          c.fillStyle='rgba(0,0,0,.4)';c.fillRect(px+6,py+7,w,h);c.fillStyle='#0f1218';c.fillRect(px-2,py-2,w+4,h+4);c.fillStyle='#e6d9b8';c.fillRect(px,py,w,h);c.fillStyle='#8f2a2a';c.fillRect(px,py,w,12);
+          c.fillStyle='#2a2f3a';c.fillRect(px+20,py+22,64,64);
+          if(face)root.ArcadePixelKit?.portrait(c,face,px+20,py+22,64,0);
+          else{c.fillStyle='#6b4a2a';c.fillRect(px+30,py+44,44,32);c.fillStyle='#8a6238';c.fillRect(px+30,py+44,44,6);c.fillStyle='#120d0a';c.fillRect(px+34,py+52,36,20);c.fillStyle='#8a6238';c.fillRect(px+24,py+36,20,5);c.fillRect(px+60,py+36,20,5);}
+          c.fillStyle='#8a7a5c';for(const [row,wide] of [[96,70],[104,52],[112,62]])c.fillRect(px+16,py+row,wide,3);
+          const stamp=ramp(t,3.6+n*.6,3.75+n*.6);
+          if(n<3&&stamp>0)seal(c,px+w-28,py+h-28,lerp(34,18,stamp),'#b3262a',stamp);
+          if(n===3&&t>5.6&&Math.floor(t*2.5)%2){c.fillStyle='#b3262a';c.fillRect(px+14,py+h-26,w-28,3);c.fillRect(px+14,py+h-14,w-28,3);c.fillRect(px+14,py+h-26,3,15);c.fillRect(px+w-17,py+h-26,3,15);}
+        }
         vignette(c,v,.7);
       }},
-      // 3 · La avenida: el helicóptero de Vega entra en Midtown con el sol bajo.
-      {id:'avenida',dur:7.5,draw(c,t,v){
+      // 3 · La avenida: la línea policial aguanta mientras Vega entra por detrás.
+      {id:'avenida',dur:8.5,draw(c,t,v){
         fill(c,v,'#35507c','#141a24');plate(c,images.m8midtown,v,{ground:STREET,u:.5,zoom:1.25});
-        shade(c,v,'rgba(30,14,30,.22)');
-        const go=drift(t,v.dur),x=v.cx+lerp(-200,40,go),y=lerp(180,240,go)+Math.sin(t*1.5)*5;
-        heli(c,x,y,lerp(240,420,go),t,{tilt:-.04});
-        const red=Math.floor(t*4)%2;glow(c,v.cx-v.w*.4,FLOOR,160,'255,60,60',red?.5:.1);glow(c,v.cx+v.w*.4,FLOOR,160,'70,110,255',red?.1:.5);
+        shade(c,v,'rgba(30,14,30,.26)');
+        const go=drift(t,v.dur),x=v.cx+lerp(-120,210,go),y=lerp(150,205,go)+Math.sin(t*1.5)*5;
+        heli(c,x,y,lerp(220,330,go),t,{tilt:-.04});
+        const troops=atlas('m8troops',4,4),car=images.m8patrol,blue=Math.floor(t*5)%2===0;
+        for(const [dx,f] of [[-300,4],[-40,0],[70,4]]){shadow(c,v.cx+dx,FLOOR,60);put(c,troops,f,v.cx+dx,FLOOR,120);}
+        if(car){const cx=v.cx-170;shadow(c,cx,FLOOR+10,230,.6);cut(c,car,[0,0,350,162],cx,FLOOR-36,240);glow(c,cx-14,FLOOR-88,90,blue?'70,120,255':'255,60,60',.75);}
+        glow(c,v.cx-v.w*.4,FLOOR,160,'255,60,60',blue?.1:.45);glow(c,v.cx+v.w*.4,FLOOR,160,'70,110,255',blue?.45:.1);
         vignette(c,v,.65);
       }},
-      // 4 · El Titán de Acero: el último prototipo, apagado en la plaza, esperando a su piloto.
-      {id:'titan',dur:7.5,draw(c,t,v){
+      // 4 · El Titán de Acero, dormido en la plaza, y quien lleva años reservando su asiento.
+      {id:'titan',dur:9,draw(c,t,v){
         fill(c,v,'#5a3a78','#e0703a');plate(c,images.m8plaza,v,{ground:STREET,u:.5,zoom:1.15});
         for(const [x,phase] of [[v.cx-v.w*.42,0],[v.cx+v.w*.44,2.1]])beam(c,x,v.h,Math.sin(t*.5+phase)*.45,v.h*1.4,60,'210,225,255',.28);
-        const x=v.cx+60;shadow(c,x,FLOOR,360,.6);put(c,atlas('m8titan',4,4),0,x,FLOOR+4,lerp(330,360,drift(t,v.dur)));
-        shade(c,v,'rgba(24,10,30,.32)');glow(c,x+60,FLOOR-250,24,'255,60,50',.25*(1+Math.sin(t*2)));vignette(c,v,.7);
+        const x=v.cx+90;shadow(c,x,FLOOR,360,.6);put(c,atlas('m8titan',4,4),0,x,FLOOR+4,lerp(330,360,drift(t,v.dur)));
+        shade(c,v,'rgba(24,10,30,.32)');glow(c,x+60,FLOOR-250,24,'255,60,50',.25*(1+Math.sin(t*2)));
+        const man=x-250;shadow(c,man,FLOOR,80,.6);if(!root.ArcadeStorySprites?.draw(c,'commander',t,man,FLOOR,112,false))put(c,atlas('m8boss',4,4),0,man,FLOOR,112);
+        vignette(c,v,.7);
       }}
     ]
   });

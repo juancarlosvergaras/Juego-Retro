@@ -100,7 +100,7 @@
   function faceFor(speaker=''){
     const name=speaker.toLowerCase();
     if(name.includes('vega'))return 'vega';if(name.includes('cap dollar'))return 'cap';if(name.includes('capataz')||name.includes('lobo blanco'))return 'capataz';
-    if(name.includes('lobo negro'))return 'negro';if(name.includes('comandante'))return 'comandante';if(/in[eé]s/.test(name))return 'ines';
+    if(name.includes('lobo negro'))return 'negro';if(name.includes('comandante'))return 'comandante';if(name.includes('policía'))return 'policia';if(/in[eé]s/.test(name))return 'ines';
     if(name.includes('voz bajo la tierra'))return 'voz';if(name.includes('heraldo'))return 'heraldo';if(name.includes('centinela'))return 'centinela';if(name.includes('jefe del convoy'))return 'convoy';if(name.includes('capitán del abismo'))return 'capitan';if(name.includes('megafonía del centro'))return 'megafonia';if(name.includes('voz del vacío'))return 'soberano';
     if(/\brey\b/.test(name))return name.includes('putrefacto')?'reyvivo':'rey';return null;
   }

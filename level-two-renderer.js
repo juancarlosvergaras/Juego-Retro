@@ -211,7 +211,7 @@
       c.fillStyle=lowerLight;c.fillRect(cam.x,450,w,285);
       if(!s.inside)for(const b of s.geometry.barricades||[]){const image=images[b.image];if(image&&b.x+b.w>cam.x&&b.x<cam.x+w){const scale=b.w/b.frame[2];c.drawImage(image,...b.frame,Math.round(b.x),Math.round(b.y-(b.baseline-b.frame[1])*scale),b.w,b.frame[3]*scale);}}
       if(!s.inside)for(const water of s.waters||[])if(water.area.x+water.area.w>cam.x&&water.area.x<cam.x+w)root.ArcadeWaterCrater.drawBack(c,water,images.crater);
-      if(!s.inside&&images.wreckedCars)for(const car of s.geometry.cars||[]){if(car.x+car.w<cam.x-70||car.x>cam.x+w)continue;root.ArcadeWreckedCars.draw(c,car,images.carDamage,images.wreckedCars);c.save();c.filter='grayscale(1) brightness(.55)';if(car.hp>0)root.ArcadeImpact?.smoke(c,car.smoke.x,car.smoke.y,s.time+car.id*1.37,1.5);c.restore();}
+      if(!s.inside&&images.wreckedCars)for(const car of s.geometry.cars||[]){if(car.x+car.w<cam.x-70||car.x>cam.x+w)continue;root.ArcadeWreckedCars.draw(c,car,images.carDamage,images.wreckedCars,s.time);}
       root.ArcadeWorldLighting?.fixtures(c,2,s.geometry,cam,w,h,s.time,s.inside);
       c.save();root.ArcadeWorldLighting?.shadow(c,s.weather);
       if(!s.inside)for(const p of s.civilians||[])if(p.x>cam.x-50&&p.x<cam.x+w+50)civilian(c,p);

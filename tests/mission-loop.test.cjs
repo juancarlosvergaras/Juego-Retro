@@ -137,6 +137,6 @@ test('review fixes in the mission 6 to 8 renderers: warnings match the real hit 
  assert.match(space,/images\.bulkhead,150\*/,'the airlock crossing pans past a bulkhead instead of fading to black');
  assert.match(mall,/h\.type==='fist'\?63:35/,'the landing fist keeps its wide mark');
  assert.match(mall,/sh-4-y\*5/,'the horse reflection stays inside its sheet');
- assert.match(ny,/strokeRect\(x-75,463,150,8\)/,'the Titan missile mark covers its 75 px blast');
- assert.doesNotMatch(ny,/ending>7|ending<7/,'the mission 8 ending stops at 5.2 s');
+ assert.match(ny,/strip\(c,x,75,k,beat\)/,'the Titan missile mark covers its 75 px blast');
+ assert.match(ny,/images\.viaduct,420\*/,'the district crossing pans under the elevated train instead of fading to black');
 });

@@ -1,6 +1,6 @@
 /* Touch controls occupy their own space, never the canvas. */
 .mobile-hud,.mobile-controls,.mobile-fullscreen,.mobile-stars{display:none}
-.mobile-play .mobile-stars{display:block;color:#ffd589;font-size:11px;order:-1}
+.mobile-play .mobile-stars{display:block;color:#ffd589;font-size:11px;order:-1;white-space:nowrap}
 .mobile-play body{height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .mobile-play .header,.mobile-play .intro,.mobile-play .page-footer,.mobile-play aside{display:none}
 .mobile-play main{height:100%;max-width:none;margin:0;padding:0}

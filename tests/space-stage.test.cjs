@@ -75,7 +75,7 @@ test('reanudar la salida retoma la escena con los pies en el suelo y el Soberano
 test('ninguna página carga un motor sin la escena de la que depende',()=>{
  for(const page of fs.readdirSync('.').filter(f=>f.endsWith('.html'))){
   const html=fs.readFileSync(page,'utf8'),at=f=>html.indexOf('src="'+f+'"');
-  for(const [engine,stage]of [['space-world.js','space-stage.js'],['mall-world.js','mall-stage.js'],['sea-war.js','sea-stage.js']])if(at(engine)>=0)assert.ok(at(stage)>=0&&at(stage)<at(engine),page+': '+engine+' necesita '+stage);
+  for(const [engine,stage]of [['space-world.js','space-stage.js'],['mall-world.js','mall-stage.js'],['sea-war.js','sea-stage.js'],['new-york-world.js','new-york-stage.js']])if(at(engine)>=0)assert.ok(at(stage)>=0&&at(stage)<at(engine),page+': '+engine+' necesita '+stage);
  }
 });
 test('la página carga la escena antes del mundo y el dibujo usa las hojas nuevas',()=>{

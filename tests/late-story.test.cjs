@@ -10,7 +10,7 @@ const missions=[
  {n:7,name:'seven',page:'level-seven.html',game:'level-seven-game.js',story:require('../mission-seven-story.js'),eyebrow:/^MISIÓN 07 · EL SOBERANO DEL VACÍO$/,
   fire:{start:{playing:true,floor:0},welcome:{playing:true,floor:0,x:500},welcomeCap:{playing:true,floor:0,x:500},crew:{aliens:1},pilots:{pilots:1},hurt:{hp:1},mid:{floor:0,x:5000},lock:{floor:0,airlockNear:true},inside:{floor:1},copies:{showcase:true},copiesVega:{showcase:true},copiesVoz:{showcase:true},gallery:{floor:1,x:4000},core:{floor:2},boss:{bossActive:true},suit:{bossActive:true},half:{bossHalf:true},halfVoz:{bossHalf:true},down:{bossDown:true},home:{bossDown:true}}},
  {n:8,name:'eight',page:'level-eight.html',game:'level-eight-game.js',story:require('../mission-eight-story.js'),eyebrow:/^MISIÓN 08 · NUEVA YORK/,
-  fire:{start:{playing:true,floor:0},traffic:{traffic:true},soldiers:{soldiers:3},police:{policeNear:true},joined:{allies:1},hurt:{hp:3},midtown:{floor:1},plaza:{floor:2},boss:{bossActive:true},retreat:{retreat:true},titan:{titan:true},half:{titanHalf:true},down:{bossDown:true}}}
+  fire:{start:{playing:true,floor:0},welcome:{playing:true,floor:0,x:500},welcomeCap:{playing:true,floor:0,x:500},traffic:{traffic:true},soldiers:{soldiers:3},police:{policeNear:true},joined:{allies:1},hurt:{hp:3},offer:{floor:0,x:3300},offerCap:{floor:0,x:3300},midtown:{floor:1},seat:{floor:1,x:2700},seatCap:{floor:1,x:2700},plaza:{floor:2},boss:{bossActive:true},weigh:{bossActive:true},retreat:{retreat:true},titan:{titan:true},titanVoz:{titan:true},half:{titanHalf:true},halfVoz:{titanHalf:true},down:{bossDown:true},sign:{bossDown:true}}}
 ];
 const finaleText=story=>story.finaleScript?story.finaleScript({}).flatMap(p=>[p.text||'',p.title?.title||'',...(p.credits||[]).map(l=>l.text||l.label||'')]):[];
 const allText=story=>[...story.briefing.flatMap(p=>[p.title||'',p.text,...(p.objectives||[])]),...(story.config.outro||[]).map(p=>p.text),...story.beats.map(b=>b.text),story.config.epilogue||'',...(story.finale?[story.finale.title,...story.finale.paragraphs,...(story.finale.credits||[])]:[]),...finaleText(story)];
@@ -27,7 +27,7 @@ test('las misiones 5 a 8 cuentan su historia en subtítulos, con radio de Vega y
   const ids=story.beats.map(b=>b.id);assert.equal(new Set(ids).size,ids.length,'avisos sin repetir en la misión '+n);assert.equal(ids[0],'start');
   assert.ok(story.beats.some(b=>b.who==='VEGA · PILOTO'),'Vega acompaña en la misión '+n);assert.ok(story.beats.some(b=>b.who==='CAP DOLLAR'));
   assert.equal(story.beats[0].who,'VEGA · PILOTO','Vega abre la misión '+n);
-  for(const b of story.beats){assert.ok(['VEGA · PILOTO','CAP DOLLAR',...({5:['CAPITÁN DEL ABISMO'],6:['MEGAFONÍA DEL CENTRO','EL COMANDANTE'],7:['VOZ DEL VACÍO']}[n]||[])].includes(b.who),b.id);assert.ok(b.text.length>10&&b.text.length<125,'aviso breve: '+n+'/'+b.id);if(b.after)assert.ok(ids.includes(b.after),b.id+' espera a un aviso que existe');}
+  for(const b of story.beats){assert.ok(['VEGA · PILOTO','CAP DOLLAR',...({5:['CAPITÁN DEL ABISMO'],6:['MEGAFONÍA DEL CENTRO','EL COMANDANTE'],7:['VOZ DEL VACÍO'],8:['EL COMANDANTE','POLICÍA DE NUEVA YORK']}[n]||[])].includes(b.who),b.id);assert.ok(b.text.length>10&&b.text.length<125,'aviso breve: '+n+'/'+b.id);if(b.after)assert.ok(ids.includes(b.after),b.id+' espera a un aviso que existe');}
   assert.ok(story.config.ambient instanceof RegExp&&story.config.series instanceof RegExp);
   for(const id of ['start','boss','half',ids.at(-1),ids.at(-2)])assert.ok(!story.config.ambient.test(id),'un aviso de historia nunca caduca: '+n+'/'+id);
  }
@@ -44,13 +44,13 @@ test('cada aviso de radio se dispara con su contexto y ninguno falla con un cont
    assert.equal(!!b.when({...base,hp:0}),false,'sin vida no hay aviso: '+n+'/'+b.id);
   }
   const radio=One.createRadio(story.beats,story.config.ambient,story.config.series);radio.reset();
-  const cues=story.beats.slice(n===8?-1:-2);
-  if(cues.length===2)assert.equal(cues[1].after,cues[0].id);
+  const cues=story.beats.slice(-2);
+  assert.equal(cues[1].after,cues[0].id);
   const end=Object.assign({...base},...cues.map(c=>fire[c.id]));
   const heard=[];for(let i=0;i<60*30;i++){const now=radio.update(end,1/60);if(now&&heard.at(-1)!==now.id)heard.push(now.id);}
   assert.deepEqual(heard,cues.map(c=>c.id),'cierre en orden en la misión '+n);
   const closing=cues.reduce((sum,b)=>sum+Math.max(4,2.2+b.text.length*.055)+.6,0);
-  assert.ok(closing<(n===8?5.2:13.5),'el cierre cabe en el final de la misión '+n);
+  assert.ok(closing<(n===8?9.6:13.5),'el cierre cabe en el final de la misión '+n);
  }
 });
 
@@ -95,8 +95,8 @@ test('las páginas 5 a 8 cargan estilos y guiones en orden, con los marcadores d
   assert.ok(order('mission-one-scenes.js')<order('mission-late-scenes.js'),'las viñetas se registran sobre el sistema común');
   assert.ok(order('mission-one-story.js')<order('mission-'+name+'-story.js'));assert.ok(order('white-death-atlas.js')<order('mission-late-scenes.js'));
   const sheet='<link rel="stylesheet" href="mission-one-polish.css">';assert.equal(html.split(sheet).length,2,page+' enlaza la hoja una vez');
-  const mobile='<link rel="stylesheet" href="mobile-play.css">';assert.ok(html.includes(n<8?mobile+sheet:sheet+mobile),page+': la hoja va junto a mobile-play.css, en el orden de su grupo');assert.ok(html.indexOf(sheet)<html.indexOf('</head>'));
-  assert.match(html,/<body class="[^"]*\bmission-(five|mall|space|six)\b/,'la hoja reconoce la página por la clase del body');
+  const mobile='<link rel="stylesheet" href="mobile-play.css">';assert.ok(html.includes(mobile+sheet),page+': la hoja va justo después de mobile-play.css');assert.ok(html.indexOf(sheet)<html.indexOf('</head>'));
+  assert.match(html,/<body class="[^"]*\bmission-(five|mall|space|city)\b/,'la hoja reconoce la página por la clase del body');
   const panel=html.slice(html.indexOf('id="victory-screen"'),html.indexOf('class="touch-two"'));assert.match(panel,/Consorcio/,page+': el panel de victoria sigue el hilo');
   assert.ok(story.config.scenes===name);
  }
@@ -107,13 +107,10 @@ test('las páginas 5 a 8 cargan estilos y guiones en orden, con los marcadores d
  assert.deepEqual(boss('level-six.html'),['JEFE · EL COLOSO','Vida del Coloso']);
  assert.deepEqual(boss('level-eight.html'),['JEFE · EL COMANDANTE','Vida del Comandante']);
  assert.ok(read('level-five.html').includes('id="stars-two">★ 0 / 4<'),'la misión 05 tiene cuatro estrellas');assert.ok(read('level-five-game.js').includes("s.stars.size+' / '+War.STARS"));
- // Las misiones 6 a 8 comparten el encuadre amplio de la 4; la 5 ya usa la interfaz común.
- // la tienda y la rueda de poderes siguen siendo las suyas.
- const css=read('mission-one-polish.css'),guard=':not(.mission-six)';
- for(const line of css.split('\n'))if(/#power-status\{display|#power-wheel:has|\.overlay-panel:has\(#shop|#shop \.shop-summary|^.*#shop-list\{display:block/.test(line)&&!line.trimStart().startsWith('/*'))assert.ok(line.includes(guard),'regla acotada: '+line.slice(0,70));
+ // La interfaz es una sola en las ocho misiones: ya no quedan reglas aparte para una página antigua.
+ const css=read('mission-one-polish.css');
+ for(const file of ['mission-one-polish.css','combat-hud.css','level-five.css','level-six.css'])assert.doesNotMatch(read(file),/mission-six/,file);
  assert.ok(css.includes(':root:not(.mobile-play) body>.header,')&&css.includes(':root:not(.mobile-play) body{--scene-height:'),'el encuadre sin cabecera vale para las ocho misiones');
- assert.match(read('level-five.css'),/body\.mission-six \.combat-hud\{top:20px/,'munición y saltos van en la fila superior del HUD');
- assert.match(css,/\.mission-six #radio\{top:/,'la radio baja por debajo del HUD de munición');
  for(const id of ['#radio{','#briefing{','#mission-results{'])assert.ok(css.includes('\n'+id),'la radio, el informe y el parte siguen sin acotar: '+id);
 });
 
@@ -158,7 +155,7 @@ async function game(mission,query,initial={},{story,results}={}){
  const survive=t=>{for(let i=0;i<Math.ceil(t*4);i++){view.e.hp=view.e.maxHp;view.e.dead=false;tick(.25);}};
  return{data,el,tick,survive,replaced,loader:()=>loader(),play:()=>el('play-two').click(),key:(code,down=true)=>listeners[down?'keydown':'keyup']?.({code,key:code.slice(-1),repeat:false,preventDefault(){}}),get menu(){return menu;},get navigation(){return navigation;},get view(){return view;}};
 }
-const saveKey=m=>'cap-dollar.mission-'+m.name+'.v1',world={5:'sea',6:'mall',7:'space',8:'newYork'},intro={5:5,6:5.6,7:6.2,8:4};
+const saveKey=m=>'cap-dollar.mission-'+m.name+'.v1',world={5:'sea',6:'mall',7:'space',8:'newYork'},intro={5:5,6:5.6,7:6.2,8:6.2};
 const fakeResults=()=>{const r={shown:[],open:false,show(card){r.shown.push(card);r.open=true;},isOpen:()=>r.open};return r;};
 
 test('una partida nueva abre el informe una sola vez y el juego no corre hasta que se cierra',async()=>{
@@ -208,7 +205,7 @@ test('sin los módulos de historia las misiones 5 a 8 siguen arrancando',async()
 
 test('la radio acompaña al jefe y cierra cada misión antes del parte, que sustituye al panel antiguo',async()=>{
  const arena={5:{inside:true,started:true,x:180,y:436,checkpoint:3},6:{floor:3,checkpoint:3,started:true,x:350,y:472},7:{floor:2,started:true,x:350,y:472},8:{floor:2,started:true,x:350,y:472}};
- const closing={5:['down','next'],6:['order','orbit'],7:['down','home'],8:['down']},ending={5:14,6:14.4,7:15.6,8:5.2};
+ const closing={5:['down','next'],6:['order','orbit'],7:['down','home'],8:['down','sign']},ending={5:14,6:14.4,7:15.6,8:15};
  const next={5:'level-six.html?entry=campaign',6:'level-eight.html?entry=campaign',7:'level-eight.html?entry=campaign'};
  for(const m of missions){
   const story=fakeStory(m.story),results=fakeResults(),g=await game(m.n,'?entry=resume',{[saveKey(m)]:JSON.stringify({hp:8,[world[m.n]]:arena[m.n]})},{story,results});

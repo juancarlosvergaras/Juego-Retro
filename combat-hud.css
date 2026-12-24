@@ -49,7 +49,7 @@ canvas.pixel-icon{display:inline-block!important;width:auto!important;height:aut
 /* La radio enseña a quien habla. */
 #radio .radio-icon.radio-portrait{width:64px;height:64px;padding:0;overflow:hidden;animation:none;border-color:#6fb7a8}
 #radio .radio-portrait canvas{display:block;width:64px;height:64px;image-rendering:pixelated}
-:root:not(.mobile-play) body:not(.mission-six) #radio{top:98px}
+:root:root:not(.mobile-play) body #radio{top:98px}
 
 /* Panel de balance. */
 .balance-panel{position:fixed;z-index:900;top:0;right:0;bottom:0;width:min(400px,100vw);display:flex;flex-direction:column;gap:9px;padding:14px;background:#101a26f7;border-left:2px solid #977840;color:#e8edf2;font:12px/1.4 Consolas,monospace;box-shadow:-12px 0 40px #000a}

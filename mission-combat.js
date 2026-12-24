@@ -19,6 +19,15 @@
     for(const bridge of bridges){const x=bridge.x+bridge.w*.57;spawns.push({x,y:physics.surfaceY(bridge,x),facing:-1,kind:'turret',guardPost:'city-bridge'});}
     return spawns.map((spawn,id)=>{const kind=spawn.kind||([7,14,18].includes(id)?'turret':[5,8,10,16].includes(id)?'knife':'rifle');const n=N.createSoldier({...spawn,kind,grenadier:kind==='rifle'&&id%3===1},id);if(defeated.includes(id))n.hp=0;return n;});
   }
+  // Las explosiones enemigas también castigan los vehículos cercanos, menos que las propias.
+  function scorch(e,b,radius){
+    Cars.blast(e.cars,b.x,b.y,radius,b,Cars.ENEMY_BLAST,e.onWreck);
+    for(const box of e.streetTargets||[]){
+      if(!box.vehicle)continue;
+      const dx=b.x-Math.max(box.x,Math.min(b.x,box.x+box.w)),dy=b.y-Math.max(box.y,Math.min(b.y,box.y+box.thickness));
+      if(Math.hypot(dx,dy)<=radius)box.impact(b,Cars.ENEMY_BLAST,b);
+    }
+  }
   function hit(x,y,dx,dy,box,padding=0){return E.segmentHit(x,y,dx,dy,{...box,h:box.h||box.thickness||12},padding);}
   function strike(e,target,damage){if(target===e.tank)T.damage(target,damage);else if(target===e.king)K.damage(target,damage);else N.damage(target,damage);}
   // direct: blanco que recibió el misil de lleno. Se lleva `impact` en lugar de la onda expansiva (misma regla que encounter.js).
@@ -84,14 +93,18 @@
         const travel=Math.min(dt,b.life);b.vy+=(b.gravity||0)*travel;const dx=b.vx*travel,dy=b.vy*travel;let contact=null,target=null,contactPlatform=null;
         for(const pl of platforms){if(!N.blocksShot(b,pl))continue;const t=hit(b.x,b.y,dx,dy,pl);if(t!==null&&(contact===null||t<contact)){contact=t;target=null;contactPlatform=pl;}}
         if(!b.fromPolice)for(const box of e.streetTargets||[]){
-          if(b.enemy&&!box.police||box.police?.hp===0||box.hp===0)continue;
+          if(b.enemy&&!box.police&&!box.vehicle||box.police?.hp===0||box.hp===0)continue;
+          // A quien todavía no se ha unido no lo alcanzan los disparos lejanos del cazador.
+          if(!b.enemy&&box.police?.joined===false)continue;
           const t=hit(b.x,b.y,dx,dy,box);
+          // Un vehículo cubre de las balas enemigas, pero ni las ahoga en el cañón ni protege a quien está delante de él.
+          if(b.enemy&&box.vehicle&&(t===0||Math.abs(p.x-box.x-box.w/2)<box.w/2+(p.w||24)/2))continue;
           if(t!==null&&(contact===null||t<contact)){contact=t;target=null;contactPlatform=box;}
         }
         for(const n of b.enemy?(p.cloak>0?[]:[p]):[...e.enemies,...(e.tank?[e.tank]:[]),...(K.targetable(e.king)?[e.king]:[])]){if(n!==p&&n.hp<=0||n.kind==='zombie'&&(n.phase==='dormant'&&n.spawnType!=='sleep'||n.phase==='waking'&&n.spawnType!=='sleep'&&n.wakeAge<=.72))continue;const boxes=n===e.tank?[T.box(n),T.crewBox(n)].filter(Boolean):[E.bodyBox(n)];for(const box of boxes){const t=hit(b.x,b.y,dx,dy,box,3);if(t!==null&&(contact===null||t<contact)){contact=t;target=n;contactPlatform=null;}}}
         b.x+=dx*(contact??1);b.y+=dy*(contact??1);b.life=contact===null?b.life-travel:0;
-        contactPlatform?.impact?.(b.carShot??b);
-        if(contactPlatform?.kind==='wreck'&&!b.enemy)e.damageCar?.(contactPlatform.car,b.carShot);
+        contactPlatform?.impact?.(b.carShot??b,b.enemy?Cars.ENEMY:1,b);
+        if(contactPlatform?.kind==='wreck')e.damageCar?.(contactPlatform.car,b.carShot??b,b.enemy?Cars.ENEMY:1,b);
         if(target===p){if(A.reflect(p,b))continue;if(!b.tankShell&&!b.tankMissile)E.hurtPlayer(e,p,b.x-b.vx*.05,true,b.damage||1);}
         else if(target&&b.slot!==6)strike(e,target,b.damage||1);
         else if(target)b.struck=target;
@@ -99,21 +112,21 @@
       }
       if(b.zombiePlasma){b.age+=dt;if(b.life<=0)e.explosions.push(Impact.create(b.x,b.y,24,'plasma'));}
       if(b.life<=0&&!b.enemy&&(b.slot===6||b.slot===9)){
-        const radius=b.slot===6?95:85;Cars.blast(e.cars,b.x,b.y,radius,b.carShot);
+        const radius=b.slot===6?95:85;Cars.blast(e.cars,b.x,b.y,radius,b.carShot??b,1,e.onWreck);
         for(const box of e.streetTargets||[]){
           const dx=b.x-Math.max(box.x,Math.min(b.x,box.x+box.w));
           const dy=b.y-Math.max(box.y,Math.min(b.y,box.y+box.thickness));
-          if(Math.hypot(dx,dy)<=radius)box.impact(b.carShot??b);
+          if(Math.hypot(dx,dy)<=radius)box.impact(b.carShot??b,1,b);
         }area(e,b.x,b.y,radius,b.damage||4,b.struck||null,A.impactDamage(b));e.explosions.push(Impact.create(b.x,b.y,radius,b.slot===6?'rocket':'grenade'));
         // La granada propia hiere igual en todas las dificultades.
         if(b.slot===9){const d=Math.hypot(b.x-p.x,b.y-Math.max(p.y-(p.h||46),Math.min(p.y,b.y)));if(d<85)E.hurtPlayer(e,p,b.x,false,d<45?2:1,false);}
       }
-      if(b.life<=0&&b.slot===9&&b.enemy&&(b.armed||b.tankGrenade))E.enemyBlast(e,p,b);
-      if(b.life<=0&&(b.tankShell||b.tankMissile)){const radius=b.tankShell?65:55;e.explosions.push(Impact.create(b.x,b.y,radius,'rocket'));const distance=Math.hypot(b.x-Math.max(p.x-12,Math.min(p.x+12,b.x)),b.y-Math.max(p.y-(p.h||46),Math.min(p.y,b.y)));if(distance<radius)E.hurtPlayer(e,p,b.x-b.vx*.05,true,b.damage);}
+      if(b.life<=0&&b.slot===9&&b.enemy&&(b.armed||b.tankGrenade)){E.enemyBlast(e,p,b);scorch(e,b,b.blastRadius||85);}
+      if(b.life<=0&&(b.tankShell||b.tankMissile)){const radius=b.tankShell?65:55;e.explosions.push(Impact.create(b.x,b.y,radius,'rocket'));scorch(e,b,radius);const distance=Math.hypot(b.x-Math.max(p.x-12,Math.min(p.x+12,b.x)),b.y-Math.max(p.y-(p.h||46),Math.min(p.y,b.y)));if(distance<radius)E.hurtPlayer(e,p,b.x-b.vx*.05,true,b.damage);}
     }
     for(const n of e.enemies)if(N.contact(n,p,platforms,E.segmentHit))E.hurtPlayer(e,p,n.x,n.kind==='knife'||n.kind==='bat');
     if(e.tank?.hp>0&&Math.abs(e.tank.x-p.x)<e.tank.w/2+10&&p.y>e.tank.y-45&&p.y-(p.h||46)<e.tank.y)E.hurtPlayer(e,p,e.tank.x,false,2);
-    Cars.sync(e.cars||[],platforms,e.pickups||[]);e.bullets=e.bullets.filter(b=>b.life>0);advanceImpacts(e,dt,platforms);return message;
+    Cars.tick(e.cars||[],dt);Cars.sync(e.cars||[],platforms,e.pickups||[]);e.bullets=e.bullets.filter(b=>b.life>0);advanceImpacts(e,dt,platforms);return message;
   }
   // At victory the weapon can finish recoiling and its impact can burn out.
   // Keep this clock independent of firing input, enemy AI and inventory.

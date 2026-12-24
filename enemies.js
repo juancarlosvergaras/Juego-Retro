@@ -7,6 +7,8 @@
   const Z=typeof module!=='undefined'&&module.exports?require('./cemetery-zombies.js'):root.ArcadeCemeteryZombies;
   const Bat=typeof module!=='undefined'&&module.exports?require('./cemetery-bat.js'):root.ArcadeCemeteryBat;
   const TURRET={range:660,verticalRange:520,pivotX:15.64,pivotY:-28.22,barrel:27.88,speed:245,life:3.2};
+  // Un carro frena las balas, pero no esconde a quien está detrás: le siguen disparando y lo van deshaciendo.
+  const cover=s=>s.kind==='wreck';
   function blocksShot(b,s){if(b.zombiePlasma)return s.kind==='ground';return !b.fromTurret||s.solid||s.kind==='ground'||(!s.kind&&(s.thickness||12)>24);}
   function turretAim(n,p){const x=n.x+n.facing*TURRET.pivotX,y=n.y+TURRET.pivotY,dx=p.x-x,dy=p.y-25-y,d=Math.hypot(dx,dy)||1;return{x:x+dx/d*TURRET.barrel,y:y+dy/d*TURRET.barrel,dx:dx/d,dy:dy/d,angle:Math.atan2(dy,dx*n.facing)};}
   function create(){
@@ -207,7 +209,7 @@
       if(n.kind==='bat'){Bat.update(n,p,dt);continue;}
       if(n.kind==='zombie'){Z.update(n,p,dt,platforms,bullets);continue;}
       const dx=p.x-n.x,dy=p.y-n.y,distance=Math.hypot(dx,dy);
-      const turret=n.kind==='turret',obstructed=platforms.some(s=>(!turret||blocksShot({fromTurret:true},s))&&segmentHit(n.x,n.y-34,dx,p.y-25-(n.y-34),{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null);
+      const turret=n.kind==='turret',obstructed=platforms.some(s=>!cover(s)&&(!turret||blocksShot({fromTurret:true},s))&&segmentHit(n.x,n.y-34,dx,p.y-25-(n.y-34),{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null);
       const seen=distance<(turret?TURRET.range:480)*tune('enemies.sight',1)&&Math.abs(dy)<(turret?TURRET.verticalRange:160)&&dx*n.facing>=-18&&!obstructed;
       const footRadius=p.grounded&&Math.abs(p.vx)>170?220:p.grounded&&Math.abs(p.vx)>80?90:p.landing>0?160:0;
       // The running engine is audible even while hovering. This local sense is
@@ -245,7 +247,7 @@
         if(!seen||n.hit>0){n.aimReady=false;n.burst=0;n.shot=Math.max(n.shot,.35);continue;}
         n.aimReady=true;
         if(n.shot<=0){const aim=n.turretAim;
-          if(!platforms.some(s=>blocksShot({fromTurret:true},s)&&segmentHit(n.x,n.y-29,aim.x-n.x,aim.y-(n.y-29),{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null)){
+          if(!platforms.some(s=>!cover(s)&&blocksShot({fromTurret:true},s)&&segmentHit(n.x,n.y-29,aim.x-n.x,aim.y-(n.y-29),{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null)){
             n.flash=.09;n.burst++;n.shot=n.burst<5?.14:2.1;
             bullets.push({x:aim.x,y:aim.y,vx:aim.dx*TURRET.speed*tune('enemies.bullet',1),vy:aim.dy*TURRET.speed*tune('enemies.bullet',1),life:TURRET.life,enemy:true,fromSoldier:true,fromTurret:true});
             if(n.burst>=5)n.burst=0;
@@ -263,7 +265,10 @@
       let target=route?.takeoff??n.jumpRoute?.x??goal.x;
       const drop=!!route&&n.jumpWait===0&&Math.abs(n.x-target)<=5&&Math.abs(n.vx)<35;
       const stop=route?Math.max(2,n.vx*n.vx/3400):n.jumpRoute?4:Math.abs(goalDy)>45?12:seen?(n.kind==='knife'?30:130):12;
-      let move=!n.guardPost&&n.alert&&Math.abs(target-n.x)>stop,dir=Math.sign(target-n.x);
+      // Con un carro de por medio no se pega a la chapa: dispara desde el otro lado.
+      const side=Math.sign(n.x-p.x),shelter=seen&&n.kind==='rifle'&&!route&&!n.jumpRoute?platforms.filter(s=>cover(s)&&(s.x+s.w/2-p.x)*side>0&&(n.x-s.x-s.w/2)*side>0&&Math.abs(n.y-s.y-(s.thickness||12))<30):[];
+      const back=shelter.length?Math.max(...shelter.map(s=>side>0?s.x+s.w-p.x:p.x-s.x))+46:0;
+      let move=!n.guardPost&&n.alert&&Math.abs(target-n.x)>Math.max(stop,back),dir=Math.sign(target-n.x);
       const edge=move&&!platforms.some(s=>Math.abs(P.surfaceY(s,n.x)-n.y)<3&&n.x+dir*24>s.x&&n.x+dir*24<s.x+s.w);
       let jump=false;
       if(!n.holdDeck&&!n.guardPost&&!route&&n.alert&&n.grounded&&n.jumpWait===0&&n.standing>.4&&(goalDy< -40||edge)){
@@ -281,7 +286,7 @@
       n.runCycle+=Math.abs(n.vx)*dt/72;
       if(n.alert&&Math.abs(goal.x-n.x)>2)n.facing=Math.sign(goal.x-n.x);
       const sx=n.x+n.facing*20,sy=n.y-28,tx=p.x-sx,ty=p.y-25-sy,d=Math.hypot(tx,ty)||1;
-      const blocked=platforms.some(s=>segmentHit(sx,sy,tx,ty,{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null);
+      const blocked=platforms.some(s=>!cover(s)&&segmentHit(sx,sy,tx,ty,{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null);
       // aimReady: solo falta que acabe la cuenta atrás para disparar (lo lee aimWarning).
       n.aimReady=n.kind!=='knife'&&seen&&d<430&&!blocked;
       if(n.aimReady&&n.shot<=0){const pace=190*tune('enemies.bullet',1);n.shot=1.65*tune('enemies.reload',1);n.flash=.16;bullets.push({x:sx,y:sy,vx:tx/d*pace,vy:ty/d*pace,life:2.5,enemy:true,fromSoldier:true});}

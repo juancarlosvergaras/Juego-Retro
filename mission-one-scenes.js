@@ -565,19 +565,14 @@
     }
     c.restore();
   }
-  // Separate painted poses in the combat atlas. Register the planted foot and pelvis
-  // explicitly: muzzle flashes, missiles and gravel change the size of the silhouette.
-  const sentryPoses=[[208,329],[184,325],[178,325],[201,329],[218,671],[209,671],[179,671],[200,666]];
-  function sentry(c,x,floor,height,pose){
-    const sheet=images.mecha;if(!sheet)return;
-    const sy=pose<4?0:341,[hip,sole]=sentryPoses[pose],k=height/321;
-    c.save();c.translate(Math.round(x-hip*k),Math.round(floor-(sole-sy)*k));c.scale(k,k);
-    if(pose===5){
-      // This cell also contains airborne missiles. Keep the launcher and its exhaust.
-      c.beginPath();c.moveTo(0,81);c.lineTo(165,81);c.lineTo(215,63);c.lineTo(215,39);
-      c.lineTo(265,27);c.lineTo(279,0);c.lineTo(384,0);c.lineTo(384,333);c.lineTo(0,333);c.closePath();c.clip();
-    }
-    c.drawImage(sheet,(pose%4)*384,sy,384,333,0,0,384,333);c.restore();
+  // Las poses y su registro por la cadera viven con el jefe (air-mecha.js).
+  function sentry(c,x,floor,height,pose){if(images.mecha)root.ArcadeAirMecha?.drawPose(c,images.mecha,x,floor,height/321,pose);}
+  // Cajas numeradas: 0 · 08 cerrada, 1 · 08 abierta, 2 · 09 abierta con su asiento.
+  function lot(c,cell,x,floor,w){cut(c,images.lots,[cell*278,0,278,199],x,floor-w*199/278/2,w);}
+  function guard(c,x,floor,k,t,facing){
+    if(!images.enemy||!root.ArcadeMissionKit?.drawEnemy)return;
+    c.save();c.translate(Math.round(x),Math.round(floor));c.scale(k,k);
+    root.ArcadeMissionKit.drawEnemy(c,{x:0,y:0,kind:'rifle',hp:3,maxHp:3,w:24,h:46,facing,anim:t,vx:0,vy:0,grounded:true,shot:9,hit:0,death:0,recoil:0},images.enemy);c.restore();
   }
   function sentryMissiles(c,x,floor,t){
     if(!images.mecha)return;
@@ -592,6 +587,19 @@
   }
   const three={
     intro:[
+      // Sobre las nubes, antes del alba: el helicóptero sigue las luces del envío.
+      {id:'estela',dur:6,draw(c,t,v){
+        sky(c,v,'#0d1836','#41406b','#e09a74');stars(c,v,t,46,250);clouds(c,v,t,26,.4,4,380);
+        const u=drift(t,v.dur),far=v.cx+250+u*44,high=148-u*8;
+        cut(c,images.air,JET,far,high,64,{flip:true,rotate:-.04});
+        for(let i=0;i<16;i++){c.fillStyle='rgba(236,214,214,'+(.34*(1-i/16)).toFixed(3)+')';c.fillRect(Math.round(far-36-i*15),Math.round(high+2+i*.6),13,2+(i>>3));}
+        if(Math.sin(t*6)>0){c.fillStyle='#ff6a4d';c.fillRect(Math.round(far-4),Math.round(high+8),3,3);glow(c,far-3,high+9,16,'255,106,77',.6);}
+        clouds(c,v,t,130,.85,4,520);
+        const x=v.cx-150+u*70,y=262+Math.sin(t*1.7)*5;
+        root.ArcadeRescueHelicopter?.draw(c,images.heli,x,y,392,t,()=>cityHunter(c,x,y,50,t,0,false,v.data||{}));
+        glow(c,v.w*.72,470,330,'255,176,120',.34);
+        vignette(c,v,.6);
+      }},
       {id:'portaaviones',dur:5.8,draw(c,t,v){
         sky(c,v);clouds(c,v,t,22,.65,4,390);
         const width=Math.min(v.w*.84,910),cx=v.cx+42-48*drift(t,v.dur),y=254+Math.sin(t*.7)*4;
@@ -603,6 +611,23 @@
         }
         root.ArcadeRescueHelicopter?.draw(c,images.heli,cx-width*.58+t*15,y+19+Math.sin(t)*2,width*.082,t);
         clouds(c,v,t,90,.32,2,410);vignette(c,v,.45);
+      }},
+      // Las dos cajas: de la 08 asoma algo que mira; la 09 espera a alguien.
+      {id:'carga',dur:7.5,draw(c,t,v){
+        sky(c,v,'#263c58','#5987a1','#d8bfa4');clouds(c,v,t,30,.5,4,390);
+        const floor=404,pan=ease(ramp(t,3.7,5.6))*230,X=x=>v.cx+x-pan;
+        cut(c,images.air,[674,49,347,474],X(520),floor-186,272);
+        deck(c,v,floor,pan);
+        const open=t>1.7;shadow(c,X(-70),floor,250,.4);lot(c,open?1:0,X(-70),floor,250);
+        if(open){
+          // Los visores se encienden dentro, antes de salir.
+          const lit=clamp((t-2.1)/.4)*(t>2.7&&t<2.82?.2:1);
+          for(const [dx,dy,w,h] of [[-34,-92,16,24],[-8,-104,12,5]]){c.fillStyle='rgba(255,138,44,'+lit.toFixed(2)+')';c.fillRect(Math.round(X(-70)+dx),Math.round(floor+dy),w,h);glow(c,X(-70)+dx+w/2,floor+dy+h/2,64,'255,140,50',.6*lit);}
+          dust(c,X(-150),floor,t,2,.8*(1-ramp(t,1.7,3.4)));
+        }else for(let i=0;i<9;i++){const u=(t*2.6+i/9)%1;c.fillStyle=u<.5?'#fff1c2':'#ff9a3c';c.fillRect(Math.round(X(36)+Math.sin(i*2.4)*u*34),Math.round(floor-96+u*u*70),3,3);}
+        shadow(c,X(300),floor,250,.4);lot(c,2,X(300),floor,250);glow(c,X(300)+8,floor-90,120,'255,214,140',.24+.06*Math.sin(t*3));
+        guard(c,X(-268),floor,2,t,1);guard(c,X(472),floor,2,t+.7,-1);
+        vignette(c,v,.55);
       }},
       {id:'centinela',dur:5.8,draw(c,t,v){
         sky(c,v,'#263c58','#5987a1','#c4c4b1');clouds(c,v,t,32,.55,4,390);
@@ -654,6 +679,31 @@
         worksiteHeli(c,v.cx-330+t*36,370+Math.sin(t*2)*5,250,t);
         clouds(c,v,t,360,.5,3,640);vignette(c,v,.6);
       }},
+      // La etiqueta de la caja 09, en la mano de quien debía viajar dentro.
+      {id:'etiqueta',dur:7.5,draw(c,t,v){
+        fill(c,v,'#10151c','#05070a');
+        const zoom=1+drift(t,v.dur)*.07,x=v.cx,y=246;
+        c.save();c.translate(x,y);c.scale(zoom,zoom);c.rotate(-.02+Math.sin(t*.8)*.006);c.translate(-x,-y);
+        c.fillStyle='rgba(0,0,0,.5)';c.fillRect(x-262,y-146,540,308);
+        c.fillStyle='#d9a63f';c.fillRect(x-270,y-154,540,308);c.fillStyle='#f3cf7c';c.fillRect(x-270,y-154,540,4);c.fillStyle='#9a6c1f';c.fillRect(x-270,y+150,540,4);
+        c.fillStyle='#1c140a';c.fillRect(x-258,y-142,516,44);seal(c,x-230,y-120,15,'#f3cf7c');
+        c.textAlign='left';c.font='bold 23px Consolas, monospace';c.fillStyle='#f3cf7c';c.fillText('CONSORCIO',x-202,y-112);c.textAlign='right';c.font='bold 30px Consolas, monospace';c.fillText('LOTE 09',x+246,y-110);
+        // Fotografía de la azotea, tomada desde el aire.
+        const px=x-250,py=y-84,pw=218,ph=222;
+        c.fillStyle='#efe6d2';c.fillRect(px,py,pw,ph);c.save();c.beginPath();c.rect(px+9,py+9,pw-18,ph-44);c.clip();
+        c.fillStyle='#141b36';c.fillRect(px,py,pw,ph);if(images.city)c.drawImage(images.city,560,330,520,470,px+9,py-14,pw-18,184);
+        c.fillStyle='rgba(12,16,44,.5)';c.fillRect(px,py,pw,ph);const roof=py+ph-52;c.fillStyle='#0c121b';c.fillRect(px,roof,pw,60);c.fillStyle='#33455a';c.fillRect(px,roof,pw,3);
+        beam(c,px+pw+30,py-40,-2.45,260,34,'200,220,255',.5);cityHunter(c,px+pw/2,roof,96,1,0,false,{});c.restore();
+        c.fillStyle='#4a4234';c.font='bold 13px Consolas, monospace';c.textAlign='center';c.fillText('AZOTEA · 02:07',px+pw/2,py+ph-13);
+        // Ficha, línea a línea.
+        c.textAlign='left';
+        [['ORIGEN','TORRE EN OBRAS'],['CONTAGIO','LOTE 06 · LOBO BLANCO'],['USO','PILOTO DEL LOTE 08'],['ESTADO','SIN ENTREGAR']].forEach(([k,text],i)=>{
+          const show=clamp((t-.8-i*.8)/.5);if(!show)return;const ly=y-66+i*52;
+          c.font='bold 14px Consolas, monospace';c.fillStyle='#5f410f';c.fillText(k,x-12,ly);c.font='bold 18px Consolas, monospace';c.fillStyle=i===3?'#a3271c':'#1c140a';c.fillText(text.slice(0,Math.ceil(text.length*show)),x-12,ly+20);c.fillStyle='#b9872f';c.fillRect(x-12,ly+28,258,2);});
+        c.textAlign='left';c.restore();
+        const lx=x+Math.sin(t*.6)*120,dark=c.createRadialGradient(lx,y,170,lx,y,470);dark.addColorStop(0,'rgba(4,5,8,0)');dark.addColorStop(1,'rgba(4,5,8,.9)');c.fillStyle=dark;c.fillRect(0,0,v.w,v.h);
+        vignette(c,v,.7);
+      }},
       // La carta náutica conduce a la siguiente misión, frente al puerto.
       {id:'huida',dur:6,draw(c,t,v){
         fill(c,v,'#1c6071','#061d30');
@@ -671,7 +721,7 @@
   const files={
     one:{city:'assets/worlds/ciudad-fondo-v2.png',tower:'assets/worlds/mundo-01-edificio-v1.png',workers:'assets/sprites/trabajadores-carrera-v4.png',wolfWalk:'assets/sprites/lobo-caminata-v2.png',wolf:'assets/sprites/soldado-lobo-v1.png',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp',capSalute:'assets/sprites/cine-cap-saludo-12.webp'},
     two:{ruins:'assets/worlds/mission-02/city-day-v1.png',graves:'assets/worlds/mission-02/cemetery-dusk-v1.png',chute:'assets/sprites/paracaidas-v1.png',chuteSoldier:'assets/sprites/soldado-escalada-v2.png',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp',zombie:'assets/sprites/zombi-cementerio-v1.png',crypt:'assets/worlds/mission-02/mausoleum-interior-v1.png',kingGuard:'assets/sprites/rey-piedra-guardia.webp',gate:'assets/sprites/reja-mausoleo-16.webp',atlas02:'assets/worlds/mission-02/environment-atlas-v1.png'},
-    three:{carrier:'assets/worlds/mission-03/portaaviones-v1.png',air:'assets/worlds/mission-03/cubierta-atlas-v1.png',mecha:'assets/sprites/mecha-aereo-v1.png',mechaWalk:'assets/sprites/centinela-marcha-16.webp',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp'}
+    three:{carrier:'assets/worlds/mission-03/portaaviones-v1.png',air:'assets/worlds/mission-03/cubierta-atlas-v1.png',mecha:'assets/sprites/mecha-aereo-v1.png',mechaWalk:'assets/sprites/centinela-marcha-16.webp',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp',lots:'assets/sprites/cajas-consorcio-v1.webp',enemy:'assets/sprites/soldado-enemigo-v1.png'}
   };
 
   // Otras misiones aportan sus planos sin engordar este archivo. `list` es
@@ -684,6 +734,6 @@
   register('one',files.one,one);register('two',files.two,two);register('three',files.three,three);
   sources['one:outro']={ruins:'assets/worlds/mission-02/city-day-v1.png',transformation:'assets/sprites/soldado-transformacion-v2.png',wolfActions:'assets/sprites/lobo-reposo-patadas-v2.png'};
   sources['two:outro']={kingFallen:'assets/sprites/rey-zombi-caido.webp'};
-  sources['three:outro']={trench:'assets/worlds/mission-05/fosa-panoramica.webp',submarines:'assets/sprites/submarinos-abismo-8.webp'};
+  sources['three:outro']={city:'assets/worlds/ciudad-fondo-v2.png',trench:'assets/worlds/mission-05/fosa-panoramica.webp',submarines:'assets/sprites/submarinos-abismo-8.webp'};
   root.ArcadeStoryScenes=api;
 })(typeof window!=='undefined'?window:globalThis);

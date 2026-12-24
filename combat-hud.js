@@ -10,7 +10,7 @@
   //   hud.update(dt,{player,encounter,enemies,bosses:[{unit,name}],camera});  // por paso o por cuadro
   //   hud.draw(ctx,{player,encounter,enemies,bosses,camera,pointer});         // tras dibujar la escena
   //   hud.progress({value:.4,label:'PISO 8 / 20',objective:'Sube a la azotea',marks:[…]});
-  const NAMES={rifle:'Soldado',knife:'Cuchillero',turret:'Torreta',bat:'Murciélago',zombie:'Zombi',swimmer:'Buzo'};
+  const NAMES={rifle:'Soldado',knife:'Cuchillero',turret:'Torreta',bat:'Murciélago',zombie:'Zombi',swimmer:'Buzo',jetSoldier:'Soldado volador'};
   const STREAK=3.2,STREAKS=['','','DOBLE','TRIPLE','CUÁDRUPLE'];
   const kit=()=>typeof module!=='undefined'&&module.exports?require('./pixel-kit.js'):root.ArcadePixelKit;
   const setting=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;

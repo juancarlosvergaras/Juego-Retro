@@ -31,13 +31,13 @@ test('the robot breathes, bobs, squashes on landing and kicks when it fires',()=
  assert.equal(R.motion(robot(),{weaponAction:{age:.5}}).kick,0);assert.ok(R.motion(robot(),{weaponAction:{age:.01}}).kick>.8);
  const lights=R.lights(robot(),{flash:.1});assert.equal(lights.length,1);assert.ok(lights[0].r>60);assert.deepEqual(R.lights({form:'soldier'}),[]);
 });
-test('mission three has a three-page briefing and a radio that follows the assault',()=>{
+test('mission three has a short briefing and a radio that follows the assault',()=>{
  assert.ok(S.briefing.length>=3&&S.briefing.length<=5);for(const page of S.briefing)assert.ok(!page.objectives&&page.text.length<=150);
  assert.equal(new Set(S.beats.map(b=>b.id)).size,S.beats.length);for(const b of S.beats)assert.ok(b.who&&b.text.length>20&&b.text.length<150,b.id);
- const radio=Story.createRadio(S.beats,S.config.ambient,S.config.series),base={landed:false,x:160,hp:8,enemyAlert:false,jetSeen:false,mechaActive:false,mechaHalf:false,mechaDown:false};
+ const radio=Story.createRadio(S.beats,S.config.ambient,S.config.series),base={landed:false,x:160,hp:8,enemyAlert:false,jetSeen:false,mechaActive:false,mechaHalf:false,mechaDead:false,mechaDown:false};
  radio.reset();const seen=[];const run=(c,seconds)=>{for(let i=0;i<seconds*60;i++){const cur=radio.update(c,1/60);if(cur&&seen.at(-1)!==cur.id)seen.push(cur.id);}};
- run(base,1);run({...base,landed:true},9);run({...base,landed:true,x:3700},.1);run({...base,landed:true,x:6000},.1);run({...base,landed:true,x:6300,mechaActive:true},9);run({...base,landed:true,x:6300,mechaDown:true},20);
- assert.deepEqual(seen,['start','mid','mecha','robot','exit'],'the bow warning still queued is dropped once the boss appears');
+ run(base,1);run({...base,landed:true},9);run({...base,landed:true,x:3700},.1);run({...base,landed:true,x:6000},.1);run({...base,landed:true,x:6300,mechaActive:true},16);run({...base,landed:true,x:6300,mechaDead:true,mechaDown:true},24);
+ assert.deepEqual(seen,['start','nine','mecha','mechaTip','seat','robot','exit'],'the bow warning still queued is dropped once the boss appears');
 });
 test('the Sentinel wreck keeps burning: flames, smoke and light change every moment',()=>{
  const M=require('../air-mecha.js'),n=M.create({},1);

@@ -116,14 +116,14 @@ test('la historia no usa láminas con personas ajenas al reparto',()=>{
  const code=read('story-illustrations.js')+read('story-sprites.js')+read('horizon-story.js')+read('fuga-renderer.js')+read('quimera-story.js');
  for(const plate of ['six-intro','eight-intro','eight-outro','nine-intro','nine-outro','quimera-intro','quimera-outro','ten-home','fuga-intro','cine-ines','cine-radio'])assert.ok(!code.includes(plate),plate);
 });
-test('las misiones 1 y 2 usan la misma interfaz, el mismo mouse y los mismos indicadores',()=>{
- for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js']]){
+test('las misiones 1, 2 y 3 usan la misma interfaz, el mismo mouse y los mismos indicadores',()=>{
+ for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js'],['level-three.html','level-three-game.js']]){
   const html=read(page),code=read(game),at=f=>html.indexOf('src="'+f+'"');
   for(const file of ['mouse-aim.js','combat-hud.js'])assert.ok(at('controls.js')>=0&&at(file)>at('controls.js')&&at(file)<at(game),page+' '+file);
   for(const wire of ['ArcadeMouseAim','ArcadeCombatHud','ArcadeBalance'])assert.ok(code.includes(wire),game+' '+wire);
  }
  const section=page=>read(page).match(/<h3[^>]*>Mouse<\/h3>[\s\S]*?(?=<h3|<\/section>)/)?.[0];
- assert.ok(section('index.html'),'la ayuda explica el mouse');assert.equal(section('level-two.html'),section('index.html'),'la ayuda del mouse es la misma');
+ assert.ok(section('index.html'),'la ayuda explica el mouse');for(const page of ['level-two.html','level-three.html'])assert.equal(section(page),section('index.html'),'la ayuda del mouse es la misma en '+page);
 });
 test('un jefe que también está en la lista de enemigos cuenta un solo golpe',()=>{
  const tracker=Hud.createTracker(),unit={kind:'storm',hp:42,x:0,y:0,h:80},encounter={hp:6,maxHp:6},player={};
@@ -163,4 +163,37 @@ test('con todas las formas, cada carta de personaje queda entera a la vista, tam
   for(let i=0;i<spots.length;i++)for(let j=0;j<i;j++){const [x,y,k]=spots[i],[a,b]=spots[j];assert.ok(Math.abs(x-a)>=67*k||Math.abs(y-b)>=40,'sin solapes '+form);}
  }
  wheel.update('soldier',true,false);assert.equal(host.classes.has('crowded'),false,'con pocas formas se conserva el abanico');
+});
+test('la salida de la misión 3 es continua: Vega baja, el cazador sube y después cae la nave',()=>{
+ const End=require('../mission-endings');
+ for(const start of [7440,7600,7770]){
+  const at=s=>s.player.hidden?s.cabin:s.player;let last=End.script(0,start),first=last;
+  assert.equal(first.player.x,start,'arranca donde está el jugador');assert.equal(first.sink,0);
+  for(let t=1/60;t<=End.DURATION;t+=1/60){
+   const now=End.script(t,start);
+   assert.ok(Math.hypot(now.heli.x-last.heli.x,now.heli.y-last.heli.y)<9,'helicóptero sin saltos en '+t.toFixed(2));
+   assert.ok(Math.hypot(at(now).x-at(last).x,at(now).y-at(last).y)<9,'cazador sin saltos en '+t.toFixed(2));
+   assert.ok(now.sink>=last.sink&&Math.abs(now.list-last.list)<.01,'la nave cae sin tirones');last=now;
+  }
+ }
+ const jump=End.script(End.RUN[1]);assert.ok(End.GROUND-jump.heli.y<32&&Math.abs(jump.heli.x-End.DOOR-End.PICK)<2,'el helicóptero ya está abajo al saltar');
+ assert.ok(End.script(End.BOARD).player.hidden&&End.script(End.FALL).sink===0,'sube antes de que la nave ceda');
+ assert.ok(End.script(End.DURATION).sink>150);
+});
+test('cada estallido de la salida suena una sola vez',()=>{
+ const End=require('../mission-endings');let heard=0;for(let t=0;t<End.DURATION;t+=1/60)heard+=End.blasts(t,t+1/60).length;
+ const all=End.blasts(-1,End.DURATION+1).length;assert.ok(all>=12);assert.ok(Math.abs(heard-all)<=1);
+});
+test('el Centinela avisa antes de disparar y cada ataque pasa por sus poses',()=>{
+ const Mecha=require('../air-mecha'),pose=(phase,age,shot=9)=>Mecha.stance({phase,age,shot,anim:0});
+ assert.equal(pose('volley',.6).pose,0);assert.ok(pose('volley',.6).charge>.5,'el cañón se carga');assert.equal(pose('volley',1.2,.2).pose,4);assert.equal(pose('volley',1.2,.02).pose,0);assert.equal(pose('volley',2.4,.2).pose,0);
+ assert.equal(pose('missiles',.2).pose,0);assert.equal(pose('missiles',.45).pose,5);assert.equal(pose('missiles',1.3).pose,0);
+ assert.equal(pose('stomp',.6).pose,6);assert.equal(pose('stomp',1.1).pose,7);assert.equal(pose('stomp',1.8).pose,0);
+ assert.equal(Mecha.POSES.length,8);
+});
+test('cada voz de la misión 3 tiene su retrato y la nave conoce al jugador por su número',()=>{
+ const Story=require('../mission-three-story'),faces=Story.beats.filter(b=>!b.who.startsWith('MEGAFONÍA')).map(b=>{const face=Kit.faceFor(b.who);assert.ok(face,b.who);return face;});
+ for(const face of ['vega','cap','centinela'])assert.ok(faces.includes(face),face);
+ const ids=new Set(Story.beats.map(b=>b.id));for(const b of Story.beats)if(b.after)assert.ok(ids.has(b.after),b.after);
+ assert.ok(Story.beats.some(b=>b.text.includes('El 09'))&&Story.config.outro.some(p=>p.text.includes('caja 09')));
 });

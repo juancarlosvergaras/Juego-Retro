@@ -70,8 +70,8 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 | Módulo | Qué aporta | Dónde está conectado |
 | --- | --- | --- |
-| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 y 2 |
-| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 y 2 (los estilos, en todas) |
+| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1, 2 y 3 |
+| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1, 2 y 3 (los estilos, en todas) |
 | `balance.js` | Tabla única de valores: jugador, armas, enemigos, jefes, juego e indicadores | Todas las misiones |
 | `balance-panel.js` | Panel de desarrollador para mover esos valores | Todas las misiones |
 | `pixel-kit.js` | Iconos y retratos de la radio en una sola paleta | Todas las misiones |
@@ -87,6 +87,12 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 **Movimientos por forma.** Centella flota siempre: `heroPose` en `advanced-forms.js` decide postura, giro y ojos a partir del eje del cuerpo. Zombi, robot y luchador trepan de espaldas con `pixel-stride.js` y las espaldas de `assets/sprites/build-espaldas-formas.py`. El mini tanque sube la escalera en vertical.
 
 **Helicóptero.** Todas las misiones usan `helicopter-atlas.js` y la hoja `helicoptero-piezas-v1.webp`, que genera `assets/sprites/build-helicoptero.py`: un solo casco y dos rotores con giro continuo.
+
+**Salida del portaaviones (misión 3).** `mission-endings.js` es un guion puro: a cada edad de la escena le corresponde una posición del helicóptero, del cazador y de la nave. Se dibuja sobre la propia cubierta, sin cambiar de plano. Espacio la salta.
+
+**Poses del Centinela.** `air-mecha.js` registra las ocho poses pintadas por la cadera y la suela, de modo que el cuerpo no se desplaza al cambiar de una a otra. `stance` decide pose, retroceso y carga del arma según el instante del ataque. Las escenas usan el mismo registro.
+
+**Cajas numeradas.** `assets/sprites/build-cajas-consorcio.py` genera `cajas-consorcio-v1.webp`, con la 08 cerrada, la 08 abierta y la 09 abierta con su asiento.
 
 **Estilo de los personajes.** Toda persona sale del reparto jugable: cabeza grande, cuerpo compacto, contorno negro grueso y sombreado por bloques, como `soldado-v2.png`. Un personaje nuevo se viste o se recolorea a partir de ese reparto. No se mezclan ilustraciones de proporciones realistas. Los retratos y la carrera de Inés se regeneran con `assets/sprites/build-pixel-kit.py`.
 

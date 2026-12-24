@@ -1,0 +1,112 @@
+"""Cajas numeradas del Consorcio, a partir del contenedor de la cubierta (misión 03).
+
+    python assets/sprites/build-cajas-consorcio.py
+
+Genera cajas-consorcio-v1.webp, tres celdas de 278×199:
+  0  lote 08 cerrado
+  1  lote 08 abierto y vacío, con los anclajes rotos
+  2  lote 09 abierto: un asiento de piloto que nadie ha usado
+"""
+from pathlib import Path
+from PIL import Image, ImageDraw
+
+HERE = Path(__file__).parent
+W, H = 278, 199
+DIGITS = {'0': ('01110', '11011', '11011', '11011', '11011', '11011', '01110'),
+          '8': ('01110', '11011', '11011', '01110', '11011', '11011', '01110'),
+          '9': ('01110', '11011', '11011', '01111', '00011', '11011', '01110')}
+
+
+def number(draw, text, x, y, k, color):
+    for i, char in enumerate(text):
+        for row, line in enumerate(DIGITS[char]):
+            for col, on in enumerate(line):
+                if on == '1':
+                    px, py = x + (i * 6 + col) * k, y + row * k
+                    draw.rectangle((px, py, px + k - 1, py + k - 1), fill=color)
+
+
+def base():
+    atlas = Image.open(HERE.parent / 'worlds/mission-03/cubierta-atlas-v1.png').convert('RGBA')
+    box = atlas.crop((626, 683, 626 + W, 683 + H))
+    box.putalpha(box.getchannel('A').point(lambda a: 255 if a >= 128 else 0))
+    return box
+
+
+def closed(text):
+    box = base()
+    draw = ImageDraw.Draw(box)
+    # Chapa atornillada sobre el aspa de la puerta.
+    draw.rectangle((62, 72, 158, 130), fill=(14, 18, 18, 255))
+    draw.rectangle((65, 75, 155, 127), fill=(92, 100, 90, 255))
+    draw.rectangle((65, 75, 155, 78), fill=(132, 140, 126, 255))
+    draw.rectangle((65, 124, 155, 127), fill=(58, 66, 60, 255))
+    for x, y in ((69, 81), (149, 81), (69, 119), (149, 119)):
+        draw.rectangle((x, y, x + 2, y + 2), fill=(30, 36, 34, 255))
+    number(draw, text, 80, 84, 5, (236, 230, 206, 255))
+    return box
+
+
+def opened(text):
+    box = base()
+    draw = ImageDraw.Draw(box)
+    x0, y0, x1, y1 = 27, 34, 201, 167
+    draw.rectangle((x0 - 3, y0 - 3, x1 + 3, y1 + 3), fill=(9, 12, 14, 255))
+    draw.rectangle((x0, y0, x1, y1), fill=(17, 22, 26, 255))
+    # Fondo de la caja: chapas verticales y una rendija de luz por arriba.
+    for i, x in enumerate(range(x0 + 14, x1 - 12, 22)):
+        draw.rectangle((x, y0 + 12, x + 15, y1 - 16), fill=(27, 34, 39, 255) if i % 2 else (23, 29, 34, 255))
+        draw.rectangle((x, y0 + 12, x + 1, y1 - 16), fill=(41, 52, 58, 255))
+    draw.rectangle((x0, y1 - 15, x1, y1), fill=(35, 41, 42, 255))
+    draw.rectangle((x0, y1 - 15, x1, y1 - 13), fill=(63, 73, 72, 255))
+    for x in range(x0 + 6, x1 - 8, 24):
+        draw.polygon(((x, y1), (x + 8, y1), (x + 14, y1 - 7), (x + 6, y1 - 7)), fill=(178, 130, 34, 255))
+    if text == '08':
+        # Anclajes partidos y cables sueltos: lo que había dentro salió por su pie.
+        for x, top, length in ((48, y0, 38), (74, y0, 22), (156, y0, 46), (180, y0, 28)):
+            draw.rectangle((x, top, x + 5, top + length), fill=(8, 10, 12, 255))
+            draw.rectangle((x + 1, top, x + 3, top + length - 1), fill=(96, 104, 104, 255))
+            draw.rectangle((x - 1, top + length, x + 6, top + length + 4), fill=(178, 92, 36, 255))
+        for x, w in ((44, 26), (96, 18), (150, 34)):
+            draw.rectangle((x, y1 - 21, x + w, y1 - 13), fill=(8, 10, 12, 255))
+            draw.rectangle((x + 1, y1 - 20, x + w - 1, y1 - 15), fill=(70, 84, 94, 255))
+            draw.rectangle((x + 1, y1 - 20, x + w - 1, y1 - 19), fill=(116, 134, 144, 255))
+    else:
+        # Asiento de piloto con arnés, iluminado desde el tablero.
+        ink, steel, lit = (8, 10, 12, 255), (58, 70, 78, 255), (102, 120, 128, 255)
+        draw.rectangle((88, 62, 142, 142), fill=ink)
+        draw.rectangle((91, 65, 139, 126), fill=steel)
+        draw.rectangle((91, 65, 94, 126), fill=lit)
+        draw.rectangle((98, 74, 132, 122), fill=(32, 38, 42, 255))
+        draw.rectangle((100, 52, 130, 66), fill=ink)
+        draw.rectangle((103, 55, 127, 66), fill=steel)
+        draw.rectangle((80, 126, 150, 142), fill=ink)
+        draw.rectangle((83, 129, 147, 139), fill=steel)
+        draw.rectangle((83, 129, 147, 131), fill=lit)
+        draw.rectangle((106, 142, 124, 153), fill=ink)
+        for x in (105, 121):
+            draw.rectangle((x, 72, x + 4, 128), fill=(176, 52, 38, 255))
+            draw.rectangle((x, 72, x + 1, 128), fill=(226, 92, 62, 255))
+        draw.rectangle((103, 104, 128, 111), fill=(200, 160, 60, 255))
+        draw.rectangle((164, 96, 190, 122), fill=ink)
+        draw.rectangle((167, 99, 187, 119), fill=(18, 58, 52, 255))
+        for i, w in enumerate((14, 9, 16, 6)):
+            draw.rectangle((169, 102 + i * 4, 169 + w, 103 + i * 4), fill=(104, 236, 196, 255))
+    # Placa del lote, colgada del dintel.
+    draw.rectangle((74, 26, 156, 72) if text == '08' else (30, 40, 82, 72), fill=(9, 12, 14, 255))
+    if text == '08':
+        draw.rectangle((77, 29, 153, 69), fill=(92, 100, 90, 255))
+        draw.rectangle((77, 29, 153, 31), fill=(140, 148, 132, 255))
+        number(draw, text, 88, 34, 5, (236, 230, 206, 255))
+    else:
+        draw.rectangle((32, 42, 80, 70), fill=(226, 178, 66, 255))
+        draw.rectangle((32, 42, 80, 43), fill=(255, 224, 140, 255))
+        number(draw, text, 35, 46, 3, (28, 20, 10, 255))
+    return box
+
+
+if __name__ == '__main__':
+    page = Image.new('RGBA', (W * 3, H))
+    for i, cell in enumerate((closed('08'), opened('08'), opened('09'))):
+        page.paste(cell, (i * W, 0))
+    page.save(HERE / 'cajas-consorcio-v1.webp', lossless=True, quality=100, method=6)

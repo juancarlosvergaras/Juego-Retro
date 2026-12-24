@@ -200,7 +200,24 @@ def portraits():
     rows.append(('voz', [card(shade(flesh, eye)) for eye in ((72, 150, 66, 255), (190, 255, 120, 255))]))
     storm = head(herald, (94, 13, 158, 77))
     rows.append(('heraldo', [card(storm), card(nod(storm))]))
+    # El Centinela (misión 3): el visor se enciende al hablar.
+    sentry = head(cell(sheet('mecha-aereo-v1.png'), 4, 3, 0), (100, 50, 190, 140))
+    rows.append(('centinela', [card(visor(sentry, .62)), card(visor(sentry, 1.18))]))
     return rows
+
+
+def visor(face, light):
+    """Atenúa o aviva solo los naranjas del visor y de los sensores."""
+    glow = lambda h, s, v, x, y: (h < 58 or h > 345) and s > .5 and v > .35
+    out, px = face.copy(), face.load()
+    dst = out.load()
+    for y in range(face.height):
+        for x in range(face.width):
+            r, g, b, a = px[x, y]
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if a and glow(h * 360, s, v, x, y):
+                dst[x, y] = tuple(min(255, round(n * light)) for n in (r, g, b)) + (a,)
+    return out
 
 
 def shade(face, eye):

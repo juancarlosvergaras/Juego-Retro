@@ -53,7 +53,7 @@
     }
   }
   function draw(c,state,camera,w,h,loadout){const t=state.time;c.save();c.imageSmoothingEnabled=false;
-   if(state.endingAge>=0){root.ArcadeMissionEndings.draw(c,images,state,w,h);c.restore();return;}
+   const End=root.ArcadeMissionEndings,ending=state.endingAge>=0&&!!End;
    const entering=state.introAge<root.ArcadeLevelThree.INSERTION.duration;
    sky(c,w,h,t,camera);
    const decor=root.ArcadeSceneryAnimation;
@@ -66,8 +66,10 @@
      if(x>-62&&x<w+62)decor.draw(c,'plane',t,x,h*.31+Math.sin(t*.46)*3,100,.78);
    }
    // A second carrier in the formation makes flight and the scale of the fleet visible during play.
-   c.globalAlpha=.45;c.drawImage(images.carrier,w*.52-camera.x*.025,110,430,287);c.globalAlpha=1;
+   // Al terminar la misión, la escolta se queda atrás y se pierde en la bruma.
+   const astern=ending?End.script(state.endingAge).dusk:0;c.globalAlpha=.45*(1-astern);c.drawImage(images.carrier,w*.52-camera.x*.025-astern*90,110,430,287);c.globalAlpha=1;
    c.save();c.translate(-Math.round(camera.x),-Math.round(camera.y));
+   if(ending)c.save(),End.shipTransform(c,state.endingAge);
    for(const x of [1330,2640,3690,4900]){if(x<camera.x-500||x>camera.x+w+300)continue;art(c,'tower',x-145,620-260,290,260);c.fillStyle=Math.sin(t*4+x)>0?'#ff8066':'#603b43';c.fillRect(x+36,358,4,4);c.save();c.translate(x+55,402);c.scale(Math.cos(t*1.8),1);c.strokeStyle='#9bc0c7';c.strokeRect(-19,-14,38,25);c.restore();}
    // The plating has a lit top face about 9 px tall. Raising the art by 7 px puts
    // every foot, footing and wreck on that face instead of on its upper edge.
@@ -82,8 +84,15 @@
        c.fillStyle=Math.sin(t*5)>0?'#ffc06a':'#a34e33';c.fillRect(x-6,615,12,2);
      }
    }
-   if(state.mecha?.defeated){c.fillStyle="#adf7d699";c.fillRect(7510,390,3,230);c.fillStyle="#ddffe8";c.font="bold 13px monospace";c.textAlign="center";c.fillText("EXTRACCIÓN →",7490,385);}
-   loadout(entering);if(entering)insertSoldier(c,state,w,h);c.restore();
+   for(const [cell,x] of [[1,7085],[2,7405]])if(images.lots&&x>camera.x-140&&x<camera.x+w+140){c.fillStyle='#0b111666';c.fillRect(x-60,618,124,4);c.drawImage(images.lots,cell*278,0,278,199,x-62,532,124,89);}
+   if(state.mecha?.defeated&&!ending){c.fillStyle="#adf7d699";c.fillRect(7510,390,3,230);c.fillStyle="#ddffe8";c.font="bold 13px monospace";c.textAlign="center";c.fillText("EXTRACCIÓN →",7490,385);}
+   loadout(entering,ending);if(entering)insertSoldier(c,state,w,h);
+   if(ending){
+     End.drawDeck(c,state.endingAge,t);c.restore();
+     End.drawHeli(c,state.endingAge,images.rescueHeli,t,()=>state.boarding?.(1,true));
+     const pose=End.script(state.endingAge,state.exitX).player;if(!pose.hidden)state.boarding?.(pose.hop);
+   }
+   c.restore();
    // Foreground wisps are fast, translucent, and kept away from the aiming centre.
    for(let i=0;i<3;i++){const span=w+1000,x=((i*580-t*(340+i*70))%span+span)%span-650;c.globalAlpha=.18;art(c,'cloud',x,i===1?h-70:20+i*31,650,125);}c.globalAlpha=1;
    c.restore();

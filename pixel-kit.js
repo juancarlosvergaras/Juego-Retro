@@ -93,7 +93,7 @@
   }
 
   // ── Retratos de la radio ──
-  const FACE=64,faces={vega:0,cap:1,capataz:2,negro:3,comandante:4,ines:5,policia:6,obrero:7,rey:8,reyvivo:9,voz:10,heraldo:11};
+  const FACE=64,faces={vega:0,cap:1,capataz:2,negro:3,comandante:4,ines:5,policia:6,obrero:7,rey:8,reyvivo:9,voz:10,heraldo:11,centinela:12};
   let sheet=null;
   function portraitSheet(){if(!sheet&&root.Image){sheet=new root.Image();sheet.src='assets/sprites/retratos-radio-v2.webp';}return sheet;}
   // «VEGA · PILOTO», «EL CAPATAZ», «EL COMANDANTE»… → retrato. Sin retrato, null.
@@ -101,7 +101,7 @@
     const name=speaker.toLowerCase();
     if(name.includes('vega'))return 'vega';if(name.includes('cap dollar'))return 'cap';if(name.includes('capataz')||name.includes('lobo blanco'))return 'capataz';
     if(name.includes('lobo negro'))return 'negro';if(name.includes('comandante'))return 'comandante';if(/in[eé]s/.test(name))return 'ines';
-    if(name.includes('voz bajo la tierra'))return 'voz';if(name.includes('heraldo'))return 'heraldo';
+    if(name.includes('voz bajo la tierra'))return 'voz';if(name.includes('heraldo'))return 'heraldo';if(name.includes('centinela'))return 'centinela';
     if(/\brey\b/.test(name))return name.includes('putrefacto')?'reyvivo':'rey';return null;
   }
   function portrait(c,id,x,y,size=FACE,frame=0){

@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T150139Z
+
+La misión 8 adopta el estándar de shooter, con el cierre de la historia del lote 09 y escenas continuas de llegada, cruces y arresto. Los vehículos de las misiones 2 y 8 se rompen poco a poco y también los dañan los enemigos. Pasaron las 1.167 pruebas y se verificaron los 527 archivos públicos. [Cambios y verificación](releases/20261224T150139Z.md)
+
 ## Publicado en Mac mini · 20261224T135912Z
 
 La misión 7 adopta el estándar de shooter, con el final de la historia del lote 09, un Soberano que se enciende a media vida y escenas continuas de llegada, esclusas y salida por el haz. Pasaron las 1.153 pruebas y se verificaron los 520 archivos públicos. [Cambios y verificación](releases/20261224T135912Z.md)

@@ -11,7 +11,7 @@
   //   hud.draw(ctx,{player,encounter,enemies,bosses,camera,pointer});         // tras dibujar la escena
   //   hud.progress({value:.4,label:'PISO 8 / 20',objective:'Sube a la azotea',marks:[…]});
   const NAMES={rifle:'Soldado',knife:'Cuchillero',turret:'Torreta',bat:'Murciélago',zombie:'Zombi',swimmer:'Buzo',jetSoldier:'Soldado volador',
-    bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno',diver:'Buzo',sub:'Minisubmarino',shark:'Tiburón',squid:'Calamar'};
+    bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno',diver:'Buzo',sub:'Minisubmarino',shark:'Tiburón',squid:'Calamar',warden:'Antidisturbios'};
   // Los vehículos y lo que nada comparten `kind` y se distinguen por `type`.
   const nameOf=unit=>NAMES[unit.kind]||NAMES[unit.type]||'Enemigo';
   const STREAK=3.2,STREAKS=['','','DOBLE','TRIPLE','CUÁDRUPLE'];

@@ -4,6 +4,9 @@
  const Arsenal=common?require('./arsenal'):root.ArcadeArsenal;
  const Shoppers=common?require('./mall-shoppers'):root.ArcadeMallShoppers;
  const Interior=common?require('./mall-interior'):root.ArcadeMallInterior;
+ const Stage=common?require('./mall-stage'):root.ArcadeMallStage;
+ const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
+ const {INTRO,ENDING}=Stage,STARS=3;
  const FLOOR=472,widths=[5400,4800,4600,960],names=['Atrio · Planta 1','Galerías · Planta 2','Restaurantes · Planta 3','Azotea · El Coloso'],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),num=(v,d)=>Number.isFinite(v)?v:d;
  // All coordinates are in world space. The tread and both feet use the same profile.
  const beltSpeed=93;
@@ -102,11 +105,15 @@
    s.enemies.push(guard);s.patrolWait=4;emit(s,'rear');break;
   }
  }
- function create(saved={},difficulty=1){const complete=!!saved.complete,ending=complete?11:saved.ending?0:-1,floor=ending>=0?3:clamp(Math.floor(num(saved.floor,0)),0,3),awarded=new Set(saved.awarded||[]);const s={floor,supplySlots:Arsenal.supplyRolls([3,5,6],3,saved.supplySlots),x:clamp(num(saved.x,140),40,widths[floor]-40),y:clamp(num(saved.y,FLOOR),65,FLOOR),time:0,rooms:new Map(),intro:saved.started||ending>=0?4:0,ending,complete,difficulty,checkpoint:clamp(Math.floor(num(saved.checkpoint,floor)),0,3),camera:{x:0,y:0},events:[],awarded,taken:new Set(saved.taken||[]),stars:new Set(saved.stars||[]),hazards:[],debris:[],supplyAge:0,geometry:geometry(floor),enemies:soldiers(floor,awarded,difficulty),boss:{id:'mall-giant',kind:'mallGiant',x:725,y:FLOOR,w:310,h:322,hp:ending>=0?0:210*difficulty,maxHp:210*difficulty,active:false,phase:'arrival',age:0,hit:0,frozen:0,cycle:0,targets:[],sticky:0}};
+ function create(saved={},difficulty=1,bossDifficulty=difficulty){const complete=!!saved.complete,ending=complete?ENDING:saved.ending?0:-1,floor=ending>=0?3:clamp(Math.floor(num(saved.floor,0)),0,3),awarded=new Set(saved.awarded||[]);const s={floor,supplySlots:Arsenal.supplyRolls([3,5,6],3,saved.supplySlots),x:clamp(num(saved.x,140),40,widths[floor]-40),y:clamp(num(saved.y,FLOOR),65,FLOOR),time:0,rooms:new Map(),intro:saved.started||ending>=0?INTRO:0,elapsed:Math.max(0,num(saved.elapsed,0)),ending,complete,difficulty,bossDifficulty,checkpoint:clamp(Math.floor(num(saved.checkpoint,floor)),0,3),camera:{x:0,y:0},events:[],awarded,taken:new Set(saved.taken||[]),stars:new Set(saved.stars||[]),hazards:[],debris:[],supplyAge:0,geometry:geometry(floor),enemies:soldiers(floor,awarded,difficulty),boss:{id:'mall-giant',kind:'mallGiant',x:725,y:FLOOR,w:310,h:322,hp:ending>=0?0:210*bossDifficulty,maxHp:210*bossDifficulty,rage:false,active:false,phase:'arrival',age:0,hit:0,frozen:0,cycle:0,targets:[],sticky:0}};
   s.departedShoppers=new Set(saved.departedShoppers||[]);s.shoppers=Shoppers.create(floor,s.departedShoppers);s.shoppingBags=[];s.patrolWait=0;
+  // Edad de la lectura de cada arco de seguridad; quien ya pasó lo encuentra en rojo.
+  s.scans=Stage.ARCHES.map((a,i)=>i<floor||i===floor&&s.intro>=INTRO&&s.x>a.gate?99:-1);
   // stairs.active marks a crossing in progress; fade is the opacity of the veil.
   s.purseScenes=Interior.restorePurseScenes(saved.purseScenes);
   s.stairs={active:false,roof:false,dir:0,phase:'',t:0,fade:0};s.belt=0;s.beltSpeed=beltSpeed;
+  // Al reanudar la salida, se retoma con los pies en el suelo y el Coloso ya agrietado.
+  if(ending>=0){s.y=FLOOR;s.exit={x:s.x,y:FLOOR,facing:1};s.boss.rage=true;}
   s.resume=ending<0&&(saved.stairs===1||saved.stairs===-1)?saved.stairs:0;
   for(const record of Array.isArray(saved.rearGuards)?saved.rearGuards:[]){
    if(floor===3||!Number.isInteger(record?.i)||!patrolGates[record.i]||!Number.isFinite(record.x)||!Number.isFinite(record.hp)||record.hp<=0)continue;
@@ -208,9 +215,17 @@
    e.invincible=Math.max(e.invincible,1);
   }
  }
- function bossUpdate(s,p,e,dt){const b=s.boss;b.hit=Math.max(0,b.hit-dt);if(p.cloak>0&&b.hp>0)return;if(s.floor!==3||s.ending>=0)return;if(!b.active){if(p.x<270)return;b.active=true;b.age=0;b.phase='arrival';emit(s,'checkpoint',{text:'CHECK POINT · Azotea'});}
-  if(b.hp<=0){s.ending=0;updateCamera(s,p.x);e.dead=false;e.hp=Math.max(1,e.hp);e.bullets=[];s.hazards=[];if(!s.awarded.has(b.id)){s.awarded.add(b.id);emit(s,'points',{amount:8500,text:'Coloso derrotado'});}emit(s,'ending');return;}
-  b.frozen=Math.max(0,b.frozen-dt);if(b.frozen>0)return;b.age+=dt*(b.sticky>0?.65:1);const next=phase=>{b.phase=phase;b.age=0;};
+ // Al salir de un arco, la megafonía ya sabe quién ha entrado.
+ function scan(s,p,dt){
+  for(const [i,age]of s.scans.entries())if(age>=0)s.scans[i]=age+dt;
+  if(s.scans[s.floor]<0&&p.x>=Stage.ARCHES[s.floor].gate){s.scans[s.floor]=0;emit(s,'scan');}
+ }
+ function bossUpdate(s,p,e,dt){const b=s.boss;b.hit=Math.max(0,b.hit-dt);if(p.cloak>0&&b.hp>0)return;if(s.floor!==3||s.ending>=0)return;if(!b.active){if(p.x<270)return;b.active=true;b.age=0;b.phase='arrival';emit(s,'boss');emit(s,'checkpoint',{text:'CHECK POINT · Azotea'});}
+  if(b.hp<=0){s.ending=0;s.exit={x:p.x,y:p.y,facing:p.facing||1};updateCamera(s,p.x);e.dead=false;e.hp=Math.max(1,e.hp);e.bullets=[];s.hazards=[];if(!s.awarded.has(b.id)){s.awarded.add(b.id);emit(s,'points',{amount:8500,text:'Coloso derrotado'});}emit(s,'ending');return;}
+  b.frozen=Math.max(0,b.frozen-dt);if(b.frozen>0)return;b.age+=dt*(b.sticky>0?.65:1)*(['fist','sweep','throw','rocks'].includes(b.phase)?1:tune('bosses.speed'));
+  // A media vida se agrieta: descansa la mitad y arranca un bloque más de la cornisa.
+  if(!b.rage&&b.phase!=='arrival'&&b.hp<=b.maxHp/2){b.rage=true;emit(s,'rage');}
+  const rest=(b.rage?.85:1.7)*tune('bosses.reload');const next=phase=>{b.phase=phase;b.age=0;};
   // Commit to a point on the roof or in the air before the throwing arm moves.
   const throwAtPlayer=()=>{
    const high=p.y<FLOOR-100,far=Math.abs(p.x-b.x)>480;
@@ -230,17 +245,17 @@
   else if(b.phase==='fistWarn'){if(!b.targets.length)b.targets=[p.x];if(b.age>1.2){s.hazards.push({type:'fist',x:b.targets[0],age:0,life:.6,radius:65});b.targets=[];next('fist');}}
   else if(b.phase==='fist'&&b.age>.8){if(!throwAtPlayer())next('sweepWarn');}
   else if(b.phase==='sweepWarn'&&b.age>1.35){s.hazards.push({type:'wave',x:b.x,dir:p.x>=b.x?1:-1,age:0,life:3.2,radius:30});next('sweep');}
-  else if(b.phase==='sweep'&&b.age>2.4){if(!throwAtPlayer()){b.targets=[p.x,clamp(p.x+(p.x<480?190:-190),18,942)];next('rocksWarn');}}
+  else if(b.phase==='sweep'&&b.age>2.4){if(!throwAtPlayer()){b.targets=[p.x,clamp(p.x+(p.x<480?190:-190),18,942)];if(b.rage)b.targets.push(clamp(p.x+(p.x<480?-150:150),18,942));next('rocksWarn');}}
   else if(b.phase==='rocksWarn'&&b.age>1.5){
    const flight=1.44,y=171;
    for(const [i,targetX] of b.targets.entries()){
-    const x=b.x+(i===0?-42:29);
+    const x=b.x+[-42,29,-8][i];
     s.hazards.push({type:'rock',targetX,x,y,vx:(targetX-x)/flight,vy:(FLOOR-y)/flight-310*flight,age:0,life:3,radius:33});
    }
    b.targets=[];next('rocks');
   }
   else if(b.phase==='rocks'&&b.age>2.4)next('recover');
-  else if(b.phase==='recover'&&b.age>1.7){b.cycle++;if(!throwAtPlayer())next('fistWarn');}
+  else if(b.phase==='recover'&&b.age>rest){b.cycle++;if(!throwAtPlayer())next('fistWarn');}
   for(const h of s.hazards){h.age+=dt;h.life-=dt;if(h.type==='aimedRock'){
     h.x+=h.vx*dt;h.y+=h.vy*dt+.5*h.gravity*dt*dt;h.vy+=h.gravity*dt;
     if(Math.abs(h.x-p.x)<(p.w||28)/2+13&&h.y>=p.y-(p.h||46)-13&&h.y<=p.y+13){E.hurtPlayer(e,p,h.x,false,2);h.life=0;}
@@ -257,20 +272,42 @@
   // The treads run upward, and downward while somebody rides them down.
   s.beltSpeed+=clamp((s.stairs.dir||1)*beltSpeed-s.beltSpeed,-700*dt,700*dt);s.belt+=s.beltSpeed*dt;
   for(const f of s.debris)f.age+=dt;s.debris=s.debris.filter(f=>f.age<1.2);
-  if(s.ending>=0){s.boss.hit=Math.max(0,s.boss.hit-dt);s.ending+=dt;if(s.ending>=11&&!s.complete){s.complete=true;emit(s,'complete');}return s.events;}
-  if(s.intro<4){s.intro=Math.min(4,s.intro+dt);return s.events;}
-  Shoppers.update(s,dt);
+  if(s.ending<0&&!e.dead)s.elapsed+=dt;
+  if(s.ending>=0){s.boss.hit=Math.max(0,s.boss.hit-dt);s.ending+=dt;if(s.ending>=ENDING&&!s.complete){s.complete=true;emit(s,'complete');}return s.events;}
+  Shoppers.update(s,dt);if(s.floor<3)scan(s,p,dt);
+  if(s.intro<INTRO){
+   // La entrada mueve al propio cazador: termina en el punto donde empieza el control.
+   s.intro=Math.min(INTRO,s.intro+dt);const cut=Stage.intro(s.intro,s.x,cameraX(s.floor,s.x));
+   Object.assign(p,{x:cut.hero.x,y:P.surfaceY(groundAt(s,s.x),s.x),vx:cut.hero.vx,vy:0,facing:1,grounded:true});s.camera.x=cut.camera;
+   if(cut.done){p.x=s.x;p.vx=0;p.ground=groundAt(s,s.x);updateCamera(s,p.x);}
+   return s.events;
+  }
   for(const n of s.enemies)if(n.hp<=0&&!s.awarded.has(n.id)){s.awarded.add(n.id);emit(s,'points',{amount:150,text:'Guardia neutralizado'});}
   if(s.stairs.active){ride(s,p,e,dt);return s.events;}
   if(!e.dead)rearPatrol(s,p,dt);
   // Un Coloso abatido en el mismo instante en que el jugador baja de la azotea debe arrancar el final, no esperar a que vuelva.
   if(!(s.floor===3&&s.boss.active&&s.boss.hp<=0)&&board(s,p,e,input||{}))return s.events;
+  s.showcase=s.floor===Stage.SHOWCASE.floor&&Math.abs(p.x-Stage.SHOWCASE.x)<170;
   collect(s,p,e);bossUpdate(s,p,e,dt);e.enemies=s.floor===3&&s.boss.active&&s.boss.phase!=='arrival'?[s.boss]:s.enemies;
   if(s.floor===3&&s.boss.active){s.supplyAge+=dt;if(s.supplyAge>12){s.supplyAge=0;const slot=Math.random()<.5?3:5;Arsenal.grantAmmo(e.inventory,slot,30);emit(s,'pickup',{text:'Reserva de emergencia · '+Arsenal.weapons[slot].name});}}
   return s.events;
  }
  function hearShot(s,p,source){Shoppers.hear(s,source,cameraX(s.floor,p.x));}
- function snapshot(s,p){return{floor:s.floor,purseScenes:Interior.restorePurseScenes(s.purseScenes),supplySlots:s.supplySlots.slice(),rearGuards:s.enemies.filter(n=>n.rear&&n.hp>0).map(n=>({i:Number(n.id.split('-').pop()),x:n.x,hp:n.hp})),departedShoppers:[...s.departedShoppers],x:p.x,y:p.y,stairs:s.stairs.active?s.stairs.dir:0,checkpoint:s.checkpoint,started:s.intro>=4,ending:s.ending>=0,complete:s.complete,awarded:[...s.awarded],taken:[...s.taken],stars:[...s.stars]};}
- function retry(s){return create({...snapshot(s,{x:140,y:FLOOR}),floor:s.checkpoint,x:140,y:FLOOR,stairs:0,rearGuards:[],ending:false,complete:false,started:true},s.difficulty);}
- const api={pickups,room,create,configure,update,interact,nearArcade,snapshot,retry,geometry,escalator,treadY,stepPlayer,landingX,returnX,arrivalX,crossing,cameraX,hearShot,widths,names,FLOOR};if(common)module.exports=api;else root.ArcadeMallWorld=api;
+ function snapshot(s,p){return{elapsed:s.elapsed,floor:s.floor,purseScenes:Interior.restorePurseScenes(s.purseScenes),supplySlots:s.supplySlots.slice(),rearGuards:s.enemies.filter(n=>n.rear&&n.hp>0).map(n=>({i:Number(n.id.split('-').pop()),x:n.x,hp:n.hp})),departedShoppers:[...s.departedShoppers],x:s.intro<INTRO?s.x:p.x,y:s.intro<INTRO?s.y:p.y,stairs:s.stairs.active?s.stairs.dir:0,checkpoint:s.checkpoint,started:s.intro>=INTRO,ending:s.ending>=0,complete:s.complete,awarded:[...s.awarded],taken:[...s.taken],stars:[...s.stars]};}
+ function retry(s){return create({...snapshot(s,{x:140,y:FLOOR}),floor:s.checkpoint,x:140,y:FLOOR,stairs:0,rearGuards:[],ending:false,complete:false,started:true},s.difficulty,s.bossDifficulty);}
+ // Cambio de dificultad o de balance a media partida: cada uno conserva su fracción de vida.
+ // Las plantas ya visitadas guardan sus guardias en s.rooms.
+ function rescale(s,health,bossHealth=health){
+  const fit=(n,ratio)=>{n.hp*=ratio;n.maxHp*=ratio;};
+  for(const n of new Set([...s.enemies,...[...s.rooms.values()].flatMap(r=>r.enemies||[])]))fit(n,health/s.difficulty);
+  fit(s.boss,bossHealth/s.bossDifficulty);s.difficulty=health;s.bossDifficulty=bossHealth;return s;
+ }
+ function skipIntro(s,p){if(s.intro<INTRO){s.intro=INTRO;if(p){Object.assign(p,{x:s.x,vx:0});updateCamera(s,p.x);}if(s.scans[s.floor]<0&&s.x>Stage.ARCHES[s.floor]?.gate)s.scans[s.floor]=99;}return s;}
+ // Cifras del parte final: once guardias por planta y las patrullas que hayan llegado por detrás.
+ function tally(s){
+  const ids=[...s.awarded],count=test=>ids.filter(id=>test.test(id)).length,rear=/^mall-rear-/;
+  const pending=new Set([...s.enemies,...[...s.rooms.values()].flatMap(r=>r.enemies||[])].filter(n=>n.rear&&n.hp>0).map(n=>n.id));
+  return{fallen:count(/^mall-/)-(s.awarded.has('mall-giant')?1:0),total:33+count(rear)+pending.size,stars:s.stars.size,starTotal:STARS,seconds:s.elapsed};
+ }
+ const api={INTRO,ENDING,STARS,rescale,skipIntro,tally,pickups,room,create,configure,update,interact,nearArcade,snapshot,retry,geometry,escalator,treadY,stepPlayer,landingX,returnX,arrivalX,crossing,cameraX,hearShot,widths,names,FLOOR};if(common)module.exports=api;else root.ArcadeMallWorld=api;
 })(typeof window!=='undefined'?window:globalThis);

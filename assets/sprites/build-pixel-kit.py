@@ -214,7 +214,26 @@ def portraits():
     deep = sheet('capitan-abismo-combate.webp')
     skipper = head(deep, CAPTAIN).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     rows.append(('capitan', [card(skipper), card(nod(skipper))]))
+    # La megafonía del centro comercial (misión 6): su cámara de seguridad; el piloto se enciende al hablar.
+    rows.append(('megafonia', [card(watcher(on)) for on in (False, True)]))
     return rows
+
+
+def watcher(on):
+    """La cámara de seguridad del centro mira a quien escucha."""
+    eye = cell(sheet('cine-camara-8.webp'), 8, 1, 0)
+    eye = eye.crop(eye.getbbox())
+    k = 58 / max(eye.size)
+    small = eye.resize((round(eye.width * k), round(eye.height * k)), Image.Resampling.BOX)
+    small.putalpha(small.getchannel('A').point(lambda a: 255 if a >= 120 else 0))
+    out = Image.new('RGBA', (SIZE, SIZE))
+    out.alpha_composite(small, ((SIZE - small.width) // 2, (SIZE - small.height) // 2 - 4))
+    d = ImageDraw.Draw(out)
+    d.rectangle((26, 53, 37, 60), fill=(8, 12, 16, 255))
+    d.rectangle((28, 55, 35, 58), fill=(255, 72, 54, 255) if on else (84, 26, 22, 255))
+    if on:
+        d.rectangle((29, 55, 31, 56), fill=(255, 214, 200, 255))
+    return out
 
 
 def visor(face, light):

@@ -25,6 +25,16 @@
     if(Math.floor(t*2)%2){c.fillStyle='#ff5148';c.fillRect(m+14,top+12,10,10);}
     c.fillStyle='#e8f1f4';c.font='bold 15px Consolas, monospace';c.fillText('REC',m+32,top+22);c.textAlign='right';c.fillText(label,r-12,bottom-12);c.fillText('CONSORCIO · SEGURIDAD',r-12,top+22);c.textAlign='left';
   }
+  // La nave nodriza de perfil, centrada en (x, y) con ancho w.
+  function mothership(c,x,y,w,t){
+    const sheet=images.ship;if(!sheet)return;const h=w*112/288;c.save();c.imageSmoothingEnabled=false;
+    c.drawImage(sheet,288*(Math.floor(t*4)%4),0,288,112,Math.round(x-w/2),Math.round(y-h/2),Math.round(w),Math.round(h));c.restore();
+  }
+  // La antena del Consorcio con su propia hoja: `x` es el eje del mástil; sin hoja, la torre dibujada.
+  function tower(c,x,base,k,t,cell=Math.floor(t*5)%4){
+    const sheet=images.m6mast;if(!sheet){mast(c,x,base,base-370*k,t);return;}
+    c.save();c.imageSmoothingEnabled=false;c.drawImage(sheet,cell*150,0,150,400,Math.round(x-88*k),Math.round(base-400*k),150*k,400*k);c.restore();
+  }
   // Torre de celosía con baliza: la antena repetidora de la azotea.
   function mast(c,x,base,top,t){
     c.strokeStyle='#0a0e16';c.lineWidth=3;c.beginPath();c.moveTo(x-24,base);c.lineTo(x-5,top);c.moveTo(x+24,base);c.lineTo(x+5,top);
@@ -153,7 +163,7 @@
       c.drawImage(image,cell*80,row*80,80,80,-40,-74,80,80);c.restore();
     }
   }
-  Scenes.register('six',{m6atrium:'assets/worlds/mission-06/atrio.webp',m6gallery:'assets/worlds/mission-06/galeria.webp',m6city:'assets/worlds/mission-06/ciudad.webp',m6giant:'assets/sprites/coloso-exterior.webp',m6shoppers:'assets/sprites/compradores-centro.webp',m6walk:'assets/sprites/pasos-compradores-centro.webp',m6roof:'assets/worlds/mission-06/centro-comercial-v1.png'},{
+  Scenes.register('six',{m6atrium:'assets/worlds/mission-06/atrio.webp',m6gallery:'assets/worlds/mission-06/galeria.webp',m6city:'assets/worlds/mission-06/ciudad.webp',m6giant:'assets/sprites/coloso-exterior.webp',m6shoppers:'assets/sprites/compradores-centro.webp',m6walk:'assets/sprites/pasos-compradores-centro.webp',m6roof:'assets/worlds/mission-06/centro-comercial-v1.png',m6case:'assets/sprites/vitrina-lote-09.webp',m6mast:'assets/sprites/antena-consorcio-8.webp',m6lots:'assets/sprites/cajas-consorcio-v1.webp',ship:'assets/sprites/nave-nodriza-4.webp'},{
     intro:[
       // 1 · El atrio: compradores bajo la cúpula, como si nada hubiera pasado.
       {id:'atrio',dur:8,draw(c,t,v){
@@ -171,7 +181,18 @@
         shoppers(c,v,t+cam*5,6,104,bg);
         camera(c,v,t,['CAM 07 · GALERÍAS','CAM 01 · ATRIO','CAM 12 · RESTAURANTES'][cam]);vignette(c,v,.6);
       }},
-      // 3 · La azotea: la antena al anochecer, y algo enorme que trepa por la fachada.
+      // 3 · La vitrina vacía: el catálogo de verdad, con los lotes ya servidos al fondo.
+      {id:'vitrina',dur:8,draw(c,t,v){
+        fill(c,v,'#1c1626','#07060c');const push=drift(t,v.dur);
+        plate(c,images.m6gallery,v,{ground:[708,FLOOR],u:lerp(.5,.42,push),zoom:1.5});shade(c,v,'rgba(8,6,20,.74)');
+        const floor=FLOOR+2;c.save();c.imageSmoothingEnabled=false;
+        if(images.m6lots)for(const [i,cell]of [[-1,0],[1,3]]){const w=lerp(212,226,push),h=w*199/278,x=v.cx+i*lerp(262,276,push)-w/2;shadow(c,x+w/2,floor,w*.8,.6);c.drawImage(images.m6lots,cell*278,0,278,199,x,floor-h,w,h);c.fillStyle='rgba(8,6,20,.45)';c.fillRect(x+4,floor-h+6,w-8,h-10);}
+        const k=lerp(2.55,2.85,push),w=96*k,h=128*k,beat=Math.floor(t*3)%9;
+        beam(c,v.cx,TOP-10,Math.PI,floor-TOP+14,150,'255,226,160',.2);shadow(c,v.cx,floor,w*.9,.7);
+        if(images.m6case)c.drawImage(images.m6case,96*(beat===7?2:beat%2),0,96,128,v.cx-w/2,floor-h,w,h);
+        c.restore();glow(c,v.cx,floor-h*.45,190,'255,206,130',.2+.05*Math.sin(t*2));vignette(c,v,.85);
+      }},
+      // 4 · La azotea: la antena al anochecer, y algo enorme que trepa por la fachada.
       {id:'azotea',dur:8,draw(c,t,v){
         fill(c,v,'#241a52','#e0603a');plate(c,images.m6city,v,{band:[0,40,1152,600],u:.5,vy:.3});
         const edge=FLOOR-10,rise=ease(ramp(t,1.5,5.5)),gx=v.cx+170;
@@ -179,7 +200,7 @@
         shade(c,v,'rgba(26,16,46,.36)');
         c.fillStyle='#0c1018';c.fillRect(0,edge,v.w,v.h-edge);c.fillStyle='#232b3a';c.fillRect(0,edge,v.w,4);
         for(let x=30;x<v.w;x+=120){c.fillStyle='#0c1018';c.fillRect(x,edge-14,7,14);}
-        const mx=v.cx-220;mast(c,mx,edge,TOP+50,t);shaft(c,mx,0,TOP+20,16,t,'120,230,255');
+        const mx=v.cx-220;tower(c,mx,edge+8,1.05,t);shaft(c,mx,0,edge+8-370*1.05,16,t,'120,230,255');
         vignette(c,v,.7);
       }}
     ],
@@ -190,7 +211,9 @@
         fill(c,v,'#03040d','#141a3e');stars(c,v,t,70,v.h);
         c.save();c.translate(0,up*v.h*1.1);
         fill(c,v,'#241a52','#e0603a');const bg=plate(c,images.m6roof,v,{band:ROOF,ground:[1090,FLOOR],u:.45});
-        shade(c,v,'rgba(26,16,46,.3)');const x=v.cx-40;mast(c,x,FLOOR-20,TOP+60,t);
+        shade(c,v,'rgba(26,16,46,.3)');const x=v.cx-40;tower(c,x,FLOOR-14,1,t);
+        // El anochecer se funde con el espacio: sin costura entre el decorado y las estrellas.
+        for(const [y,h,from,to]of [[-190,191,'rgba(20,26,62,0)','#141a3e'],[0,190,'#141a3e','rgba(20,26,62,0)']]){const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,from);g.addColorStop(1,to);c.fillStyle=g;c.fillRect(0,y,v.w,h);}
         c.restore();
         shaft(c,v.cx-40,0,FLOOR-80+up*v.h*1.1,22,t,'120,230,255',.55);
         vignette(c,v,.7);
@@ -202,13 +225,29 @@
         const push=drift(t,v.dur),x=v.cx+160,y=lerp(180,200,push);
         shaft(c,v.cx-120,y,FLOOR-30,10,t,'120,230,255',.4);
         root.ArcadeStorySprites?.draw(c,'orbita',t,v.cx-120,y+8,67);
-        // La nave: una silueta oscura con sus luces, recortada del casco de la misión 07.
+        // La nave nodriza (build-nave-nodriza.py): asoma en sombra y su núcleo late.
         c.save();c.globalAlpha=ease(ramp(t,1,3));
-        const w=lerp(360,460,push),h=w*.36;c.fillStyle='#0b0a16';c.beginPath();c.ellipse(x,y,w/2,h/2,-.08,0,TAU);c.fill();
-        c.fillStyle='#151327';c.beginPath();c.ellipse(x+w*.1,y-h*.18,w*.3,h*.22,-.08,0,TAU);c.fill();
-        for(let i=0;i<9;i++){const a=i/9;c.fillStyle=Math.floor(t*3+i)%4?'#6ef0ff':'#2a6f80';c.fillRect(Math.round(x-w*.42+a*w*.84),Math.round(y+h*.12-Math.sin(a*Math.PI)*h*.18),6,3);}
-        glow(c,x,y,w*.6,'150,90,255',.25+.1*Math.sin(t*2));c.restore();
+        const w=lerp(360,430,push);mothership(c,x,y,w,t);
+        glow(c,x,y+4,w*.3,'110,226,236',.22+.1*Math.sin(t*4));c.restore();
         vignette(c,v,.7);
+      }},
+      // 3 · El último pedido, en la pantalla del pupitre: el 09 y la firma del Comandante.
+      {id:'pedido',dur:8.5,draw(c,t,v){
+        fill(c,v,'#1a0f1c','#050308');const push=drift(t,v.dur),k=lerp(1,1.05,push);
+        c.save();c.translate(v.cx-120,252);c.scale(k,k);c.imageSmoothingEnabled=false;
+        c.fillStyle='#0a0f14';c.fillRect(-262,-166,524,342);c.fillStyle='#3c4f5b';c.fillRect(-258,-162,516,334);c.fillStyle='#6d8794';c.fillRect(-258,-162,516,6);c.fillRect(-258,-162,6,334);
+        c.fillStyle='#0a0f14';c.fillRect(-234,-140,468,290);c.fillStyle='#2a0f12';c.fillRect(-228,-134,456,278);
+        const rows=[['PEDIDO','LOTE 09'],['ESTADO','VIVO'],['PESO','82 KG'],['ENTREGA','NUEVA YORK'],['FIRMA','EL COMANDANTE']];
+        c.font='bold 23px Consolas, monospace';
+        rows.forEach((row,i)=>{const at=t-.4-i*.55;if(at<=0)return;const y=-92+i*50;c.fillStyle='#a9584c';c.fillText(row[0],-204,y);c.fillStyle='#ffd0c0';c.fillText(row[1].slice(0,Math.ceil(at*22)),-68,y);});
+        const mark=ease(ramp(t,3.6,4.3));if(mark>0){c.strokeStyle='#ff4a3a';c.lineWidth=4;c.strokeRect(-84,-120,Math.round(152*mark),40);}
+        c.fillStyle='rgba(255,120,90,.07)';for(let y=-134+Math.floor(t*26)%6;y<144;y+=6)c.fillRect(-228,y,456,2);
+        c.fillStyle='#ff4a3a';if(Math.floor(t*2)%2)c.fillRect(214,-128,8,8);
+        c.restore();
+        // Quien firma escucha desde la sombra, al otro lado de la línea.
+        const x=v.cx+Math.min(290,v.w*.5-90);c.save();c.globalAlpha=ease(ramp(t,2.6,4.2));shadow(c,x,FLOOR,150,.7);
+        root.ArcadeStorySprites?.draw(c,'commander',t,x,FLOOR+2,250,true);c.restore();
+        glow(c,v.cx-120,252,330,'255,80,60',.16+.05*Math.sin(t*2.4));vignette(c,v,.85);
       }}
     ]
   });

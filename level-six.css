@@ -10,7 +10,8 @@
 @media(max-width:700px){.arcade-panel{padding:10px}.arcade-choices{grid-template-columns:1fr}.arcade-machine{min-height:90px;gap:7px}.arcade-heading h2{font-size:20px}.arcade-heading button{font-size:11px}.mission-six .combat-hud{top:72px;transform:translateX(-50%) scale(.5)}}
 @media(max-height:500px){.arcade-panel{padding:8px}.arcade-heading{position:absolute;left:20px;top:15px;right:20px}.arcade-heading h2{font-size:15px}.arcade-heading small{display:none}#arcade-playing{display:grid;grid-template-columns:1fr minmax(180px,38%) 1fr;gap:5px;align-items:center;padding-top:36px}#arcade-playing[hidden]{display:none}#arcade-canvas{height:70dvh;grid-column:2;grid-row:1 / 4}#arcade-help{grid-column:1;grid-row:1}.arcade-pad{grid-column:3;grid-row:1;flex-wrap:wrap}.arcade-actions{grid-column:3;grid-row:2;flex-wrap:wrap}#arcade-result{grid-column:1;grid-row:2;font-size:12px}.arcade-choices{grid-template-columns:repeat(3,1fr);padding-top:35px}}
 
-.mission-six .viewport:has(#mall-interact:not([hidden])) #context-two{display:none}
+/* Con la tienda delante, el botón ya dice lo que hay que hacer. */
+:is(.mission-mall,.mission-six) .viewport:has(#mall-interact:not([hidden])) #context-two{display:none}
 #arcade-canvas{width:auto;margin:0 auto}
 .arcade-panel{border-radius:6px;background:#141c2a;border-color:#526574}
 .arcade-room .arcade-machine{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;justify-items:center;gap:5px;padding:13px 10px;background:#131c2d;border-radius:4px}
@@ -34,3 +35,7 @@
  .arcade-room .arcade-machine{padding:4px}.arcade-machine canvas{height:66px}
  .arcade-room #arcade-canvas{height:min(69dvh,300px)}
 }
+/* La misión 06 usa el estándar común (combat-hud.css); los marcos de arriba son de las misiones 07 y 08. */
+.mission-mall #context-two{background:#201a2ed9;border-color:#c0935566}
+.mission-mall .game-card{border-color:#6d5a4a}
+:root.mobile-play .mission-mall .mall-interact{bottom:auto;top:96px;right:50%;transform:translateX(50%)}

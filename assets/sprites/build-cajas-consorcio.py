@@ -1,8 +1,8 @@
-"""Cajas numeradas del Consorcio, a partir del contenedor de la cubierta (misiones 03 a 05).
+"""Cajas numeradas del Consorcio, a partir del contenedor de la cubierta (misiones 03 a 06).
 
     python assets/sprites/build-cajas-consorcio.py
 
-Genera cajas-consorcio-v1.webp, siete celdas de 278×199:
+Genera cajas-consorcio-v1.webp, nueve celdas de 278×199:
   0  lote 08 cerrado
   1  lote 08 abierto y vacío, con los anclajes rotos
   2  lote 09 abierto: un asiento de piloto que nadie ha usado
@@ -10,6 +10,8 @@ Genera cajas-consorcio-v1.webp, siete celdas de 278×199:
   4  lote 10 abierto y vacío: huellas de orugas y cadenas sueltas
   5  lote 11 cerrado
   6  lote 11 abierto: el armario de sueros, con una sola ampolla cargada
+  7  lote 12 cerrado
+  8  lote 12 reventado desde dentro: cascotes de piedra y la chapa doblada
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -18,6 +20,7 @@ HERE = Path(__file__).parent
 W, H = 278, 199
 DIGITS = {'0': ('01110', '11011', '11011', '11011', '11011', '11011', '01110'),
           '1': ('00110', '01110', '11110', '00110', '00110', '00110', '11111'),
+          '2': ('01110', '11011', '00011', '00110', '01100', '11000', '11111'),
           '8': ('01110', '11011', '11011', '01110', '11011', '11011', '01110'),
           '9': ('01110', '11011', '11011', '01111', '00011', '11011', '01110')}
 
@@ -107,6 +110,23 @@ def opened(text):
         draw.rectangle((117, 91, 119, 93), fill=(255, 236, 178, 255))
         draw.rectangle((107, 74, 122, 79), fill=(150, 160, 160, 255))
         draw.rectangle((107, 74, 122, 75), fill=(206, 214, 210, 255))
+    elif text == '12':
+        # Lo que había dentro salió por el fondo: chapa rasgada, noche detrás y cascotes grises.
+        ink = (8, 10, 12, 255)
+        hole = ((62, 150), (54, 116), (70, 84), (92, 66), (116, 74), (142, 62), (166, 88), (178, 120), (168, 150))
+        draw.polygon(hole, fill=ink)
+        draw.polygon([(114 + (x - 114) * .9, 112 + (y - 112) * .88) for x, y in hole], fill=(38, 30, 66, 255))
+        draw.polygon([(114 + (x - 114) * .86, 118 + (y - 118) * .74) for x, y in hole], fill=(92, 48, 82, 255))
+        draw.rectangle((70, 132, 164, 150), fill=(196, 96, 66, 255))
+        for i, x in enumerate(range(72, 162, 9)):
+            draw.rectangle((x, 138 - (i * 7) % 16, x + 7, 151), fill=(24, 22, 38, 255))
+        for x, y in hole:
+            dx, dy = (6 if x > 114 else -6), (5 if y > 108 else -7)
+            draw.polygon(((x - 4, y), (x + 4, y), (x + dx, y + dy)), fill=(110, 124, 130, 255))
+        for x, y, r in ((44, 158, 9), (66, 161, 6), (88, 157, 10), (128, 160, 7), (152, 156, 11), (184, 160, 7)):
+            draw.polygon(((x - r - 1, y + 7), (x - r + 2, y - r // 2), (x, y - r), (x + r, y - 2), (x + r + 1, y + 7)), fill=ink)
+            draw.polygon(((x - r + 1, y + 5), (x - r + 3, y - r // 2 + 1), (x, y - r + 2), (x + r - 2, y - 1), (x + r - 1, y + 5)), fill=(120, 120, 132, 255))
+            draw.line((x - r + 3, y - r // 2 + 1, x, y - r + 2), fill=(176, 176, 186, 255))
     elif text == '08':
         # Anclajes partidos y cables sueltos: lo que había dentro salió por su pie.
         for x, top, length in ((48, y0, 38), (74, y0, 22), (156, y0, 46), (180, y0, 28)):
@@ -153,7 +173,8 @@ def opened(text):
 
 
 if __name__ == '__main__':
-    page = Image.new('RGBA', (W * 7, H))
-    for i, cell in enumerate((closed('08'), opened('08'), opened('09'), closed('10'), opened('10'), closed('11'), opened('11'))):
+    page = Image.new('RGBA', (W * 9, H))
+    for i, cell in enumerate((closed('08'), opened('08'), opened('09'), closed('10'), opened('10'), closed('11'), opened('11'),
+                              closed('12'), opened('12'))):
         page.paste(cell, (i * W, 0))
     page.save(HERE / 'cajas-consorcio-v1.webp', lossless=True, quality=100, method=6)

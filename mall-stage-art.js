@@ -133,7 +133,7 @@
    const img=images.roof,k=W/img.width;
    c.drawImage(img,-Math.round(s.camera.x),Math.round(edge-img.height*k*.82),W,img.height*k);return;
   }
-  if(s.intro>=4&&!s.stairs?.active&&root.ArcadeSceneryAnimation?.sheet('bolso')){
+  if(s.intro>=root.ArcadeMallWorld.INTRO&&!s.stairs?.active&&root.ArcadeSceneryAnimation?.sheet('bolso')){
    root.ArcadeMallInterior.visitPurse(s,focusX,interiorArt(images,s.floor).back.width);
   }
   const lower=j?j.lower:s.floor,art=interiorArt(images,lower),x=j?j.x:s.camera.x,dy=j?Math.round(j.lift):0;
@@ -287,7 +287,8 @@
   const width=420,height=width*ch/cw,baseline=edge+48+(pose.sink||0);
   c.save();c.beginPath();c.rect(0,0,W,edge+2);c.clip();
   if(s.boss.throwDir===1&&['throwWarn','throw'].includes(s.boss.phase)){c.translate(2*s.boss.x,0);c.scale(-1,1);}
-  root.ArcadeImpact.hitSprite(c,s.boss.hit,img,cw*pose.frame,ch*pose.row,cw,ch,Math.round(s.boss.x-width/2),Math.round(baseline-height),width,height);
+  // Con fuego sostenido el aviso de impacto no se apaga nunca: va suave para que la piedra siga siendo gris.
+  root.ArcadeImpact.hitSprite(c,s.boss.hit*.25,img,cw*pose.frame,ch*pose.row,cw,ch,Math.round(s.boss.x-width/2),Math.round(baseline-height),width,height);
   c.restore();
  }
  function rooftop(c,texture,time){

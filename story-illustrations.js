@@ -34,7 +34,7 @@
   const shots={
     four:{convoy:'four-intro',botin:'four-outro'},
     five:{submarino:'five-intro',libros:'five-outro'},
-    six:{orbita:'six-outro'},
+    six:{senal:'six-outro'},
     seven:{haz:'seven-intro',apagon:'seven-outro'},
     eight:{senal:'eight-signal'},
     nine:{signal:'nine-gate',patrol:'nine-patrol',launch:'nine-launch',control:'nine-interlock',release:'nine-release',scramble:'nine-scramble'},

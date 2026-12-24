@@ -126,7 +126,7 @@ test('mission labels use two digits everywhere in missions 1 to 3',()=>{
 test('review fixes: debrief counts the whole pit, difficulty rescales built rooms, the checkpoint notice survives a retry',()=>{
  assert.match(read('level-two-game.js'),/enemies:\[\.\.\.tallyCity\(\),\.\.\.interiorEnemies\]/,'mission 2 counts La Fosa from its saved kills');
  assert.match(read('level-two-game.js'),/cemetery\.pit\.kills\.has\(pit\.ids\+i\)/);
- assert.match(read('level-six-game.js'),/s\.rooms\.values\(\)\]\.flatMap\(r=>r\.enemies/,'mission 6 rescales rooms already built');
+ assert.match(read('level-six-game.js'),/ArcadeMallWorld\.rescale|Mall\.rescale\(s,/);assert.match(read('mall-world.js'),/s\.rooms\.values\(\)\]\.flatMap\(r=>r\.enemies/,'mission 6 rescales rooms already built');
  assert.match(read('horizon-game.js'),/state\.t<1&&!state\.checkpoint&&tutorial\.state\.enabled/,'the tutorial radio does not cover the checkpoint notice');
  assert.match(read('level-four-game.js'),/play\.onclick=\(\)=>\{if\(!loaded\|\|story\?\.briefingOpen\(\)\)return;/,'mission 4 ignores play while its briefing is open');
 });

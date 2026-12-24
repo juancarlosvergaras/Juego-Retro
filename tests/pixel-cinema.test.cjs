@@ -14,7 +14,7 @@ test('all campaign and special pages load the pixel renderer before the story',(
 });
 
 test('a saved ending cannot replay an entrance over the hero, even with partial progress',()=>{
-  for(const [level,duration] of [['road-war',5],['sea-war',5],['mall-world',4],['space-world',4],['new-york-world',4]]){
+  for(const [level,duration] of [['road-war',5],['sea-war',5],['mall-world',5.6],['space-world',4],['new-york-world',4]]){
     const world=require('../'+level);
     assert.equal(world.create().intro,0);
     for(const saved of [{ending:true},{complete:true}]){

@@ -12,7 +12,8 @@ También puedes servir esta carpeta con `node server.cjs` y visitar http://local
 - W / S o arriba / abajo: subir y bajar por las escaleras doradas. Sin pulsar, el soldado permanece agarrado. Espacio o movimiento lateral permiten soltarse.
 - E: lanzar el gancho al anclaje azul disponible; E otra vez para soltarse. El anclaje seleccionado se ilumina.
 - Con el cable conectado, A / D impulsa el balanceo y W / S recoge o alarga el cable. Espacio suelta el gancho con impulso de salto.
-- J: disparar la pistola; se puede mantener pulsado.
+- Mouse: el puntero apunta, el clic izquierdo dispara, el derecho usa el poder o golpe secundario y la rueda cambia de arma.
+- J: disparar hacia donde miras; se puede mantener pulsado.
 - S o flecha abajo: agacharse; Shift + S: deslizarse.
 - R: volver al último checkpoint.
 - P o Escape: pausar.
@@ -64,6 +65,20 @@ Soldado enemigo: aparece en planta baja, tiene 3 puntos de vida y una barra roja
 Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos. Los seis pasos de caminar/correr avanzan con la distancia recorrida. Caída sin arma, gestos de reposo y poses de disparo en ocho direcciones. Fogonazo de 0,1 s por disparo real; el atlas se encuentra en soldier-v2-atlas.js.
 
 ## Mejoras compartidas entre misiones
+
+### Estándar de shooter
+
+| Módulo | Qué aporta | Dónde está conectado |
+| --- | --- | --- |
+| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misión 1 |
+| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misión 1 (los estilos, en todas) |
+| `balance.js` | Tabla única de valores: jugador, armas, enemigos, jefes, juego e indicadores | Todas las misiones |
+| `balance-panel.js` | Panel de desarrollador para mover esos valores | Todas las misiones |
+| `pixel-kit.js` | Iconos y retratos de la radio en una sola paleta | Todas las misiones |
+
+**Panel de balance.** Se abre con F2, desde la pausa o desde Ajustes. Con el interruptor encendido, tocar un indicador de la pantalla abre el valor que lo gobierna. Los cambios se aplican al instante, se guardan en el navegador y se copian o pegan como texto. Apagado, el juego usa exactamente los valores escritos en las reglas. Para dejar un valor fijo hay que llevarlo a `balance.js` y a su regla. `tests/shooter-standard.test.cjs` comprueba que ambos coincidan.
+
+**Estilo de los personajes.** Toda persona sale del reparto jugable: cabeza grande, cuerpo compacto, contorno negro grueso y sombreado por bloques, como `soldado-v2.png`. Un personaje nuevo se viste o se recolorea a partir de ese reparto. No se mezclan ilustraciones de proporciones realistas. Los retratos y la carrera de Inés se regeneran con `assets/sprites/build-pixel-kit.py`.
 
 ### Lista de chequeo visual de cada misión
 

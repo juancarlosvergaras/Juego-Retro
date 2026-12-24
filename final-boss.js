@@ -1,5 +1,7 @@
 (function(root){
   'use strict';
+  // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
+  const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
   const ARENA={x:24,y:-140,w:681,ladderX:160,bottom:235};
   function create(){return{x:545,y:ARENA.y,hp:32,maxHp:32,stage:1,active:false,phase:'guard',age:0,cycle:0,facing:-1,hit:0,death:0,landed:false,t:0,missileWait:3.2,missiles:[],recoil:0};}
   function airborne(b){return ['leap','track','lock','slam'].includes(b.phase);}
@@ -21,7 +23,7 @@
     b.leapWait-=dt;
     if(b.phase==='chase'&&b.leapWait<=0){b.phase='crouch';b.age=0;return;}
     const dx=p.x-b.x;b.facing=dx<0?-1:1;
-    if(b.phase==='chase'){if(Math.abs(dx)>95){const support=platforms.find(s=>Math.abs(s.y-b.y)<2&&b.x>=s.x&&b.x<=s.x+s.w);b.x=Math.max(support?support.x+35:110,Math.min(support?support.x+support.w-35:620,b.x+b.facing*110*dt));}else if(Math.abs(p.y-b.y)<100){b.phase='zWindup';b.age=0;b.landed=false;}}
+    if(b.phase==='chase'){if(Math.abs(dx)>95){const support=platforms.find(s=>Math.abs(s.y-b.y)<2&&b.x>=s.x&&b.x<=s.x+s.w);b.x=Math.max(support?support.x+35:110,Math.min(support?support.x+support.w-35:620,b.x+b.facing*110*tune('bosses.speed',1)*dt));}else if(Math.abs(p.y-b.y)<100){b.phase='zWindup';b.age=0;b.landed=false;}}
     else if(b.phase==='zWindup'&&b.age>=.5){b.phase='zClaw';b.age=0;}
     else if(b.phase==='zClaw'){if(!b.landed&&b.age>=.12&&b.age<.4&&dx*b.facing>=-15&&Math.abs(dx)<145&&Math.abs(p.y-b.y)<105){hurt(e,p,b.x);b.landed=true;}if(b.age>=.5){b.phase='zRecover';b.age=0;}}
     else if(b.phase==='zRecover'&&b.age>=.6){b.phase='chase';b.age=0;}
@@ -58,7 +60,7 @@
     if(b.phase==='charge'){
       if(b.age>=.8){const port=cannon(b),first=Math.max(20,Math.min(709,p.x)),second=first>364?first-140:first+140;
         for(const [i,targetX] of [first,second,first>364?Math.max(20,first-280):Math.min(709,first+280)].entries()){const support=platforms.filter(s=>s.y>=p.y-2&&targetX>=s.x&&targetX<=s.x+s.w).sort((a,b)=>a.y-b.y)[0];b.missiles.push({x:port.x+(i-1)*10,y:port.y,targetX,targetY:i===0&&p.y<(support?.y??ARENA.y)-80?p.y-(p.h||46)/2:support?.y??Math.max(ARENA.y,p.y),t:0,hit:false});}
-        b.recoil=.22;b.phase='launch';b.age=0;b.missileWait=5.2;}
+        b.recoil=.22;b.phase='launch';b.age=0;b.missileWait=5.2*tune('bosses.reload',1);}
 
       return;
     }
@@ -66,7 +68,7 @@
     const dx=p.x-b.x;
     if(b.phase==='chase'){
       b.facing=dx<0?-1:1;
-      if(Math.abs(dx)>82)b.x=Math.max(ARENA.x+35,Math.min(ARENA.x+ARENA.w-35,b.x+b.facing*95*dt));
+      if(Math.abs(dx)>82)b.x=Math.max(ARENA.x+35,Math.min(ARENA.x+ARENA.w-35,b.x+b.facing*95*tune('bosses.speed',1)*dt));
       else if(Math.abs(p.y-b.y)<65){b.phase='windup';b.age=0;b.kind=b.cycle++%2?'kick':'claw';b.landed=false;}
     }else if(b.phase==='windup'&&b.age>=.48){b.phase='attack';b.age=0;}
     else if(b.phase==='attack'){

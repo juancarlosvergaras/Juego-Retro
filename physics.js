@@ -137,7 +137,12 @@
     advanceJumpTurn(p,dt);
     return result;
   }
+  // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
+  const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
+  // Los enemigos comparten esta física: el ajuste del cazador no debe alterarlos.
+  const original=(id,fallback)=>fallback;
   function stepFree(p,input,dt,platforms,environment={}){
+    const own=p.kind?original:tune;
     p.jetBoost=false;
     p.sprinting=false;
     if(p.grounded||p.jetpack||p.ladder||p.rope)p.fallPeak=p.y;
@@ -158,9 +163,9 @@
     if(p.jetpack||p.heroFlight){
       const vertical=(input.down?1:0)-(input.up?1:0),length=Math.hypot(dir,vertical)||1,oldY=p.y;
       p.jetBoost=!!input.run&&!!(dir||vertical);
-      const speed=(p.jetBoost?280:160)*(p.jetpackMk2?2:1),burn=dir||vertical?(p.jetBoost?320:160):40;
+      const speed=(p.jetBoost?280/160:1)*own('player.jet',160)*(p.jetpackMk2?2:1),burn=(dir||vertical?(p.jetBoost?320:160):40)*own('player.burn',1);
       p.rope=null;p.ladder=null;p.slide=0;p.buffer=0;p.coyote=0;p.jumps=0;p.dropping=false;
-      const used=hero?0:Math.min(p.fuel,burn*dt),flightDt=hero?dt:used/burn;p.fuel=Math.max(0,p.fuel-used);
+      const used=hero?0:Math.min(p.fuel,burn*dt),flightDt=hero||!burn?dt:used/burn;p.fuel=Math.max(0,p.fuel-used);
       p.vx=dir/length*speed;p.vy=vertical/length*speed;dt=flightDt;
       p.x=Math.max(p.w/2+8,Math.min(WORLD.width-p.w/2-8,p.x+p.vx*dt));
       const floor=platforms.find(s=>s.kind==='ground'&&p.x>=s.x&&p.x<=s.x+s.w);
@@ -184,7 +189,7 @@
     if(!p.dropping&&!p.rope&&!p.ladder&&!p.ladderCooldown&&!input.blockLadder&&(input.up||input.down))p.ladder=(environment.ladders||[]).find(l=>Math.abs(p.x-l.x)<24&&p.y>=l.top-3&&p.y<=l.bottom+8&&(input.up?p.y>l.top+1:p.y<l.bottom-1))||null;
     if(p.ladder){
       if(input.jumpPressed||dir){p.ladder=null;p.ladderCooldown=.25;p.grounded=false;p.jumps=0;}
-      else{const l=p.ladder;p.x=l.x;p.vx=0;p.vy=((input.down?1:0)-(input.up?1:0))*95;p.y+=p.vy*dt;p.grounded=false;p.ground=null;p.slide=0;
+      else{const l=p.ladder;p.x=l.x;p.vx=0;p.vy=((input.down?1:0)-(input.up?1:0))*own('player.climb',95);p.y+=p.vy*dt;p.grounded=false;p.ground=null;p.slide=0;
         if(p.y<=l.top||p.y>=l.bottom){p.y=Math.max(l.top,Math.min(l.bottom,p.y));p.ladder=null;p.ladderCooldown=.2;p.vy=0;land(p,p.y,platforms);}
         p.fallPeak=p.y;
         return{climbing:!!p.ladder,crouching:false,sliding:false};
@@ -237,31 +242,32 @@
       p.fallPeak=p.y;
       return{grappling:!!p.rope,crouching:false,sliding:false};
     }
-    p.coyote=p.grounded?.1:Math.max(0,p.coyote-dt);
-    if(input.jumpPressed)p.buffer=.13;else p.buffer=Math.max(0,p.buffer-dt);
-    if(input.down&&input.run&&p.grounded&&!p.slideLatch){p.slide=.44;p.slideLatch=true;p.vx=p.facing*330;}
+    p.coyote=p.grounded?own('player.coyote',.1):Math.max(0,p.coyote-dt);
+    if(input.jumpPressed)p.buffer=Math.max(dt,own('player.buffer',.13));else p.buffer=Math.max(0,p.buffer-dt);
+    if(input.down&&input.run&&p.grounded&&!p.slideLatch){p.slide=.44;p.slideLatch=true;p.vx=p.facing*own('player.slide',330);}
     if(!input.down||!input.run)p.slideLatch=false;
     p.slide=Math.max(0,p.slide-dt);
     const crouching=input.down&&p.grounded&&p.slide<=0;
     const formSpeed=p.form==='wolf'?1.22:p.form==='tank'?.88:p.form==='fighter'?1.1:1;
-    const runSpeed=p.kind?235*formSpeed:p.form==='wolf'?310:220;
-    const target=dir*(crouching?65*formSpeed:input.run?runSpeed:145*formSpeed)*(p.speedBonus||1);
+    const run=own('player.run',220),runSpeed=p.kind?235*formSpeed:p.form==='wolf'?310*run/220:run;
+    const target=dir*(crouching?own('player.crouch',65)*formSpeed:input.run?runSpeed:own('player.walk',145)*formSpeed)*(p.speedBonus||1)*(p.kind?tune('enemies.speed',1):1);
     if(p.hurt>.16){p.vx=p.hitDirection*210;}
     else if(p.ram&&p.form==='wolf'){p.vx=p.ram.dir*520;p.facing=p.ram.dir;}
     else if(p.form==='wolf'&&p.kick>0&&p.kickAir&&!p.grounded){p.vx=p.kickFacing*330;}
-    else if(p.slide<=0){const accel=p.grounded?1700:950;p.vx+=Math.max(-accel*dt,Math.min(accel*dt,target-p.vx));}
+    else if(p.slide<=0){const accel=p.grounded?own('player.accel',1700):own('player.air',950);p.vx+=Math.max(-accel*dt,Math.min(accel*dt,target-p.vx));}
     if(p.buffer>0&&(p.grounded||p.coyote>0||p.jumps<(p.maxJumps||2))){
       if(!p.grounded&&p.coyote<=0&&p.jumps===0)p.jumps=1;
       const second=p.jumps>=1;registerJump(p);
       p.wolfSprintJump=p.form==='wolf'&&!!input.run&&!!dir&&Math.abs(p.vx)>170;
-      p.vy=p.form==='wolf'?(second?-420:-510):(second?-350:-430);p.jumps++;p.grounded=false;p.coyote=0;p.buffer=0;p.slide=0;p.jumpRising=true;
+      const jump=own('player.jump',430)/430,airJump=own('player.airJump',350)/350;
+      p.vy=p.form==='wolf'?(second?-420*airJump:-510*jump):(second?-350*airJump:-430*jump);p.jumps++;p.grounded=false;p.coyote=0;p.buffer=0;p.slide=0;p.jumpRising=true;
     }
     // Variable jump height: releasing the button early trims the ascent. Callers
     // that do not report `jumpHeld` (enemies, tests) always get the full jump.
     if(p.jumpRising){if(p.vy>=0||p.grounded)p.jumpRising=false;else if(input.jumpHeld===false){p.jumpRising=false;p.vy=Math.max(p.vy,-190);}}
     const oldX=p.x,oldY=p.y;
     p.fallPeak=Math.min(p.fallPeak??oldY,oldY);
-    p.vy=Math.min(p.vy+1050*dt,720);
+    p.vy=Math.min(p.vy+own('player.gravity',1050)*dt,720);
     p.x=Math.max(p.w/2+8,Math.min(WORLD.width-p.w/2-8,p.x+p.vx*dt));
     p.y+=p.vy*dt;
     land(p,oldY,platforms);

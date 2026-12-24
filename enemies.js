@@ -1,5 +1,7 @@
 (function(root){
   'use strict';
+  // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
+  const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
   const P=typeof module!=='undefined'&&module.exports?require('./physics.js'):root.ArcadePhysics;
   const Z=typeof module!=='undefined'&&module.exports?require('./cemetery-zombies.js'):root.ArcadeCemeteryZombies;
@@ -206,7 +208,7 @@
       if(n.kind==='zombie'){Z.update(n,p,dt,platforms,bullets);continue;}
       const dx=p.x-n.x,dy=p.y-n.y,distance=Math.hypot(dx,dy);
       const turret=n.kind==='turret',obstructed=platforms.some(s=>(!turret||blocksShot({fromTurret:true},s))&&segmentHit(n.x,n.y-34,dx,p.y-25-(n.y-34),{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null);
-      const seen=distance<(turret?TURRET.range:480)&&Math.abs(dy)<(turret?TURRET.verticalRange:160)&&dx*n.facing>=-18&&!obstructed;
+      const seen=distance<(turret?TURRET.range:480)*tune('enemies.sight',1)&&Math.abs(dy)<(turret?TURRET.verticalRange:160)&&dx*n.facing>=-18&&!obstructed;
       const footRadius=p.grounded&&Math.abs(p.vx)>170?220:p.grounded&&Math.abs(p.vx)>80?90:p.landing>0?160:0;
       // The running engine is audible even while hovering. This local sense is
       // for soldiers only; it must not wake bosses through the encounter noises.
@@ -245,7 +247,7 @@
         if(n.shot<=0){const aim=n.turretAim;
           if(!platforms.some(s=>blocksShot({fromTurret:true},s)&&segmentHit(n.x,n.y-29,aim.x-n.x,aim.y-(n.y-29),{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null)){
             n.flash=.09;n.burst++;n.shot=n.burst<5?.14:2.1;
-            bullets.push({x:aim.x,y:aim.y,vx:aim.dx*TURRET.speed,vy:aim.dy*TURRET.speed,life:TURRET.life,enemy:true,fromSoldier:true,fromTurret:true});
+            bullets.push({x:aim.x,y:aim.y,vx:aim.dx*TURRET.speed*tune('enemies.bullet',1),vy:aim.dy*TURRET.speed*tune('enemies.bullet',1),life:TURRET.life,enemy:true,fromSoldier:true,fromTurret:true});
             if(n.burst>=5)n.burst=0;
           }
         }continue;
@@ -282,7 +284,7 @@
       const blocked=platforms.some(s=>segmentHit(sx,sy,tx,ty,{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null);
       // aimReady: solo falta que acabe la cuenta atrás para disparar (lo lee aimWarning).
       n.aimReady=n.kind!=='knife'&&seen&&d<430&&!blocked;
-      if(n.aimReady&&n.shot<=0){n.shot=1.65;n.flash=.16;bullets.push({x:sx,y:sy,vx:tx/d*190,vy:ty/d*190,life:2.5,enemy:true,fromSoldier:true});}
+      if(n.aimReady&&n.shot<=0){const pace=190*tune('enemies.bullet',1);n.shot=1.65*tune('enemies.reload',1);n.flash=.16;bullets.push({x:sx,y:sy,vx:tx/d*pace,vy:ty/d*pace,life:2.5,enemy:true,fromSoldier:true});}
     }
   }
   // Aviso de disparo: 0 mientras no hay peligro y sube hasta 1 durante los

@@ -1,0 +1,203 @@
+"""Personajes secundarios y retratos de radio, siempre a partir del reparto jugable.
+
+Regla de estilo del juego: cabeza grande, cuerpo compacto, contorno negro grueso y
+sombreado por bloques, como soldado-v2.png. Ningún personaje se dibuja aparte ni se
+toma de ilustraciones con proporciones realistas: se viste y se recolorea a uno que
+ya existe en la partida.
+
+    python assets/sprites/build-pixel-kit.py
+
+Genera:
+  ines-carrera-6.webp      Inés, la mecánica de Quimera (carrera de seis pasos)
+  retratos-radio-v2.webp   retratos 64×64: una fila por personaje, boca cerrada / abierta
+"""
+import colorsys
+from pathlib import Path
+from PIL import Image, ImageDraw
+
+HERE = Path(__file__).parent
+SIZE = 64
+BACK, SCAN = (18, 34, 46, 255), (25, 48, 60, 255)
+
+
+def sheet(name):
+    image = Image.open(HERE / name).convert('RGBA')
+    image.putalpha(image.getchannel('A').point(lambda a: 255 if a >= 128 else 0))
+    return image
+
+
+def cell(image, cols, rows, index):
+    w, h = image.width / cols, image.height / rows
+    c, r = index % cols, index // cols
+    return image.crop((round(c * w), round(r * h), round((c + 1) * w), round((r + 1) * h)))
+
+
+def recolor(image, rules, box=None):
+    """rules: [(prueba(h, s, v, x, y), (tono, saturación, factor de luz))]. Conserva el sombreado."""
+    out = image.copy()
+    px = out.load()
+    x0, y0, x1, y1 = box or (0, 0, out.width, out.height)
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            for test, (hue, sat, light) in rules:
+                if test(h * 360, s, v, x, y):
+                    nr, ng, nb = colorsys.hsv_to_rgb(hue / 360, sat, min(1, v * light))
+                    px[x, y] = (round(nr * 255), round(ng * 255), round(nb * 255), a)
+                    break
+    return out
+
+
+# ── Inés: la civil de la coleta con mono de trabajo ──
+def ines(frame):
+    image = cell(sheet('civiles-huyendo-v2.png'), 6, 4, 6 + frame)
+    red = lambda h, s, v, x, y: (h > 338 or h < 12) and s > .45 and v > .18 and y > image.height * .42
+    denim = lambda h, s, v, x, y: 190 < h < 250 and s > .16 and v > .14
+    return recolor(image, [(red, (38, .82, 1.42)), (denim, (36, .74, 1.35))])
+
+
+def alone(image):
+    """Deja solo la figura mayor: las celdas vecinas asoman por los bordes."""
+    alpha = image.getchannel('A').load()
+    seen, best = set(), []
+    for y in range(0, image.height, 3):
+        for x in range(0, image.width, 3):
+            if not alpha[x, y] or (x, y) in seen:
+                continue
+            stack, part = [(x, y)], []
+            seen.add((x, y))
+            while stack:
+                cx, cy = stack.pop()
+                part.append((cx, cy))
+                for n in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if 0 <= n[0] < image.width and 0 <= n[1] < image.height and n not in seen and alpha[n]:
+                        seen.add(n)
+                        stack.append(n)
+            if len(part) > len(best):
+                best = part
+    out, src = Image.new('RGBA', image.size), image.load()
+    dst = out.load()
+    for spot in best:
+        dst[spot] = src[spot]
+    return out
+
+
+def build_ines():
+    frames = [alone(ines(i)) for i in range(6)]
+    boxes = [f.getbbox() for f in frames]
+    top, bottom = min(b[1] for b in boxes), max(b[3] for b in boxes)
+    left, right = min(b[0] for b in boxes), max(b[2] for b in boxes)
+    strip = Image.new('RGBA', ((right - left) * 6, bottom - top))
+    for i, frame in enumerate(frames):
+        strip.paste(frame.crop((left, top, right, bottom)), (i * (right - left), 0))
+    # El juego dibuja a los personajes mirando a la derecha.
+    flipped = Image.new('RGBA', strip.size)
+    for i in range(6):
+        w = right - left
+        flipped.paste(strip.crop((i * w, 0, i * w + w, strip.height)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (i * w, 0))
+    flipped.save(HERE / 'ines-carrera-6.webp', lossless=True, quality=100, method=6)
+    return flipped
+
+
+# ── Retratos ──
+def card(face):
+    base = Image.new('RGBA', (SIZE, SIZE), BACK)
+    d = ImageDraw.Draw(base)
+    for y in range(1, SIZE, 4):
+        d.line((0, y, SIZE, y), fill=SCAN)
+    base.alpha_composite(face)
+    return base
+
+
+def head(image, box):
+    """Recorte cuadrado de la cabeza, reducido por vecino más cercano sobre bloques promediados."""
+    face = image.crop(box)
+    small = face.resize((SIZE, SIZE), Image.Resampling.BOX)
+    alpha = small.getchannel('A').point(lambda a: 255 if a >= 120 else 0)
+    flat = small.convert('RGB').quantize(56, dither=Image.Dither.NONE).convert('RGBA')
+    flat.putalpha(alpha)
+    return flat
+
+
+MOUTH, TONGUE = (52, 16, 16, 255), (150, 46, 40, 255)
+
+
+def speak(face, x, y, w=5, h=4):
+    """Boca abierta sobre el rostro ya reducido, con la lengua en la última línea."""
+    out = face.copy()
+    d = ImageDraw.Draw(out)
+    d.rectangle((x, y, x + w - 1, y + h - 1), fill=MOUTH)
+    d.rectangle((x + 1, y + h - 1, x + w - 2, y + h - 1), fill=TONGUE)
+    return out
+
+
+def hush(face, box, skin, line):
+    """Cierra una boca abierta: piel sobre el hueco y una línea para los labios."""
+    out = face.copy()
+    d = ImageDraw.Draw(out)
+    d.rectangle(box, fill=skin)
+    d.line((box[0] + 1, box[1] + 3, box[2] - 1, box[1] + 3), fill=line)
+    return out
+
+
+def nod(face):
+    """Los que no enseñan la boca hablan con un cabeceo de un píxel."""
+    out = Image.new('RGBA', face.size)
+    out.alpha_composite(face, (0, 1))
+    return out
+
+
+def portraits():
+    """Una fila por voz: (boca cerrada, boca abierta). Las cajas encuadran la cabeza."""
+    police = sheet('nueva-york-policias-soldados-v1.png')
+    navy = lambda h, s, v, x, y: 195 < h < 260 and s > .22 and v < .72
+    clear = lambda h, s, v, x, y: 180 < h < 260 and v >= .5
+    olive = [(clear, (178, .55, 1.0)), (navy, (74, .46, 1.35))]
+    vega = [recolor(cell(police, 4, 4, i), olive) for i in (4, 7)]
+    # El escudo es del antidisturbios: Vega no lleva.
+    for image, edge in zip(vega, (232, 207)):
+        image.paste((0, 0, 0, 0), (edge, 94, image.width, image.height))
+        image.paste((8, 12, 16, 255), (edge - 3, 104, edge, image.height))
+    cap = cell(sheet('soldado-desembarco-v1.png'), 4, 2, 7)
+    chief = cell(sheet('comandante-nueva-york-v1.png'), 4, 4, 0)
+    crew = [cell(sheet('trabajadores-descanso-huida-v3.png'), 4, 4, i) for i in (4, 5)]
+    wolf, black = sheet('lobo-patadas-v1.png'), sheet('lobo-negro-jefe-v1.png')
+    woman = ines(0).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    officer = cell(police, 4, 4, 0)
+    faces = [(vega[0], (136, 18, 264, 146)), (vega[1], (119, 14, 247, 142))]
+    still = {
+        'cap': (cap, (112, 48, 272, 208)),
+        'capataz': (wolf, (60, 194, 200, 334)),
+        'negro': (black, (88, 50, 268, 230)),
+        'comandante': (chief, (78, 30, 208, 160)),
+        'ines': (woman, (60, 18, 200, 158)),
+        'policia': (officer, (126, 10, 256, 138)),
+    }
+    rows = [('vega', [card(head(i, b)) for i, b in faces])]
+    for name, (image, box) in still.items():
+        face = head(image, box)
+        if name == 'cap':
+            pair = face, speak(face, 40, 41)
+        elif name == 'policia':
+            pair = face, speak(face, 43, 44)
+        elif name == 'ines':
+            pair = hush(face, (31, 34, 38, 41), (246, 166, 108, 255), (120, 58, 40, 255)), face
+        else:
+            pair = face, nod(face)
+        rows.append((name, [card(image) for image in pair]))
+    rows.append(('obrero', [card(head(crew[0], (88, 8, 258, 178))), card(head(crew[1], (76, 8, 246, 178)))]))
+    return rows
+
+
+if __name__ == '__main__':
+    build_ines()
+    rows = portraits()
+    page = Image.new('RGBA', (SIZE * 2, SIZE * len(rows)))
+    for y, (name, pair) in enumerate(rows):
+        for x, face in enumerate(pair):
+            page.paste(face, (x * SIZE, y * SIZE))
+    page.save(HERE / 'retratos-radio-v2.webp', lossless=True, quality=100, method=6)
+    print([name for name, _ in rows])

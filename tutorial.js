@@ -5,10 +5,10 @@
   // are deliberately left out; later missions can supply their own lesson set.
   const lessons=[
     {id:'move',title:'Muévete por la obra',text:'Usa A / D o las flechas ← / → para caminar. Avanza hacia la derecha.',when:()=>true,done:c=>(c.input.left||c.input.right)&&Math.abs(c.p.vx)>5},
-    {id:'fire',title:'Tu primer disparo',text:'Pulsa J para disparar hacia donde miras. También puedes hacer clic sobre el juego.',when:(c,s)=>s.moved,done:c=>c.input.fire},
+    {id:'fire',title:'Tu primer disparo',text:'Apunta con el mouse y haz clic para disparar. Con el teclado, J dispara hacia donde miras y W / S inclinan el arma.',when:(c,s)=>s.moved,done:c=>c.input.fire},
     {id:'jump',title:'Supera los obstáculos',text:'Pulsa Espacio para saltar. Púlsalo otra vez en el aire para dar una voltereta.',when:(c,s)=>s.seen.has('fire'),done:c=>c.input.jumpPressed},
     {id:'ladder',title:'Sube al siguiente piso',text:'Acércate a la escalera y mantén W o ↑ para subir. S o ↓ te permite bajar.',when:c=>c.ladders.some(l=>Math.abs(l.x-c.p.x)<55&&c.p.y>=l.top-10&&c.p.y<=l.bottom+12),done:c=>!!c.p.ladder},
-    {id:'weapons',title:'Prueba el arma que recogiste',text:'Elige un arma disponible con las teclas 1–9 o con los botones de la barra inferior. Vigila su munición.',when:c=>c.e.inventory.owned.length>2,done:c=>![1,3].includes(c.e.inventory.selected)},
+    {id:'weapons',title:'Prueba el arma que recogiste',text:'Gira la rueda del mouse o pulsa 1–9 para cambiar de arma. Vigila su munición.',when:c=>c.e.inventory.owned.length>2,done:c=>![1,3].includes(c.e.inventory.selected)},
     {id:'jet',title:'Controla el jetpack',text:'Usa WASD o las flechas para volar. Mantén Shift para acelerar: consume el doble de gasolina. Suelta las direcciones para flotar y pulsa F para apagarlo. Los soldados cercanos lo oyen.',when:c=>!!c.p.jetpack,done:c=>!c.p.jetpack},
     {id:'grip',title:'Agárrate bajo la plataforma',text:'Pulsa E para agarrarte al techo cercano. A / D te desplazan; W permite trepar por un borde. Suelta con E o Espacio.',when:c=>c.floor>=3&&c.hookAvailable,done:c=>!!c.p.rope},
     {id:'form',title:'Has desbloqueado al lobo',text:'Pulsa T para alternar entre soldado y lobo. En forma de lobo, J da un zarpazo. Ya puedes subir a la azotea.',when:c=>c.e.won&&!c.p.transform,done:c=>c.p.form==='soldier'}

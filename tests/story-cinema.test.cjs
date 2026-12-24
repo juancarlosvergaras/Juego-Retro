@@ -63,6 +63,19 @@ test('el reloj avanza por tiempo real: igual a 60 cuadros por segundo que a uno 
  const one=C.createTimeline(C.buildCues([{text:'x'.repeat(96)}],[shot('a',1)]));one.start();one.update(1);assert.ok(one.typed()<96);assert.equal(one.state.index,0);
 });
 
+test('los planos se ensayan en negro: ninguno se dibuja por primera vez a la vista',async()=>{
+ const box=sandbox();box.run('story-cinema.js');const Cin=box.win.ArcadeStoryCinema,drawn=[];
+ const film=['a','b'].map(id=>({id,dur:4,draw(c,t){drawn.push([id,+t.toFixed(2),player.timeline().state.index,player.timeline().shotTime()]);}}));
+ const player=Cin.create(box.doc);let open;const ready=new Promise(r=>{open=r;});
+ player.play({cues:Cin.buildCues([{text:'Uno.'},{text:'Dos.'}],film),ready});
+ box.step(.3);assert.equal(player.timeline().shotTime(),0,'espera a las imágenes sin gastar tiempo del plano');
+ open();await new Promise(r=>setImmediate(r));box.step(.2);
+ const first=drawn.find(([id])=>id==='b');assert.ok(first&&first[2]===0,'el segundo plano ya se preparó durante el primero');
+ assert.ok(player.timeline().shotTime()>0&&player.timeline().shotTime()<.2);
+ // Si las imágenes no llegan nunca, la historia empieza igual.
+ player.skip();player.play({cues:Cin.buildCues([{text:'Uno.'}],[film[0]]),ready:new Promise(()=>{})});box.step(2.2);assert.ok(player.timeline().shotTime()>0);
+});
+
 test('un toque completa el subtítulo y el siguiente pasa de plano; saltar llama una sola vez',()=>{
  let done=0;const tl=C.createTimeline(C.buildCues([{text:'Una frase larga que todavía se está escribiendo.'},{text:'Dos.'}],[shot('a'),shot('b')]),{onDone:()=>done++});
  tl.start();tl.update(.5);assert.equal(tl.advance(),'reveal');assert.equal(tl.typed(),tl.cue().text.length);assert.equal(tl.state.index,0);
@@ -301,11 +314,12 @@ test('los planos ilustrados conservan sus ocho poses y la obra conserva sus acto
   assert.equal(loaded.length,0);
   for(const set of names)for(const kind of ['intro',set==='eight'?'finale':'outro']){
     const base=scenes.sequence(set,kind),film=art.decorate(set,base),i=film.findIndex((s,j)=>s!==base[j]);
-    if(['one','two','three'].includes(set)){assert.deepEqual(film,base);assert.equal(loaded.length,0);continue;}
+    // Sin láminas de personas: esos planos los interpreta el reparto de la partida.
+    const cast=['one','two','three'].includes(set)||kind==='intro'&&['six','eight'].includes(set);
+    if(cast){assert.deepEqual(film,base);continue;}
     assert.ok(i>=0,set+' '+kind);assert.equal(film[i].id,base[i].id);
     const calls=[],ctx=fakeContext(calls),view={w:960,h:540};
-    const start=film[i].id==='esposas'?1.65:0;
-    for(let j=0;j<8;j++)film[i].draw(ctx,start+(j+.35)*2.5/8,view);
+    for(let j=0;j<8;j++)film[i].draw(ctx,(j+.35)*2.5/8,view);
     const pose=calls.map(([img,x,y])=>[img.path,Math.floor(x/512)+Math.floor(y/216)*4]);
     assert.deepEqual(pose.map(row=>row[1]),[0,1,2,3,4,5,6,7]);
     assert.ok(pose.every(([path])=>path.includes('historia-'+set+'-')));
@@ -313,9 +327,10 @@ test('los planos ilustrados conservan sus ocho poses y la obra conserva sus acto
   const [lever]=art.decorate('nine',[{id:'control',draw(){throw Error('postura antigua');}}]);
   const calls=[],ctx=fakeContext(calls);
   for(const t of [.1,2.55,2.85,5.2,8])lever.draw(ctx,t,{w:720,h:540});
-  assert.ok(calls.slice(2).every(([img])=>img.path.includes('interlock')));
-  calls.length=0;lever.draw(ctx,8,{w:720,h:540,still:true});
-  assert.ok(calls[0][0].path.includes('nine-outro'));
+  assert.ok(calls.every(([img])=>img.path.includes('interlock')));
+  calls.length=0;const [gate]=art.decorate('nine',[{id:'signal',draw(){}}]);
+  for(const t of [.1,2.4])gate.draw(ctx,t,{w:720,h:540});
+  assert.deepEqual(calls.map(([,x,y])=>x/512+y/216*4),[4,0],'la compuerta se cierra');
 });
 test('el Centinela completa los 16 pasos del atlas y los misiles salen de la hombrera como sprites independientes',()=>{
  const S=scenes().win.ArcadeStoryScenes,robot=S.images.mecha={width:1536,height:1024};

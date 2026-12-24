@@ -114,7 +114,7 @@
       const keys=new Set([...keyboard,...touch.values()]),has=(a,b)=>keys.has(a)||keys.has(b);
       const i={drift:keys.has('KeyX')||btn(5),gas:has('ArrowUp','KeyW')||btn(7)||btn(12),brake:has('ArrowDown','KeyS')||btn(6)||btn(13),boost:has('Space','ShiftLeft')||keys.has('ShiftRight')||btn(0),
         left:has('ArrowLeft','KeyA')||btn(14)||pad?.axes[0]<-.22,right:has('ArrowRight','KeyD')||btn(15)||pad?.axes[0]>.22};
-      carry+=dt;while(carry>=1/120){i.driftTap=driftTap;driftTap=false;tick(i,1/120);carry-=1/120;}
+      carry+=dt*(window.ArcadeBalance?.pace()??1);while(carry>=1/120){i.driftTap=driftTap;driftTap=false;tick(i,1/120);carry-=1/120;}
       audio.loop('jeep',.26,0,.75+s.speed*.019);
     }
     renderer.draw(s,screen==='paused'?pausedFrom:screen,endTime);requestAnimationFrame(frame);
@@ -125,7 +125,6 @@
     image('assets/sprites/fuga-derrape.webp'),image('assets/sprites/fuga-agente.webp'),image('assets/sprites/fuga-valla.webp'),
     image('assets/worlds/mission-04/carretera-atardecer-v1.png'),image('assets/worlds/ciudad-fondo-v2.png'),
     image('assets/worlds/fuga-ruta.png'),image('assets/worlds/fuga-superficies.png')]).then(([cars,sky,verge,drift,officer,barrier,industry,city,props,materials])=>{
-    window.ArcadeStoryIllustrations?.load('fuga-intro');
     renderer=FugaRenderer.create(canvas.getContext('2d'),{cars,sky,verge,drift,officer,barrier,industry,city,props,materials});$('route-length').textContent='RUTA COSTERA / '+(FugaRoad.finish/1000).toLocaleString('es-CO')+' KM';screen='ready';ArcadeLoading.finish();menu.ready({autoPlay:true});requestAnimationFrame(frame);
   }).catch(()=>{ArcadeLoading.fail();menu.fail();});
   if(new URLSearchParams(location.search).has('debug'))window.__fuga={get state(){return s;},get screen(){return screen;},tick,render:()=>renderer.draw(s,screen,endTime)};

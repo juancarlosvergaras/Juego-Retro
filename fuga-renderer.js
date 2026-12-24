@@ -201,10 +201,6 @@
       for(const shot of s.shots)if(shot.z>=s.z)objects.push({z:shot.z,draw:()=>{const p=project(shot.z,shot.x);c.fillStyle='#ffe48b';c.fillRect(p.x,p.y-p.k*.64,Math.max(2,p.k*.07),Math.max(3,p.k*.18));}});
       objects.sort((a,b)=>b.z-a.z).forEach(o=>o.draw());
       c.restore();if(ui==='ready')return;
-      if(ui==='race'&&s.mode==='launch'&&s.age<2.25&&root.ArcadeStoryIllustrations?.draw(c,'fuga-intro',s.age,{w:W,h:H},2.15)){
-        root.ArcadePixelCinema?.finish(c);
-        label('EL FUGITIVO SE ADELANTA',480,43,20,'#fff5d7','center');return;
-      }
       if(ui==='ending'){
         if(end>=.65&&root.ArcadeStoryIllustrations?.draw(c,'fuga-outro',end-.65,{w:W,h:H},2.85)){
           root.ArcadePixelCinema?.finish(c);

@@ -3,7 +3,15 @@
  const cuts={deck:[12,344,642,172],tower:[674,49,347,474],jet:[1027,313,509,208],cloud:[16,576,570,164],crate:[616,677,296,206],heli:[936,640,600,240]};
  function create(images){
   function art(c,key,x,y,w,h){c.drawImage(images.airAtlas,...cuts[key],Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
-  function sky(c,w,h,time,camera){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#254566');g.addColorStop(.55,'#69a8c5');g.addColorStop(1,'#d1decc');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#ffedba';c.fillRect(w*.77,45,22,22);for(let i=0;i<7;i++){const span=w+650,x=((i*379-time*(10+i*2)-camera.x*.12)%span+span)%span-500;art(c,'cloud',x,70+(i*67)%(Math.max(160,h-60)),500,140);}root.ArcadeWorldLighting?.sky(c,{x:camera.x,y:camera.y},w,h,time,{mission:1});}
+  // Disco del sol por filas de dos píxeles, con el halo en el mismo escalonado.
+  function sun(c,x,y){
+    for(const [radius,color,alpha] of [[24,'#ffedba',.13],[18,'#ffedba',.2],[12,'#ffedba',1],[8,'#fff8dc',1]]){
+      c.globalAlpha=alpha;c.fillStyle=color;
+      for(let row=-radius;row<radius;row+=2){const half=Math.round(Math.sqrt(radius*radius-(row+1)*(row+1))/2)*2;c.fillRect(x-half,y+row,half*2,2);}
+    }
+    c.globalAlpha=1;
+  }
+  function sky(c,w,h,time,camera){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#254566');g.addColorStop(.55,'#69a8c5');g.addColorStop(1,'#d1decc');c.fillStyle=g;c.fillRect(0,0,w,h);sun(c,Math.round(w*.77+11),56);for(let i=0;i<7;i++){const span=w+650,x=((i*379-time*(10+i*2)-camera.x*.12)%span+span)%span-500;art(c,'cloud',x,70+(i*67)%(Math.max(160,h-60)),500,140);}root.ArcadeWorldLighting?.sky(c,{x:camera.x,y:camera.y},w,h,time,{mission:1});}
   // The insertion is drawn in world space on the very same plate that supports play.
   function insertSoldier(c,state,w,h){
     const L=root.ArcadeLevelThree,ground=state.geometry.platforms[0];

@@ -115,7 +115,7 @@
         }
       }};
   }
-  const finalFilm={rupture:['cenit-picado','cenit-mar'],escape:['ten-escape','cenit-estela'],home:['ten-home','cenit-regreso'],credits:['cenit-regreso']};
+  const finalFilm={rupture:['cenit-picado','cenit-mar'],escape:['ten-escape','cenit-estela'],home:['cenit-regreso'],credits:['cenit-regreso']};
   function finale(id,text,images){
     const plates=finalFilm[id],art=root.ArcadeStoryIllustrations;
     for(const plate of plates)art.load(plate);
@@ -140,7 +140,7 @@
     if(level===10&&part==='ending')shots=rows.map(([id,text])=>finale(id,text,images));
     else{const base=rows.map(([id])=>scene(id,images));shots=root.ArcadeStoryIllustrations?.decorate(level===9?'nine':'ten',base)||base;}
     return cinema.play({cues:root.ArcadeStoryCinema.buildCues(pages,shots),label:level===9?'Marea de hierro':'Último vector',
-      theme:level===9?'marea':'cenit',musicMode:part==='ending'?'victory':'explore',data:{audio},onDone});
+      theme:level===9?'marea':'cenit',musicMode:part==='ending'?'victory':'explore',data:{audio},ready:true,onDone});
   }
   root.ArcadeHorizonStory={play};
 })(window);

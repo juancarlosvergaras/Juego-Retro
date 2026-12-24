@@ -8,7 +8,7 @@
   // ancho variable (v.w, de 720 a 1320 según la ventana), con t en segundos reales.
   const STAGE_H=540,MIN_W=720,MAX_W=1320,MAX_PIXELS=1600;
   // Ritmo de lectura: letras por segundo, pausa antes de escribir, y espera tras la última letra.
-  const TYPE_RATE=48,TYPE_DELAY=.4,HOLD=1.5,READ=.03,TITLE_HOLD=3.6,FADE=.5,DEBOUNCE=.2,MAX_DT=2,CAPTION=150;
+  const TYPE_RATE=48,TYPE_DELAY=.4,HOLD=1.5,READ=.03,TITLE_HOLD=3.6,FADE=.5,DEBOUNCE=.2,MAX_DT=2,CAPTION=150,LEAVE=.75,REHEARSAL_WAIT=1.5;
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   const ease=u=>{u=clamp(u);return u*u*(3-2*u);};
 
@@ -125,10 +125,13 @@
     doc.body.append(layer);
 
     let session=null,timeline=null,raf=0,last=0,view=stage(960,540),still=false,lastAdvance=-1e9,padHeld=new Set(),shownText=null,lastPaint=-1e9,dirty=true;
+    // Fundido encadenado: último cuadro del plano anterior. `slow` mide si el equipo llega a la cadencia de la pantalla.
+    let previous=null,previousAge=1e9,lastShot=null,detail=1,slow=0,leaveTimer=0;
     const clock=()=>root.performance?.now?.()??Date.now();
 
     function resize(){
       const size=pixels(layer.clientWidth||root.innerWidth||960,layer.clientHeight||root.innerHeight||540,root.devicePixelRatio);
+      if(detail<1){size.width=Math.max(1,Math.round(size.width*detail));size.height=Math.max(1,Math.round(size.height*detail));}
       if(canvas.width!==size.width||canvas.height!==size.height){canvas.width=size.width;canvas.height=size.height;dirty=true;}
       view=stage(canvas.width,canvas.height);
       // In portrait keep the whole action between the two actors visible.
@@ -140,7 +143,16 @@
         view={w:MAX_W,h:STAGE_H,scale,ox:(canvas.width-MAX_W*scale)/2,oy:0};
       }
     }
+    // Guarda el cuadro que se está viendo para que el plano nuevo aparezca sobre él.
+    function keepFrame(){
+      if(still||!lastShot||!canvas.width)return;
+      try{
+        previous=previous||doc.createElement('canvas');previous.width=canvas.width;previous.height=canvas.height;
+        previous.getContext('2d').drawImage(canvas,0,0);previousAge=0;
+      }catch{previousAge=1e9;}
+    }
     function showCue(cue){
+      if(lastShot!==cue.shot){keepFrame();lastShot=cue.shot;}
       dirty=true;shownText=null;live.textContent=cue.text||(cue.title?[cue.title.kicker,cue.title.title,cue.title.sub].filter(Boolean).join('. '):'');
       title.hidden=!cue.title;
       if(cue.title){kicker.textContent=cue.title.kicker||'';name.textContent=cue.title.title||'';sub.textContent=cue.title.sub||'';title.classList?.toggle('story-title-big',!!cue.title.big);}
@@ -160,7 +172,7 @@
     }
     function paint(now){
       resize();lastPaint=now;dirty=false;
-      const cue=timeline.cue();if(!cue)return;
+      const cue=timeline.cue();if(!cue)return;session.painted=true;
       const c=canvas.getContext?.('2d');
       if(c){
         const shot=cue.shot,length=shot.dur||6,t=still?(shot.still??length*.6):timeline.shotTime();
@@ -171,9 +183,11 @@
           if(root.ArcadePixelCinema)root.ArcadePixelCinema.shot(c,shot,t,v);
           else shot.draw(c,t,v);
         }catch(error){if(!session.warned){session.warned=true;root.console?.warn?.('Plano «'+shot.id+'»:',error);}}c.restore();
-        // Cada plano entra desde negro.
-        const fade=still?0:1-clamp(timeline.shotTime()/FADE);
-        if(fade>0){c.setTransform(1,0,0,1,0,0);c.globalAlpha=fade;c.fillStyle='#05080d';c.fillRect(0,0,canvas.width,canvas.height);c.globalAlpha=1;}
+        // El primer plano entra desde negro; los demás se encadenan con el anterior.
+        const chained=previousAge<1e9;if(chained)previousAge=timeline.shotTime();
+        const fade=still?0:1-ease(timeline.shotTime()/FADE);
+        if(fade>0&&chained&&previous?.width){c.setTransform(1,0,0,1,0,0);c.globalAlpha=fade;c.drawImage(previous,0,0,canvas.width,canvas.height);c.globalAlpha=1;}
+        else if(fade>0){c.setTransform(1,0,0,1,0,0);c.globalAlpha=fade;c.fillStyle='#05080d';c.fillRect(0,0,canvas.width,canvas.height);c.globalAlpha=1;}
       }
       const text=cue.text.slice(0,timeline.typed());
       if(text!==shownText){shownText=text;subtitle.textContent=text;}
@@ -192,14 +206,33 @@
       const a=held.has(0)&&!padHeld.has(0),start=held.has(9)&&!padHeld.has(9);padHeld=held;
       if(!act)return;if(start)skip();else if(a)advance();
     }
+    // Ensayo: la primera vez que se dibuja una hoja de sprites hay que descomprimirla y
+    // medirla, y eso daba un tirón al entrar en cada plano. Mientras la pantalla sigue en
+    // negro se dibuja cada plano fuera de cuadro, uno por fotograma, y el reloj no corre.
+    function rehearse(now){
+      const plan=session.rehearsal;if(!plan)return false;
+      plan.start=plan.start??now;
+      if(!plan.ready&&now-plan.start<REHEARSAL_WAIT*1000)return true;
+      const step=now-plan.start<REHEARSAL_WAIT*2000?plan.steps.shift():null;if(!step){session.rehearsal=null;return false;}
+      try{
+        const [shot,t]=step,ctx=(plan.canvas=plan.canvas||Object.assign(doc.createElement('canvas'),{width:view.w,height:STAGE_H})).getContext('2d');
+        const v={w:view.w,h:STAGE_H,cx:view.w/2,dur:shot.dur||6,u:clamp(t/(shot.dur||6)),still,data:session.data||{}};
+        ctx.imageSmoothingEnabled=false;ctx.save();
+        try{if(root.ArcadePixelCinema)root.ArcadePixelCinema.shot(ctx,shot,t,v);else shot.draw(ctx,t,v);}finally{ctx.restore();}
+      }catch{}
+      return true;
+    }
     function frame(now){
       raf=0;if(!session)return;
+      if(rehearse(now)){last=now;pollPad();if(session&&!raf)raf=root.requestAnimationFrame(frame);return;}
       const dt=clamp((now-last)/1000,0,MAX_DT);last=now;
       pollPad();if(!session)return;
       timeline.update(dt);if(!session)return;
       shotAudio();
       // Con planos fijos basta repintar al cambiar algo (o cada medio segundo, por si llega una imagen).
-      if(dirty||now-lastPaint>=(still?500:1000/30-1))paint(now);
+      // En movimiento se dibuja a la cadencia de la pantalla; si el equipo no llega, baja el detalle, no los cuadros.
+      if(!still&&dt<.1){slow=dt>1/42?slow+1:Math.max(0,slow-2);if(slow>40&&detail>.45){detail*=.7;slow=0;dirty=true;}}
+      if(!still||dirty||now-lastPaint>=500)paint(now);
       raf=root.requestAnimationFrame(frame);
     }
     function advance(){
@@ -238,20 +271,34 @@
     function finish(){
       const ended=session;if(!ended)return;session=null;
       if(raf)root.cancelAnimationFrame?.(raf);raf=0;listen(false);
-      layer.hidden=true;title.hidden=true;credits.hidden=true;subtitle.textContent='';live.textContent='';shownText=null;
+      // La capa queda cerrada en el acto (teclado, menús y partida ya no la ven), pero su
+      // última imagen se desvanece sobre la escena siguiente.
+      if(ended.painted&&!still&&layer.classList&&root.setTimeout){
+        layer.classList.toggle('story-leaving',true);root.clearTimeout?.(leaveTimer);
+        leaveTimer=root.setTimeout(()=>{if(!session)layer.classList.toggle('story-leaving',false);},LEAVE*1000);
+      }
+      layer.hidden=true;title.hidden=true;credits.hidden=true;subtitle.textContent='';live.textContent='';shownText=null;lastShot=null;
       musicOff(ended.music,ended.theme);
       try{ended.focus?.focus?.({preventScroll:true});}catch{}
       ended.onDone?.();
     }
     // cues: lista de buildCues · theme: tema musical opcional · data: datos para los planos.
-    function play({cues=[],label,theme,musicMode,data,onDone}={}){
+    // ready: promesa de las imágenes (o true); con ella los planos se ensayan antes de empezar.
+    function play({cues=[],label,theme,musicMode,data,onDone,dissolve=false,ready}={}){
       if(session){session.onDone=onDone;session.data=data;}
       else{session={onDone,data,theme,music:musicOn(theme,musicMode),focus:doc.activeElement,warned:false};listen(true);}
       still=!!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-      layer.setAttribute('aria-label',label||'Historia');layer.classList?.toggle('story-still',still);layer.hidden=false;
+      layer.setAttribute('aria-label',label||'Historia');layer.classList?.toggle('story-still',still);layer.classList?.toggle('story-leaving',false);layer.classList?.toggle('story-enter',dissolve&&!still);layer.hidden=false;
+      previousAge=1e9;lastShot=null;slow=0;
       timeline=createTimeline(cues,{still,onCue:showCue,onDone:finish});
       pollPad(false);last=clock();lastAdvance=last;timeline.start();
       if(!session)return false;
+      session.rehearsal=null;
+      if(ready&&!still){
+        const shots=[...new Set(cues.map(cue=>cue.shot).filter(shot=>shot?.draw))];
+        const plan=session.rehearsal={ready:ready===true,steps:shots.flatMap(shot=>[[shot,.05],[shot,(shot.dur||6)*.6]])};
+        if(!plan.ready)Promise.resolve(ready).catch(()=>{}).then(()=>{plan.ready=true;});
+      }
       next.focus?.({preventScroll:true});paint(last);
       if(!raf)raf=root.requestAnimationFrame(frame);
       return true;

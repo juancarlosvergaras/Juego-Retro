@@ -1,0 +1,118 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const Balance=require('../balance'),Aim=require('../mouse-aim'),Kit=require('../pixel-kit'),Hud=require('../combat-hud'),Panel=require('../balance-panel');
+const Arsenal=require('../arsenal'),Encounter=require('../encounter'),Physics=require('../physics'),Controls=require('../controls');
+const read=f=>fs.readFileSync(require('node:path').join(__dirname,'..',f),'utf8');
+const memory=(data={})=>({getItem:k=>k in data?data[k]:null,setItem:(k,v)=>{data[k]=String(v);},data});
+const pages=fs.readdirSync(require('node:path').join(__dirname,'..')).filter(f=>f.endsWith('.html')&&read(f).includes('developer-mode.js'));
+
+test('sin ajustes, la tabla de balance devuelve exactamente los valores escritos en las reglas',()=>{
+ const b=Balance.create(memory());let seen=0;
+ for(const file of ['physics.js','encounter.js','enemies.js','final-boss.js','difficulty.js','progression.js']){
+  for(const [,id,fallback] of read(file).matchAll(/(?:tune|own)\('([\w.]+)',([\d.]+)\)/g)){seen++;assert.ok(b.item(id),file+' '+id);assert.equal(b.get(id),Number(fallback),file+' '+id);}
+ }
+ assert.ok(seen>=25,'reglas conectadas: '+seen);
+});
+test('un ajuste solo vale con la herramienta encendida, se guarda y se puede deshacer',()=>{
+ const store=memory(),b=Balance.create(store);
+ assert.ok(b.set('player.jump',560));assert.equal(b.get('player.jump'),430);
+ b.setEnabled(true);assert.equal(b.get('player.jump'),560);assert.equal(b.active,1);
+ const again=Balance.create(store);assert.equal(again.get('player.jump'),560);
+ b.set('player.jump',99999);assert.equal(b.get('player.jump'),b.item('player.jump').max);
+ assert.equal(b.set('player.jump',NaN),false);assert.equal(b.set('no.existe',1),false);
+ b.reset('player');assert.equal(b.get('player.jump'),430);assert.equal(b.active,0);
+ assert.equal(b.pace(),1);b.freeze(true);assert.equal(b.pace(),0);b.freeze(false);assert.equal(b.pace(),1);
+});
+test('un ajuste se copia y se pega sin aceptar basura',()=>{
+ const a=Balance.create(memory());a.setEnabled(true);a.set('enemies.health',2);a.set('hud.arrows',0);
+ const b=Balance.create(memory()),result=b.import(a.export());assert.ok(result.ok);assert.equal(result.count,2);assert.equal(b.get('enemies.health'),2);assert.equal(b.get('hud.arrows'),0);
+ assert.equal(b.import('{no').ok,false);assert.equal(b.import('[1]').ok,false);assert.equal(b.import('{"otra.cosa":3}').ok,false);assert.equal(b.get('enemies.health'),2);
+ assert.equal(Balance.create(memory({[Balance.KEY]:'{"version":1,"enabled":true,"values":[9]}'})).get('player.jump'),430);
+});
+test('los ajustes de armas modifican el arsenal y vuelven a su valor original',()=>{
+ const weapons=[null,{name:'Pistola',damage:1,rate:.2,speed:600,ammo:36},{name:'Misil',damage:8,impact:4,rate:.9,speed:400,ammo:3}];
+ const b=Balance.create(memory());Balance.linkWeapons(b,weapons);assert.equal(weapons[1].damage,1);
+ b.setEnabled(true);b.set('weapons.damage',2);b.set('weapons.1.damage',3);assert.equal(weapons[1].damage,6);assert.equal(weapons[2].damage,16);assert.equal(weapons[2].impact,8);
+ b.set('weapons.rate',2);assert.ok(Math.abs(weapons[1].rate-.1)<1e-9);
+ b.setEnabled(false);assert.deepEqual(weapons[2],{name:'Misil',damage:8,impact:4,rate:.9,speed:400,ammo:3});
+});
+test('todas las páginas de misión cargan el balance antes que las reglas y traen el panel',()=>{
+ assert.equal(pages.length,12);
+ for(const page of pages){const html=read(page),at=f=>html.indexOf('src="'+f+'"');
+  assert.ok(at('balance.js')>=0&&at('balance-panel.js')>at('developer-mode.js')&&html.includes('combat-hud.css'),page);
+  for(const rule of ['physics.js','arsenal.js','encounter.js','progression.js'])if(at(rule)>=0)assert.ok(at('balance.js')<at(rule),page+' '+rule);
+ }
+ for(const file of ['game.js','level-two-game.js','level-three-game.js','level-four-game.js','level-five-game.js','level-six-game.js','level-seven-game.js','level-eight-game.js','horizon-game.js','quimera-game.js','fuga-game.js'])assert.match(read(file),/ArcadeBalance\?\.pace\(\)/,file);
+});
+test('tocar un indicador abre el ajuste que lo gobierna',()=>{
+ const node=(...matches)=>({dataset:{slot:'7'},closest(selector){return selector.split(',').some(s=>matches.includes(s))?this:null;}});
+ assert.deepEqual(Panel.targetFor(node('.health-hud')),{group:'player',item:'player.health'});
+ assert.deepEqual(Panel.targetFor(node('.ammo-hud'),5),{group:'weapons',item:'weapons.5.damage'});
+ assert.deepEqual(Panel.targetFor(node('.weapon-dock','[data-slot]')),{group:'weapons',item:'weapons.7.damage'});
+ assert.equal(Panel.targetFor(node('.otra')),null);
+ const b=Balance.create(memory());for(const [,group,item] of Panel.TOUCH){assert.ok(b.groups.some(g=>g.id===group));if(item)assert.ok(b.item(item),item);}
+});
+
+test('la bala cruza el punto señalado con el mouse en todas las direcciones',()=>{
+ for(const slot of [3,4,5])for(let a=0;a<360;a+=15)for(const range of [90,220,420]){
+  const p={x:0,y:0,facing:1,form:'soldier'},shoulder=Aim.shoulder(p),r=a*Math.PI/180;
+  const target={x:shoulder.x+Math.cos(r)*range,y:shoulder.y+Math.sin(r)*range};
+  const out=Aim.apply({},p,target,slot),aim=out.aimVector;assert.ok(out.mouseAim);assert.ok(Math.abs(Math.hypot(aim.x,aim.y)-1)<1e-6);
+  const from=Arsenal.muzzle({...p,aim,facing:Math.sign(aim.x)||1},slot),dx=target.x-from.x,dy=target.y-from.y;
+  // El cambio de postura del soldado deja unos píxeles de margen: siempre menos que medio cuerpo.
+  const miss=Math.abs(dx*aim.y-dy*aim.x);assert.ok(miss<14,[slot,a,range,miss].join());
+ }
+});
+test('la mira cede ante el mando, la escalera y la carrera del lobo',()=>{
+ const p={x:0,y:0,facing:1,form:'soldier'},target={x:100,y:-20};
+ const pad={aimVector:{x:0,y:-1}};assert.equal(Aim.apply(pad,p,target),pad);
+ const idle={};assert.equal(Aim.apply(idle,{...p,ladder:{}},target),idle);assert.equal(Aim.apply(idle,{...p,form:'wolf'},target),idle);
+ assert.ok(Aim.apply({fire:true},{...p,form:'wolf'},target).aimVector);assert.equal(Aim.apply(idle,p,null),idle);
+});
+test('los botones y la rueda llegan al juego, y soltar fuera del lienzo deja de disparar',()=>{
+ const handlers={},log=[],canvas={width:200,height:100,addEventListener:(t,f)=>(handlers[t]??=[]).push(f),getBoundingClientRect:()=>({left:0,top:0,width:400,height:200}),focus(){},classList:{toggle(){}}};
+ const m=Aim.bind(canvas,{onPrimary:()=>log.push('fire'),onRelease:()=>log.push('stop'),onSecondary:d=>log.push('alt'+d),onWheel:d=>log.push('w'+d),onMiddle:()=>log.push('mid'),toWorld:p=>({x:p.x+1000,y:p.y})});
+ const send=(type,e={})=>handlers[type].forEach(f=>f({preventDefault(){},pointerType:'mouse',pointerId:1,isPrimary:true,buttons:0,button:0,clientX:100,clientY:50,...e}));
+ send('pointermove');assert.deepEqual(m.target,{x:1050,y:25});
+ send('pointerdown',{buttons:1});send('pointermove',{buttons:3});send('pointermove',{buttons:1});send('pointerup');
+ send('pointerdown',{button:1});send('wheel',{deltaY:120});send('wheel',{deltaY:-10});send('wheel',{deltaY:-40});
+ assert.deepEqual(log,['fire','alttrue','altfalse','stop','mid','w1','w-1']);
+ send('pointerdown',{buttons:1});m.reset();assert.equal(log.at(-1),'stop');assert.equal(m.target,null);
+});
+test('las preferencias del mouse se validan como el resto de los controles',()=>{
+ assert.equal(Controls.fresh().mouse,'free');assert.equal(Controls.clean({mouse:'classic',rightButton:'hook'}).rightButton,'hook');
+ const bad=Controls.clean({mouse:'x',rightButton:7});assert.equal(bad.mouse,'free');assert.equal(bad.rightButton,'auto');
+});
+
+test('los indicadores distinguen golpe, baja, daño recibido y cambio de dificultad',()=>{
+ const player=Physics.createPlayer(),encounter=Encounter.createEncounter(),foe={kind:'rifle',x:50,y:0,hp:3,maxHp:3},boss={x:0,y:0,hp:18,maxHp:18};
+ const t=Hud.createTracker(),state={player,encounter,enemies:[foe],bosses:[{unit:boss,name:'El Capataz'}]};
+ assert.deepEqual(t.read(state),[]);
+ foe.hp=2;assert.deepEqual(t.read(state).map(e=>[e.type,e.amount]),[['hit',1]]);
+ foe.hp=0;boss.hp=17;assert.deepEqual(t.read(state).map(e=>[e.type,e.name]),[['kill','Soldado'],['hit','El Capataz']]);
+ boss.maxHp=9;boss.hp=8;assert.deepEqual(t.read(state),[],'bajar la dificultad no es un golpe');
+ player.hitDirection=1;encounter.hp-=1;assert.deepEqual(t.read(state),[{type:'hurt',amount:1,direction:-1}]);
+});
+test('la munición avisa al llegar a la cuarta parte y el cuchillo nunca se agota',()=>{
+ const inventory={selected:3,ammo:{3:36}},state=()=>Hud.ammoState({inventory},{form:'soldier'}).state;
+ assert.equal(state(),'ok');inventory.ammo[3]=Math.ceil(Arsenal.weapons[3].ammo*.25);assert.equal(state(),'low');inventory.ammo[3]=0;assert.equal(state(),'empty');
+ inventory.selected=1;assert.equal(state(),'melee');assert.equal(Hud.ammoState({inventory},{form:'wolf'}).state,'free');
+});
+test('la flecha de un enemigo fuera de cuadro queda en el borde y apunta hacia él',()=>{
+ assert.equal(Hud.edgePoint(50,50,100,100),null);
+ const p=Hud.edgePoint(500,50,100,100,10);assert.equal(Math.round(p.x),90);assert.equal(Math.round(p.y),50);assert.equal(p.angle,0);
+});
+
+test('la biblioteca de pixel art cubre armas, formas y todas las voces de la radio',()=>{
+ for(let slot=1;slot<=9;slot++)assert.ok(Kit.art[Kit.ammoIcon[slot]],'arma '+slot);
+ for(const icon of Object.values(Kit.formIcon))assert.ok(Kit.art[icon],icon);
+ for(const group of Balance.groups)assert.ok(Kit.art[group.icon],group.icon);
+ const sheet=fs.readFileSync(require('node:path').join(__dirname,'../assets/sprites/retratos-radio-v2.webp'));assert.ok(sheet.length>1000);
+ assert.equal(Kit.faceFor('VEGA · PILOTO'),'vega');assert.equal(Kit.faceFor('EL CAPATAZ'),'capataz');assert.equal(Kit.faceFor('INÉS · MECÁNICA'),'ines');
+ assert.equal(Kit.faceFor('MEGAFONÍA DE LA OBRA'),null,'la voz de la obra no se delata');
+});
+test('la historia no usa láminas con personas ajenas al reparto',()=>{
+ const code=read('story-illustrations.js')+read('story-sprites.js')+read('horizon-story.js')+read('fuga-renderer.js')+read('quimera-story.js');
+ for(const plate of ['six-intro','eight-intro','eight-outro','nine-intro','nine-outro','quimera-intro','quimera-outro','ten-home','fuga-intro','cine-ines','cine-radio'])assert.ok(!code.includes(plate),plate);
+});

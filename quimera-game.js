@@ -33,7 +33,6 @@
   function show(id,title,copy,action){screen=id;clear();audio.setRunning(false);$('skip-scene').hidden=true;$('panel').hidden=false;$('heading').textContent=title;$('description').textContent=copy;$('go').textContent=action;$('tag').textContent=id==='down'?'FUERA DE COMBATE':'ESPECIAL 01 · DISTRITO QUIMERA';$('go').focus();$('pause').disabled=true;}
   function play(){screen='play';clear();$('panel').hidden=true;$('pause').disabled=false;audio.unlock();audio.setRunning(true);canvas.focus({preventScroll:true});}
   function scene(id,resume=false){
-    if(id==='ending')window.ArcadeStoryIllustrations?.load('quimera-outro');
     play();screen=id;if(!resume)sceneTime=0;
     $('skip-scene').hidden=false;$('notice').textContent=id==='arrival'?'Vega sobrevuela el muelle.':'Varela ha caído. Cap va a abrir la compuerta.';
   }
@@ -511,7 +510,7 @@
     if(!state.locked&&state.clears>0)goSignal();
     else if(!state.locked&&Math.floor(state.age*2)%3!==0)text('AVANZA  ▶',937,82,19,'#ffe39b','right');
   }
-  function frame(now){ArcadeProgression.showLives(document,profile);const dt=Math.min(.08,(now-last)/1000||0);last=now;pollPad();if(screen==='play'||cinematic()){acc+=dt;while(acc>=1/120){tick(1/120);acc-=1/120;}}else{acc=0;if(screen==='down')state.player.age+=dt;}render();requestAnimationFrame(frame);}
+  function frame(now){ArcadeProgression.showLives(document,profile);const dt=Math.min(.08,(now-last)/1000||0);last=now;pollPad();if(screen==='play'||cinematic()){acc+=dt*(window.ArcadeBalance?.pace()??1);while(acc>=1/120){tick(1/120);acc-=1/120;}}else{acc=0;if(screen==='down')state.player.age+=dt;}render();requestAnimationFrame(frame);}
   const paths=Q.characterSprites();paths.city='assets/worlds/distrito-quimera.png';
   paths.port='assets/worlds/quimera-puerto-dique.webp';paths.booth='assets/sprites/quimera-garita.png';paths.drain='assets/sprites/quimera-desague.png';
   paths.supplies='assets/sprites/quimera-suministros.png';

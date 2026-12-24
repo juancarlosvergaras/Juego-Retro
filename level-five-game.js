@@ -73,6 +73,6 @@
  // Cámara cercana: personajes más grandes fuera de cinemáticas y jefes.
  const view=ArcadeFrameBudget.createView?.(1.3)||{limit:1,update(){},draw(c,w,h,x,y,f,d,paint){paint();}},stage=document.querySelector('.viewport'),closeUp=()=>!stage?.classList?.contains?.('road-cinematic')&&!!$('boss-hud')?.hidden;
 
- function frame(t){ArcadeDeveloperMode.poll();ArcadeControls.poll(t);const plan=budget.plan(t,{paused,hidden:document.hidden,width:960,height:540}),dt=Math.min(.08,(t-last)/1000||0);last=t;if(loaded){if(!paused){acc+=dt;while(acc>=1/120){update(1/120);acc-=1/120;if(paused){acc=0;break;}}}else acc=0;if(plan.render){view.update(closeUp()?view.limit:1,dt);view.draw(ctx,960,540,p.x-s.camera.x,p.y-s.camera.y+56,p.facing||1,dt,()=>renderer.draw(ctx,s,p,e,powers,profile));}story?.render(paused||s.intro<5);if(plan.hud)ui();}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+ function frame(t){ArcadeDeveloperMode.poll();ArcadeControls.poll(t);const plan=budget.plan(t,{paused,hidden:document.hidden,width:960,height:540}),dt=Math.min(.08,(t-last)/1000||0);last=t;if(loaded){if(!paused){acc+=dt*(window.ArcadeBalance?.pace()??1);while(acc>=1/120){update(1/120);acc-=1/120;if(paused){acc=0;break;}}}else acc=0;if(plan.render){view.update(closeUp()?view.limit:1,dt);view.draw(ctx,960,540,p.x-s.camera.x,p.y-s.camera.y+56,p.facing||1,dt,()=>renderer.draw(ctx,s,p,e,powers,profile));}story?.render(paused||s.intro<5);if(plan.hud)ui();}requestAnimationFrame(frame);}requestAnimationFrame(frame);
 })();
 

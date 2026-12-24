@@ -11,7 +11,13 @@
     {id:'fuerte',name:'Difícil',health:1.35,damage:1.5,grace:1.2,points:1.25,text:'Enemigos más resistentes y ataques un 50 % más dañinos. Ganas un 25 % más de puntos.'},
     {id:'extrema',name:'Extremo',health:1.75,damage:2,grace:1,points:1.5,text:'Máxima resistencia enemiga, daño doble y menos protección entre golpes. Ganas un 50 % más de puntos.'}
   ];
-  const get=id=>levels.find(level=>level.id===id)||levels[1];
+  // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
+  const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
+  // Dificultad elegida por el jugador, con el ajuste de balance encima.
+  function get(id){
+    const level=levels.find(level=>level.id===id)||levels[1],health=tune('enemies.health',1),boss=tune('bosses.health',1),damage=tune('enemies.damage',1),grace=tune('player.grace',1);
+    return health===1&&boss===1&&damage===1&&grace===1?level:{...level,health:level.health*health,bossHealth:level.health*boss,damage:level.damage*damage,grace:Math.max(.01,level.grace*grace)};
+  }
   function load(storage){try{return get((storage||root.localStorage).getItem(key)).id;}catch{return 'normal';}}
   function save(id,storage){try{(storage||root.localStorage).setItem(key,get(id).id);return true;}catch{return false;}}
   function applyPlayerDamage(encounter,id){
@@ -27,9 +33,10 @@
   function apply(encounter,id){
     const level=applyPlayerDamage(encounter,id);
     for(const enemy of encounter.enemies)scaleEnemy(enemy,level);
-    scaleEnemy(encounter.boss,level,18);
-    scaleEnemy(encounter.finalBoss,level,encounter.finalBoss.stage===2?64:32);
-    encounter.finalBoss.healthScale=level.health;
+    const boss={...level,health:level.bossHealth??level.health};
+    scaleEnemy(encounter.boss,boss,18);
+    scaleEnemy(encounter.finalBoss,boss,encounter.finalBoss.stage===2?64:32);
+    encounter.finalBoss.healthScale=boss.health;
     return level;
   }
   const api={levels,get,load,save,apply,applyPlayerDamage,scaleEnemy};

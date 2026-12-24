@@ -86,7 +86,8 @@
     };
   }
   function lowStance(p,input){return p.form==='soldier'&&p.grounded&&p.crouching&&input.down&&!input.up&&!p.ladder&&!p.rope&&!p.jetpack;}
-  function movementInput(p,input){return input.fire&&!input.jumpPressed&&!p.rope&&!p.jetpack&&!p.heroFlight&&!input.jetpackPressed&&p.form!=='wolf'?{...input,up:false,down:!!lowStance(p,input),blockLadder:true}:input;}
+  // Con mouse las teclas arriba y abajo no apuntan: siguen sirviendo para subir y agacharse.
+  function movementInput(p,input){if(input.mouseAim)return input;return input.fire&&!input.jumpPressed&&!p.rope&&!p.jetpack&&!p.heroFlight&&!input.jetpackPressed&&p.form!=='wolf'?{...input,up:false,down:!!lowStance(p,input),blockLadder:true}:input;}
   function firingAim(input,facing,queuedAim){
     // Key releases can straddle simulation frames. A queued tap keeps the
     // direction at trigger time; a held trigger continues to track live aim.
@@ -165,6 +166,6 @@
     if(fighter&&onShot)onShot(p,'fistSwing');
     return true;
   }
-  const api={GUN_NOISE,noiseRadius,impactDamage,supplyRolls,grantAmmo,reflect,robotMuzzle,controlCode,fireKeys,triggerInput,createFireBuffer,movementInput,firingAim,aimInput,playerAim,weapons,createInventory,createPickups,canEquip,selectWeapon,collect,aimDirection,muzzle,fire,tickRobot,fireRobot,startAttack};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeArsenal=api;
+  const api={GUN_NOISE,noiseRadius,impactDamage,supplyRolls,grantAmmo,reflect,robotMuzzle,controlCode,fireKeys,triggerInput,createFireBuffer,movementInput,firingAim,aimInput,playerAim,weapons,createInventory,createPickups,canEquip,selectWeapon,collect,aimDirection,muzzle,fire,tickRobot,fireRobot,startAttack};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeArsenal=api;root.ArcadeBalance?.linkWeapons?.(weapons);}
 })(typeof window!=='undefined'?window:globalThis);
 

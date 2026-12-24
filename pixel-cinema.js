@@ -53,10 +53,58 @@
       pixels[i]=lut[key];pixels[i+1]=lut[key+1];pixels[i+2]=lut[key+2];
     }
   }
+  // ── Paso de paleta en la tarjeta gráfica ──
+  // Leer el lienzo, recorrerlo en JavaScript y volver a escribirlo costaba hasta
+  // 11 ms por cuadro. El mismo cálculo cabe en un sombreador: la tabla viaja una
+  // vez como textura y cada cuadro solo sube el plano ya dibujado.
+  const VERTEX='#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const FRAGMENT='#version 300 es\nprecision highp float;precision highp int;uniform sampler2D scene,lut;uniform ivec2 size;out vec4 color;'+
+    'const int bayer[16]=int[16](-8,0,-6,2,4,-4,6,-2,-5,3,-7,1,7,-1,5,-3);'+
+    'void main(){ivec2 at=ivec2(int(gl_FragCoord.x),size.y-1-int(gl_FragCoord.y));'+
+    'vec4 source=textureSize(scene,0)==size?texelFetch(scene,at,0):texture(scene,(vec2(at)+.5)/vec2(size));'+
+    'ivec3 c=ivec3(source.rgb*255.+.5);int bias=c.g<27?0:bayer[(at.y&3)*4+(at.x&3)];c=clamp(c+bias,0,255)>>3;'+
+    'color=vec4(texelFetch(lut,ivec2(c.g*32+c.b,c.r),0).rgb,1.);}';
+  let painter=null,veil=null,noGpu=false;
+  function createPainter(){
+    const canvas=root.document?.createElement?.('canvas');
+    const gl=canvas?.getContext?.('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+    if(!gl||!gl.createShader)return null;
+    const compile=(type,source)=>{const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);return shader;};
+    const program=gl.createProgram();
+    gl.attachShader(program,compile(gl.VERTEX_SHADER,VERTEX));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,FRAGMENT));
+    gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const slot=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,2,gl.FLOAT,false,0,0);
+    const texture=unit=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      for(const [name,value] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,name,value);};
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
+    texture(1);lut=lut||table();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,1024,32,0,gl.RGB,gl.UNSIGNED_BYTE,lut);
+    texture(0);
+    gl.uniform1i(gl.getUniformLocation(program,'scene'),0);gl.uniform1i(gl.getUniformLocation(program,'lut'),1);
+    const size=gl.getUniformLocation(program,'size');let smooth=false;
+    // Un plano ya viene a su tamaño; la escena jugable se reduce aquí mismo, sin lienzo intermedio.
+    return{canvas,run(source,w=source.width,h=source.height){
+      if(gl.isContextLost())return false;
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
+      const reduce=w!==source.width||h!==source.height;
+      if(reduce!==smooth){smooth=reduce;for(const name of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,name,reduce?gl.LINEAR:gl.NEAREST);}
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+      gl.uniform2i(size,w,h);gl.drawArrays(gl.TRIANGLES,0,3);return true;
+    }};
+  }
+  // Devuelve el lienzo con la paleta aplicada, o null si no hay tarjeta gráfica disponible.
+  function paletteOnGpu(source){
+    if(noGpu)return null;
+    try{painter=painter||createPainter();if(painter?.run(source))return painter.canvas;}
+    catch(error){if(error.name==='SecurityError')readable=false;}
+    // Contexto perdido o sin WebGL 2: el resto de la sesión usa el camino original.
+    painter=null;noGpu=true;grid=null;return null;
+  }
   // Conservar el detalle de las caras pequeñas en las entradas jugables.
   // En los planos completos la cuadrícula es independiente del monitor.
   function surface(w,h){
-    if(!grid)grid=root.document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+    if(!grid)grid=root.document.createElement('canvas').getContext('2d',{willReadFrequently:noGpu});
     if(grid.canvas.width!==w||grid.canvas.height!==h){
       grid.canvas.width=w;grid.canvas.height=h;readable=true;
     }
@@ -65,17 +113,17 @@
     return grid;
   }
   function present(c,w,h){
-    const src=grid.canvas;
-    if(readable){
+    const src=grid.canvas,ready=readable&&paletteOnGpu(src);
+    if(!ready&&readable){
       try{
-        const frame=grid.getImageData(0,0,src.width,src.height);
-        colorize(frame.data,src.width);grid.putImageData(frame,0,0);
+        const g=src.getContext('2d'),frame=g.getImageData(0,0,src.width,src.height);
+        colorize(frame.data,src.width);g.putImageData(frame,0,0);
       }catch(error){
         if(error.name!=='SecurityError')throw error;
         readable=false; // file:// puede permitir dibujar los sprites pero impedir la lectura.
       }
     }
-    c.save();c.imageSmoothingEnabled=false;c.drawImage(src,0,0,w,h);c.restore();
+    c.save();c.imageSmoothingEnabled=false;c.drawImage(ready||src,0,0,w,h);c.restore();
   }
   function shot(c,scene,time,v){
     const g=surface(Math.round(v.w/2),Math.round(v.h/2));
@@ -85,19 +133,35 @@
   }
   // Para las secuencias que se desarrollan en el escenario jugable, antes
   // de superponer las bandas, los rótulos y los controles.
-  function finish(c){
+  // Con `overlay` el resultado se muestra en una capa propia sobre el lienzo: volver a
+  // copiarlo en la escena obliga al navegador a sincronizar los dos lienzos cada cuadro.
+  function finish(c,{overlay=false}={}){
     // El escenario jugable se sigue pintando detrás de la historia a pantalla completa.
     storyLayer=storyLayer||root.document.getElementById('briefing');
     if(storyLayer?.hidden===false)return;
     const {width:w,height:h}=c.canvas;
     if(!w||!h)return;
     const step=h>=540?2:1;
+    if(overlay&&!noGpu&&readable&&c.canvas.after){
+      try{
+        veil=veil||createPainter();
+        if(veil?.run(c.canvas,Math.round(w/step),Math.round(h/step))){
+          const layer=veil.canvas;
+          if(layer.previousElementSibling!==c.canvas){layer.className='cinema-veil off';layer.setAttribute('aria-hidden','true');c.canvas.after(layer);}
+          else layer.classList.remove('off');
+          veil.on=true;return;
+        }
+      }catch(error){if(error.name!=='SecurityError')root.console?.warn?.('Paleta en GPU:',error);}
+      release();veil=null;noGpu=true;grid=null;
+    }
     const g=surface(Math.round(w/step),Math.round(h/step));
     g.imageSmoothingEnabled=true;
     g.drawImage(c.canvas,0,0,g.canvas.width,g.canvas.height);
     c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';
     present(c,w,h);c.restore();
   }
+  // La capa se desvanece sobre la partida: el paso de la secuencia al juego no da un salto.
+  function release(){if(veil?.on){veil.on=false;veil.canvas.classList.add('off');}}
   const clamp=x=>Math.max(0,Math.min(1,x));
   function smooth(x){const t=clamp(x);return t*t*(3-2*t);}
   // Las poses de cine son copias. El último paso cae en las coordenadas
@@ -151,6 +215,6 @@
     }
     c.restore();
   }
-  const api={shot,finish,colorize,actor,beam};
+  const api={shot,finish,release,colorize,actor,beam,get gpu(){return !!painter;}};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadePixelCinema=api;
 })(typeof window!=='undefined'?window:globalThis);

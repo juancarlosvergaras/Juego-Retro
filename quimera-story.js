@@ -88,9 +88,6 @@
       transmission(c,t,'LABORATORIO  /  SUERO NEUTRALIZADO','INÉS  ·  El traje responde a tus ojos. Apunta a la cerradura.');
     }else if(t<10){
       const a=t-4.5;
-      if(a>=1.4&&a<4.15&&root.ArcadeStoryIllustrations?.draw(c,'quimera-outro',a-1.4,{w:960,h:540},2.6)){
-        transmission(c,a,'COMPUERTA DE SERVICIO','INÉS  ·  ¡Está abierta! Primero los heridos. Yo cierro la marcha.');return;
-      }
       lab(c,art,.95);const doorX=568,sill=431;
       c.drawImage(art.booth,doorX-126,sill-181,252,190);
       const lift=clamp((a-1.25)/1.45),height=Math.round(114*(1-lift));
@@ -116,10 +113,25 @@
       transmission(c,a,'RUMBO A NUEVA YORK','VEGA  ·  Turno completo a bordo. Centella, ¿puedes seguirme?');
     }
   }
+  // El turno de noche busca una salida con el agua por las rodillas; Inés va delante.
+  function trapped(c,art,t){
+    lab(c,art,.62+t*.018);c.fillStyle='rgba(6,14,30,.46)';c.fillRect(0,0,960,540);
+    const floor=456,level=floor-34-t*3;
+    for(const [i,x] of [[0,250],[1,390],[2,600]]){
+      const px=x+t*34;
+      if(i===2){root.ArcadeStorySprites?.draw(c,'ines',t,px,floor,132);continue;}
+      const f=root.WORKER_RUN_FRAMES?.[Math.floor(t*11+i*3)%8];if(!f||!art.workers)continue;
+      const [sx,sy,sw,sh,pivot,dir]=f,k=.34;
+      c.save();c.translate(px,floor+i*4);c.scale(dir,1);c.drawImage(art.workers,sx,sy,sw,sh,-pivot*k,-sh*k,sw*k,sh*k);c.restore();
+    }
+    c.fillStyle='rgba(22,74,92,.74)';c.fillRect(0,level,960,540-level);
+    for(let i=0;i<34;i++){const x=(i*61+t*(26+i%5*9))%980-10,y=level+(i*23%84);c.fillStyle=i%4?'rgba(126,196,204,.36)':'rgba(214,244,240,.7)';c.fillRect(Math.round(x),Math.round(y),18+i%4*8,2);}
+    const blink=Math.sin(t*6)>0?.24:.08;c.fillStyle='rgba(210,44,30,'+blink+')';c.fillRect(0,0,960,540);
+  }
   function mount(host,art){
-    const scenes=root.ArcadeStoryScenes;
+    const scenes=root.ArcadeStoryScenes;root.ArcadeStorySprites?.load?.('ines');
     const shots=[
-      (c,t)=>{waterfront(c,art);helicopter(c,art,t,-75+(45+t*7.2)%150,19+.25*Math.sin(t),86);},
+      (c,t)=>{if(t<4.2){trapped(c,art,t);return;}waterfront(c,art);helicopter(c,art,t,-75+(45+t*7.2)%150,19+.25*Math.sin(t),86);},
       (c,t)=>{port(c,art,1,.37+.035*Math.sin(t*.3));sprite(c,art.blackWolf,2,t*9,310,466,2);sprite(c,art.gunner,0,t*7,710,442,1.8,-1);},
       (c,t)=>{lab(c,art,.97);sprite(c,art.scientist,13,t*6,490,450,2,-1);c.save();c.globalAlpha=.6+.13*Math.sin(t*2);sprite(c,art.hero,18,t*9,712,395+Math.sin(t)*4,1.45);c.restore();}
     ];

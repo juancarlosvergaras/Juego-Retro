@@ -65,6 +65,8 @@
     if(p.respawnProtection>0||e.developerInvulnerable||e.invincible||e.dead||p.burrow||(projectile&&p.cloak>0))return false;
     if(projectile&&p.shield>0){p.shield--;p.shieldFlash=.2;return false;}
     amount*=(scaled?e.combatDamage||1:1)*(p.form==='zombie'?.5:1);
+    // Daño a cero (ajuste de balance): el golpe se ignora por completo.
+    if(amount<=0)return false;
     e.damageTaken=(e.damageTaken||0)+amount;e.hp=Math.max(0,e.hp-amount);if(e.hp===0)e.dead=true;e.invincible=e.hitProtection||1.2;p.hurt=.32;p.hitDirection=p.x<sourceX?-1:1;p.vx=p.hitDirection*210;
     p.hitX=p.x;p.hitY=p.y-(p.form==='wolf'?35:25);p.claw=0;p.kick=0;
     return true;
@@ -104,7 +106,7 @@
     // La animación de muerte del Capataz arranca aunque el cazador caiga en el mismo instante; la transformación espera a la reaparición.
     if(e.boss.hp<=0&&e.boss.deathAge===undefined){Object.assign(e.boss,{deathAge:0,death:3.2,phase:'dead',flash:0,ladder:null,traverse:null,descending:false,vy:0});}
     if(e.dead)return;
-p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?require('./zombie-form'):root.ArcadeZombieForm).setBody(p,'wolf');p.heroFlight=false;p.jetpack=false;p.transform=1.2;p.claw=0;e.maxHp=8+(p.healthBonus||0);e.hp=e.maxHp;e.invincible=1.5;e.bullets=[];e.boss.active=false;e.won=true;}
+p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?require('./zombie-form'):root.ArcadeZombieForm).setBody(p,'wolf');p.heroFlight=false;p.jetpack=false;p.transform=1.2;p.claw=0;e.maxHp=2+(root.ArcadeBalance?.get?.('player.health')??START_HP)+(p.healthBonus||0);e.hp=e.maxHp;e.invincible=1.5;e.bullets=[];e.boss.active=false;e.won=true;}
   function transformationFrame(p){const progress=Math.max(0,Math.min(7,Math.floor((1.2-p.transform)/1.2*8)));return p.form==='soldier'?7-progress:progress;}
   function hitForeman(b,damage){
     if(b.hp<=0||!(damage>0))return;
@@ -178,7 +180,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     const edge=route[0],clamp=(x,s)=>Math.max(s.x+12,Math.min(s.x+s.w-12,x));
     const endX=edge.ladder?edge.ladder.x:clamp(p.x,edge.to),startX=edge.ladder?edge.ladder.x:clamp(endX,from);
     const dx=startX-b.x;b.phase='move';b.flash=0;b.facing=dx<0?-1:1;
-    if(Math.abs(dx)>2){b.x+=Math.sign(dx)*Math.min(Math.abs(dx),100*dt);return true;}
+    if(Math.abs(dx)>2){b.x+=Math.sign(dx)*Math.min(Math.abs(dx),100*(root.ArcadeBalance?.get?.('bosses.speed')??1)*dt);return true;}
     b.traverse={...edge,x:b.x,y:b.y,endX,endOffset:endX-edge.to.x,age:0,duration:.95,arc:Math.max(85,(b.y-edge.to.y)*.65)};
     b.grounded=false;b.phase=edge.ladder?'climb':'jump';b.ladder=edge.ladder||null;return true;
   }
@@ -240,7 +242,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
           b.x=Math.max(left,Math.min(right,b.x+b.facing*85*bossDt));
         }
         if(p.y>b.y+85||(platforms.length&&!whiteSupport(b,platforms))){b.descending=true;fallWhiteWolf(b,bossDt,platforms);}
-        if(b.grounded&&b.shot<=0&&!near){b.shot=2.1;const g=Final.whiteGun(b,p);b.flash=.16;b.gunAim=g;e.bullets.push({x:g.x,y:g.y,vx:g.facing*Math.cos(g.angle)*205,vy:Math.sin(g.angle)*205,life:Math.max(3,Math.hypot(p.x-g.x,p.y-25-g.y)/205+.15),enemy:true});}
+        if(b.grounded&&b.shot<=0&&!near){b.shot=2.1*(root.ArcadeBalance?.get?.('bosses.reload')??1);const g=Final.whiteGun(b,p);b.flash=.16;b.gunAim=g;e.bullets.push({x:g.x,y:g.y,vx:g.facing*Math.cos(g.angle)*205,vy:Math.sin(g.angle)*205,life:Math.max(3,Math.hypot(p.x-g.x,p.y-25-g.y)/205+.15),enemy:true});}
       }
     }
     for(const bullet of e.bullets){

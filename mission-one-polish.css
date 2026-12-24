@@ -38,6 +38,11 @@
    todo y las franjas de cine se superponen arriba y abajo. */
 #briefing{position:fixed;inset:0;z-index:500;margin:0;overflow:hidden;background:#05080d;color:#eef2f4;--story-top:10.5%;--story-bottom:15%}
 #briefing[hidden]{display:none}
+/* Al cerrar, la última imagen se funde sobre la escena siguiente; el epílogo entra fundiéndose sobre el vuelo. */
+#briefing[hidden].story-leaving{display:block;pointer-events:none;animation:story-leave .7s ease-in-out both}
+#briefing.story-enter{animation:story-enter .7s ease-in-out both}
+@keyframes story-leave{to{opacity:0}}
+@keyframes story-enter{from{opacity:0}}
 #briefing [hidden]{display:none!important}
 #briefing .story-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:crisp-edges;image-rendering:pixelated;background:#05080d}
 #briefing button{font:700 11px/1 Consolas,'Courier New',monospace;cursor:pointer}
@@ -75,7 +80,11 @@
 @keyframes story-blink{50%{opacity:.2}}
 @keyframes story-title-in{from{opacity:0;transform:translateY(-46%) scale(.96)}to{opacity:1;transform:translateY(-50%) scale(1)}}
 @media (max-height:420px){#briefing{--story-top:9%;--story-bottom:19%}}
-@media (prefers-reduced-motion:reduce){#radio .radio-icon,#briefing .story-subtitle::after,#briefing .story-hint,#briefing .story-title{animation:none}}
+@media (prefers-reduced-motion:reduce){#briefing.story-enter,#radio .radio-icon,#briefing .story-subtitle::after,#briefing .story-hint,#briefing .story-title{animation:none}}
+
+/* Capa de la paleta de cine sobre la escena jugable (pixel-cinema.js): llegada y rescate. */
+.cinema-veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:crisp-edges;image-rendering:pixelated;opacity:1;transition:opacity .4s ease-in-out}
+.cinema-veil.off{opacity:0}
 
 /* El aviso vacío del arranque no debe dibujar una caja oscura sobre el suelo. */
 .toast:empty{display:none}

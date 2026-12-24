@@ -1,0 +1,95 @@
+/* Indicadores comunes de combate y panel de balance (combat-hud.js, balance-panel.js). */
+canvas.pixel-icon{display:inline-block!important;width:auto!important;height:auto!important;min-width:0;min-height:0;image-rendering:pixelated;vertical-align:middle;flex:none}
+#game.aiming,canvas.aiming{cursor:none}
+.hud-label .pixel-icon,.arcade-lives .pixel-icon,.score-hud .pixel-icon{margin-right:5px;margin-top:-2px}
+
+/* Escala de los paneles: un solo valor para toda la interfaz. */
+.combat-hud,.hud .health-hud,.combat-feed,.mission-progress .progress-objective{zoom:var(--hud-scale,1)}
+
+/* Salud y munición avisan antes de agotarse. */
+.health-hud.health-low{border-color:#ff6a4d!important;animation:hud-alarm .7s steps(2) infinite}
+.health-hud.health-low .life-track i{background:#ff6a4d}
+.ammo-hud .ammo-icon{float:right;margin:0 0 0 10px}
+.ammo-hud .ammo-bar{display:block;height:4px;margin:4px 0 5px;background:#090f18;border:1px solid #506075}
+.ammo-hud .ammo-bar[hidden]{display:block;visibility:hidden}
+.ammo-hud .ammo-bar i{display:block;height:100%;background:#f7b64c}
+.ammo-hud.ammo-low{border-color:#ffb14a}.ammo-hud.ammo-low #ammo-count{color:#ffb14a}
+.ammo-hud.ammo-empty{border-color:#ff6a4d;animation:hud-alarm .7s steps(2) infinite}.ammo-hud.ammo-empty #ammo-count{color:#ff6a4d}
+.ammo-hud #fuel-value{display:inline}.ammo-hud .fuel-icon{margin-right:4px}
+@keyframes hud-alarm{50%{background:#5a1d18e6}}
+
+/* Bajas y rachas. */
+.combat-feed{position:absolute;right:16px;top:214px;display:grid;justify-items:end;gap:4px;pointer-events:none;z-index:2}
+.combat-feed[hidden]{display:none}
+.combat-feed p{display:flex;align-items:center;gap:6px;margin:0;padding:3px 7px;background:rgba(16,26,40,.74);border-right:3px solid #f7b64c;font:700 10px/1.3 Consolas,monospace;color:#e8edf2;animation:feed-in .16s steps(3)}
+.combat-feed p:nth-child(n+3){opacity:.6}
+.combat-feed .feed-boss{border-color:#ff6a4d;color:#ffd0c2}
+.combat-feed b{color:#ffcf6c;letter-spacing:1px}
+@keyframes feed-in{from{transform:translateX(18px);opacity:0}}
+
+/* Progreso y objetivo: barra vertical en las misiones que suben, horizontal en las que avanzan. */
+.mission-progress{position:absolute;inset:0;pointer-events:none;z-index:1}
+.mission-progress[hidden]{display:none}
+.mission-progress .progress-objective{position:absolute;left:14px;bottom:18px;max-width:240px;padding:6px 10px;background:rgba(16,26,40,.74);border-left:3px solid #f7b64c;font:700 11px/1.4 Consolas,monospace;color:#ffe49c}
+.mission-progress .progress-objective:empty{display:none}
+.mission-progress .fresh{animation:objective-new .9s steps(6)}
+@keyframes objective-new{0%{transform:translateX(-24px);background:#8a5f1c}60%{background:#8a5f1c}}
+.mission-progress .progress-track{position:absolute;left:18px;top:212px;bottom:104px;width:6px;background:#0a121ccc;border:1px solid #50607599}
+.mission-progress .progress-track i{position:absolute;left:0;right:0;bottom:0;height:var(--value,0%);background:#f7b64c;transition:height .3s}
+.mission-progress .progress-mark{position:absolute;left:10px;bottom:var(--at);transform:translateY(50%);opacity:.75;line-height:0}
+.mission-progress .progress-mark.done{opacity:1;filter:drop-shadow(0 0 3px #ffd36c)}
+.mission-progress .progress-label{position:absolute;left:14px;bottom:74px;font:700 10px Consolas,monospace;color:#dfe8ee;text-shadow:0 1px 3px #000,0 0 2px #000}
+.mission-progress.progress-across .progress-track{left:50%;right:auto;top:auto;bottom:10px;width:min(320px,34%);height:6px;transform:translateX(-50%)}
+.mission-progress.progress-across .progress-track i{top:0;right:auto;height:auto;width:var(--value,0%)}
+.mission-progress.progress-across .progress-mark{left:var(--at);bottom:9px;transform:translateX(-50%)}
+.mission-progress.progress-across .progress-label{left:50%;bottom:28px;transform:translateX(-50%)}
+
+/* La radio enseña a quien habla. */
+#radio .radio-icon.radio-portrait{width:64px;height:64px;padding:0;overflow:hidden;animation:none;border-color:#6fb7a8}
+#radio .radio-portrait canvas{display:block;width:64px;height:64px;image-rendering:pixelated}
+:root:not(.mobile-play) body:not(.mission-five):not(.mission-six) #radio{top:98px}
+
+/* Panel de balance. */
+.balance-panel{position:fixed;z-index:900;top:0;right:0;bottom:0;width:min(400px,100vw);display:flex;flex-direction:column;gap:9px;padding:14px;background:#101a26f7;border-left:2px solid #977840;color:#e8edf2;font:12px/1.4 Consolas,monospace;box-shadow:-12px 0 40px #000a}
+.balance-panel[hidden]{display:none}
+.balance-panel header{display:flex;align-items:center;justify-content:space-between}
+.balance-panel h2{margin:0;font-size:18px;color:#ffd278}
+.balance-panel button{padding:7px 9px;background:#1f2e3c;border:1px solid #4c6072;border-radius:4px;color:#e8edf2;font:700 11px Consolas,monospace;cursor:pointer}
+.balance-panel button:hover,.balance-panel button:focus-visible{border-color:#f7b64c}
+.balance-panel button:disabled{opacity:.25;cursor:default}
+.balance-switch{display:flex;align-items:center;gap:8px;cursor:pointer}
+.balance-panel input{accent-color:#f7b64c}
+.balance-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.balance-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;font-size:10px}
+.balance-tabs button[aria-pressed=true]{background:#4d4029;border-color:#ffce6c;color:#ffe7ae}
+.balance-body{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
+.balance-row{display:grid;grid-template-columns:1fr 78px 26px;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #ffffff12}
+.balance-row label{display:grid;gap:3px}.balance-row input[type=range]{width:100%;margin:0}.balance-row input[type=checkbox]{justify-self:start;width:17px;height:17px;margin:0}
+.balance-row output{text-align:right;color:#b8c5d0}.balance-row.changed output{color:#ffcf6c;font-weight:700}
+.balance-row.found{background:#4d402966}
+.balance-row .balance-undo{padding:3px 0}
+.balance-weapon{border-bottom:1px solid #ffffff1c}.balance-weapon summary{display:flex;align-items:center;gap:8px;padding:8px 4px;cursor:pointer;font-weight:700}
+.balance-panel footer{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.balance-notice{margin:0;min-height:17px;color:#8fe3cf}.balance-help{color:#b8c5d0;margin:4px 0 10px}
+.balance-paste{width:100%;box-sizing:border-box;background:#0a121c;color:#e8edf2;border:1px solid #4c6072;font:11px Consolas,monospace}
+.balance-paste[hidden],.balance-panel button[hidden]{display:none}
+.balance-entry{border-top:1px solid #97784055;margin-top:14px;padding-top:6px}
+#balance-badge{cursor:pointer;font:inherit}#balance-badge[hidden]{display:none}
+.pixel-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pixel-gallery figure{margin:0;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;background:#1a2734;border-radius:4px}
+.pixel-gallery figcaption{font-size:9px;color:#9fb0bd;overflow-wrap:anywhere;text-align:center}
+/* Con el balance encendido los indicadores se pueden tocar. */
+.balance-on :is(.health-hud,.jump-hud,.ammo-hud,.boss-hud,.score-hud,#challenge-status,.progress-objective){pointer-events:auto;cursor:pointer;outline:1px dashed #ffcf6c88;outline-offset:2px}
+.balance-on :is(.health-hud,.jump-hud,.ammo-hud,.boss-hud,.score-hud,#challenge-status,.progress-objective):hover{outline-color:#ffcf6c}
+
+@media(max-width:720px){
+  .combat-feed{top:120px;right:10px}
+  .mission-progress .progress-objective{display:none}
+  .mission-progress .progress-track,.mission-progress .progress-label{display:none}
+  #radio .radio-icon.radio-portrait,#radio .radio-portrait canvas{width:44px;height:44px}
+}
+:root.mobile-play :is(.mission-progress .progress-track,.mission-progress .progress-objective,.mission-progress .progress-label){display:none}
+@media(prefers-reduced-motion:reduce){.health-low,.ammo-empty,.combat-feed p,.mission-progress .fresh{animation:none!important}}
+/* Contra un jefe el combate ocupa lo alto del cuadro: la radio baja y el saldo cede sitio. */
+:root:not(.mobile-play) body:not(.mission-five):not(.mission-six) .boss-battle #radio{top:auto;bottom:128px}
+.game-card:has(>.boss-hud:not([hidden])) .score-hud .pixel-icon{display:none}

@@ -1,8 +1,22 @@
-# Teclado, mando Xbox y rendimiento
+# Mouse, teclado, mando Xbox y rendimiento
 
-Disponible en ambas misiones desde **Ajustes → Configurar teclado / mando Xbox**, o directamente desde la pausa. Las asignaciones se guardan por navegador y dominio, independientemente de las partidas.
+Disponible en todas las misiones desde **Ajustes → Configurar mouse, teclado y mando**, o directamente desde la pausa. Las asignaciones se guardan por navegador y dominio, independientemente de las partidas.
 
 Conecta el mando por USB o Bluetooth y pulsa un botón. El panel indica si el navegador lo detectó. El teclado permanece como respaldo y Esc siempre permite pausar. También puedes elegir «Solo teclado».
+
+## Controles del mouse
+
+La misión 1 es la referencia. El resto de las misiones conserva por ahora su propio apuntado con el mouse.
+
+| Control | Acción |
+| --- | --- |
+| Mover el puntero | Apuntar en cualquier dirección |
+| Clic izquierdo | Disparar o atacar, también mantenido |
+| Clic derecho | Poder o golpe secundario (se puede cambiar a poder, patada o gancho) |
+| Rueda | Cambiar de arma |
+| Clic de la rueda | Cambiar de poder |
+
+El apuntado libre se puede cambiar por el clásico, que dispara hacia donde mira el personaje. Al usar el teclado o el stick derecho para apuntar, la mira del mouse cede el control hasta que se vuelve a mover.
 
 ## Controles Xbox predeterminados
 

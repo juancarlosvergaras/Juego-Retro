@@ -129,7 +129,7 @@
     let changed=false;
     for(const note of notes){
       if(!river&&note.type==='boss')for(const id of ['cenit-picado','cenit-mar'])window.ArcadeStoryIllustrations?.load(id);
-      if(note.type==='foremanDown')window.ArcadeStoryIllustrations?.load('nine-outro');
+      if(note.type==='foremanDown')window.ArcadeStoryIllustrations?.load('nine-interlock');
       if(note.type==='weaponSound')audio.play(note.sound,{gain:.4});
       if(events[note.type]){const [effect,gain]=events[note.type];audio.play(effect,{gain});}
       if(note.type==='radio'&&(river||tutorial.state.enabled||note.text.includes('Cénit')))radio(note.text,4.5);
@@ -215,7 +215,7 @@
     if(mode==='play'){
       if(state.rig&&!deckUI.ready){if(!preparingDeck)prepareDeck();requestAnimationFrame(frame);return;}
       if(state.rig)deckUI.bind(state);
-      const held=input();accumulator+=elapsed;
+      const held=input();accumulator+=elapsed*(window.ArcadeBalance?.pace()??1);
       while(accumulator>=1/120&&mode==='play'&&(!state.rig||deckUI.ready)){accumulator-=1/120;update(held,1/120);sight.consume();}
       if(mode==='play'){
         renderer.draw(state,null,sight.cursor);

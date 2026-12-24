@@ -192,6 +192,9 @@
   function landingPose(p){
     return p.landing>0&&(Math.abs(p.vx||0)<=15||p.landing>.16);
   }
+  // Con la mira libre casi nunca se apunta en horizontal exacto: hasta unos 17° el
+  // cuerpo conserva la postura recta y solo el arma sigue al cursor.
+  const tilted=aim=>Math.abs(aim.y)>.3;
   function pose(p,mode={},encounter={}){
     // Position drives the climbing cycle, so stopping on a rung freezes the pose.
     if(p.ladder)return{sheet:'mobility',row:0,frame:((Math.floor(p.y/6.5)%4)+4)%4,armed:false};
@@ -200,7 +203,7 @@
     const slot=encounter.inventory?.selected,action=encounter.weaponAction;
     const melee=slot===1||slot===2,attacking=!!action&&action.slot===slot&&action.age<action.duration;
     if(melee&&!mode.sliding&&!mode.crouching&&!p.crouching&&!landingPose(p)&&(p.grounded||p.jetpack||attacking))return{sheet:'melee',row:slot-1,frame:meleeFrame(action,slot),armed:false};
-    if(p.jetpack){const a=p.aim||{x:p.facing,y:0};return{row:a.y?(a.y<0?6:7):5,frame:a.y?(Math.abs(a.x)>.2?3:0):attacking&&action.age<.1?1:0,armed:true};}
+    if(p.jetpack){const a=p.aim||{x:p.facing,y:0};return{row:tilted(a)?(a.y<0?6:7):5,frame:tilted(a)?(Math.abs(a.x)>.2?3:0):attacking&&action.age<.1?1:0,armed:true};}
     const moving=Math.abs(p.vx)>15,cycle=cycleFrame(p.walkCycle||0)>>1;
     if(mode.sliding&&p.grounded)return{sheet:'slide',row:0,frame:Math.min(5,Math.floor((1-p.slide/.44)*6)),armed:false};
     if(landingPose(p)&&p.grounded)return{row:4,frame:p.landing>.14?3:p.landing>.06?4:5,armed:false};
@@ -209,7 +212,7 @@
       const firing=action&&(!encounter.inventory||action.slot===encounter.inventory.selected)&&action.age<Math.max(.26,Math.min(action.duration||0,.4));
       if(firing){
         const aim=p.aim||{x:p.facing,y:0};
-        if(aim.y)return{row:aim.y<0?6:7,frame:Math.abs(aim.x)>.2?3:0,armed:true};
+        if(tilted(aim))return{row:aim.y<0?6:7,frame:Math.abs(aim.x)>.2?3:0,armed:true};
         return{row:3,frame:1,armed:true};
       }
       return p.vy>0?{row:4,frame:p.vy<220?0:p.vy<450?1:2,armed:false}:{row:3,frame:p.vy< -200?1:2,armed:false};
@@ -219,7 +222,7 @@
     if(mode.sliding)return{row:3,frame:0,armed:false};
     if(p.idleGesture)return{row:0,frame:Math.floor((p.idleTime||0)*2)%6,armed:false};
     const a=p.aim||{x:p.facing,y:0};
-    if(a.y)return{row:a.y<0?6:7,frame:(Math.abs(a.x)>.2?3:0)+Math.floor(p.anim*3)%3,armed:true};
+    if(tilted(a))return{row:a.y<0?6:7,frame:(Math.abs(a.x)>.2?3:0)+Math.floor(p.anim*3)%3,armed:true};
     if(moving)return{row:Math.abs(p.vx)>170?2:1,frame:cycle,armed:true};
     const age=encounter.weaponAction?encounter.weaponAction.age:10;
     return{row:5,frame:age<.1?1:age<.2?2:0,armed:true};

@@ -4,34 +4,36 @@
   // (story-cinema.js, planos en mission-one-scenes.js); la radio acompaña el
   // ascenso sin detener la partida. Cada página es un subtítulo de su plano, en
   // orden; una página sin texto deja el plano en silencio.
+  // Hilo de la misión: el Capataz no manda en la torre, sujeta la puerta de lo que
+  // hay en la azotea. Lo va contando él mismo por la megafonía, sin decir quién es.
   const briefing=[
-    {text:'La guerra terminó. La ciudad se quedó sin ley y con demasiadas recompensas por cobrar.'},
-    {text:'Lo llaman Cap Dollar. Caza a quien nadie más se atreve a buscar. Vega pilota; él cobra.'},
-    {text:'El contrato de esta noche se llama el Capataz. Tomó una torre a medio construir, y los obreros dejaron de volver a casa.'},
-    {text:'Los que escaparon no hablan de un hombre. Hablan de un lobo blanco.'}
+    {text:'La guerra terminó un martes. El miércoles, la ciudad ya tenía precio. Desde entonces, cada noche se apaga una ventana más.'},
+    {text:'Cap Dollar cobra por cazar lo que otros dejan escapar. Vega lo lleva hasta la puerta y vuelve por él. Siempre.'},
+    {text:'Esta noche el nombre es el Capataz. Los obreros entraron a su torre un lunes. Nadie ha fichado la salida.'},
+    {text:'Solo bajó uno. Dijo que la puerta de arriba estaba arañada por dentro, y luego dos palabras: lobo blanco.'}
   ];
   // Tras el vuelo de victoria: la mordida y el rastro que deja.
   const outro=[
-    {text:'El Capataz cayó. Pero antes de caer alcanzó a morder, y esa mordida no sangra: arde.'},
-    {text:'Sus últimas palabras hablaban de un rey enterrado al otro lado de la ciudad. Vega ya puso rumbo.'}
+    {text:'Con el último aliento, el Capataz alcanzó a morder. La mordida no sangra: arde. Y algo ahí dentro ha empezado a respirar.'},
+    {text:'Él nunca mandó en la torre: vigilaba la puerta. Quien le pagaba sirve a un rey enterrado, y Vega ya puso rumbo a su tumba.'}
   ];
-  const VEGA='VEGA · PILOTO',CAP='CAP DOLLAR';
+  const VEGA='VEGA · PILOTO',CAP='CAP DOLLAR',SPEAKER='MEGAFONÍA DE LA OBRA',BOSS='EL CAPATAZ';
   const beats=[
-    {id:'start',who:VEGA,text:'Cap, aquí Vega. Te recojo en la azotea cuando caiga el Capataz. Son veinte pisos: no te entretengas.',when:c=>c.arrived},
-    {id:'workers',who:CAP,text:'Los obreros huyen. Todavía queda gente viva en este sitio.',when:c=>c.workersAlerted},
-    {id:'militia',who:VEGA,text:'Milicia del Capataz. Disparan a todo lo que se mueve: cúbrete tras las losas.',when:c=>c.enemyAlert},
-    {id:'hurt',who:VEGA,text:'Estás sangrando, Cap. Busca un botiquín rojo antes de seguir subiendo.',when:c=>c.hp<=2&&c.hp>0&&!c.won},
-    {id:'floor5',who:VEGA,text:'Piso cinco. Hay un depósito de gasolina un piso más arriba; tu jetpack lo agradecerá.',when:c=>c.floor>=5},
-    {id:'floor10',who:VEGA,text:'Mitad del camino. Los sensores captan algo grande ahí arriba… y no tiene pulso humano.',when:c=>c.floor>=10},
-    {id:'floor15',who:CAP,text:'Marcas de garra en el hormigón. Esto no figuraba en el contrato.',when:c=>c.floor>=15},
-    {id:'boss',who:VEGA,text:'¡Ahí está! El Capataz… o lo que queda de él. ¡Es el Lobo Blanco!',when:c=>c.bossActive},
-    {id:'bite',who:CAP,text:'Me ha mordido antes de caer. Algo cambia dentro de mí… fuerza. Hambre.',when:c=>c.won&&!c.transforming},
-    {id:'roof',who:VEGA,text:'Tus constantes se han disparado, Cap. Sea lo que sea, úsalo: la escalera a la azotea está abierta.',when:c=>c.won&&!c.transforming,after:'bite'},
-    {id:'black',who:VEGA,text:'¡Otro más! Negro, enorme y armado. Ese es el que manda en la manada.',when:c=>c.finalActive},
-    {id:'mutate',who:VEGA,text:'¡No se muere! ¡Está mutando! ¡Acaba con él, Cap!',when:c=>c.finalStage===2},
-    {id:'rescue',who:VEGA,text:'¡Azotea despejada! Te tengo a la vista. Sujétate: nos vamos de aquí.',when:c=>c.extraction}
+    {id:'start',who:VEGA,text:'Cap, aquí Vega. Veinte pisos y una azotea donde pueda recogerte. Si a las dos no has salido, entro yo.',when:c=>c.arrived},
+    {id:'workers',who:CAP,text:'Los obreros corren hacia la calle. No huyen de mí. Lo que les da miedo está más arriba.',when:c=>c.workersAlerted},
+    {id:'militia',who:VEGA,text:'Esos no son obreros: son milicia, y cobran por que nadie suba. Cúbrete tras las losas.',when:c=>c.enemyAlert},
+    {id:'hurt',who:VEGA,text:'Te oigo respirar mal, Cap. Hay botiquines rojos en la obra. Busca uno antes de seguir.',when:c=>c.hp<=2&&c.hp>0&&!c.won},
+    {id:'floor5',who:SPEAKER,text:'Turno de noche, atención. Hay un hombre en el piso cinco. Que nadie le abra la puerta de arriba.',when:c=>c.floor>=5},
+    {id:'floor10',who:VEGA,text:'Mitad del camino. Veo dos focos de calor ahí arriba, Cap. El contrato hablaba de uno.',when:c=>c.floor>=10},
+    {id:'floor15',who:SPEAKER,text:'Todavía estás a tiempo, cazador. Yo también subí a cobrar. Baja mientras tengas manos.',when:c=>c.floor>=15},
+    {id:'boss',who:BOSS,text:'¿Oyes cómo araña? Llevo seis noches sujetando esa puerta. No voy a dejar que la abras.',when:c=>c.bossActive},
+    {id:'bite',who:BOSS,text:'Ya no puedo con ella… Ahora la puerta la cuidas tú.',when:c=>c.won&&!c.transforming},
+    {id:'roof',who:VEGA,text:'Cap, tu pulso va a doscientos. Sea lo que sea esa mordida, úsala: la escalera a la azotea está abierta.',when:c=>c.won&&!c.transforming,after:'bite'},
+    {id:'black',who:VEGA,text:'El segundo foco, Cap. Negro, enorme… y te mira como si ya fueras de los suyos.',when:c=>c.finalActive},
+    {id:'mutate',who:VEGA,text:'¡Ha caído y se está levantando! Eso ya no es un lobo. ¡Acaba con él, Cap!',when:c=>c.finalStage===2},
+    {id:'rescue',who:VEGA,text:'Azotea despejada. Te dije que volvía. Sujétate, y por el camino me explicas esa mordida.',when:c=>c.extraction}
   ];
-  const epilogue='El Capataz solo era un perro guardián. La manada obedece a un rey, y Vega ya ha puesto rumbo a su puerta.';
+  const epilogue='El Capataz guardaba una puerta. La manada obedece a un rey, y la mordida ya late por su cuenta. Vega ha puesto rumbo a las ruinas.';
   // `list` son los avisos de la mision; `ambient` marca los que caducan cuando
   // llega un aviso de historia y `series` los que se sustituyen entre si.
   function createRadio(list=beats,ambient=/^(workers|militia|hurt|floor)/,series=/^floor/){
@@ -63,20 +65,28 @@
     panel.innerHTML='<span class="radio-icon" aria-hidden="true">◉</span><div><span class="radio-speaker"></span><span class="radio-text"></span></div>';
     host.append(panel);
     const speaker=panel.querySelector('.radio-speaker'),text=panel.querySelector('.radio-text');let shown=null;
+    // Con la biblioteca de pixel art, la radio enseña el rostro de quien habla.
+    const Kit=root.ArcadePixelKit,badge=panel.querySelector('.radio-icon');let face=null;Kit?.portraitSheet?.();
+    function portrait(who,age,length){
+      const id=Kit?.faceFor?.(who);
+      if(!id){if(face!==false){face=false;badge.classList.toggle('radio-portrait',false);badge.textContent='';if(Kit?.icon)badge.append(Kit.icon('radio',2));else badge.textContent='◉';}return;}
+      if(!face){face=doc.createElement('canvas');face.width=face.height=Kit.FACE;badge.textContent='';badge.append(face);badge.classList.toggle('radio-portrait',true);}
+      const talking=age<length/24;Kit.portrait(face.getContext('2d'),id,0,0,Kit.FACE,talking?Math.floor(age*8)%2:0);
+    }
     const Cinema=root.ArcadeStoryCinema,Scenes=root.ArcadeStoryScenes,player=Cinema?.create(doc)||null;
     // Las imágenes de los planos se piden ya, sin esperar: un plano dibuja lo que haya llegado.
-    try{Scenes?.load(set);}catch{}
+    let art=null;try{art=Scenes?.load(set);}catch{}
     const eyebrow=config.eyebrow||'MISIÓN 01 · LA OBRA';
     // Una sola llamada al callback, aunque se salte, se cierre o falle el reproductor.
     function run(kind,list,options,label,callback,extra={}){
       let called=false;const done=()=>{if(called)return;called=true;callback?.();};
       // Las imágenes que solo usa esta secuencia (p. ej. 'eight:finale') se piden ahora.
-      try{Scenes?.load(set+':'+kind);}catch{}
+      let extraArt=null;try{extraArt=Scenes?.load(set+':'+kind);}catch{}
       const shots=Scenes?.sequence?.(set,kind)||[];
       if(!player||!Cinema||!shots.length||!list?.length){done();return false;}
       const film=root.ArcadeStoryIllustrations?.decorate(set,shots)||shots;
       const cues=Cinema.buildCues(list,film,options);
-      if(!cues.length||!player.play({cues,label,musicMode:kind==='intro'?'explore':'victory',theme:extra.theme,data:extra.data,onDone:done})){done();return false;}
+      if(!cues.length||!player.play({cues,label,musicMode:kind==='intro'?'explore':'victory',theme:extra.theme,data:extra.data,dissolve:kind!=='intro',ready:Promise.all([art,extraArt]),onDone:done})){done();return false;}
       return true;
     }
     return{radio,epilogue:config.epilogue||epilogue,player,
@@ -86,7 +96,7 @@
       finale(data,callback){const script=typeof config.finale?.script==='function'?config.finale.script(data||{}):config.finale?.script;return run('finale',script,{},config.finale?.label||'Epílogo',callback,{theme:config.finale?.theme,data});},
       reset(){radio.reset();panel.hidden=true;shown=null;},
       update(c,dt){radio.update(c,dt);},
-      render(blocked){const current=blocked?null:radio.state.current;if(current?.id!==shown?.id){shown=current;if(current){speaker.textContent=current.who;text.textContent=current.text;}}panel.hidden=!current;if(current)panel.classList.toggle('leaving',radio.state.age>current.duration-.35);}
+      render(blocked){const current=blocked?null:radio.state.current;if(current?.id!==shown?.id){shown=current;if(current){speaker.textContent=current.who;text.textContent=current.text;}}panel.hidden=!current;if(current)portrait(current.who,radio.state.age,current.text.length);if(current)panel.classList.toggle('leaving',radio.state.age>current.duration-.35);}
     };
   }
   const config={briefing,outro,beats,epilogue,eyebrow:'MISIÓN 01 · LA OBRA',scenes:'one'};

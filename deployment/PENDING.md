@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T053024Z
+
+La misión 4 adopta el estándar de shooter, con la historia del lote 10 y una salida continua en la que Cap cambia la moto por el mini tanque. Las hojas se preparan en la carga para que la escena no se frene. Pasaron las 1.126 pruebas y se verificaron los 508 archivos públicos. [Cambios y verificación](releases/20261224T053024Z.md)
+
 ## Publicado en Mac mini · 20261224T050418Z
 
 La misión 3 adopta el estándar de shooter, con la historia del lote 09, un Centinela que avisa sus ataques y una salida continua en la cubierta. En móvil, la barra del jefe ya no tapa botones. Pasaron las 1.122 pruebas y se verificaron los 508 archivos públicos. [Cambios y verificación](releases/20261224T050418Z.md)

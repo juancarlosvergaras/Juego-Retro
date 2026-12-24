@@ -1,32 +1,32 @@
 (function(root){
   'use strict';
-  // Aspecto del Expreso 13 sobre el dibujante del combate (quimera-renderer.js): estaciones, cuatro
-  // coches en corte con el paisaje corriendo por las ventanillas, objetos que caen o se lanzan y el
+  // Aspecto del Expreso 13 sobre el dibujante del combate (quimera-renderer.js): estaciones, el tren
+  // cerrado visto por fuera, sus cuatro coches por dentro con el paisaje corriendo por las ventanillas, objetos que caen o se lanzan y el
   // maquinista. No toca las reglas: lee `state.ride`, `state.jolt`, `state.props` y `state.slicks`.
   const Q=root.ArcadeTren,W=960,TOP=90,CURB=305,T=Q.TRAIN;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t);},hash=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v);};
-  // Los andenes se mueven con el viaje; todo lo que está en ellos los acompaña.
-  const shift=(s,x)=>{if(!s?.ride||x>=T.from-1&&x<=T.to+1)return 0;const d=Q.drift(s);return x<T.from?d.start:d.end??1e6;};
+  // Andén, tren y terminal se turnan: lo que está en los otros dos lugares no se dibuja.
+  const shift=(s,x)=>{if(!s?.ride)return 0;const where=Q.place(s);return(where==='start'?x<T.from+400&&x<=T.to:where==='train'?x>=T.from&&x<=T.to:x>T.to)?0:1e6;};
   const paths=()=>({fighter:'assets/sprites/quimera-fighter.png',rifle:'assets/sprites/quimera-rifle.png',knife:'assets/sprites/quimera-knife.png',warden:'assets/sprites/quimera-warden.png',jet:'assets/sprites/quimera-jet.png',robot:'assets/sprites/quimera-robot.png',gunner:'assets/sprites/quimera-gunner.png',
     inspector:'assets/sprites/tren-revisor.webp',engineer:'assets/sprites/tren-maquinista.webp',steps_inspector:'assets/sprites/tren-pasos-revisor.webp',steps_engineer:'assets/sprites/tren-pasos-maquinista.webp',
     steps_fighter:'assets/sprites/quimera-pasos-fighter.webp',steps_knife:'assets/sprites/quimera-pasos-knife.webp',steps_rifle:'assets/sprites/quimera-pasos-rifle.webp',steps_warden:'assets/sprites/quimera-pasos-warden.webp',steps_robot:'assets/sprites/quimera-pasos-robot.webp',steps_batter:'assets/sprites/quimera-pasos-batter.webp',steps_foreman:'assets/sprites/quimera-pasos-foreman.webp',
     steps_capBat:'assets/sprites/quimera-pasos-capBat.webp',steps_capAlloy:'assets/sprites/quimera-pasos-capAlloy.webp',steps_capRifle:'assets/sprites/quimera-pasos-capRifle.webp',steps_capPistol:'assets/sprites/quimera-pasos-capPistol.webp',
     hall:'assets/worlds/tren-vestibulo.webp',platform:'assets/worlds/tren-anden.webp',terminal:'assets/worlds/tren-terminal.webp',yard:'assets/worlds/tren-patio.webp',workshop:'assets/worlds/tren-taller.webp',land:'assets/worlds/tren-paisaje.webp',
-    coach0:'assets/sprites/tren-pasajeros.webp',coach1:'assets/sprites/tren-restaurante.webp',coach2:'assets/sprites/tren-plataforma.webp',coach3:'assets/sprites/tren-correo.webp',parts:'assets/sprites/tren-piezas.webp',track:'assets/sprites/tren-via.webp',
+    coach0:'assets/sprites/tren-pasajeros.webp',coach1:'assets/sprites/tren-restaurante.webp',coach2:'assets/sprites/tren-carga.webp',coach3:'assets/sprites/tren-correo.webp',parts:'assets/sprites/tren-piezas.webp',side:'assets/sprites/tren-fachada.webp',doors:'assets/sprites/tren-puertas.webp',ends:'assets/sprites/tren-extremo.webp',canvas:'assets/sprites/tren-lona.webp',track:'assets/sprites/tren-via.webp',
     access:'assets/sprites/tren-accesos.webp',front:'assets/sprites/tren-frente.webp',furniture:'assets/sprites/tren-mobiliario.webp',vehicles:'assets/sprites/tren-vehiculos.webp',things:'assets/sprites/tren-objetos.webp',flames:'assets/sprites/fuga-llamas-8.webp',prize:'assets/sprites/armas-premio.webp',
     objects:'assets/sprites/quimera-objetos.webp',fixtures:'assets/sprites/quimera-mobiliario.webp',fauna:'assets/sprites/tren-fauna.webp',supplies:'assets/sprites/quimera-suministros.png',actions:'assets/sprites/quimera-acciones.webp',armed:'assets/sprites/quimera-armados-claves.webp',loot:'assets/sprites/quimera-armas-suelo.webp',
     blast:'assets/sprites/explosion-cenit-8.webp',smoke:'assets/sprites/humo-cenit-8.webp',steam:'assets/sprites/vapor-torre-8.webp',civil:'assets/sprites/civiles-huyendo-v2.png'});
   // Recortes de tren-objetos.webp: x, y, ancho, alto.
   const items={wrench:[0,0,72,32],drum:[72,0,56,72],wheel:[128,0,80,80],gear:[208,0,56,56],anvil:[264,0,72,52],piston:[336,0,40,64],toolbox:[376,0,64,52],case:[0,80,56,44],hook:[56,80,40,52],axle:[96,80,190,206]};
   // Estaciones: principio en el mundo, ancho e imagen. Las juntas se tapan con un pilar de sillería.
-  const START=[['hall',0,2050],['platform',2050,960]],END=[['terminal',T.to,1250],['yard',9060,1180],['workshop',10240,1180]];
+  const START=[['hall',0,2050],['platform',2050,960],['more',3010,960]],END=[['terminal',T.to,1250],['yard',9060,1180],['workshop',10240,1180]];
   const piers=[[0,1.1],[2050,1.16],[9060,1.16],[10240,1.2]];
   // Luz de cada zona y farolas pintadas: mundo, altura, radio, tono y fuerza.
-  const moods=[[1000,[206,196,214]],[1980,[206,196,214]],[2120,[186,198,206]],[2960,[186,198,206]],[3120,[206,190,176]],[4130,[206,190,176]],[4290,[214,190,172]],[5330,[214,190,172]],[5500,[170,160,206]],[6530,[182,166,204]],[6700,[196,172,162]],[7740,[196,176,166]],[7900,[212,198,186]],[8980,[212,198,186]],[9140,[190,166,188]],[10160,[196,170,186]],[10330,[192,172,178]],[11390,[192,172,178]]];
-  const lamps=[...[1184,1339,1494].map(x=>[x,190,150,1,.4]),...[0,1,2,3,4].map(i=>[2146+i*192,120,150,3,.34]),...[146,438,730,1022].map(x=>[T.from+x,110,150,1,.42]),...[108,260,452,580,708,876,1028,1150].map(x=>[T.from+1200+x,106,140,1,.36]),
-    ...[216,496,612,890,988].map(x=>[T.from+3600+x,116,150,1,.42]),...[237,808,1053].map(x=>[9060+x,72,190,4,.5]),...[112,330,660,984].map(x=>[10240+x,120,190,1,.46]),[10240+936,232,170,4,.5]];
+  const moods=[[1000,[206,196,214]],[1980,[206,196,214]],[2120,[186,198,206]],[2960,[186,198,206]],[3120,[206,190,176]],[4130,[206,190,176]],[4290,[214,190,172]],[5330,[214,190,172]],[5500,[196,176,176]],[6530,[202,180,174]],[6700,[196,172,162]],[7740,[196,176,166]],[7900,[212,198,186]],[8980,[212,198,186]],[9140,[190,166,188]],[10160,[196,170,186]],[10330,[192,172,178]],[11390,[192,172,178]]];
+  const lamps=[...[1184,1339,1494].map(x=>[x,190,150,1,.4]),...[0,1,2,3,4].map(i=>[2146+i*192,120,150,3,.34]),...[244,560,726,1072].map(x=>[T.from+x,110,150,1,.42]),...[108,276,452,580,708,876,1044].map(x=>[T.from+1200+x,106,140,1,.36]),
+    ...[237,808,1053].map(x=>[9060+x,72,190,4,.5]),...[112,330,660,984].map(x=>[10240+x,120,190,1,.46]),[10240+936,232,170,4,.5]];
   const frontRect=[[0,0,150,460],[152,0,150,300],[304,0,380,170],[686,0,420,170],[0,462,380,200],[382,172,130,490],[514,172,110,420],[626,172,380,190]];
-  const front=[[620,2],[1130,0],[1560,1],[1900,2],[2440,0],[2880,1],[3180,3],[3960,3],[4560,1],[5290,1],[6760,7],[7480,7],[8060,2],[8900,0],[9360,5],[9960,4],[10470,6],[11240,6]];
+  const front=[[620,2],[1130,0],[1560,1],[1900,2],[2300,1],[3180,3],[3960,3],[6760,7],[7480,7],[8060,2],[8900,0],[9360,5],[9960,4],[10470,6],[11240,6]];
   const CHEST={x:10915,y:318};
   const theme={shift,paths,front,frontRect,hung:[1,6],tall:[0,5],legend:'LEYENDA DEL RIEL',wet:()=>false,skinOf:x=>x<T.from?0:x<10240?1:2,
     labels:{batter:'MOZO DE CUERDA',foreman:'JEFE DE ANDÉN',rifle:'VIGILANTE',knife:'CARTERISTA',warden:'GUARDIÁN',jet:'AEROSOLDADO',robot:'AUTÓMATA',gunner:'ARTILLERO DEL CONVOY',inspector:'EL REVISOR',engineer:'HOLLÍN, EL MAQUINISTA'},
@@ -45,19 +45,20 @@
   function scene(c,art,k){
     // Cada estación se compone una vez: pared, suelo y fundido del pavimento con la anterior.
     const parts={};
-    for(const [id,,w]of [...START,...END]){const [pic,g]=k.layer(w,540);g.drawImage(art[id],0,0);
-      if(id!=='hall'&&id!=='terminal'){const fade=g.createLinearGradient(0,0,60,0);fade.addColorStop(0,'black');fade.addColorStop(1,'transparent');g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(0,CURB,60,235);}parts[id]=pic;}
+    for(const [id,,w]of [...START,...END]){const [pic,g]=k.layer(w,540);g.drawImage(art[id==='more'?'platform':id],0,0);
+      if(id!=='hall'&&id!=='terminal'&&id!=='more'){const fade=g.createLinearGradient(0,0,60,0);fade.addColorStop(0,'black');fade.addColorStop(1,'transparent');g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(0,CURB,60,235);}parts[id]=pic;}
     // Paisaje: tramos anclados al terreno. `biome` 0 ciudad, 1 sierra de noche, 2 amanecer, -1 túnel.
-    let last=null,land=[],wanted=0,passing=0,hush=0;
+    // 3 es la pared del andén 13 al salir y 4, la terminal al llegar.
+    let last=null,where='',land=[],wanted=0,passing=0,hush=0;
     const biomeAt=wave=>wave<10?0:wave<12?1:2;
     function reset(s){
-      last=s;const r=s.ride;wanted=biomeAt(s.wave);
-      land=r.phase==='boarding'||r.phase==='closing'?[{from:-1e9,biome:-1},{from:T.to+340,biome:wanted}]:r.phase==='open'?[{from:-1e9,biome:-1}]:[{from:-1e9,biome:wanted}];
+      last=s;where=Q.place(s);wanted=biomeAt(s.wave);
+      land=s.ride.phase==='closing'?[{from:-1e9,biome:3,base:Q.IN-1060},{from:T.from+1700,biome:-1},{from:T.from+3300,biome:wanted}]:[{from:-1e9,biome:wanted}];
     }
     function update(s,dt){
-      if(last!==s)reset(s);const r=s.ride,edge=k.cam+W+170+r.d,tail=land[land.length-1];
+      if(last!==s||where!==Q.place(s))reset(s);const r=s.ride,edge=k.cam+W+170+r.d,tail=land[land.length-1];
       const next=biomeAt(s.wave);
-      if(r.phase==='braking'||r.phase==='docked'){if(!tail.end){land.push({from:edge,biome:-1,end:true});}}
+      if(r.phase==='braking'||r.phase==='docked'){if(!tail.end){const stop=r.d+r.rest;land.push({from:edge,biome:-1,end:true},{from:T.to-1700+stop,biome:4,base:Q.EXIT+stop-438,end:true});}}
       else if(r.phase==='cruise'&&next!==wanted&&tail.from<edge-1500){wanted=next;land.push({from:edge,biome:-1},{from:edge+1500,biome:next});}
       while(land.length>1&&land[1].from-r.d-k.cam<-400&&!land[1].end)land.shift();
       passing=clamp(r.v/500);
@@ -66,20 +67,22 @@
       if((s.jolt?.phase==='pull'||r.phase==='braking'&&r.v>60)&&Math.random()<dt*46)k.add({type:'spark',x:clamp(x,T.from+20,T.to-20),y:438,z:2,vx:-260-Math.random()*260,vz:60+Math.random()*190,g:620,life:.5,color:Math.random()<.5?'#ffd08a':'#fff2cc'});
       if(r.phase==='docked'&&Math.random()<dt*20)k.add({type:'smoke',x,y:436,z:2,vx:(Math.random()-.5)*50,vz:24+Math.random()*26,life:1.1,size:.5,pale:true});
       for(const b of s.props){if(b.kind==='wheel'&&Math.random()<dt*34)k.add({type:'smoke',x:b.x-Math.sign(b.vx)*22,y:b.y,z:3,vx:-Math.sign(b.vx)*40,vz:14,life:.4,size:.2,pale:true});if(b.kind==='drum'&&Math.random()<dt*40)k.add({type:'smoke',x:b.x,y:b.y,z:b.z+22,vx:0,vz:20,life:.45,size:.26});}
-      hush=Math.max(0,hush-dt);
+      sway(s,dt);hush=Math.max(0,hush-dt);
     }
     const biomeHere=(s,x)=>{const g=x+s.ride.d;let b=land[0].biome;for(const seg of land)if(seg.from<=g)b=seg.biome;return b;};
     function tile(pic,sx,sy,w,h,offset,x0,x1,dy){let x=x0-(((offset+x0)%w)+w)%w;for(;x<x1;x+=w)c.drawImage(pic,sx,sy,w,h,Math.round(x),dy,w,h);}
     function far(){
       const s=k.state,r=s.ride,cam=k.cam,d=r.d;if(!land.length)reset(s);
       // Sin tren a la vista no hay paisaje que pintar.
-      const aboard=cam+W>T.from-40&&(cam<T.to||r.phase==='braking'||r.phase==='docked');
-      c.fillStyle='#14121f';c.fillRect(0,0,W,540);if(!aboard)return;
+      c.fillStyle='#14121f';c.fillRect(0,0,W,540);if(Q.place(s)!=='train')return;
       land.forEach((seg,i)=>{
         const x0=Math.max(0,seg.from-d-cam),x1=Math.min(W,(land[i+1]?.from??1e9)-d-cam);if(x1<=0||x0>=W||x1<=x0)return;
         c.save();c.beginPath();c.rect(x0,0,x1-x0,540);c.clip();
         if(seg.biome<0)tile(art.track,0,250,691,277,cam+d,x0,x1,30);
-        else{
+        else if(seg.biome>2){
+          // Estación al otro lado del cristal: pared, borde del andén y foso.
+          const pic=parts[seg.biome===3?'platform':'terminal'];tile(pic,0,0,pic.width,340,cam+d-seg.base,x0,x1,-30);c.fillStyle='rgba(8,8,18,.22)';c.fillRect(x0,0,x1-x0,310);
+        }else{
           tile(art.land,0,seg.biome*320,1440,320,(cam+d)*.055,x0,x1,0);
           if(seg.biome)tile(art.track,0,192,1200,56,(cam+d)*.42,x0,x1,196);
           else{c.fillStyle='#0b0b1c';c.fillRect(x0,236,x1-x0,80);}
@@ -94,34 +97,115 @@
       // Balasto bajo los bajos del coche, donde no hay andén.
       for(let i=0;i<3;i++)tile(art.track,0,r.v>260?96:0,1200,96,cam+d+i*330,0,W,CURB+i*80);
     }
-    const doorOpen=s=>{const r=s.ride;return r.phase==='boarding'?1:r.phase==='closing'?1-ease(r.t/.6):r.phase==='docked'?ease((r.t-.05)/.5):r.phase==='open'?1:0;};
-    function frame(x,flip,open){
-      const at=Math.round(x-k.cam);if(at<-140||at>W+140)return;
-      c.save();c.translate(at,0);if(flip)c.scale(-1,1);
-      c.save();c.beginPath();c.rect(-28,110,64,200);c.clip();c.drawImage(art.parts,520,0,100,200,Math.round(-46-70*open),CURB-184,100,200);c.restore();
-      c.drawImage(art.parts,0,0,180,330,-90,0,180,330);c.restore();
+    // ── Puertas del costado: hojas que se meten en la pared ──
+    const HOLE=[50,122];
+    const doorOpen=s=>k.view?.door??s.ride.door;
+    function leaves(x,kind,open,dy=0){
+      const at=Math.round(x-k.cam),w=HOLE[0],h=HOLE[1],top=CURB-h+dy;if(at<-80||at>W+80||open>=1)return;const slip=Math.round((w-4)*ease(open));
+      c.save();c.beginPath();c.rect(at-w,top,w*2,h+1);c.clip();c.drawImage(art.doors,kind*52,0,50,126,at-w-slip,top-3,50,126);c.translate(at,0);c.scale(-1,1);c.drawImage(art.doors,kind*52,0,50,126,-w-slip,top-3,50,126);c.restore();
+    }
+    // El tren en el andén 13: dos coches cerrados, con el interior encendido tras las puertas.
+    const TRACK=2434,CARS=[Q.DOOR-1500,Q.DOOR-300,Q.DOOR+900],PORTS=[300,900];
+    function parked(){
+      const cam=k.cam,edge=Math.round(TRACK-cam),open=doorOpen(k.state);if(edge>W)return;
+      c.save();c.beginPath();c.rect(edge,0,W,540);c.clip();
+      const dusk=c.createLinearGradient(0,60,0,CURB+4);dusk.addColorStop(0,'rgba(6,6,14,.75)');dusk.addColorStop(1,'rgba(6,6,14,.45)');c.fillStyle=dusk;c.fillRect(edge,0,W,CURB+4);
+      for(const x of CARS){
+        const at=Math.round(x-cam);if(at>W||at+1200<edge)continue;
+        for(const p of PORTS){const px=at+p;if(px<-60||px>W+60)continue;c.fillStyle='#181a2e';c.fillRect(px-HOLE[0],CURB-HOLE[1],HOLE[0]*2,HOLE[1]);c.drawImage(art.coach0,496,140,140,176,px-HOLE[0],CURB-HOLE[1]-2,HOLE[0]*2,HOLE[1]+2);}
+        c.drawImage(art.side,at,0);
+        for(const p of PORTS)if(x+p!==Q.DOOR)leaves(x+p,0,open);
+      }
+      for(const x of CARS){const at=Math.round(x-cam);if(at>-70&&at<W+70)c.drawImage(art.parts,30,88,60,217,at-30,88,60,217);}
+      // Borde del andén: foso, sombra del coche y franja amarilla de botones.
+      c.fillStyle='#090811';c.fillRect(edge,CURB-1,W,5);const fall=c.createLinearGradient(0,CURB+4,0,CURB+44);fall.addColorStop(0,'rgba(8,7,16,.62)');fall.addColorStop(1,'rgba(8,7,16,0)');c.fillStyle=fall;c.fillRect(edge,CURB+4,W,40);
+      for(let x=-(((cam%960)+960)%960);x<W;x+=960)c.drawImage(art.platform,0,520,960,13,x,CURB+5,960,13);
+      c.restore();
     }
     function scenery(){
-      const s=k.state,cam=k.cam,r=s.ride,d=Q.drift(s);
-      const station=(list,dx)=>{for(const [id,x,w]of list){const at=Math.round(x+dx-cam);if(at<W&&at+w>0)c.drawImage(parts[id],at,0);}};
-      station(START,d.start);if(d.end!=null)station(END,d.end);
-      for(const [x,z]of piers){const own=x<T.from?d.start:d.end;if(own==null)continue;const at=x+own-cam;if(at>-190&&at<W+190)c.drawImage(art.track,692,250,300,280,Math.round(at-150*z),Math.round(CURB+10-262*z),Math.round(300*z),Math.round(280*z));}
+      const s=k.state,cam=k.cam,r=s.ride,at=Q.place(s);
+      if(at!=='train'){
+      for(const [id,x,w]of at==='start'?START:END){const px=Math.round(x-cam);if(px<W&&px+w>0)c.drawImage(parts[id],px,0);}
+      if(at==='start')parked();
+      for(const [x,z]of piers){if(x<T.from!==(at==='start'))continue;const px=x-cam;if(px>-190&&px<W+190)c.drawImage(art.track,692,250,300,280,Math.round(px-150*z),Math.round(CURB+10-262*z),Math.round(300*z),Math.round(280*z));}
+      return;}
       // Los coches se mecen en marcha; el suelo queda quieto para que nadie patine.
-      const sway=r.v>40?Math.round(Math.sin(k.time*7.3)*.9+Math.sin(k.time*3.1)*.7):0;
-      for(let i=0;i<4;i++){const x=T.from+i*T.coach-cam;if(x>W||x+T.coach<0)continue;const pic=art['coach'+i];c.drawImage(pic,0,0,1200,CURB,Math.round(x),sway,1200,CURB);c.drawImage(pic,0,CURB,1200,235,Math.round(x),CURB,1200,235);if(sway>0)c.drawImage(pic,0,CURB-4,1200,4,Math.round(x),CURB-4,1200,4);}
-      for(let i=1;i<4;i++){const x=T.from+i*T.coach-cam;if(x>-70&&x<W+70)c.drawImage(art.parts,180,0,120,330,Math.round(x-60),sway,120,330);}
-      const open=doorOpen(s);frame(T.from+6,false,open);frame(T.to-6,true,open);
+      const rock=r.v>40?Math.round(Math.sin(k.time*7.3)*.9+Math.sin(k.time*3.1)*.7):0;
+      for(let i=0;i<4;i++){const x=T.from+i*T.coach-cam;if(x>W||x+T.coach<0)continue;const pic=art['coach'+i];c.drawImage(pic,0,0,1200,CURB,Math.round(x),rock,1200,CURB);c.drawImage(pic,0,CURB,1200,235,Math.round(x),CURB,1200,235);if(rock>0)c.drawImage(pic,0,CURB-4,1200,4,Math.round(x),CURB-4,1200,4);}
+      for(let i=1;i<4;i++){const x=T.from+i*T.coach-cam;if(x>-70&&x<W+70)c.drawImage(art.parts,0,0,120,330,Math.round(x-60),rock,120,330);}
+      for(const x of SHUT)leaves(x,1,0,rock);
+      hanging();
+      // Las paredes de los extremos cierran el tren por delante y por detrás.
+      for(const [x,col]of [[T.from,0],[T.to-210,214]]){const px=Math.round(x-cam);if(px>-210&&px<W)c.drawImage(art.ends,col,0,210,540,px,0,210,540);}
+    }
+    // ── Lámparas colgantes: un péndulo cada una, con la marcha, las curvas y los frenazos ──
+    const HANG=96,RUN=Q.RIDE.top,cords=[...[155,336,554,762,948,1086].map(x=>x+2400),...[216,496,612,820,960].map(x=>x+3600)].map((x,i)=>({x:T.from+x,a:0,w:0,seed:i*1.7,lit:1}));
+    const SCONCES=[...[18,192,360,792,960,1128].map(x=>[x,180,42]),...[100,268,868,1036].map(x=>[x,248,30])];
+    function sway(s,dt){
+      const r=s.ride,go=clamp(r.v/RUN),j=s.jolt;
+      for(const l of cords){
+        const bump=go*(Math.sin(k.time*5.3+l.seed)*2.2+Math.sin(k.time*11.7+l.seed*3)*1.5),push=(j?.phase==='pull'?j.dir*34:0)+(r.phase==='braking'?3.2:0);
+        l.w+=(-30*Math.sin(l.a)-1.5*l.w+bump+push)*dt;l.a=clamp(l.a+l.w*dt,-1.1,1.1);
+        const dip=j?.phase==='pull'||j?.phase==='warn'&&Math.sin(j.t*37+l.seed*5)>.35;l.lit+=((dip?.35:1)-l.lit)*Math.min(1,dt*18);
+      }
+    }
+    const tip=(l,far)=>[k.sx(l.x)-Math.sin(l.a)*far,HANG+Math.cos(l.a)*far];
+    function hanging(){for(const l of cords)if(k.near(l.x,60)){c.save();c.translate(k.sx(l.x),HANG);c.rotate(l.a);c.strokeStyle='#17131c';c.lineWidth=3;c.beginPath();c.moveTo(0,-40);c.lineTo(0,2);c.stroke();c.drawImage(art.parts,120,0,70,80,-35,-4,70,80);c.restore();}}
+    // Lo que cuelga por delante de la cámara se balancea; la farola alumbra y la bombilla parpadea.
+    function dangle(kind,px,y,seed){
+      const [sx0,sy0,w,h]=frontRect[kind],lamp=kind===1,a=Math.sin(k.time*(lamp?1.15:.9)+seed)*(lamp?.045:.07)+Math.sin(k.time*2.7+seed*2)*.012;if(!lamp&&kind!==6)return false;
+      c.save();c.translate(px+w/2,y-90);c.rotate(a);
+      c.strokeStyle='#17131c';c.lineWidth=5;c.beginPath();c.moveTo(0,0);c.lineTo(0,100);c.stroke();c.globalAlpha=.96;c.drawImage(art.front,sx0,sy0,w,h,-w/2,90,w,h);
+      if(lamp){
+        const lit=(.88+.05*Math.sin(k.time*9+seed)+.03*Math.sin(k.time*23))*(Math.sin(k.time*.7+seed)>.985?.45:1);c.globalCompositeOperation='lighter';const g=c.createLinearGradient(0,330,0,640);g.addColorStop(0,'rgba(255,228,160,'+.3*lit+')');g.addColorStop(1,'rgba(255,206,130,0)');
+        c.globalAlpha=1;c.fillStyle=g;c.beginPath();c.moveTo(-48,326);c.lineTo(48,326);c.lineTo(190,640);c.lineTo(-190,640);c.fill();c.globalAlpha=lit;c.drawImage(k.halos[1],-86,250,172,172);c.globalAlpha=lit*.8;c.drawImage(k.halos[1],-34,304,68,68);
+      }
+      c.restore();return true;
+    }
+    // Haces visibles y destello de cada bombilla, aplique y lámpara de mesa.
+    function shine(){
+      if(Q.place(k.state)!=='train')return;
+      for(const l of cords)if(k.near(l.x,200)){
+        const [x,y]=tip(l,52);c.save();c.translate(x,y);c.rotate(l.a*.8);const g=c.createLinearGradient(0,0,0,330);g.addColorStop(0,'rgba(255,226,156,'+.34*l.lit+')');g.addColorStop(.5,'rgba(255,208,130,'+.13*l.lit+')');g.addColorStop(1,'rgba(255,200,120,0)');
+        c.globalAlpha=1;c.fillStyle=g;c.beginPath();c.moveTo(-15,-4);c.lineTo(15,-4);c.lineTo(112,330);c.lineTo(-112,330);c.fill();c.globalAlpha=.9*l.lit;c.drawImage(k.halos[1],-34,-34,68,68);c.restore();
+      }
+      const d=T.from+T.coach;if(k.cam+W>d&&k.cam<d+T.coach)for(const [x,y,r]of SCONCES){const at=k.sx(d+x);if(at<-60||at>W+60)continue;c.globalAlpha=.62+.1*Math.sin(k.time*7+x)+.06*Math.sin(k.time*19+x*2);c.drawImage(k.halos[1],at-r,y-r,r*2,r*2);}
+    }
+    const SHUT=[Q.IN,T.from+874];
+    // Las hojas que cruza Cap van por delante de él en cuanto pasa el umbral.
+    const gate=()=>Q.place(k.state)==='start'?[[Q.SILL+4,()=>leaves(Q.DOOR,0,doorOpen(k.state))]]:Q.place(k.state)==='train'?[[Q.SILL+4,()=>leaves(Q.EXIT,1,doorOpen(k.state))]]:[];
+    // ── Paso a través de la pared: el último cuadro se acerca y se funde con el otro lado ──
+    const [shot,shotBrush]=k.layer(W,540);let crossed=-9,ready=false,anchor=[480,300],side='';
+    function lens(x,y){const v=k.view||{},z=v.zoom||1,fx=clamp(v.fx??480,W/2/z,W-W/2/z),fy=clamp(v.fy??430,270/z,540-270/z);return[(x-fx)*z+480,(y-fy)*z+270];}
+    function cross(){
+      const s=k.state,r=s.ride,now=Q.place(s);
+      if(['board','alight'].includes(r.phase)&&!k.quiet()){const x=r.phase==='board'?Q.DOOR:Q.EXIT;anchor=lens(x-k.cam,CURB-58);shotBrush.setTransform(1,0,0,1,0,0);shotBrush.drawImage(c.canvas,0,0,W,540);ready=true;}
+      else if(ready&&now!==side){crossed=k.time;ready=false;}
+      side=now;const u=(k.time-crossed)/.8;if(u<0||u>=1)return;
+      const z=1+1.5*ease(u),[ax,ay]=anchor;c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.globalAlpha=(1-ease(u))**1.2;c.drawImage(shot,ax-ax*z,ay-ay*z,W*z,540*z);c.restore();
+    }
+    // Flecha sobre la puerta abierta.
+    function callout(){
+      const s=k.state,r=s.ride,up=r.phase==='waiting'&&s.wave===Q.CLOSE,down=r.phase==='arrived';if(!up&&!down)return;
+      const [x,y]=lens((up?Q.DOOR:Q.EXIT)-k.cam,CURB-138),hop=Math.abs(Math.sin(k.time*4))*8,on=x>40&&x<W-40;
+      if(!on)return;k.text(up?'SUBE AL TREN':'BAJA AQUÍ',x,y-22-hop,20,'#ffe08a','center');c.fillStyle='#140d1c';c.beginPath();c.moveTo(x-15,y-14-hop);c.lineTo(x+15,y-14-hop);c.lineTo(x,y+5-hop);c.fill();c.fillStyle='#ffcf5e';c.beginPath();c.moveTo(x-10,y-11.5-hop);c.lineTo(x+10,y-11.5-hop);c.lineTo(x,y+1-hop);c.fill();
     }
     // ── Luz ──
     function base(x){let i=1;while(i<moods.length-1&&moods[i][0]<x)i++;const [a,from]=moods[i-1],[b,to]=moods[i],t=clamp((x-a)/(b-a)),s=k.state;let tone=from.map((v,n)=>lerp(v,to[n],t));
-      if(x>T.from&&x<T.to&&s?.ride.phase!=='open'&&s?.ride.phase!=='boarding'){const b2=biomeHere(s,x),dim=b2<0?.86:b2===2?1.06:1;tone=tone.map(v=>Math.min(255,v*dim));if(s.jolt?.phase==='warn'){const red=.5+.5*Math.sin(s.jolt.t*22);tone=[tone[0],tone[1]*(1-.3*red),tone[2]*(1-.34*red)];}}
+      if(s&&Q.place(s)==='train'){const b2=biomeHere(s,x),dim=b2<0?.86:b2===2?1.06:1;tone=tone.map(v=>Math.min(255,v*dim));if(s.jolt?.phase==='warn'){const red=.5+.5*Math.sin(s.jolt.t*22);tone=[tone[0],tone[1]*(1-.3*red),tone[2]*(1-.34*red)];}}
       return tone;}
     function lighting(glow){
       const s=k.state,r=s.ride,cam=k.cam;
+      if(Q.place(s)==='train'){for(const l of cords)if(k.near(l.x,300)){const [x,y]=tip(l,60),[fx]=tip(l,290);glow(x,y+20,140,1,.5*l.lit);glow(fx,425,190,1,.42*l.lit);}}
+      if(Q.place(s)==='start'&&cam+W>TRACK){
+        for(const x of CARS)for(const w of [78,168,433,531,637,735,1033,1125])if(x+w>TRACK+30)glow(k.sx(x+w),CURB-95,72,1,.4);
+        const open=ease(doorOpen(s));if(open>0)for(const x of CARS)for(const p of PORTS)if(x+p>TRACK+40){glow(k.sx(x+p),CURB-50,130,1,.7*open);glow(k.sx(x+p),CURB+60,150,1,.5*open);}
+      }
+      if(Q.place(s)==='train'&&s.ride.door>0){glow(k.sx(Q.EXIT),CURB-50,150,1,.8*s.ride.door);glow(k.sx(Q.EXIT),CURB+70,170,1,.55*s.ride.door);}
       for(const [x,y,rad,tone,a]of lamps){const flick=r.v>60&&Math.sin(k.time*19+x)>.985?.4:1;glow(k.sx(x),y+40,rad,tone,a*flick);glow(k.sx(x),420,rad,tone,a*.5*flick);}
-      if(r.v>0&&cam+W>T.from&&cam<T.to){
+      if(r.v>0&&Q.place(s)==='train'){
         // Luces que barren el coche: focos del túnel, farolas de la ciudad o el sol bajo de la sierra.
-        const gap=biomeHere(s,cam+W/2)<0?345:760;for(let x=-(((cam+r.d)%gap)+gap)%gap;x<W+gap;x+=gap){const g=x+cam,b=biomeHere(s,g),power=(b<0?.44:b===0?.2:.34)*passing;if(g>T.from&&g<T.to){glow(x,230,150,b===2?4:b<0?1:3,power);glow(x-70,410,210,b===2?4:b<0?1:3,power*.8);}}
+        const gap=[-1,3,4].includes(biomeHere(s,cam+W/2))?345:760;for(let x=-(((cam+r.d)%gap)+gap)%gap;x<W+gap;x+=gap){const g=x+cam,there=biomeHere(s,g),b=there>2?-1:there,power=(b<0?.44:b===0?.2:.34)*passing;if(g>T.from&&g<T.to){glow(x,230,150,b===2?4:b<0?1:3,power);glow(x-70,410,210,b===2?4:b<0?1:3,power*.8);}}
       }
       for(const f of s.slicks){const u=Math.min(1,f.t*4,(f.life-f.t)*1.5);glow(k.sx(f.x),f.y+TOP-14,150,4,.8*u*(.85+.15*Math.sin(k.time*23+f.x)));}
       for(const b of s.props)if(b.kind==='drum')glow(k.sx(b.x),b.y+TOP-b.z,110,4,.7);
@@ -184,9 +268,10 @@
       const s=k.state;if(s.wave>11||s.clears>11)return[];const gate=Q.portal(Q.waves[11],'cover'),n=s.enemies.find(e=>e.entry?.route==='cover'),out=s.wave===11&&s.locked&&!s.pending.length&&!n;
       if(out&&!lid)lid={at:s.age};if(s.wave<11)lid=null;const gone=lid?s.age-lid.at:0;if(gone>1.4)return[];
       const u=n?clamp(n.entry.t/n.entry.duration):0,open=lid?1:clamp((u-.5)*2);
-      return[[gate.y+3,()=>{const x=k.sx(gate.x),y=gate.y+TOP;if(!k.near(gate.x,260))return;c.save();c.globalAlpha=clamp((1.4-gone)*2);
-        // Tiembla, se hincha y sale volando con el viento de la marcha.
-        const shake=n?Math.sin(k.time*46)*3*(1-open):Math.sin(k.time*7)*.8;c.translate(x+shake-open*(120+gone*520),y-open*(90+gone*150));c.rotate(-open*(.5+gone*1.7));c.scale(1.12*(1+.08*u),1.12);if(!open){c.fillStyle='rgba(5,6,14,.55)';c.beginPath();c.ellipse(0,1,84,10,0,0,7);c.fill();}c.drawImage(art.parts,300,0,220,150,-110,-140,220,150);c.restore();}]];
+      // 16 cuadros temblando con lo que lleva debajo y otros 16 del tirón que la levanta.
+      return[[gate.y+3,()=>{const x=k.sx(gate.x),y=gate.y+TOP;if(!k.near(gate.x,320))return;const pull=clamp(open*.62+gone*.95),f=pull>0?16+Math.min(15,Math.floor(pull*16)):Math.floor(k.time*(n?30:13))%16,fly=Math.max(0,gone-.2);
+        c.save();c.globalAlpha=clamp((1.3-gone)*2);if(!pull){c.fillStyle='rgba(5,6,14,.5)';c.beginPath();c.ellipse(x,y+2,112,13,0,0,7);c.fill();}
+        c.drawImage(art.canvas,f%8*300,Math.floor(f/8)*230,300,230,Math.round(x-150+fly*fly*620),Math.round(y-206-fly*190),300,230);c.restore();}]];
     }
     // ── Hollín ──
     const HANDS=[[-5,-42],[-13,-55],[31,-42],[12,-25]];
@@ -226,7 +311,7 @@
     }
     function things(){
       const s=k.state,n=s.enemies.find(Q.isEngineer),box=!k.noChest()&&k.near(CHEST.x,120);
-      return[...(box?[[CHEST.y,()=>{const [a,b,w,h,ox,oy]=root.ArcadeArsenalPrize.rects.chest_shut,x=k.sx(CHEST.x),y=CHEST.y+TOP;c.fillStyle='rgba(5,6,14,.55)';c.beginPath();c.ellipse(x,y+1,74,12,0,0,7);c.fill();c.drawImage(art.prize,a,b,w,h,Math.round(x-ox*1.12),Math.round(y-oy*1.12),w*1.12,h*1.12);}]]:[]),...s.props.map(b=>[b.fall?b.y+4:b.y,prop,b]),...s.slicks.map(f=>[f.y+6,slick,f]),...cover(),...(n?[[n.y-20,()=>chain(n,false),n],[n.y+20,()=>chain(n,true),n]]:[])];
+      return[...gate(),...(box?[[CHEST.y,()=>{const [a,b,w,h,ox,oy]=root.ArcadeArsenalPrize.rects.chest_shut,x=k.sx(CHEST.x),y=CHEST.y+TOP;c.fillStyle='rgba(5,6,14,.55)';c.beginPath();c.ellipse(x,y+1,74,12,0,0,7);c.fill();c.drawImage(art.prize,a,b,w,h,Math.round(x-ox*1.12),Math.round(y-oy*1.12),w*1.12,h*1.12);}]]:[]),...s.props.map(b=>[b.fall?b.y+4:b.y,prop,b]),...s.slicks.map(f=>[f.y+6,slick,f]),...cover(),...(n?[[n.y-20,()=>chain(n,false),n],[n.y+20,()=>chain(n,true),n]]:[])];
     }
     // ── Golpes de cada objeto contra el suelo ──
     const chips={gear:['#92746a','#c0b8c4','#5a4a4c'],anvil:['#5c5c70','#bcbed0','#3c3a4a'],piston:['#b0b4c4','#7c7484','#4a4450'],toolbox:['#be3a30','#d6a452','#8a8494'],case:['#8e5834','#cbb58c','#4c6070'],wheel:['#a63a2e','#9692a0','#d6a452']};
@@ -237,8 +322,8 @@
       if(!soft)for(let i=0;i<9;i++)k.add({type:'spark',x:f.x,y:f.y,z:6,vx:(r()-.5)*420,vz:60+r()*260,g:700,life:.35,color:i%2?'#ffc46a':'#fff1c4'});return true;
     }
     // Rótulo del frenazo, fijo en pantalla.
-    function notice(){const j=k.state.jolt;if(j?.phase==='warn'&&Math.floor(j.t*7)%2===0)k.text('¡FRENAZO! CÚBRETE O SALTA',W/2,150,22,'#ffb27a','center');}
-    return{update,far,scenery,base,lighting,ground,things,warnings,waiting:()=>['braking','docked'].includes(k.state.ride.phase),danger,vehicle,load,pose,burst,notice,item,flame,doorOpen,get land(){return land;},reset:()=>{last=null;}};
+    function notice(){cross();callout();const j=k.state.jolt;if(j?.phase==='warn'&&Math.floor(j.t*7)%2===0)k.text('¡FRENAZO! CÚBRETE O SALTA',W/2,150,22,'#ffb27a','center');}
+    return{update,far,shine,dangle,scenery,base,lighting,ground,things,warnings,waiting:()=>k.state.ride.phase!=='cruise'&&k.state.ride.phase!=='open'&&!(k.state.ride.phase==='waiting'&&k.state.wave<Q.CLOSE),danger,vehicle,load,pose,burst,notice,item,flame,doorOpen,get land(){return land;},reset:()=>{last=null;}};
   }
   const Art=root.ArcadeQuimeraRenderer.build(Q,theme);
   Object.assign(Art,{theme,items,shift,Life,START,END,moods});root.ArcadeTrenRenderer=Art;

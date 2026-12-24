@@ -248,7 +248,7 @@
       player:{kind:'fighter',weapon:weapon&&{...weapon},x:wave?waves[wave].x-290:145,y:366,z:0,vz:0,face:1,hp:100,maxHp:100,act:'idle',stride:0,stepping:false,gaitWeight:0,age:0,stun:0,immune:0,attack:null,pickup:null,chain:0,chainTime:0,fury,guardAge:0,roll:null,grab:null,land:0},
       enemies:[],shots:[],grenades:[],chemicals:[],sparks:[],food:[],score:Number.isFinite(saved.score)?Math.max(0,saved.score):0,
       checkpointScore:Number.isFinite(saved.score)?Math.max(0,saved.score):0,combo:0,comboTime:0,hitstop:0,shake:0,serial:0,events:[]};
-    level.start?.(state);return state;
+    level.start?.(state);const [from,to]=level.window?.(state)||[0,maxCam];state.cam=clamp(state.cam,from,to);return state;
   }
   function portal(gate,route){const own=level.portal?.(gate,route);if(own)return own;return route==='shutter'?{x:gate.x+(gate.door??116),y:226}:{x:gate.x+42,y:406};}
   function spawn(s,{kind,route},i){
@@ -257,15 +257,15 @@
     const fromX=route==='left'?s.cam-92:route==='right'?s.cam+1052:route==='air'||route==='roof'?landing:door.x;
     const fromY=route==='left'||route==='right'||route==='air'||route==='roof'?lane:door.y;
     const toX=route==='left'?s.arenaLeft+90:route==='right'?s.arenaLeft+698:route==='shutter'?clamp(fromX,s.arenaLeft+70,s.arenaLeft+690):fromX;
-    const toY=route==='shutter'?322:route==='cab'?352:fromY;
-    const duration=route==='air'?1.05:route==='roof'?.72:route==='cover'||route==='cab'?1.1:route==='hatch'?.73:route==='shutter'?1.25:Math.max(.5,Math.abs(toX-fromX)/360);
+    const toY=door.toY!=null&&fromY===door.y?door.toY:route==='shutter'?322:route==='cab'?352:fromY;
+    const duration=door.duration&&fromY===door.y?door.duration:route==='air'?1.05:route==='roof'?.72:route==='cover'||route==='cab'?1.1:route==='hatch'?.73:route==='shutter'?1.25:Math.max(.5,Math.abs(toX-fromX)/360);
     return {kind,x:fromX,y:fromY,z:route==='air'?550:route==='roof'?250:0,face:s.player.x<fromX?-1:1,
       entry:{route,fromX,fromY,toX,toY,t:0,duration},hp:lifeOf(s,kind),maxHp:lifeOf(s,kind),act:'walk',age:0,stride:0,stepping:false,gaitWeight:0,hoverAge:0,stun:0,cool:.32,wind:0,move:'jab',turn:0,id:++s.serial};
   }
   function arrive(s,n,dt){
     const e=n.entry;e.t+=dt;const t=Math.min(1,e.t/e.duration);
     n.x=e.fromX+(e.toX-e.fromX)*t;n.y=e.fromY+(e.toY-e.fromY)*t;
-    if(e.route==='shutter'){const out=Math.max(0,(t-.38)/.62);n.y=e.fromY+(e.toY-e.fromY)*out;n.x=e.fromX+(e.toX-e.fromX)*out;}
+    if(e.route==='shutter'||e.route==='coach'){const out=Math.max(0,(t-.38)/.62);n.y=e.fromY+(e.toY-e.fromY)*out;n.x=e.fromX+(e.toX-e.fromX)*out;}
     if(e.route==='air'){const hover=13+Math.sin(n.hoverAge*6)*5;n.z=hover+(550-hover)*(1-t)*(1-t);}
     if(e.route==='roof')n.z=250*(1-t*t);
     if(t===1){if(e.route==='roof'){n.z=0;n.landing=.3;s.events.push('land');fx(s,'dust',n.x,n.y);}n.entry=null;n.age=0;}
@@ -898,13 +898,15 @@
     s.shake=Math.max(0,s.shake-28*dt);s.sparks=s.sparks.filter(f=>(f.t-=dt)>0);
     if(s.hitstop>0){s.hitstop=Math.max(0,s.hitstop-dt);return s.events;}
     s.comboTime-=dt;if(s.comboTime<=0)s.combo=0;
+    input=level.control?.(s,input)||input;
     fighter(s,input,dt);burstBarrels(s,dt);rollingCasks(s,dt);thrownItems(s,dt);vents(s);bikes(s,dt);crane(s,dt);level.step?.(s,input,dt,tools);
     const gate=waves[s.wave];if(!gate)return s.events;
     if(!s.locked&&(!level.ready||level.ready(s))&&s.age-s.goSince>=.75&&s.player.x>=gate.x-80){
       s.locked=true;s.arenaLeft=clamp(gate.x-375,0,worldEnd-810);s.waveTime=0;s.nextBike=2.6;
       s.pending=gate.cast.map((_,i)=>({i,at:.12+i*(.72+(s.wave%3)*.18)}));s.events.push('wave');
     }
-    const target=clamp(s.locked?s.arenaLeft-96+(s.player.x-s.arenaLeft-320)*.30:Math.max(s.cam,s.player.x-374),0,maxCam);
+    const [camFrom,camTo]=level.window?.(s)||[0,maxCam];
+    const target=clamp(s.locked?s.arenaLeft-96+(s.player.x-s.arenaLeft-320)*.30:Math.max(s.cam,s.player.x-374),camFrom,camTo);
     const follow=(target-s.cam)*(1-Math.exp(-7*dt));
     s.cam+=clamp(follow,-340*dt,340*dt);
     if(s.locked){

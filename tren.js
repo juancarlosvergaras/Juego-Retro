@@ -3,11 +3,14 @@
   // Especial 03 · Expreso 13. Mismo combate que el Distrito Quimera (quimera.js) sobre otro nivel:
   // vestíbulo, andén, cuatro coches en marcha, terminal, patio de vías y taller. Aquí viven el viaje
   // del tren, los frenazos, lo que se cae o se lanza y el maquinista con sus cinco ataques.
+  // El tren va cerrado: se sube y se baja por las puertas del costado, como en un metro.
   const Base=typeof module!=='undefined'&&module.exports?require('./quimera'):root.ArcadeQuimera;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
-  const zones=['Gran vestíbulo','Galería de taquillas','Andén 13','Coche de pasajeros','Coche restaurante','Vagón plataforma','Furgón de correo','Terminal de la Sierra','Patio de vías','Taller del Expreso'];
-  // El tren ocupa este tramo del mundo; las estaciones se mueven cuando él se mueve.
+  const zones=['Gran vestíbulo','Galería de taquillas','Andén 13','Coche de pasajeros','Coche restaurante','Vagón de carga','Furgón de correo','Terminal de la Sierra','Patio de vías','Taller del Expreso'];
+  // El tren ocupa este tramo del mundo. Andén, tren y terminal son tres lugares: nunca se ven a la vez.
   const TRAIN={from:3010,to:7810,coach:1200},CLOSE=6,ARRIVE=14;
+  // Puerta del andén, sitio de Cap ya dentro, puerta de salida del furgón y sitio en la terminal.
+  const DOOR=2770,IN=3410,EXIT=7570,OUT=TRAIN.to+170,SILL=214,ENDS=196;
   const at=route=>kind=>({kind,route}),right=at('right'),left=at('left'),roof=at('roof'),shutter=at('shutter'),air=()=>({kind:'jet',route:'air'});
   const waves=[
     {x:400,cast:[right('batter'),left('batter'),right('rifle')]},
@@ -15,15 +18,15 @@
     {x:1250,hazard:'cart',cast:[right('foreman'),left('batter'),right('knife'),left('rifle')]},
     {x:1670,cast:[left('warden'),right('batter'),left('foreman'),right('knife'),right('rifle')]},
     {x:2130,hazard:'cart',door:150,cast:[right('rifle'),shutter('warden'),left('knife'),right('batter')]},
-    {x:2560,cast:[right('inspector')]},
-    {x:3440,cast:[roof('knife'),right('batter'),roof('batter'),right('rifle')]},
+    {x:2560,cast:[{kind:'inspector',route:'coach'}]},
+    {x:3500,cast:[roof('knife'),right('batter'),roof('batter'),right('rifle')]},
     {x:3850,jolt:true,cast:[left('warden'),right('knife'),roof('knife'),left('batter')]},
     {x:4640,cast:[right('foreman'),roof('knife'),left('batter'),right('rifle')]},
     {x:5040,jolt:true,cast:[left('robot'),right('warden'),roof('batter'),left('rifle')]},
     {x:5840,cast:[air(),right('batter'),left('knife'),air(),right('foreman')]},
     {x:6240,cast:[{kind:'gunner',route:'cover'}]},
-    {x:7030,jolt:true,cast:[left('foreman'),right('robot'),roof('knife'),left('rifle'),right('warden')]},
-    {x:7410,jolt:true,cast:[right('robot'),left('warden'),roof('batter'),right('foreman'),roof('knife')]},
+    {x:6950,jolt:true,cast:[left('foreman'),right('robot'),roof('knife'),left('rifle'),right('warden')]},
+    {x:7300,jolt:true,cast:[left('robot'),roof('foreman'),left('warden'),roof('batter'),roof('knife')]},
     {x:8240,hazard:'cart',door:-140,cast:[right('rifle'),shutter('warden'),air(),right('batter')]},
     {x:8650,door:60,cast:[right('foreman'),shutter('robot'),left('knife'),air(),right('knife')]},
     {x:9470,hazard:'loco',cast:[right('batter'),left('rifle'),air(),right('foreman'),left('knife')]},
@@ -48,17 +51,17 @@
   // [encuentro, tipo, distancia a su centro, carril]. Contra la pared; en el paso solo hay barricas sueltas.
   const fixtureSpots=[
     [0,'trolley',-150],[0,'bench',190],[1,'vending',-40],[1,'bench',220],[2,'kiosk',30],[3,'trolley',-120],[3,'vending',120],[3,'bench',290],
-    [4,'panel',-120],[4,'bench',300],[5,'hydrant',-250],[5,'trolley',60],[5,'panel',250],
+    [4,'panel',-120],[4,'bench',20],[5,'hydrant',-190],[5,'trolley',30],
     [6,'trolley',-240],[7,'trolley',190],
     [8,'table',-190],[8,'table',40],[8,'table',260],[9,'table',20],[9,'table',240],[9,'cask',-250,424],
     [10,'cask',-240,316],[10,'cage',160],[11,'cask',-260,420],[11,'cage',-60],
-    [12,'cage',-240],[12,'cage',60],[12,'cask',290,420],[13,'cage',-130],[13,'cage',150],[13,'panel',300],
+    [12,'cage',-240],[12,'cage',60],[12,'cask',290,420],[13,'cage',-130],[13,'cage',130],[13,'panel',10],
     [14,'bench',-290],[14,'vending',110],[14,'trolley',300],[15,'hydrant',-120],[15,'kiosk',260],
     [16,'panel',-230],[16,'cask',240,420],[17,'boiler',-240],[17,'panel',150],
     [18,'rack',-260],[18,'boiler',140],[19,'rack',-380],[19,'boiler',-60],[19,'rack',210]
   ];
-  const barrelSpots=[[2330,322],[2790,420],[5660,420],[6080,322],[9290,420],[9690,322],[10080,420],[10440,322],[10760,424],[11290,322]];
-  const ventSpots=[[2240,398,1.2],[2700,338,3.1],[8420,372,0],[8840,398,2.4],[9330,338,2.2],[9620,398,.8],[10120,372,3.3],[10500,398,1.1]];
+  const barrelSpots=[[2330,322],[2640,420],[5660,420],[6080,322],[9290,420],[9690,322],[10080,420],[10440,322],[10760,424],[11290,322]];
+  const ventSpots=[[2240,398,1.2],[2590,338,3.1],[8420,372,0],[8840,398,2.4],[9330,338,2.2],[9620,398,.8],[10120,372,3.3],[10500,398,1.1]];
   const riders={
     // Tractor de equipajes: se puede reventar de una patada voladora.
     cart:{speed:540,warn:1.15,every:7.5,half:66,reach:44,depth:20,damage:15,foe:26},
@@ -66,37 +69,71 @@
     loco:{speed:760,warn:1.7,every:8.6,half:190,reach:900,depth:25,damage:30,foe:95,solid:true,lanes:[338,402]}
   };
   // ── El viaje ──
-  const RIDE={top:640,push:150,brake:93,rest:2300};
+  // waiting → board → closing → cruise → braking → docked → arrived → alight → landing → open
+  const RIDE={top:640,push:150,brake:93,rest:2300,walk:230,step:.62,slide:.5};
+  const ASHORE=['waiting','board'],LANDED=['landing','open'],SCENE=['board','alight','landing'];
+  const place=s=>ASHORE.includes(s.ride.phase)?'start':LANDED.includes(s.ride.phase)?'end':'train';
   function rideFor(wave){
-    const phase=wave<=CLOSE?'boarding':wave<ARRIVE?'cruise':'open';
-    return{phase,t:0,v:phase==='cruise'?RIDE.top:0,d:phase==='cruise'?9000:0,rest:phase==='open'?0:null,arrival:null};
+    const phase=wave<CLOSE?'waiting':wave===CLOSE?'closing':wave<ARRIVE?'cruise':'open';
+    return{phase,t:0,v:phase==='cruise'?RIDE.top:0,d:phase==='cruise'?9000:0,rest:phase==='open'?0:null,door:0,from:null};
   }
-  function travel(s,dt){
-    const r=s.ride;r.t+=dt;
+  // Paso guiado hasta la puerta y a través de ella; devuelve los segundos que lleva ya dentro.
+  function through(s,x,dt,k){
+    const p=s.player,r=s.ride,[x0,y0]=r.from,near=Math.max(.12,Math.hypot(x-x0,(308-y0)/.72)/RIDE.walk),ox=r.at[0],oy=r.at[1];
+    const u=clamp(r.t/near),v=clamp((r.t-near)/RIDE.step);
+    r.at=[x0+(x-x0)*u,y0+(308-y0)*u+(SILL-308)*v];stand(p,ox,oy,r.at,dt,k,u<1&&Math.abs(x-x0)>4?Math.sign(x-x0):p.face);
+    return r.t-near-RIDE.step;
+  }
+  function stand(p,ox,oy,[x,y],dt,k,face){
+    p.x=x;p.y=y;p.z=p.vz=0;p.face=face;const moving=Math.hypot(x-ox,y-oy)>.01;
+    k.activity(p,moving?'walk':'idle');k.groundStep(p,ox,oy,dt);p.gaitWeight=moving?1:0;
+  }
+  const free=p=>p.hp>0&&!p.z&&!p.roll&&!p.attack&&!p.grab&&!p.pickup&&!p.stun;
+  function travel(s,dt,k){
+    const r=s.ride,p=s.player;r.t+=dt;
     const turn=phase=>{r.phase=phase;r.t=0;};
-    if(r.phase==='boarding'){if(s.wave===CLOSE&&s.locked||s.wave>CLOSE){turn('closing');s.events.push('doors');}}
-    else if(r.phase==='closing'){if(r.t>.9){turn('cruise');s.events.push('whistle');}}
+    const slide=open=>{const was=r.door;r.door=clamp(was+(open?1:-1)*dt/RIDE.slide);if(was===(open?0:1)&&r.door!==was)s.events.push('doors');};
+    const enter=phase=>{r.from=[p.x,p.y];r.at=[p.x,p.y];turn(phase);};
+    const move=(x,y,cam)=>{Object.assign(p,{x,y,gaitWeight:0});k.activity(p,'idle');s.cam=cam;s.bikes=[];s.thrown=[];s.shots=[];s.grenades=[];s.nextBike=99;};
+    if(r.phase==='waiting'){
+      // La puerta se abre para que baje el Revisor y ya no se cierra hasta que sube Cap.
+      if(s.wave===CLOSE-1&&s.locked||s.wave>=CLOSE)slide(true);
+      if(s.wave===CLOSE&&r.door===1&&p.x>=DOOR-36&&free(p))enter('board');
+    }else if(r.phase==='board'){
+      const inside=through(s,DOOR,dt,k);if(inside>.05)slide(false);
+      if(inside>.05&&r.door===0&&inside>.75){r.d=0;turn('closing');move(IN,352,TRAIN.from+26);}
+    }else if(r.phase==='closing'){if(r.t>1){turn('cruise');s.events.push('whistle');}}
     else if(r.phase==='cruise'){
       r.v=Math.min(RIDE.top,r.v+RIDE.push*dt);
-      if(s.wave>=ARRIVE){turn('braking');r.rest=RIDE.rest;r.arrival=r.d;s.events.push('brakes');}
+      if(s.wave>=ARRIVE){turn('braking');r.rest=RIDE.rest;s.events.push('brakes');}
     }else if(r.phase==='braking'){
       r.v=Math.max(16,Math.min(r.v+RIDE.push*dt,Math.sqrt(2*RIDE.brake*r.rest)));
       const step=Math.min(r.rest,r.v*dt);r.rest-=step;r.d+=step;
       if(r.rest<=0){r.rest=0;r.v=0;turn('docked');s.shake=6;s.events.push('stopped');}
       return;
-    }else if(r.phase==='docked'&&r.t>.6){turn('open');s.events.push('doors');}
+    }else if(r.phase==='docked'){if(r.t>.6){slide(true);if(r.door===1)turn('arrived');}}
+    else if(r.phase==='arrived'){if(p.x>=EXIT-36&&free(p))enter('alight');}
+    else if(r.phase==='alight'){if(through(s,EXIT,dt,k)>.12){r.door=0;turn('landing');r.at=[OUT,472];move(OUT,472,TRAIN.to);}}
+    else if(r.phase==='landing'){
+      // Sale del tren hacia el andén: entra por el borde de abajo de la terminal.
+      const old=r.at;r.at=[OUT,472-86*clamp(r.t/.62)];stand(p,...old,r.at,dt,k,1);if(r.t>.72)turn('open');
+    }
     r.d+=r.v*dt;
   }
   const moving=s=>s.ride.v>0;
-  // Cuánto se ha apartado cada estación de su sitio: la de salida se queda atrás, la de llegada viene.
-  const drift=s=>({start:['boarding','closing'].includes(s.ride.phase)?0:-s.ride.d,end:s.ride.rest==null?null:s.ride.rest});
+  // Durante los pasos por la puerta manda la escena.
+  const control=s=>SCENE.includes(s.ride.phase)?{}:null;
   function bounds(s,[a,b]){
-    const r=s.ride.phase;
-    if(['closing','cruise','braking','docked'].includes(r)){a=Math.max(a,TRAIN.from+28);b=Math.min(b,TRAIN.to-36);}
+    const where=place(s);
+    if(where==='start')b=Math.min(b,DOOR+120);
+    else if(where==='train'){a=Math.max(a,TRAIN.from+ENDS);b=Math.min(b,TRAIN.to-ENDS);}
+    else a=Math.max(a,TRAIN.to+50);
     return[a,b];
   }
-  // Nadie combate en la terminal hasta que el tren para y abre.
-  const ready=s=>s.wave!==ARRIVE||s.ride.phase==='open';
+  // La cámara no sale del lugar en el que está Cap: los extremos del tren siempre se ven cerrados.
+  const window=s=>({start:[0,DOOR-290],train:[TRAIN.from,TRAIN.to-960],end:[TRAIN.to,Q.maxCam]})[place(s)];
+  // Nadie combate en el primer coche hasta que arranca ni en la terminal hasta que Cap baja.
+  const ready=s=>s.wave===CLOSE?s.ride.phase==='cruise':s.wave!==ARRIVE||s.ride.phase==='open';
 
   // ── Frenazos: aviso, tirón y equipaje que cae ──
   const JOLT={every:8.4,warn:1.15,pull:.5,force:290};
@@ -238,12 +275,12 @@
   const level={zones,waves,foes,fixtures,fixtureSpots,barrelSpots,ventSpots,riders,techniques,final:'engineer',
     stepSpan:{inspector:32,engineer:34},bodyScale:{inspector:1.44,engineer:1.62},
     start(s){Object.assign(s,{ride:rideFor(s.wave),jolt:{phase:'calm',t:0,wait:3.4,dir:1,count:0},props:[],slicks:[]});},
-    step(s,input,dt,k){travel(s,dt);jolts(s,dt,k);props(s,dt,k);},
+    step(s,input,dt,k){travel(s,dt,k);jolts(s,dt,k);props(s,dt,k);},
     cleared(s){s.props=s.props.filter(b=>b.mine);},
-    bounds,ready,swing,bosses:{engineer},
-    portal:(gate,route)=>route==='cover'?{x:gate.x+250,y:366}:route==='cab'?{x:gate.x+30,y:306}:null
+    bounds,window,control,ready,swing,bosses:{engineer},
+    portal:(gate,route)=>route==='coach'?{x:DOOR,y:SILL+1,toY:334,duration:1.5}:route==='cover'?{x:gate.x+250,y:366}:route==='cab'?{x:gate.x+30,y:306}:null
   };
   const Q=Base.make(level);
-  const api={...Q,level,TRAIN,CLOSE,ARRIVE,RIDE,JOLT,HOOK,patterns,moving,drift,rideFor,isEngineer};
+  const api={...Q,level,TRAIN,CLOSE,ARRIVE,RIDE,JOLT,HOOK,patterns,DOOR,IN,EXIT,OUT,SILL,moving,place,rideFor,isEngineer};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeTren=api;
 })(typeof window!=='undefined'?window:globalThis);

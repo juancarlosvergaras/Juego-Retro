@@ -12,7 +12,7 @@
   // Paisaje corriendo por detrás de las ventanillas: `band` es la franja de tren-paisaje.webp.
   function land(c,v,band,t,speed,top,tall){const img=images.tLand;if(!img)return;const k=tall/320,w=1440*k;for(let x=-((t*speed)%w);x<v.w;x+=w)c.drawImage(img,0,band*320,1440,320,Math.round(x),top,Math.ceil(w),tall);}
   function rails(c,v,t,speed,y,k,swept=true){const img=images.tTrack;if(!img)return;const w=1200*k;for(let x=-((t*speed)%w);x<v.w;x+=w)c.drawImage(img,0,swept?96:0,1200,96,Math.round(x),y,Math.ceil(w),96*k);}
-  const load={tHall:'assets/worlds/tren-vestibulo.webp',tPlatform:'assets/worlds/tren-anden.webp',tYard:'assets/worlds/tren-patio.webp',tShop:'assets/worlds/tren-taller.webp',tLand:'assets/worlds/tren-paisaje.webp',tTrack:'assets/sprites/tren-via.webp',tParts:'assets/sprites/tren-piezas.webp',
+  const load={tHall:'assets/worlds/tren-vestibulo.webp',tPlatform:'assets/worlds/tren-anden.webp',tYard:'assets/worlds/tren-patio.webp',tShop:'assets/worlds/tren-taller.webp',tLand:'assets/worlds/tren-paisaje.webp',tTrack:'assets/sprites/tren-via.webp',tSide:'assets/sprites/tren-fachada.webp',
     tCoach:'assets/sprites/tren-pasajeros.webp',tDiner:'assets/sprites/tren-restaurante.webp',tFront:'assets/sprites/tren-frente.webp',tDriver:'assets/sprites/tren-maquinista.webp',tThings:'assets/sprites/tren-objetos.webp',tPrize:'assets/sprites/armas-premio.webp',tInspector:'assets/sprites/tren-revisor.webp',tVehicles:'assets/sprites/tren-vehiculos.webp',
     tCivil:'assets/sprites/civiles-huyendo-v2.png',tCap:'assets/sprites/quimera-fighter.png',tBatter:'assets/sprites/quimera-pasos-batter.webp',tForeman:'assets/sprites/quimera-pasos-foreman.webp'};
   Scenes.register('tren',load,[
@@ -24,7 +24,7 @@
         // Las lamas del tablero pasan y se quedan en blanco.
         const u=t%.5;if(u<.09)shade(c,v,'rgba(255,240,210,.05)');vignette(c,v,.9);flash(c,v,clamp(1-t*2)*.5,'20,24,40');return;}
       const a=t-cutAt;plate(c,images.tPlatform,v,{band:[0,60,960,480],u:.9,vy:.7,zoom:1.04+a*.01});const floor=v.h*.86,k=v.h/330;
-      cut(c,images.tParts,[0,0,180,330],v.w*.84,floor-150*k,180*k*1.02);glow(c,v.w*.84,v.h*.22,170,'255,120,70',.5+.2*Math.sin(a*5));
+      if(images.tCoach&&images.tSide){const z=k*1.25,x0=v.w*.80-300*z,y0=floor-6*k-305*z;c.drawImage(images.tCoach,496,140,140,176,x0+250*z,y0+183*z,100*z,124*z);c.drawImage(images.tSide,x0,y0,1200*z,330*z);c.drawImage(images.tSide,x0-1200*z,y0,1200*z,330*z);}glow(c,v.w*.80,floor-70*k,170*k,'255,206,130',.6+.1*Math.sin(a*5));
       const x=v.w*(.18+.115*a),bob=Math.abs(Math.sin(a*6))*4;floorShade(c,x,floor+26,120);gait(c,'tForeman',(a*.9)%1,x-140,floor+30,214);prize(c,'chest_shut',x,floor-54-bob,220);glow(c,x,floor-80-bob,90+18*Math.sin(a*6),'116,236,255',.75);gait(c,'tBatter',(a*.9+.4)%1,x+138,floor+18,206);
       smoke(c,v.w*.92,floor,a,2,1.1,'#5a5868');vignette(c,v,.95);}},
     // 2 · La torre de agujas: Nadia, la palanca y el tren que pasa por debajo.

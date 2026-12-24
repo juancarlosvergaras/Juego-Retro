@@ -193,11 +193,21 @@ def frente():
     put('columna', columna, (75, 448))
 
     def farola(sc):
-        sc.tube((0, 300, 0), (0, 88, 0), 3.4, flat(DARK))
-        sc.tube((0, 92, 0), (0, 80, 0), 12, flat(BRASS), 40, sides=22)
-        sc.tube((0, 80, 0), (0, 62, 0), 42, iron, 52, sides=24)
-        sc.tube((0, 62, 0), (0, 58, 0), 53, flat(BRASS), sides=24)
-        sc.ball((0, 54, 0), 21, glow((255, 226, 158)))
+        # Pantalla esmaltada con campana torneada, aro de latón, bombilla con filamento y reja.
+        sc.tube((0, 300, 0), (0, 112, 0), 3, flat(DARK), sides=12)
+        for y in range(120, 300, 9):
+            sc.tube((0, y, 0), (0, y + 3, 0), 3.8, flat((66, 58, 66)), sides=12)
+        sc.tube((0, 114, 0), (0, 98, 0), 9, flat(BRASS), 12, sides=30)
+        shell = [(98, 12), (95, 20), (88, 27), (80, 33), (73, 41), (68, 50), (64, 55)]
+        enamel = lambda q, n: rgb(52, 108, 96) * (.86 + .22 * grain(q[:, 0] / 4, q[:, 1] / 9, 21))[:, None] * np.where(noise(q[:, 0] / 5, q[:, 1] / 5, 8) > .93, .75, 1)[:, None]
+        sc.grid([[(r * math.cos(t), y, r * math.sin(t)) for t in np.linspace(0, math.tau, 49)] for y, r in shell], enamel)
+        sc.ring((0, 63, 0), (.001, 1, 0), 55, 2.6, flat(BRASS), steps=60)
+        sc.ball((0, 56, 0), 15, glow((255, 240, 190)))
+        sc.ball((0, 54, 9), 7, glow((255, 255, 236)))
+        for t in np.linspace(0, math.pi, 6)[:-1]:
+            arc = [(27 * math.cos(u) * math.cos(t), 62 - 34 * math.sin(u), 27 * math.cos(u) * math.sin(t)) for u in np.linspace(0, math.pi, 13)]
+            sc.line(arc, 1.3, flat((92, 82, 84)))
+        sc.ring((0, 44, 0), (.001, 1, 0), 22, 1.3, flat((92, 82, 84)), steps=30)
     put('farola', farola, (75, 296), 0, 4)
 
     def maletas(sc):
@@ -206,11 +216,21 @@ def frente():
     put('maletas', maletas, (190, 160))
 
     def asientos(sc):
-        leather = lambda p, n: rgb(58, 92, 80) * (.74 + .36 * grain(p[:, 0] / 12, p[:, 1] / 12, 12))[:, None] * np.where(np.mod(p[:, 0], 31) < 2.4, .6, 1)[:, None]
+        # Respaldos del metro vistos por detrás: cáscara curva, tapizado rojo y asa de acero.
+        shell = lambda q, n: rgb(196, 182, 168) * (.8 + .26 * grain(q[:, 0] / 9, q[:, 1] / 14, 12))[:, None] * np.where(noise(q[:, 0] / 6, q[:, 1] / 6, 4) > .95, .8, 1)[:, None]
+        red = lambda q, n: rgb(178, 42, 48) * (.76 + .34 * grain(q[:, 0] / 8, q[:, 1] / 11, 5))[:, None]
+        steel = paint((150, 148, 160), 0, rust=.35, seed=8)
         for x in (-198, -58, 82):
-            sc.grid([[(x + 124 * u, 118 * v + 14 * math.sin(math.pi * u) * v, -16 + 30 * math.sin(math.pi * v * .9)) for u in np.linspace(0, 1, 9)] for v in np.linspace(0, 1, 7)], leather)
-            sc.box((x + 8, x + 116), (104, 134), (-4, 18), flat((214, 202, 174)))
-            sc.tube((x + 8, 138, 4), (x + 116, 138, 4), 5, flat(BRASS), sides=12)
+            half = lambda v: 60 - 13 * max(0, (v - .72) / .28) ** 2
+            back = lambda u, v, d: (x + 62 + half(v) * u, 122 * v - 6, 12 - 22 * u * u + d * math.sqrt(max(0, 1 - u ** 4)))
+            sc.grid([[back(u, v, 16) for u in np.linspace(-1, 1, 21)] for v in np.linspace(0, 1, 15)], shell)
+            sc.grid([[(x + 62 + half(1) * u * w, 116 + 11 * math.sin(math.pi * w / 2 + math.pi / 2) , 6 + 20 * math.cos(math.pi * u / 2) * w) for u in np.linspace(-1, 1, 21)] for w in np.linspace(1, 0, 6)], red)
+            sc.line([back(u, .94, 20) for u in np.linspace(-.92, .92, 15)], 5, red)
+            sc.line([(x + 62 + 34 * math.cos(t), 112 + 26 * math.sin(t), 4) for t in np.linspace(0, math.pi, 15)], 4.4, steel)
+            for u in (-.7, .7):
+                for v in (.14, .74):
+                    sc.ball(back(u, v, 17), 2.8, flat((120, 108, 110)))
+            sc.line([back(u, .44, 17.4) for u in np.linspace(-.8, .8, 13)], 1.6, flat((132, 118, 112)))
     put('asientos', asientos, (210, 164), 0)
 
     def ruedas(sc):

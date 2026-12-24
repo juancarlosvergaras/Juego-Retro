@@ -6,11 +6,11 @@
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t);},span=(t,a,b)=>clamp((t-a)/(b-a));
   const TOP=90,PLAY=1.32,playFy=y=>540-270/PLAY-16*(1-clamp((y-306)/123)),edge=x=>clamp(x,480/PLAY,960-480/PLAY);
   // ── Llegada: la caja sube al tren, el vestíbulo se vacía y Cap entra contra la corriente ──
-  const INTRO=10.8,SPOT={x:145,y:366},CAM=2330,ENTER=6.1,ARRIVED=7.7,DOOR=3010;
+  const INTRO=10.8,SPOT={x:145,y:366},CAM=2330,ENTER=6.1,ARRIVED=7.7,DOOR=2770;
   function intro(t){
     const cam=lerp(CAM,0,ease(span(t,1.9,6.9))),walk=span(t,ENTER,ARRIVED),scare=t-ARRIVED-.35,run=i=>Math.max(0,scare-i*.24);
-    const load=span(t,-.5,2.7),chest={x:lerp(2660,DOOR+60,load),y:352};
-    return{cam,chest,porters:[{x:chest.x-92,y:356,face:1},{x:chest.x+92,y:350,face:1}],step:load*410/46,
+    const load=span(t,-.5,2.9),along=span(load,0,.66),up=span(load,.66,1),chest={x:lerp(2440,DOOR,along),y:lerp(352,216,up)};
+    return{cam,chest,porters:[{x:chest.x-92*(1-.55*up),y:chest.y+4+16*up,face:1},{x:chest.x+92*(1-.55*up),y:chest.y-2+8*up,face:up>0?-1:1}],step:load*470/46,door:1-ease(span(t,3.1,3.7)),
       hero:{visible:t>=ENTER,x:lerp(-70,SPOT.x,walk),y:SPOT.y,act:walk<1?'walk':t<ARRIVED+1.1?'guard':'idle',travel:walk*(SPOT.x+70),age:t-ARRIVED},
       thugs:[0,1].map(i=>({x:560+i*96+run(i)*(250+i*26),y:344+i*46,run:run(i)>0,face:run(i)>0?1:-1,alarm:scare>-.3&&run(i)<.5})),
       crowd:t-3.7,bars:span(t,0,.5)*(1-span(t,INTRO-.8,INTRO)),dark:1-span(t,0,.7),
@@ -48,15 +48,15 @@
     function applyIntro(s,t){const v=intro(t),h=v.hero,k=1.28;Object.assign(s.player,{x:h.x,y:h.y,z:0,face:1,act:h.act,age:h.act==='guard'?.3:Math.max(0,h.age),attack:null,stride:(h.travel/(72*k))%1,gaitWeight:h.act==='walk'?1:0});s.cam=v.cam;return v;}
     function introView(s,t){
       const v=intro(t),time=renderer.time,actors=[],sx=x=>x-v.cam;
-      if(v.chest.x<DOOR+58){
-        actors.push({y:v.chest.y,draw(c){const bob=Math.abs(Math.sin(v.step*Math.PI))*3;shadow(c,sx(v.chest.x),v.chest.y+TOP,62);prize(c,'chest_shut',sx(v.chest.x),v.chest.y+TOP-18-bob,1.05);renderer.halo(c,2,sx(v.chest.x),v.chest.y+TOP-60-bob,46+6*Math.sin(time*5),.5);}});
+      if(v.door>0){
+        actors.push({y:v.chest.y,draw(c){const bob=Math.abs(Math.sin(v.step*Math.PI))*3,k=(v.chest.y-80)/272;shadow(c,sx(v.chest.x),v.chest.y+TOP,62*k);prize(c,'chest_shut',sx(v.chest.x),v.chest.y+TOP-(18+bob)*k,1.05*k);renderer.halo(c,2,sx(v.chest.x),v.chest.y+TOP-(60+bob)*k,(46+6*Math.sin(time*5))*k,.5);}});
         v.porters.forEach((p,i)=>actors.push({y:p.y+(i?-8:8),draw(c){walker(c,i?'batter':'foreman',sx(p.x),p.y,p.face,(v.step*.5+i*.4)%1,true);}}));
       }
       for(const [i,g]of v.thugs.entries())actors.push({y:g.y,draw(c){const x=sx(g.x),k=walker(c,i?'foreman':'batter',x,g.y,g.face,g.run?((g.x-560)/86)%1:time*.5+i*.4,g.run);if(g.alarm)renderer.text('!',x,g.y+TOP-86*k,26,'#ffd15c','center');}});
       // La última gente de la estación corre hacia la calle.
       for(let i=0;i<7;i++){const u=v.crowd-i*.34;if(u<0)continue;const x=1500+(i%3)*150-u*330,y=322+(i*37%92);if(x<v.cam-90||x>v.cam+1050)continue;actors.push({y,draw(c){civil(c,u,i,sx(x),y,-1);}});}
-      return{cam:v.cam,quiet:true,hidePlayer:!v.hero.visible,actors,zoom:v.zoom,fx:lerp(620,SPOT.x+60,ease(span(t,1.4,4))),fy:v.fy,script:v,
-        lights(glow){if(v.chest.x<DOOR+58)glow(sx(v.chest.x),v.chest.y+30,150,2,.5);glow(sx(DOOR),250,230,1,.5+.2*Math.sin(time*6));}};
+      return{cam:v.cam,quiet:true,door:v.door,hidePlayer:!v.hero.visible,actors,zoom:v.zoom,fx:lerp(620,SPOT.x+60,ease(span(t,1.4,4))),fy:v.fy,script:v,
+        lights(glow){if(v.door>0)glow(sx(v.chest.x),v.chest.y+30,150,2,.5);glow(sx(DOOR),250,200,1,.5*v.door);}};
     }
     // Capa chamuscada de la locomotora, compuesta una vez.
     let burnt=null;function charred(){if(burnt)return burnt;burnt=root.document.createElement('canvas');burnt.width=460;burnt.height=210;const g=burnt.getContext('2d');g.drawImage(art.vehicles,0,140,460,210,0,0,460,210);g.globalCompositeOperation='source-atop';const shade=g.createLinearGradient(0,0,0,210);shade.addColorStop(0,'rgba(18,10,14,.86)');shade.addColorStop(1,'rgba(40,20,18,.62)');g.fillStyle=shade;g.fillRect(0,0,460,210);

@@ -42,24 +42,32 @@ test('Los combates a bordo caben dentro del tren y los de estación fuera de él
     else if(i<T.CLOSE)assert.ok(b<=T.TRAIN.from,'encuentro '+i);else assert.ok(a>=T.TRAIN.to,'encuentro '+i);});
   for(const [wave,kind,offset]of T.fixtureSpots){assert.ok(T.fixtures[kind],kind);const x=T.waves[wave].x+offset;assert.ok(x>30&&x<T.worldEnd);}
 });
-test('El tren espera a Cap, arranca con las puertas cerradas y la estación se queda atrás',()=>{
-  const s=at(6);step(s,60);assert.equal(s.ride.phase,'boarding');assert.deepEqual(T.drift(s),{start:0,end:null});
-  s.god=true;let said=[];for(let i=0;i<9*120;i++)said.push(...T.update(s,s.locked?{guard:true}:{right:true},DT));
-  assert.ok(said.indexOf('doors')>=0&&said.indexOf('whistle')>said.indexOf('doors'));
-  assert.equal(s.ride.phase,'cruise');assert.ok(s.ride.v>400);assert.ok(T.drift(s).start<-300);
-  s.player.x=T.TRAIN.from-200;s.locked=false;T.update(s,{},DT);assert.ok(s.player.x>=T.TRAIN.from+20,'no se puede bajar en marcha');
+test('Se sube por la puerta del costado: se abre sola, Cap entra andando y se cierra tras él',()=>{
+  const s=at(4);s.god=true;assert.equal(T.place(s),'start');step(s,60);assert.equal(s.ride.door,0,'cerrada hasta que baja el Revisor');
+  s.wave=5;s.enemies=[];s.pending=[];s.locked=false;s.player.x=T.waves[5].x;const seen=step(s,150,{guard:true}),boss=s.enemies.find(n=>n.kind==='inspector');
+  assert.ok(seen.includes('doors'));assert.equal(s.ride.door,1);assert.equal(boss.entry?.route??'coach','coach');assert.ok(Math.abs(boss.x-T.DOOR)<140,'sale por la puerta');
+  s.enemies=[];s.pending=[];s.locked=false;s.wave=6;s.player.x=T.DOOR-300;let last=[s.player.x,s.player.y],top=999,said=[];
+  for(let i=0;i<12*120&&T.place(s)==='start';i++){said.push(...T.update(s,{right:true},DT));if(T.place(s)!=='start')break;const now=[s.player.x,s.player.y];assert.ok(Math.hypot(now[0]-last[0],now[1]-last[1])<9,'anda sin saltos');top=Math.min(top,now[1]);last=now;}
+  assert.ok(Math.abs(last[0]-T.DOOR)<1&&Math.abs(top-T.SILL)<1,'cruza el umbral');assert.equal(s.ride.door,0,'la puerta se cierra tras él');assert.ok(said.includes('doors'));
+  assert.equal(T.place(s),'train');assert.equal(s.player.x,T.IN);assert.ok(step(s,3*120).includes('whistle'));assert.equal(s.ride.phase,'cruise');assert.ok(s.ride.v>100);
 });
-test('La llegada frena sin saltos, no deja bajar hasta abrir y solo entonces sigue la pelea',()=>{
-  const s=at(12);s.god=true;s.wave=14;s.fixtures=[];s.player.x=T.TRAIN.to-60;let v=s.ride.v,last=null,opened=0;
-  for(let i=0;i<14*120;i++){
-    T.update(s,{right:true},DT);assert.ok(Math.abs(s.ride.v-v)<=17,'la velocidad cambia poco a poco');v=s.ride.v;
-    const d=T.drift(s).end;if(last!=null)assert.ok(d<=last);last=d;
-    if(s.ride.phase!=='open'){assert.ok(s.player.x<=T.TRAIN.to);assert.equal(s.locked,false);}else opened++;
+test('El tren va cerrado: ni Cap ni la cámara salen de él en marcha',()=>{
+  const s=at(8);s.god=true;
+  for(const [key,x]of [['left',T.TRAIN.from+300],['right',T.TRAIN.to-300]]){s.wave=key==='left'?7:13;s.clears=s.wave;s.enemies=[];s.pending=[];s.player.x=x;s.cam=Math.max(T.TRAIN.from,Math.min(T.TRAIN.to-960,x-400));
+    for(let i=0;i<4*120;i++){s.locked=false;s.enemies=[];s.pending=[];T.update(s,{[key]:true},DT);assert.ok(s.player.x>=T.TRAIN.from+150&&s.player.x<=T.TRAIN.to-150);assert.ok(s.cam>=T.TRAIN.from-1&&s.cam+960<=T.TRAIN.to+1,'cámara '+s.cam);}}
+  for(const wave of T.waves.slice(T.CLOSE,T.ARRIVE))for(const foe of wave.cast)assert.ok(!['shutter','hatch','cab'].includes(foe.route));
+});
+test('La llegada frena sin saltos y se baja por la puerta del furgón cuando se abre',()=>{
+  const s=at(12);s.god=true;s.wave=14;s.fixtures=[];s.player.x=T.EXIT-500;let v=s.ride.v,phases=[s.ride.phase],opened=0;
+  for(let i=0;i<20*120&&opened<60;i++){
+    T.update(s,{right:s.ride.phase==='arrived'},DT);const r=s.ride;assert.ok(Math.abs(r.v-v)<=17,'la velocidad cambia poco a poco');v=r.v;if(phases.at(-1)!==r.phase)phases.push(r.phase);
+    if(T.place(s)==='train'){assert.ok(s.player.x<=T.TRAIN.to-150);assert.equal(s.locked,false);if(['braking','docked'].includes(r.phase)&&r.door<1)assert.ok(s.player.y>300,'no sale con la puerta cerrada');}else assert.ok(s.cam>=T.TRAIN.to-1);
+    if(r.phase==='open')opened++;
   }
-  assert.ok(opened>0);assert.equal(T.drift(s).end,0);assert.ok(s.player.x>T.TRAIN.to);
+  assert.deepEqual(phases,['cruise','braking','docked','arrived','alight','landing','open']);assert.ok(s.player.x>T.TRAIN.to);
 });
 test('Reanudar en cada puesto deja el viaje en su sitio',()=>{
-  for(const [wave,phase]of [[0,'boarding'],[6,'boarding'],[8,'cruise'],[12,'cruise'],[14,'open'],[18,'open']]){const s=at(wave);assert.equal(s.ride.phase,phase,'puesto '+wave);assert.equal(T.checkpoint(s).checkpoint,wave);}
+  for(const [wave,phase,place]of [[0,'waiting','start'],[6,'closing','train'],[8,'cruise','train'],[12,'cruise','train'],[14,'open','end'],[18,'open','end']]){const s=at(wave);assert.equal(s.ride.phase,phase,'puesto '+wave);assert.equal(T.place(s),place);assert.equal(T.checkpoint(s).checkpoint,wave);}
 });
 test('El frenazo avisa, arrastra a quien no se cubre y tira equipaje',()=>{
   const go=guard=>{const s=at(6);s.wave=7;s.god=true;Object.assign(s.ride,{phase:'cruise',v:600,d:3000});s.player.x=T.waves[7].x;s.player.y=366;const seen=[];s.locked=false;

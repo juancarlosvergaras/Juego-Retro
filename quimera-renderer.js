@@ -379,7 +379,7 @@
     let lights=[];
     const flare=(c2,tone,x,y,r,a=1)=>{c2.save();c2.globalCompositeOperation='lighter';c2.globalAlpha=a;c2.drawImage(halos[tone],x-r,y-r,r*2,r*2);c2.restore();};
     const set=theme.scene?.(c,art,{layer,sx,near,smoke:(...a)=>smoke(...a),steam:(...a)=>steam(...a),zone:(...a)=>zone(...a),lane:(...a)=>lane(...a),add:(...a)=>add(...a),say:(...a)=>say(...a),ring:(...a)=>ring(...a),dust:(...a)=>dust(...a),gait,tumble,halos,text,
-      light:(x,y,r,tone,span)=>lights.push({x,y,r,tone,life:span,age:0}),quiet:()=>!!view.quiet,noChest:()=>!!view.noChest,get cam(){return cam;},get time(){return time;},get state(){return s;}})||null;
+      light:(x,y,r,tone,span)=>lights.push({x,y,r,tone,life:span,age:0}),quiet:()=>!!view.quiet,noChest:()=>!!view.noChest,get cam(){return cam;},get view(){return view;},get time(){return time;},get state(){return s;}})||null;
     const life=(theme.life||root.ArcadeQuimeraLife).create(c,art,{sx,add,say,ring,smoke,halo:flare,light:(x,y,r,tone,span)=>lights.push({x,y,r,tone,life:span,age:0})});
     // ── Luz ──
     function lighting(flash){
@@ -414,6 +414,7 @@
         const pic=nearPieces[kind],px=Math.round(W/2+(sx(x)-W/2)*1.32),w=pic.width;if(px>W+20||px+w<-20)continue;
         const hung=theme.hung?theme.hung.includes(kind):kind===1,tall=theme.tall?theme.tall.includes(kind):kind===0,y=hung?-10:tall?H+34-pic.height:H+70-pic.height+(kind===4?56:kind===5?20:8);
         const covers=!hung&&people.some(a=>{const ax=sx(a.x);return ax>px-24&&ax<px+w+24&&(tall?Math.abs(ax-px-62)<56:a.y+TOP>y-6);});
+        if(set?.dangle?.(kind,px,y,x))continue;
         c.save();c.globalAlpha=covers?.3:hung?.9:1;c.drawImage(pic,px,y);c.restore();
       }
     }

@@ -1,13 +1,15 @@
-"""Cajas numeradas del Consorcio, a partir del contenedor de la cubierta (misiones 03 y 04).
+"""Cajas numeradas del Consorcio, a partir del contenedor de la cubierta (misiones 03 a 05).
 
     python assets/sprites/build-cajas-consorcio.py
 
-Genera cajas-consorcio-v1.webp, cinco celdas de 278×199:
+Genera cajas-consorcio-v1.webp, siete celdas de 278×199:
   0  lote 08 cerrado
   1  lote 08 abierto y vacío, con los anclajes rotos
   2  lote 09 abierto: un asiento de piloto que nadie ha usado
   3  lote 10 cerrado
   4  lote 10 abierto y vacío: huellas de orugas y cadenas sueltas
+  5  lote 11 cerrado
+  6  lote 11 abierto: el armario de sueros, con una sola ampolla cargada
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -79,6 +81,32 @@ def opened(text):
         draw.rectangle((99, 95, 131, 117), fill=(52, 20, 16, 255))
         for i, w in enumerate((24, 15, 27, 11)):
             draw.rectangle((102, 99 + i * 4, 102 + w, 100 + i * 4), fill=(255, 106, 70, 255))
+    elif text == '11':
+        # Armario de sueros: dos baldas de ampollas gastadas y una dosis encendida en su soporte.
+        ink, steel, lit = (8, 10, 12, 255), (58, 70, 78, 255), (110, 128, 136, 255)
+        for y in (104, 142):
+            draw.rectangle((40, y, 190, y + 7), fill=ink)
+            draw.rectangle((42, y + 1, 188, y + 5), fill=steel)
+            draw.rectangle((42, y + 1, 188, y + 2), fill=lit)
+        for y in (104, 142):
+            for i, x in enumerate(range(48, 182, 17)):
+                if y == 104 and 88 <= x <= 132:
+                    continue
+                draw.rectangle((x, y - 22, x + 9, y), fill=ink)
+                draw.rectangle((x + 2, y - 18, x + 7, y - 1), fill=(38, 52, 58, 255))
+                draw.rectangle((x + 2, y - 18, x + 3, y - 1), fill=(84, 104, 110, 255))
+                draw.rectangle((x + 2, y - 21, x + 7, y - 19), fill=(120, 126, 122, 255))
+                if (i + y) % 3 == 0:
+                    draw.rectangle((x + 4, y - 7, x + 7, y - 1), fill=(120, 48, 34, 255))
+        for grow, tint in ((13, (52, 30, 14, 255)), (8, (96, 48, 16, 255))):
+            draw.rectangle((104 - grow, 78 - grow, 125 + grow, 103), fill=tint)
+        draw.rectangle((102, 74, 127, 104), fill=ink)
+        draw.rectangle((105, 80, 124, 101), fill=(226, 104, 30, 255))
+        draw.rectangle((105, 80, 109, 101), fill=(255, 190, 92, 255))
+        draw.rectangle((112, 84, 115, 87), fill=(255, 236, 178, 255))
+        draw.rectangle((117, 91, 119, 93), fill=(255, 236, 178, 255))
+        draw.rectangle((107, 74, 122, 79), fill=(150, 160, 160, 255))
+        draw.rectangle((107, 74, 122, 75), fill=(206, 214, 210, 255))
     elif text == '08':
         # Anclajes partidos y cables sueltos: lo que había dentro salió por su pie.
         for x, top, length in ((48, y0, 38), (74, y0, 22), (156, y0, 46), (180, y0, 28)):
@@ -125,7 +153,7 @@ def opened(text):
 
 
 if __name__ == '__main__':
-    page = Image.new('RGBA', (W * 5, H))
-    for i, cell in enumerate((closed('08'), opened('08'), opened('09'), closed('10'), opened('10'))):
+    page = Image.new('RGBA', (W * 7, H))
+    for i, cell in enumerate((closed('08'), opened('08'), opened('09'), closed('10'), opened('10'), closed('11'), opened('11'))):
         page.paste(cell, (i * W, 0))
     page.save(HERE / 'cajas-consorcio-v1.webp', lossless=True, quality=100, method=6)

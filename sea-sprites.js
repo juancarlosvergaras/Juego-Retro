@@ -19,9 +19,10 @@
  }
  // Pitch is relative to the swimmer's nose. Mirroring the body keeps the
  // nose up on ascent even when changing horizontal direction mid-stroke.
- function updatePitch(p,vy,dt){
-  const tank=p.form==='tank',limit=tank?.235:.31;
-  const target=limit*Math.max(-1,Math.min(1,vy/(tank?182:165)));
+ // With free aim the whole body leans toward the target, so the barrel really points there.
+ function updatePitch(p,vy,dt,aim=null){
+  const tank=p.form==='tank',limit=tank?.235:.31,reach=tank?.42:p.form==='robot'||p.form==='hero'?.45:1.05;
+  const target=aim?Math.max(-reach,Math.min(reach,Math.atan2(aim.y,Math.abs(aim.x)))):limit*Math.max(-1,Math.min(1,vy/(tank?182:165)));
   const old=p.swimPitch||0;
   p.swimPitch=old+(target-old)*(-Math.expm1(-dt*(tank?5:7)));
   if(Math.abs(p.swimPitch)<.0001&&target===0)p.swimPitch=0;
@@ -36,6 +37,8 @@
   const v=rotate(forward*(p.facing||1),down,angle(p));
   return {x:p.x+v.x,y:p.y-lift(p)+v.y};
  }
+ // Su hoja de vuelo es la de las misiones a pie: bajo el agua crece hasta la talla de los demás nadadores.
+ const HERO=1.4;
  function forwardAim(p){return rotate(p.facing||1,0,angle(p));}
  function recoil(p){
   const t=(.65-(p.cannonPose||0))/.26;
@@ -103,8 +106,8 @@
     // The hero's existing twelve-cel gliding strip uses a foot-relative origin.
     // Draw it around the same water pivot used to project his eyes.
     const aim=p.aim||forwardAim(p),flat=rotate(aim.x,aim.y,-pitch);
-    c.save();c.translate(p.x,p.y-lift(p));c.rotate(pitch);
-    root.ArcadeAdvancedForms.draw(c,{...p,x:0,y:lift(p),swimming:true,swimPitch:0,aim:flat});
+    c.save();c.translate(p.x,p.y-lift(p));c.rotate(pitch);c.scale(HERO,HERO);
+    root.ArcadeAdvancedForms.draw(c,{...p,x:0,y:lift(p),swimming:true,swimUnit:1,swimPitch:0,aim:flat});
     c.restore();return true;
    }
    if(!tank&&!Object.hasOwn(swimmers,form))return false;
@@ -143,6 +146,6 @@
   }
   return {ambient,predator,player,enemy,shield};
  }
- const api={create,updatePitch,point,forwardAim,muzzle,robotGun};
+ const api={HERO,create,updatePitch,point,forwardAim,muzzle,robotGun};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeSeaSprites=api;
 })(typeof window==='undefined'?globalThis:window);

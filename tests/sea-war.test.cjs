@@ -36,7 +36,7 @@ test('submerged shots leave the pictured barrel, palm or eyes in both directions
    if(form==='robot'){
     const arm=b.robotArm,wrist=arm?[32,8]:[40,13],tip=arm?[43,14]:[40,12];
     expected=project(wrist[0]+tip[0]-15,wrist[1]+tip[1]-20);
-   }else if(form==='hero')expected=project(8.6,21-(Math.floor(p.anim*12)%12>=3&&Math.floor(p.anim*12)%12<=8?19.8:19.1));
+   }else if(form==='hero')expected=project(8.6*geometry.HERO,(21-(Math.floor(p.anim*12)%12>=3&&Math.floor(p.anim*12)%12<=8?19.8:19.1))*geometry.HERO);
    else {const cel={soldier:[174,69],zombie:[164,78],tank:[173,42]}[form];expected=project((cel[0]-96)*width/192,(cel[1]-64)*width/192);}
    near(born,expected);
    assert.ok(b.vx*facing>0&&b.vy*(down?1:-1)>0,form);
@@ -57,7 +57,7 @@ test('explicit aim keeps its world direction and changing aim does not move the 
 });
 test('enemy divers do not shoot offscreen; nearby enemies turn and fire at player',()=>{const g=game();tick(g,2);assert.equal(g.s.bullets.filter(b=>b.enemy).length,0);const n=g.s.enemies[0];g.p.x=n.x-150;g.p.y=n.y;tick(g,2.5);assert.ok(g.s.bullets.some(b=>b.enemy));assert.equal(n.facing,-1);});
 test('mini tank cannon has infinite ammunition, directional shots and a bounded firing rate',()=>{const g=game();const ammo=g.e.inventory.ammo[3];tick(g,1.1,{fire:true,aimUp:true});assert.equal(g.e.inventory.ammo[3],ammo);assert.ok(g.s.bullets.some(b=>b.superCannon&&b.vy<0));assert.ok(g.s.bullets.length<=2);const shot=F.shot({...g.p,aim:{x:-1,y:0}});assert.ok(shot.bullets[0].vx<0);assert.equal(shot.bullets[0].damage,8);});
-test('airlock requires reaching the deepest far end, seals for four seconds and starts captain safely',()=>{const g=game();g.p.x=S.WIDTH-300;g.p.y=1000;tick(g,.02);assert.equal(g.s.inside,false);g.p.y=S.HEIGHT-300;tick(g,.02);assert.ok(g.s.airlock>=0&&g.s.airlock<.1);tick(g,3);assert.equal(g.s.inside,false);tick(g,1.1);assert.equal(g.s.inside,true);assert.equal(g.p.y,S.FLOOR);assert.equal(g.p.submersible,false);assert.equal(g.p.swimming,false);assert.equal(g.s.boss.phase,'arrival');assert.equal(g.s.checkpoint,3);assert.equal(g.s.bullets.length,0);});
+test('airlock requires reaching the deepest far end, se cierra tras el iris y deja al Capitán en guardia hasta que baja el agua',()=>{const g=game();g.p.x=S.WIDTH-300;g.p.y=1000;tick(g,.02);assert.equal(g.s.inside,false);g.p.y=S.HEIGHT-300;tick(g,.02);assert.ok(g.s.airlock>=0&&g.s.airlock<.1);tick(g,S.SEAL-.2);assert.equal(g.s.inside,false);tick(g,.3);assert.equal(g.s.inside,true);assert.ok(g.s.airlock>=0);const hp=g.e.hp;tick(g,S.AIRLOCK-S.SEAL);assert.equal(g.s.airlock,-1);assert.equal(g.e.hp,hp);assert.equal(g.p.y,S.FLOOR);assert.equal(g.p.submersible,false);assert.equal(g.p.swimming,false);assert.equal(g.s.boss.phase,'arrival');assert.equal(g.s.checkpoint,3);assert.equal(g.s.bullets.length,0);});
 test('captain chooses attacks by distance on both sides, then locks his turn through the wind-up',()=>{
  for(const dir of [-1,1])for(const [gap,phase] of [[116,'dashWarn'],[255,'grenadeWarn'],[398,'gunWarn']]){
   const g=game({started:true,inside:true}),b=g.s.boss;b.x=480;g.p.x=b.x+dir*gap;

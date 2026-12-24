@@ -86,7 +86,7 @@
   if(p.swimming){
    const cel=Math.floor((p.anim||0)*12)%12;
    const swim=typeof module!=='undefined'&&module.exports?require('./sea-sprites'):root.ArcadeSeaSprites;
-   return swim.point(p,8.6,cel>=3&&cel<=8?1.2:1.9);
+   const k=p.swimUnit||swim.HERO;return swim.point(p,8.6*k,(cel>=3&&cel<=8?1.2:1.9)*k);
   }
   if(p.onMotorcycle)return {x:p.x+(p.facing||1)*12,y:p.y-20};
   const q=heroPose(p,steady);return heroPoint(q,q.art.eye);

@@ -151,6 +151,9 @@ def nod(face):
     return out
 
 
+CAPTAIN = (58, 24, 122, 88)
+
+
 def portraits():
     """Una fila por voz: (boca cerrada, boca abierta). Las cajas encuadran la cabeza."""
     police = sheet('nueva-york-policias-soldados-v1.png')
@@ -207,6 +210,10 @@ def portraits():
     rider = sheet('enemigos-motorizados-v3.webp').transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     boss = head(rider, (rider.width - 306, 186, rider.width - 178, 314))
     rows.append(('convoy', [card(boss), card(nod(boss))]))
+    # El Capitán del Abismo (misión 5): la gorra y la barba de su propia hoja de combate.
+    deep = sheet('capitan-abismo-combate.webp')
+    skipper = head(deep, CAPTAIN).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    rows.append(('capitan', [card(skipper), card(nod(skipper))]))
     return rows
 
 

@@ -6,12 +6,15 @@
   //   rueda: cambiar de arma    · clic de la rueda: cambiar de poder
   // El último dispositivo usado manda: al apuntar o disparar con el teclado o con
   // el stick derecho la mira se retira, y vuelve en cuanto se mueve el mouse.
-  // El táctil no pasa por aquí. La moto de la misión 4 también la usa; los demás vehículos
-  // conservan su propia mira (vehicle-sight.js) hasta que les llegue el turno.
+  // El táctil no pasa por aquí. La moto de la misión 4 y el buceo de la 5 también la usan; los
+  // demás vehículos conservan su propia mira (vehicle-sight.js) hasta que les llegue el turno.
   const AIM_KEYS=new Set(['KeyJ','KeyX','Numpad0','KeyI','KeyK','KeyQ','KeyC','KeyO','KeyM']);
   const NEAR=30,DEAD=7;
-  // Altura del hombro: el eje sobre el que gira el arma.
+  const swimmer=()=>typeof module!=='undefined'&&module.exports?require('./sea-sprites.js'):root.ArcadeSeaSprites;
+  const afloat=p=>!!p.swimming&&!p.onMotorcycle;
+  // Altura del hombro: el eje sobre el que gira el arma. A nado, el centro del cuerpo.
   function shoulder(p){
+    if(afloat(p))return swimmer().point(p,0,0);
     if(p.form==='robot')return{x:p.x,y:p.y-35};
     if(p.form==='tank')return{x:p.x,y:p.y-26};
     if(p.form==='wolf')return{x:p.x,y:p.y-38};
@@ -43,7 +46,7 @@
   }
   function muzzleFor(slot){
     const A=typeof module!=='undefined'&&module.exports?require('./arsenal.js'):root.ArcadeArsenal;
-    return p=>p.form==='robot'?A.robotMuzzle(p,0,slot):p.form&&p.form!=='soldier'?shoulder(p):A.muzzle(p,slot);
+    return p=>afloat(p)&&p.form!=='robot'?swimmer().muzzle(p):p.form==='robot'?A.robotMuzzle(p,0,slot):p.form&&p.form!=='soldier'?shoulder(p):A.muzzle(p,slot);
   }
   // Mezcla la mira con las órdenes del jugador. Función pura: sin documento ni eventos.
   function apply(input,p,target,slot=3){

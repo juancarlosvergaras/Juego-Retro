@@ -44,15 +44,16 @@
     c.fillStyle='rgba(255,210,140,.5)';for(let i=0;i<40;i++){const a=-Math.PI/2+(hash(i)-.5)*.5,d=r*(.985-hash(i+3)*.004);c.fillRect(Math.round(cx+Math.cos(a)*d),Math.round(cy+Math.sin(a)*d),2,2);}
     glow(c,cx,y,v.w*.6,'120,200,255',glowAlpha*.4);
   }
-  // Libro de cuentas abierto, con el dibujo de una antena en la última página.
+  // Libro de cuentas abierto: una línea por lote, la del 09 casi en blanco, y una antena en la última página.
   function ledger(c,v,t){
     const x=v.cx,y=258,w=660,h=330;
     c.save();c.translate(x,y);c.rotate(.02);
     c.fillStyle='#3a1f18';c.fillRect(-w/2-14,-h/2-12,w+28,h+24);
     for(const side of [-1,1]){c.fillStyle='#e6dcc0';c.fillRect(side<0?-w/2:4,-h/2,w/2-4,h);c.fillStyle='#b9ad8e';for(let i=0;i<12;i++)c.fillRect(side<0?-w/2+20:24,-h/2+30+i*24,w/2-48,1);}
-    c.fillStyle='#4a3a2a';c.font='bold 13px Consolas, monospace';
-    const rows=['SUERO 7 · 40 u.','CHASIS · 2 u.','CÁPSULAS · 12 u.','LOBOS · 3 u.','ARMAS · 600 u.'];
-    rows.forEach((row,i)=>{if(t>.3+i*.35){c.fillText(row,-w/2+24,-h/2+48+i*48);c.fillText('▸ ANTENA',-w/2+190,-h/2+48+i*48);}});
+    c.fillStyle='#4a3a2a';c.font='bold 17px Consolas, monospace';
+    const rows=[['07','UN REY','2 M'],['08','CENTINELA','9 M'],['09','','82 KG'],['10','TANQUE','4 M'],['11','SUERO','1 U']];
+    rows.forEach((row,i)=>{if(t>.3+i*.35){const at=-h/2+48+i*48;c.fillText(row[0],-w/2+26,at);c.fillText(row[1],-w/2+74,at);c.fillText(row[2],-w/2+226,at);}});
+    const nine=ease(ramp(t,1.7,2.5));if(nine>0){c.strokeStyle='rgba(176,32,24,.9)';c.lineWidth=4;c.strokeRect(-w/2+16,-h/2+124,276*nine,34);}
     // La antena, dibujada a lápiz en la página derecha, se marca con un círculo rojo.
     c.strokeStyle='#4a3a2a';c.lineWidth=3;c.beginPath();c.moveTo(130,120);c.lineTo(160,-60);c.lineTo(190,120);c.moveTo(142,40);c.lineTo(178,40);c.moveTo(150,-10);c.lineTo(170,-10);c.stroke();
     c.fillStyle='#4a3a2a';c.fillRect(70,120,180,8);c.fillRect(90,128,140,26);
@@ -72,7 +73,7 @@
   }
 
   // ═════════════════════ MISIÓN 05 · BAJO EL ABISMO ═════════════════════
-  Scenes.register('five',{m5trench:'assets/worlds/mission-05/fosa-panoramica.webp',m5sub:'assets/worlds/mission-05/abismo-submarino-v1.png',m5captain:'assets/sprites/capitan-abismo-combate.webp',m5boats:'assets/sprites/submarinos-abismo-8.webp',m5divers:'assets/sprites/personajes-buceo-v1.png',m5roof:'assets/worlds/mission-06/centro-comercial-v1.png'},{
+  Scenes.register('five',{m5trench:'assets/worlds/mission-05/fosa-panoramica.webp',m5sub:'assets/worlds/mission-05/abismo-submarino-v1.png',m5captain:'assets/sprites/capitan-abismo-combate.webp',m5boats:'assets/sprites/submarinos-abismo-8.webp',m5divers:'assets/sprites/personajes-buceo-v1.png',m5roof:'assets/worlds/mission-06/centro-comercial-v1.png',m5lots:'assets/sprites/cajas-consorcio-v1.webp'},{
     intro:[
       // 1 · El mercado: de la luz de la superficie al fondo de la fosa.
       {id:'fosa',dur:8,draw(c,t,v){
@@ -113,7 +114,17 @@
     outro:[
       // 1 · Los libros de cuentas, a la luz de una linterna.
       {id:'libros',dur:8,draw(c,t,v){fill(c,v,'#12080a','#050304');ledger(c,v,t);}},
-      // 2 · La antena: la azotea del último centro comercial, con su baliza.
+      // 2 · La caja 11, abierta en la cámara inundada, con el hueco de la única dosis aún encendido.
+      {id:'dosis',dur:8,draw(c,t,v){
+        fill(c,v,'#0d2734','#04121c');const push=drift(t,v.dur);
+        plate(c,images.m5sub,v,{band:[0,516,1536,508],ground:[905,FLOOR],u:lerp(.62,.55,push),zoom:1.3});shade(c,v,'rgba(6,40,62,.55)');
+        const w=lerp(330,372,push),h=w*199/278,x=v.cx-w/2+20,floor=FLOOR+4,sway=Math.sin(t*.7)*2;
+        shadow(c,v.cx+20,floor,w*.9,.6);
+        if(images.m5lots){c.save();c.imageSmoothingEnabled=false;c.drawImage(images.m5lots,6*278,0,278,199,x,floor-h+sway*.3,w,h);c.restore();}
+        glow(c,x+w*.415,floor-h*.55,150,'255,150,60',.45+.12*Math.sin(t*2.6));
+        sunRays(c,v,t,.25);bubbles(c,v,t,40);vignette(c,v,.85);
+      }},
+      // 3 · La antena: la azotea del último centro comercial, con su baliza.
       {id:'antena',dur:8,draw(c,t,v){
         roof(c,v,t,'m5roof',{u:lerp(.3,.6,drift(t,v.dur))});shade(c,v,'rgba(26,16,46,.3)');
         const x=v.cx+120;mast(c,x,FLOOR-20,TOP+60,t);shaft(c,x,0,TOP+30,18,t,'120,230,255');

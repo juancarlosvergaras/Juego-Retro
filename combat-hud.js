@@ -11,8 +11,8 @@
   //   hud.draw(ctx,{player,encounter,enemies,bosses,camera,pointer});         // tras dibujar la escena
   //   hud.progress({value:.4,label:'PISO 8 / 20',objective:'Sube a la azotea',marks:[…]});
   const NAMES={rifle:'Soldado',knife:'Cuchillero',turret:'Torreta',bat:'Murciélago',zombie:'Zombi',swimmer:'Buzo',jetSoldier:'Soldado volador',
-    bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno'};
-  // Los vehículos comparten `kind` y se distinguen por `type`.
+    bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno',diver:'Buzo',sub:'Minisubmarino',shark:'Tiburón',squid:'Calamar'};
+  // Los vehículos y lo que nada comparten `kind` y se distinguen por `type`.
   const nameOf=unit=>NAMES[unit.kind]||NAMES[unit.type]||'Enemigo';
   const STREAK=3.2,STREAKS=['','','DOBLE','TRIPLE','CUÁDRUPLE'];
   const kit=()=>typeof module!=='undefined'&&module.exports?require('./pixel-kit.js'):root.ArcadePixelKit;
@@ -145,8 +145,9 @@
     // Se dibuja en píxeles del lienzo, con la escena ya terminada.
     function draw(c,state){
       if(!K)return;
-      const {player,encounter,camera={x:0,y:0},enemies=[],bosses=[],pointer=null}=state,width=canvas.width,height=canvas.height;
-      const px=player.x-camera.x,py=player.y-camera.y;
+      const {player,encounter,camera={x:0,y:0},zoom=1,enemies=[],bosses=[],pointer=null}=state,width=canvas.width,height=canvas.height;
+      // `zoom` es el del encuadre cercano (frame-budget.js); la cámara ya incluye su esquina.
+      const sx=x=>(x-camera.x)*zoom,sy=y=>(y-camera.y)*zoom,px=sx(player.x),py=sy(player.y);
       // El cazador nunca queda tapado por los paneles de la esquina.
       const covered=px>width*.8&&py>height*.7;if(covered!==ghost){ghost=covered;doc.querySelector('.combat-hud')?.classList.toggle('see-through',covered);}
       // La radio se aclara si el cazador pasa por detrás.
@@ -167,25 +168,25 @@
       }
       if(setting('hud.arrows',1)){
         const away=[];
-        for(const n of enemies)if(n.hp>0&&(n.alert||n.kind==='road')&&Math.hypot(n.x-player.x,n.y-player.y)<(n.kind==='road'?1000:620)){const p=edgePoint(n.x-camera.x,n.y-24-camera.y,width,height,16);if(p)away.push({...p,seen:n.awareness==='sight'});}
+        for(const n of enemies)if(n.hp>0&&(n.alert||n.kind==='road')&&Math.hypot(n.x-player.x,n.y-player.y)<(n.kind==='road'?1000:620)){const p=edgePoint(sx(n.x),sy(n.y-24),width,height,16);if(p)away.push({...p,seen:n.awareness==='sight'});}
         away.sort((a,b)=>a.distance-b.distance);
         for(const p of away.slice(0,4))K.draw(c,'chevron',p.x,p.y,{rotate:p.angle,scale:p.seen?2:1,tint:p.seen?'#ff6a4d':null,alpha:.9});
-        for(const {unit} of bosses)if(unit?.active&&unit.hp>0){const p=edgePoint(unit.x-camera.x,unit.y-34-camera.y,width,height,24);if(p){K.draw(c,'chevron',p.x,p.y,{rotate:p.angle,scale:2,tint:'#ff6a4d'});K.draw(c,'skull',p.x-Math.cos(p.angle)*18,p.y-Math.sin(p.angle)*18,{scale:1});}}
+        for(const {unit} of bosses)if(unit?.active&&unit.hp>0){const p=edgePoint(sx(unit.x),sy(unit.y-34),width,height,24);if(p){K.draw(c,'chevron',p.x,p.y,{rotate:p.angle,scale:2,tint:'#ff6a4d'});K.draw(c,'skull',p.x-Math.cos(p.angle)*18,p.y-Math.sin(p.angle)*18,{scale:1});}}
       }
-      if(setting('hud.damage',1))for(const n of numbers){c.globalAlpha=clamp((.75-n.age)*4);text(c,String(Math.max(.1,Math.round(n.amount*10)/10)).replace('.',','),Math.round(n.x-camera.x),Math.round(n.y-camera.y),n.kill?'#ff8d5c':'#ffffff',n.kill?13:11);c.globalAlpha=1;}
+      if(setting('hud.damage',1))for(const n of numbers){c.globalAlpha=clamp((.75-n.age)*4);text(c,String(Math.max(.1,Math.round(n.amount*10)/10)).replace('.',','),Math.round(sx(n.x)),Math.round(sy(n.y)),n.kill?'#ff8d5c':'#ffffff',n.kill?13:11);c.globalAlpha=1;}
       const ammo=ammoState(encounter,player),alive=encounter.hp>0&&!(player.transform>0);
       if(setting('hud.sight',1)&&alive){
         if(pointer){
-          const wx=pointer.x+camera.x,wy=pointer.y+camera.y,over=[...enemies,...bosses.filter(b=>b.unit?.active).map(b=>b.unit)].some(n=>n.hp>0&&Math.abs(n.x-wx)<Math.max(20,(n.w||0)/2)&&wy<n.y+3&&wy>n.y-(n.h||48)-5);
+          const wx=pointer.x/zoom+camera.x,wy=pointer.y/zoom+camera.y,over=[...enemies,...bosses.filter(b=>b.unit?.active).map(b=>b.unit)].some(n=>n.hp>0&&Math.abs(n.x-wx)<Math.max(20,(n.w||0)/2)&&wy<n.y+3&&wy>n.y-(n.h||48)-5);
           drawSight(c,Math.round(pointer.x),Math.round(pointer.y),state,ammo,over);
         }else if(player.aim&&!player.ladder&&!player.rope&&ammo.state!=='melee'&&player.form!=='wolf'&&player.form!=='fighter'){
           // Sin mouse: un punto a media distancia marca hacia dónde irá el disparo.
-          K.draw(c,'sight-dot',px+player.aim.x*86,py-28+player.aim.y*86,{scale:1,tint:'#8ff0dc',alpha:.8});
+          K.draw(c,'sight-dot',px+player.aim.x*(player.swimming?118:86)*zoom,py+((player.swimming?-20:-28)+player.aim.y*(player.swimming?118:86))*zoom,{scale:1,tint:'#8ff0dc',alpha:.8});
           if(setting('hud.ammo',1)&&ammo.state==='empty')text(c,'SIN MUNICIÓN',px,py-62,'#ff8d73',8);
         }
       }
       if(mark&&setting('hud.hits',1)){
-        const u=mark.age/mark.life,x=pointer?pointer.x:mark.x-camera.x,y=pointer?pointer.y:mark.y-camera.y;
+        const u=mark.age/mark.life,x=pointer?pointer.x:sx(mark.x),y=pointer?pointer.y:sy(mark.y);
         K.draw(c,'hit',x,y,{scale:mark.kill?2:1,tint:mark.kill?'#ff5a3f':null,alpha:1-u*u});
       }
       c.restore();

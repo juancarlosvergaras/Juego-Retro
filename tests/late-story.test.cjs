@@ -4,7 +4,7 @@ const read=file=>fs.readFileSync(file,'utf8');
 // Las cuatro misiones tardías: módulo, página, motor y un contexto que dispara cada aviso de radio.
 const missions=[
  {n:5,name:'five',page:'level-five.html',game:'level-five-game.js',story:require('../mission-five-story.js'),eyebrow:/^MISIÓN 05 · BAJO EL ABISMO$/,
-  fire:{start:{diving:true},hull:{diving:true,submersible:true},mines:{mines:true},shark:{shark:true},hurt:{hp:3},sonar:{checkpoint:0,inside:false},reef:{x:5000,inside:false},trench:{x:9000,inside:false},airlock:{airlock:true},boss:{bossActive:true},half:{bossHalf:true},books:{bossDown:true},next:{reward:true}}},
+  fire:{start:{diving:true},warn:{x:1800},warnCap:{x:1800},squid:{squid:true},ledger:{x:7100},ledgerAsk:{x:7100},chamber:{chamber:true},halfCap:{bossHalf:true},low:{bossLow:true},down:{bossDown:true},hull:{diving:true,submersible:true},mines:{mines:true},shark:{shark:true},hurt:{hp:3},sonar:{checkpoint:0,inside:false},reef:{x:5000,inside:false},trench:{x:9000,inside:false},airlock:{airlock:true},boss:{bossActive:true},half:{bossHalf:true},next:{reward:true}}},
  {n:6,name:'six',page:'level-six.html',game:'level-six-game.js',story:require('../mission-six-story.js'),eyebrow:/^MISIÓN 06 · EL ÚLTIMO CENTRO$/,
   fire:{start:{playing:true,floor:0},guards:{guards:2},rear:{rear:true},arcade:{arcade:true},hurt:{hp:2},floor2:{floor:1},floor3:{floor:2},roof:{floor:3},boss:{bossActive:true},half:{bossHalf:true},signal:{bossDown:true},orbit:{bossDown:true}}},
  {n:7,name:'seven',page:'level-seven.html',game:'level-seven-game.js',story:require('../mission-seven-story.js'),eyebrow:/^MISIÓN 07 · EL SOBERANO DEL VACÍO$/,
@@ -27,7 +27,7 @@ test('las misiones 5 a 8 cuentan su historia en subtítulos, con radio de Vega y
   const ids=story.beats.map(b=>b.id);assert.equal(new Set(ids).size,ids.length,'avisos sin repetir en la misión '+n);assert.equal(ids[0],'start');
   assert.ok(story.beats.some(b=>b.who==='VEGA · PILOTO'),'Vega acompaña en la misión '+n);assert.ok(story.beats.some(b=>b.who==='CAP DOLLAR'));
   assert.equal(story.beats[0].who,'VEGA · PILOTO','Vega abre la misión '+n);
-  for(const b of story.beats){assert.ok(['VEGA · PILOTO','CAP DOLLAR'].includes(b.who),b.id);assert.ok(b.text.length>10&&b.text.length<125,'aviso breve: '+n+'/'+b.id);if(b.after)assert.ok(ids.includes(b.after),b.id+' espera a un aviso que existe');}
+  for(const b of story.beats){assert.ok(['VEGA · PILOTO','CAP DOLLAR',...(n===5?['CAPITÁN DEL ABISMO']:[])].includes(b.who),b.id);assert.ok(b.text.length>10&&b.text.length<125,'aviso breve: '+n+'/'+b.id);if(b.after)assert.ok(ids.includes(b.after),b.id+' espera a un aviso que existe');}
   assert.ok(story.config.ambient instanceof RegExp&&story.config.series instanceof RegExp);
   for(const id of ['start','boss','half',ids.at(-1),ids.at(-2)])assert.ok(!story.config.ambient.test(id),'un aviso de historia nunca caduca: '+n+'/'+id);
  }
@@ -71,8 +71,8 @@ test('el hilo es uno solo: el Consorcio, sin regionalismos ni restos del guion a
  assert.doesNotMatch(seven,/Centinela|Devorador|Capitán del Abismo|submarino/i);assert.match(seven,/libros del Capitán/);
  assert.doesNotMatch(eight,/Soberano|nave nodriza|Quimera|Varela/i,'la misión 08 no dice quién apagó la señal');assert.match(eight,/La señal que alimentaba al Consorcio se apagó/);
  const sea=read('sea-renderer.js');
- assert.match(sea,/const launching=s\.intro<5&&!s\.inside&&p\.tankUnlocked&&p\.form==='tank'/,'la transformación necesita el tanque activo en el exterior');
- assert.match(sea,/launching\?'El mini tanque sella su blindaje\.'/,'el rótulo corresponde a la transformación visible');
+ assert.match(sea,/s\.intro<Stage\.INTRO&&!s\.inside\)diving\(/,'la zambullida ocurre en el exterior');
+ assert.match(sea,/const launching=p\.tankUnlocked&&p\.form==='tank'/,'la transformación necesita el tanque activo');
  assert.match(read('quimera-game.js'),/a bordo del helicóptero de Vega/);assert.doesNotMatch(read('quimera-game.js'),/a bordo de Vega/);
  assert.match(read('level-three-game.js'),/coordenadas del submarino/);assert.doesNotMatch(read('mission-endings.js'),/FURIA EN LA CARRETERA|MISIÓN 04/,'el final de la 03 no anuncia la 04 como único camino');
  assert.doesNotMatch(read('level-seven-game.js')+read('space-renderer.js'),/núcleo expuesto/i,'el Soberano no tiene un núcleo que se exponga');
@@ -95,7 +95,7 @@ test('las páginas 5 a 8 cargan estilos y guiones en orden, con los marcadores d
   assert.ok(order('mission-one-scenes.js')<order('mission-late-scenes.js'),'las viñetas se registran sobre el sistema común');
   assert.ok(order('mission-one-story.js')<order('mission-'+name+'-story.js'));assert.ok(order('white-death-atlas.js')<order('mission-late-scenes.js'));
   const sheet='<link rel="stylesheet" href="mission-one-polish.css">';assert.equal(html.split(sheet).length,2,page+' enlaza la hoja una vez');
-  assert.ok(html.includes(sheet+'<link rel="stylesheet" href="mobile-play.css">'),page+': la hoja va justo antes de mobile-play.css');assert.ok(html.indexOf(sheet)<html.indexOf('</head>'));
+  const mobile='<link rel="stylesheet" href="mobile-play.css">';assert.ok(html.includes(n===5?mobile+sheet:sheet+mobile),page+': la hoja va junto a mobile-play.css, en el orden de su grupo');assert.ok(html.indexOf(sheet)<html.indexOf('</head>'));
   assert.match(html,/<body class="[^"]*\bmission-(five|six)\b/,'la hoja reconoce la página por la clase del body');
   const panel=html.slice(html.indexOf('id="victory-screen"'),html.indexOf('class="touch-two"'));assert.match(panel,/Consorcio/,page+': el panel de victoria sigue el hilo');
   assert.ok(story.config.scenes===name);
@@ -106,13 +106,14 @@ test('las páginas 5 a 8 cargan estilos y guiones en orden, con los marcadores d
  assert.deepEqual(boss('level-five.html'),['JEFE · CAPITÁN DEL ABISMO','Vida del Capitán del Abismo']);
  assert.deepEqual(boss('level-six.html'),['JEFE · EL COLOSO','Vida del Coloso']);
  assert.deepEqual(boss('level-eight.html'),['JEFE · EL COMANDANTE','Vida del Comandante']);
- assert.ok(read('level-five.html').includes('id="stars-two">★ 0 / 4<'),'la misión 05 tiene cuatro estrellas');assert.ok(read('level-five-game.js').includes("s.stars.size+' / 4'"));
- // Las misiones 5 a 8 comparten el encuadre amplio de la 4; la tienda y la rueda de poderes siguen siendo las suyas.
- const css=read('mission-one-polish.css'),guard=':not(.mission-five):not(.mission-six)';
+ assert.ok(read('level-five.html').includes('id="stars-two">★ 0 / 4<'),'la misión 05 tiene cuatro estrellas');assert.ok(read('level-five-game.js').includes("s.stars.size+' / '+War.STARS"));
+ // Las misiones 6 a 8 comparten el encuadre amplio de la 4; la 5 ya usa la interfaz común.
+ // la tienda y la rueda de poderes siguen siendo las suyas.
+ const css=read('mission-one-polish.css'),guard=':not(.mission-six)';
  for(const line of css.split('\n'))if(/#power-status\{display|#power-wheel:has|\.overlay-panel:has\(#shop|#shop \.shop-summary|^.*#shop-list\{display:block/.test(line)&&!line.trimStart().startsWith('/*'))assert.ok(line.includes(guard),'regla acotada: '+line.slice(0,70));
  assert.ok(css.includes(':root:not(.mobile-play) body>.header,')&&css.includes(':root:not(.mobile-play) body{--scene-height:'),'el encuadre sin cabecera vale para las ocho misiones');
- assert.match(read('level-five.css'),/body\.mission-five \.combat-hud,body\.mission-six \.combat-hud\{top:20px/,'munición y saltos van en la fila superior del HUD');
- assert.match(css,/\.mission-five #radio,[^{]*\.mission-six #radio\{top:/,'la radio baja por debajo del HUD de munición');
+ assert.match(read('level-five.css'),/body\.mission-six \.combat-hud\{top:20px/,'munición y saltos van en la fila superior del HUD');
+ assert.match(css,/\.mission-six #radio\{top:/,'la radio baja por debajo del HUD de munición');
  for(const id of ['#radio{','#briefing{','#mission-results{'])assert.ok(css.includes('\n'+id),'la radio, el informe y el parte siguen sin acotar: '+id);
 });
 
@@ -141,7 +142,7 @@ async function game(mission,query,initial={},{story,results}={}){
  const data=new Map(Object.entries(initial)),els=new Map(),listeners={},replaced=[];let frame,view,loader,menu,navigation;
  const el=id=>{if(!els.has(id))els.set(id,{hidden:id==='victory-screen',disabled:false,style:{},classList:{toggle(){}},parentElement:{setAttribute(){}},setAttribute(){},focus(){},addEventListener(){},querySelectorAll:()=>[],getContext:()=>({}),click(){this.onclick?.();}});return els.get(id);};
  const context={console,Math,Set,Map,Number,JSON,String,URLSearchParams,location:{search:query,assign:u=>navigation=u},history:{replaceState(_s,_t,u){replaced.push(u);}},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},document:{hidden:false,getElementById:el,querySelector:el,querySelectorAll:()=>[],addEventListener(){}},addEventListener:(n,f)=>listeners[n]=f,requestAnimationFrame:f=>frame=f,Image:class{set src(v){this.width=120;this.height=120;queueMicrotask(()=>this.onload());}},prepareWhiteDeath:x=>x,
-  ArcadeDeveloperMode:{storage:s=>s,prepare(){},tick(){},poll(){}},ArcadeControls:{poll(){},decorate:i=>i},ArcadeFrameBudget:{create:()=>({plan:()=>({render:true,hud:true})})},ArcadeAudio:{create:()=>({play(){},loop(){},setRunning(){},unlock(){}})},ArcadeCampaign:require('../campaign'),ArcadeProgression:require('../progression'),ArcadeMissionCombat:require('../mission-combat'),ArcadeSoundEvents:require('../sound-events'),ArcadePhysics:require('../physics'),ArcadePowers:require('../powers'),ArcadeDifficulty:require('../difficulty'),ArcadeArsenal:require('../arsenal'),ArcadeRoadWar:require('../road-war'),ArcadeSeaWar:require('../sea-war'),ArcadeZombieForm:require('../zombie-form'),ArcadeAdvancedForms:{load:()=>Promise.resolve()},ArcadeRobotForm:{load:()=>Promise.resolve(),installDock:()=>()=>{},cycle(){}},ArcadeMissionHud:{create:()=>({update(){}})},ArcadeCharacterWheel:{create:()=>({update(){},setSprites(){}})},ArcadeTutorial:{create:()=>({})},ArcadeLoading:{begin(){},step(){},finish(){},fail(){throw Error('Asset load failed');}},ArcadePowerSprites:{setSpriteSheet(){},setOrbitalSheet(){}},ArcadeCheckpoints:{setSheet(){}},ArcadeMainMenu:{create:o=>{menu=o;return{isOpen:()=>false,defer:f=>loader=f,ready:({autoPlay})=>{if(autoPlay)o.onPlay();},show(){},fail(){}};}},SOLDIER_V2_FRAMES:[[[0,0,10,10]]],ACTION_FRAMES:{wolf:[[0,0,0,0,0,0,0,[0,0,10,10]]]}};
+  ArcadeDeveloperMode:{storage:s=>s,prepare(){},tick(){},poll(){}},ArcadeControls:{poll(){},decorate:i=>i},ArcadeFrameBudget:{create:()=>({plan:()=>({render:true,hud:true})})},ArcadeAudio:{create:()=>({play(){},loop(){},setRunning(){},unlock(){}})},ArcadeCampaign:require('../campaign'),ArcadeProgression:require('../progression'),ArcadeMissionCombat:require('../mission-combat'),ArcadeSoundEvents:require('../sound-events'),ArcadePhysics:require('../physics'),ArcadePowers:require('../powers'),ArcadeDifficulty:require('../difficulty'),ArcadeArsenal:require('../arsenal'),ArcadeRoadWar:require('../road-war'),ArcadeSeaWar:require('../sea-war'),ArcadeZombieForm:{...require('../zombie-form'),setSheet(){},setExtra(){},setPlayerSheets(){},setIdleSheet(){},setRunSheet(){},setCastSheet(){},setForms(){}},ArcadeAdvancedForms:{load:()=>Promise.resolve()},ArcadeRobotForm:{load:()=>Promise.resolve(),installDock:()=>()=>{},cycle(){}},ArcadeMissionHud:{create:()=>({update(){}})},ArcadeCharacterWheel:{create:()=>({update(){},setSprites(){}})},ArcadeTutorial:{create:()=>({})},ArcadeLoading:{begin(){},step(){},finish(){},fail(){throw Error('Asset load failed');}},ArcadePowerSprites:{setSpriteSheet(){},setOrbitalSheet(){}},ArcadeCheckpoints:{setSheet(){}},ArcadeMainMenu:{create:o=>{menu=o;return{isOpen:()=>false,defer:f=>loader=f,ready:({autoPlay})=>{if(autoPlay)o.onPlay();},show(){},fail(){}};}},SOLDIER_V2_FRAMES:[[[0,0,10,10]]],ACTION_FRAMES:{wolf:[[0,0,0,0,0,0,0,[0,0,10,10]]]}};
  context.ArcadeZombieForm={...context.ArcadeZombieForm,...Object.fromEntries(['setRunSheet','setShockSheet','setSheet','setExtra','setCastSheet','setPlayerSheets','setIdleSheet'].map(k=>[k,()=>{}]))};context.window=context;
  const renderer={create:()=>({riders:Array(12).fill([0,0,10,10]),divers:Array(16).fill([0,0,10,10]),draw(c,s,p,e){view={s,p,e};}})};context.ArcadeSeaRenderer=renderer;
  const paths=file=>JSON.parse(read(file).match(/const paths=(\{.*?\});function create/)[1]);
@@ -207,7 +208,7 @@ test('sin los módulos de historia las misiones 5 a 8 siguen arrancando',async()
 
 test('la radio acompaña al jefe y cierra cada misión antes del parte, que sustituye al panel antiguo',async()=>{
  const arena={5:{inside:true,started:true,x:180,y:436,checkpoint:3},6:{floor:3,checkpoint:3,started:true,x:350,y:472},7:{floor:2,started:true,x:350,y:472},8:{floor:2,started:true,x:350,y:472}};
- const closing={5:['books','next'],6:['signal','orbit'],7:['down','home'],8:['down']},ending={5:14,6:11,7:14,8:5.2};
+ const closing={5:['down','next'],6:['signal','orbit'],7:['down','home'],8:['down']},ending={5:14,6:11,7:14,8:5.2};
  const next={5:'level-six.html?entry=campaign',6:'level-eight.html?entry=campaign',7:'level-eight.html?entry=campaign'};
  for(const m of missions){
   const story=fakeStory(m.story),results=fakeResults(),g=await game(m.n,'?entry=resume',{[saveKey(m)]:JSON.stringify({hp:8,[world[m.n]]:arena[m.n]})},{story,results});

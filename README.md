@@ -70,8 +70,8 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 | Módulo | Qué aporta | Dónde está conectado |
 | --- | --- | --- |
-| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 4 |
-| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 4 (los estilos, en todas) |
+| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 5 |
+| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 5 (los estilos, en todas) |
 | `balance.js` | Tabla única de valores: jugador, armas, enemigos, jefes, juego e indicadores | Todas las misiones |
 | `balance-panel.js` | Panel de desarrollador para mover esos valores | Todas las misiones |
 | `pixel-kit.js` | Iconos y retratos de la radio en una sola paleta | Todas las misiones |
@@ -92,9 +92,11 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 **Salida de la carretera (misión 4).** `CUES` y `ending` en `road-stage.js` fijan cada instante de los 15 segundos: el mini tanque baja del remolque, Cap deja la moto, camina, salta y entra por la escotilla. Vale para todas las formas y Espacio la salta. `renderer.warm` pinta todas las hojas durante la carga: así ninguna se prepara en plena escena, que era lo que frenaba el momento de bajar de la moto.
 
+**Escenas del abismo (misión 5).** `sea-stage.js` es un guion puro para la zambullida, la esclusa y la salida: a cada instante le corresponde una posición, una puerta, un iris y un nivel de agua. Bajo el agua la vista va ampliada, y `view.window()` de `frame-budget.js` da la parte visible; el mouse y `combat-hud.js` (`zoom`) la usan para acertar. A bordo, el cazador se dibuja con `ArcadeMissionKit.drawShooter`, como en las misiones a pie. La esclusa animada sale de `assets/sprites/build-esclusa-abismo.py`.
+
 **Poses del Centinela.** `air-mecha.js` registra las ocho poses pintadas por la cadera y la suela, de modo que el cuerpo no se desplaza al cambiar de una a otra. `stance` decide pose, retroceso y carga del arma según el instante del ataque. Las escenas usan el mismo registro.
 
-**Cajas numeradas.** `assets/sprites/build-cajas-consorcio.py` genera `cajas-consorcio-v1.webp`, con la 08 cerrada, la 08 abierta, la 09 abierta con su asiento y la 10 cerrada y abierta.
+**Cajas numeradas.** `assets/sprites/build-cajas-consorcio.py` genera `cajas-consorcio-v1.webp`, con la 08 cerrada, la 08 abierta, la 09 abierta con su asiento y la 10 y la 11 cerradas y abiertas.
 
 **Estilo de los personajes.** Toda persona sale del reparto jugable: cabeza grande, cuerpo compacto, contorno negro grueso y sombreado por bloques, como `soldado-v2.png`. Un personaje nuevo se viste o se recolorea a partir de ese reparto. No se mezclan ilustraciones de proporciones realistas. Los retratos y la carrera de Inés se regeneran con `assets/sprites/build-pixel-kit.py`.
 

@@ -40,8 +40,8 @@ function fakeDom(){
  const add=(tag,id)=>{const el=element(tag);el.id=id;roots.push(el);return el;};
  return{doc,Observer,observers,add,element,fire:target=>{for(const o of observers)if(o.target===target)o.callback([]);}};
 }
-const pages=['index.html','level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html','level-nine.html','level-ten.html','quimera.html','fuga.html'];
-const ids=['obra','umbral','aire','carretera','abismo','centro','vacio','nueva-york','quimera','fuga','marea','cenit'];
+const pages=['index.html','level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html','level-nine.html','level-ten.html','quimera.html','fuga.html','tren.html'];
+const ids=['obra','umbral','aire','carretera','abismo','centro','vacio','nueva-york','quimera','fuga','expreso','marea','cenit'];
 const melodic=seq=>seq.steps.flatMap(list=>(list||[]).filter(e=>e.midi!==null));
 const percussion=seq=>seq.steps.flatMap(list=>(list||[]).filter(e=>e.midi===null));
 
@@ -51,7 +51,7 @@ test('note names convert to MIDI numbers and frequencies',()=>{
  assert.equal(M.midiToFrequency(69),440);assert.ok(Math.abs(M.noteToFrequency('C4')-261.63)<.01);assert.ok(Math.abs(M.noteToFrequency('E2')-82.41)<.01);assert.equal(M.noteToFrequency('nope'),null);
  assert.deepEqual(M.scaleNotes('D','minor'),[2,4,5,7,9,10,0]);assert.deepEqual(M.scaleNotes('G','major'),[7,9,11,0,2,4,6]);assert.deepEqual(M.scaleNotes('X','minor'),[]);
 });
-test('twelve themes exist, one per mission and special, each with a valid structure',()=>{
+test('thirteen themes exist, one per mission and special, each with a valid structure',()=>{
  assert.deepEqual(M.themes.map(t=>t.id),ids);
  for(let mission=1;mission<=10;mission++)assert.equal(M.themeFor(mission).mission,mission);
  assert.equal(M.themeFor('quimera').id,'quimera');assert.equal(M.themeFor('fuga').id,'fuga');assert.equal(M.themeFor(11),null);assert.equal(M.themeFor('nada'),null);
@@ -61,7 +61,7 @@ test('twelve themes exist, one per mission and special, each with a valid struct
   for(const name of ['bass','lead'])assert.ok(theme.tracks[name],theme.id+' has a '+name);
   assert.ok(Object.keys(theme.tracks).length>=3,theme.id+' has an accompaniment');assert.ok(theme.drums.kick&&theme.drums.hat,theme.id+' has percussion');
  }
- assert.equal(new Set(M.themes.map(t=>t.key+' '+t.scale+' '+t.tempo)).size,12,'no two themes share key and tempo');
+ assert.equal(new Set(M.themes.map(t=>t.key+' '+t.scale+' '+t.tempo)).size,13,'no two themes share key and tempo');
 });
 test('every note is audible and belongs to the declared scale, in both variations',()=>{
  for(const theme of M.themes){
@@ -259,7 +259,7 @@ test('the page picks its theme from the mission or the page name',()=>{
  const menu=mission=>({getElementById:id=>id==='main-menu'?{dataset:{mission:String(mission)}}:null});
  for(let mission=1;mission<=10;mission++)assert.equal(M.detectTheme(menu(mission),{pathname:'/x.html'}).mission,mission);
  const bare={getElementById:()=>null};
- assert.equal(M.detectTheme(bare,{pathname:'/juego/quimera.html'}).id,'quimera');assert.equal(M.detectTheme(bare,{pathname:'/fuga.html'}).id,'fuga');assert.equal(M.detectTheme(bare,{pathname:'/otra.html'}),null);assert.equal(M.detectTheme(null,null),null);
+ assert.equal(M.detectTheme(bare,{pathname:'/juego/quimera.html'}).id,'quimera');assert.equal(M.detectTheme(bare,{pathname:'/fuga.html'}).id,'fuga');assert.equal(M.detectTheme(bare,{pathname:'/tren.html'}).id,'expreso');assert.equal(M.detectTheme(bare,{pathname:'/otra.html'}),null);assert.equal(M.detectTheme(null,null),null);
  const ctx=fakeAudio(),timers=fakeTimers(),music=M.create({storage:memory(),timers,document:bare,MutationObserver:null,location:{pathname:'/tests/preview.html'}});music.attach(ctx);music.setRunning(true);assert.equal(music.status().theme,null);assert.equal(music.status().playing,false,'pages without a theme stay silent');assert.equal(timers.intervals.size,0);
 });
 test('the music slider joins the effects slider in the menu, labelled and saved',()=>{
@@ -287,7 +287,7 @@ test('the boss bar and the tab visibility are observed from the DOM',()=>{
  const shown=fakeDom(),hud=shown.add('div','boss-hud');hud.hidden=false;
  assert.equal(M.create({storage:memory(),timers:fakeTimers(),document:shown.doc,MutationObserver:shown.Observer,theme:'obra'}).status().boss,true,'a boss already on screen counts');
 });
-test('the twelve pages load music.js right after sound-effects.js',()=>{
+test('the thirteen pages load music.js right after sound-effects.js',()=>{
  for(const page of pages){const html=fs.readFileSync(page,'utf8');
   assert.ok(html.includes('<script src="sound-effects.js"></script><script src="music.js"></script>'),page);assert.equal(html.split('<script src="music.js">').length,2,page+' loads it once');}
  const source=fs.readFileSync('music.js','utf8');assert.ok(!/requestAnimationFrame|new Audio\(|\.(mp3|ogg|wav|m4a)\b|fetch\(|\bimport\b|\brequire\(/.test(source),'no audio files, no frame loop, no dependencies');

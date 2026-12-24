@@ -1,0 +1,4 @@
+/* Expreso 13 comparte página y marcadores con Distrito Quimera; aquí solo cambia el tono. */
+.mission-tren #level-two{background:#14111c}
+.mission-tren .rival-card{background:#1a1420d9;border-color:#7a4a3a}
+.mission-tren .rival-card i{background:linear-gradient(#ffd27a,#d8482f)}

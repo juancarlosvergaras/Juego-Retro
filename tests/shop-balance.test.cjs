@@ -3,7 +3,7 @@ function fixture(wallet=2500){
  const elements=new Map();function node(){return{hidden:false,children:[],dataset:{},style:{setProperty(){}},classList:{toggle(){}},parentElement:{setAttribute(){}},setAttribute(){},getContext(){return{};},focus(){},append(...n){this.children.push(...n);},replaceChildren(...n){this.children=n;},querySelector(){return node();},querySelectorAll(){return[];}};}
  const element=id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id);},document={getElementById:element,createElement:node,addEventListener(){}},window={},storeData=new Map(),store={getItem:k=>storeData.get(k),setItem:(k,v)=>storeData.set(k,v)};
  const profile=C.fresh();C.credit(profile,wallet);const player=P.createPlayer(),encounter=M.create(A.createInventory());C.apply(profile,player,encounter,true);
- vm.runInNewContext(fs.readFileSync('mission-hud.js','utf8'),{window,document,ArcadeProgression:C,ArcadeArsenal:A,ArcadeWeaponRenderer:{pickup(){}},ArcadePowerSprites:{draw(){}}});
+ vm.runInNewContext(fs.readFileSync('mission-hud.js','utf8'),{window,document,ArcadeProgression:C,ArcadeArsenal:A,ArcadeWeaponRenderer:{pickup(){},icon(){}},ArcadePowerSprites:{draw(){}}});
  let saves=0;const hud=window.ArcadeMissionHud.create({player,encounter,profile,powers:{cooldowns:{}},canvas:node(),score:()=>20000,audio:{status:()=>({supported:true,muted:false,volume:1})},onPersist(){C.save(profile,store);saves++;}});
  hud.drawShop();return{profile,store,hud,element,get saves(){return saves;},row(id){return element('shop-list').children.find(r=>r.children.at(-1).dataset.upgrade===id);},buy(id){const b=this.row(id).children.at(-1);if(!b.disabled)b.onclick();}};
 }

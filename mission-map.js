@@ -11,9 +11,9 @@
     {id:'m5',mission:5,col:3,lane:'land'},{id:'fuga',special:true,col:3,lane:'sea'},
     {id:'m6',mission:6,col:4,lane:'land'},{id:'m7',mission:7,col:4,lane:'sky'},
     {id:'quimera',special:true,col:4,lane:'sea'},{id:'m8',mission:8,col:5,lane:'land'},
-    {id:'m9',mission:9,col:6,lane:'land'},{id:'m10',mission:10,col:7,lane:'land'}
+    {id:'m9',mission:9,col:6,lane:'land'},{id:'tren',special:true,col:6,lane:'sea'},{id:'m10',mission:10,col:7,lane:'land'}
   ];
-  const shortNames={m1:'La obra',m2:'El umbral',m3:'Aire',m4:'Carretera',m5:'Abismo',m6:'Centro',m7:'Espacio',m8:'Nueva York',m9:'Marea',m10:'Último vector',quimera:'Quimera',fuga:'Fuga'};
+  const shortNames={m1:'La obra',m2:'El umbral',m3:'Aire',m4:'Carretera',m5:'Abismo',m6:'Centro',m7:'Espacio',m8:'Nueva York',m9:'Marea',m10:'Último vector',quimera:'Quimera',fuga:'Fuga',tren:'Expreso 13'};
   const links=plan.flatMap(n=>campaign.previous[n.id].map(level=>['m'+level,n.id]));
   function graph(){
     const nodes=plan.map(n=>({...n,x:8+n.col*(84/(COLUMNS-1)),y:lanes.find(l=>l.id===n.lane).y}));
@@ -27,11 +27,11 @@
   function route(a,b){const mid=(a.x+b.x)/2;return'M'+a.x+' '+a.y+' C'+mid+' '+a.y+' '+mid+' '+b.y+' '+b.x+' '+b.y;}
   // done: ya superada · current: la misión de la campaña · choice: alternativa
   // de la misma bifurcación · open: disponible · soon: mundo aún por construir.
-  function states(level,nodes,specialCleared=false,chaseCleared=false,completed=[]){
+  function states(level,nodes,specialCleared=false,chaseCleared=false,completed=[],trainCleared=false){
     const last=Math.max(...nodes.filter(n=>n.mission).map(n=>n.mission)),current=Math.max(1,Math.min(last,Math.floor(Number(level)||1))),here=nodes.find(n=>n.mission===current);
     const next=completed.includes(current)?nodes.filter(n=>n.mission&&campaign.previous[n.id].includes(current)):[];
     return nodes.map(n=>{
-      if(n.special)return (n.id==='fuga'?chaseCleared:specialCleared)?'done':'open';
+      if(n.special)return ({fuga:chaseCleared,tren:trainCleared}[n.id]??specialCleared)?'done':'open';
       if(completed.includes(n.mission))return 'done';
       if(n.mission===current)return 'current';
       if(next.includes(n))return next.length>1?'choice':'open';
@@ -45,6 +45,7 @@
   function requirement(id){
     if(id==='quimera')return 'Consigue el traje de luchador al vencer al Capitán del Abismo.';
     if(id==='fuga')return 'Completa Furia en la Carretera (misión 4).';
+    if(id==='tren')return 'Consigue el traje de luchador y completa Nueva York (misión 8).';
     const required=campaign.previous[id]||[];
     if(!required.length)return '';
     return 'Completa '+(required.length===1?'la misión '+required[0]:'una de las misiones '+required.join(' o '))+' para abrir este mundo.';
@@ -63,6 +64,9 @@
     const cards=nodes.map(node=>{
       if(node.id==='fuga'){
         const card=doc.createElement('a');card.className='secondary mission-card';card.href='fuga.html';card.innerHTML='<img src="assets/thumbs/especial-fuga.webp" alt="Carretera costera al atardecer"><div><small>ESPECIAL 02 · PERSECUCIÓN</small><strong>Fuga del Sol</strong><span>24 km, cinco escenarios y cuatro metas. Detén el coupé negro en Puerto Medianoche.</span><em>Premio · Invisibilidad</em></div>';return card;
+      }
+      if(node.id==='tren'){
+        const card=doc.createElement('a');card.className='secondary mission-card';card.href='tren.html';card.innerHTML='<img src="assets/thumbs/especial-tren.webp" alt="Expreso nocturno en marcha"><div><small>ESPECIAL 03 · COMBATE CALLEJERO</small><strong>Expreso 13</strong><span>Súbete a un tren que no sale en el tablero, crúzalo en marcha y vence a Hollín en su taller.</span><em>Premio · Lanzamisiles guiado y granada adhesiva en todo el juego</em></div>';return card;
       }
       if(node.special){
         const card=doc.createElement('a');card.className='secondary mission-card';card.href='quimera.html';
@@ -109,7 +113,7 @@
       const store=root.ArcadeDeveloperMode?.storage(root.localStorage)||root.localStorage;
       const {current:level,completed,fighter,developer}=campaign.profileAccess(store);
       const profile=root.ArcadeProgression?.load(store),specialCleared=!!profile?.heroUnlocked,chaseCleared=!!profile?.owned.includes('cloak');
-      current=states(level,nodes,specialCleared,chaseCleared,completed);
+      current=states(level,nodes,specialCleared,chaseCleared,completed,!!profile?.arsenalUnlocked);
       const locked=locks(level,nodes,completed,fighter,developer);
       buttons.forEach((n,i)=>{n.classList.remove('done','current','choice','open','soon');n.classList.add(current[i]);n.classList.toggle('locked',locked[i]);n.setAttribute('aria-label',(nodes[i].soon||nodes[i].special?'Mundo extra · ':'Misión '+nodes[i].mission+' · ')+n.querySelector('.map-name').textContent+(locked[i]?' · bloqueada. '+requirement(nodes[i].id):words[current[i]]));});
       cards.forEach((card,i)=>{

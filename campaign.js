@@ -7,11 +7,12 @@
   function write(store,data){try{store.setItem(key,JSON.stringify({version:1,...data}));return true;}catch{return false;}}
   const missionKeys=['one','two','three','four','five','six','seven','eight','nine','ten'];
   // Los especiales son desvíos opcionales y nunca abren una misión principal.
-  const previous={m1:[],m2:[1],m3:[2],m4:[2],m5:[3,4],m6:[5],m7:[5],m8:[6,7],m9:[8],m10:[9],fuga:[4],quimera:[5]};
+  const previous={m1:[],m2:[1],m3:[2],m4:[2],m5:[3,4],m6:[5],m7:[5],m8:[6,7],m9:[8],m10:[9],fuga:[4],quimera:[5],tren:[8]};
   function available(id,current,completed,fighterUnlocked,developer=false){
     if(developer)return true;
     if(id==='quimera')return !!fighterUnlocked;
     if(id==='fuga')return completed.includes(4);
+    if(id==='tren')return !!fighterUnlocked&&completed.includes(8);
     const level=Number(id.slice(1));
     return level===1||level===current||completed.includes(level)||!!previous[id]?.some(n=>completed.includes(n));
   }

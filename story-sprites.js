@@ -10,6 +10,7 @@
     orbita: ['assets/sprites/cine-orbita-8.webp', 6],
     commander: ['assets/sprites/cine-commander-8.webp', 5],
     ines: ['assets/sprites/ines-carrera-6.webp', 11, 6],
+    nadia: ['assets/sprites/nadia-carrera-6.webp', 11, 6],
     modulo: ['assets/sprites/cine-modulo-8.webp', 7]
   };
   const images = new Map();

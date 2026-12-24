@@ -45,7 +45,7 @@ test('la armería ofrece todas las armas menos el cuchillo inicial',()=>{
 test('la campaña tiene cuatro recorridos y todos pasan por el abismo',()=>{
   const {nodes,edges,forks}=Map.graph();
   assert.deepEqual(forks.map(f=>f.choices),[['m3','m4'],['m6','m7']]);
-  assert.equal(new Set(nodes.map(n=>n.x+','+n.y)).size,12);
+  assert.equal(new Set(nodes.map(n=>n.x+','+n.y)).size,13);
   function paths(id){
     if(id==='m10')return [[id]];
     return edges.filter(e=>e.from.id===id).flatMap(e=>paths(e.to.id).map(t=>[id,...t]));
@@ -54,7 +54,7 @@ test('la campaña tiene cuatro recorridos y todos pasan por el abismo',()=>{
     'm1-m2-m3-m5-m6-m8-m9-m10','m1-m2-m3-m5-m7-m8-m9-m10','m1-m2-m4-m5-m6-m8-m9-m10','m1-m2-m4-m5-m7-m8-m9-m10'
   ]);
   for(const n of nodes.filter(n=>n.special)){
-    assert.deepEqual(edges.filter(e=>e.to===n).map(e=>e.from.id),[n.id==='fuga'?'m4':'m5']);
+    assert.deepEqual(edges.filter(e=>e.to===n).map(e=>e.from.id),[{fuga:'m4',quimera:'m5',tren:'m8'}[n.id]]);
     assert.ok(!edges.some(e=>e.from===n));
   }
 });
@@ -64,7 +64,8 @@ test('el mapa distingue las alternativas, las victorias y los premios de cada es
   const first=states(4,[1,2]);assert.equal(first.m3,'choice');assert.equal(first.m4,'current');
   const fork=states(5,[1,2,3,5]);assert.equal(fork.m6,'choice');assert.equal(fork.m7,'choice');
   const second=states(6,[1,2,4,5],true);assert.equal(second.m7,'choice');assert.equal(second.m5,'done');
-  assert.equal(second.quimera,'done');assert.equal(second.fuga,'open');assert.equal(states(8,[8],false,true).fuga,'done');
+  assert.equal(second.quimera,'done');assert.equal(second.fuga,'open');assert.equal(states(8,[8],false,true).fuga,'done');assert.equal(states(8,[8],true,true).tren,'open');
+  assert.equal(Map.states(8,nodes,false,false,[8],true)[nodes.findIndex(n=>n.id==='tren')],'done');
 });
 test('las curvas del camino unen exactamente sus dos paradas',()=>{
   const {edges}=Map.graph();

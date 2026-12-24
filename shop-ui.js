@@ -18,7 +18,7 @@
     c.fillStyle='#0b141c';map.forEach((line,y)=>[...line].forEach((ch,x)=>{if(ch==='#')c.fillRect(ox+x*s+1,oy+y*s+2,s,s);}));
     c.fillStyle=tints[id]||'#ffd58a';map.forEach((line,y)=>[...line].forEach((ch,x)=>{if(ch==='#')c.fillRect(ox+x*s,oy+y*s,s,s);}));return true;}
   function art(item){const canvas=doc.createElement('canvas');canvas.className='shop-art';canvas.width=72;canvas.height=54;canvas.setAttribute('aria-hidden','true');
-    try{if(item.slot)root.ArcadeWeaponRenderer?.pickup(canvas.getContext('2d'),item.slot,36,27);else if(!glyph(canvas,item.id))root.ArcadePowerSprites?.draw(canvas.getContext('2d'),item.id,item.id==='flame'?2:1,36,27,66,48);}catch{}
+    try{if(item.slot)root.ArcadeWeaponRenderer?.icon(canvas,item.slot,36,27);else if(!glyph(canvas,item.id))root.ArcadePowerSprites?.draw(canvas.getContext('2d'),item.id,item.id==='flame'?2:1,36,27,66,48);}catch{}
     return canvas;}
   function el(tag,cls,text){const node=doc.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;}
   function pips(level,max){const row=el('div','shop-pips');row.setAttribute('aria-label','Nivel '+level+' de '+max);for(let i=0;i<max;i++)row.append(el('i',i<level?'on':''));return row;}

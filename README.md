@@ -70,8 +70,8 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 | Módulo | Qué aporta | Dónde está conectado |
 | --- | --- | --- |
-| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 10, Distrito Quimera y Fuga del Sol |
-| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 10, Distrito Quimera y Fuga del Sol (los estilos, en todas) |
+| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 10, Distrito Quimera, Fuga del Sol y Expreso 13 |
+| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 10, Distrito Quimera, Fuga del Sol y Expreso 13 (los estilos, en todas) |
 | `balance.js` | Tabla única de valores: jugador, armas, enemigos, jefes, juego e indicadores | Todas las misiones |
 | `vehicle-hud.js` | El mismo marcador y la misma mira cuando el cazador va al volante | Misiones 9 y 10 |
 | `balance-panel.js` | Panel de desarrollador para mover esos valores | Todas las misiones |
@@ -116,6 +116,10 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 **Fuga del Sol (especial 02).** Es una persecución en coche de 24 km con cinco escenarios y cuatro metas. `fuga-route.js` describe la ruta como un continuo: luz, bruma, costa, suelo y cielo cambian poco a poco con los metros, y los dos túneles tapan los relevos de paisaje. No hay fronteras entre escenarios; una prueba recorre la ruta entera y falla si algún tono salta. `fuga.js` lleva la conducción, el tráfico y las metas, y `fuga-combat.js`, los cañones, el misil guiado, los escoltas, la cisterna y las tres fases del coupé (minas, camuflaje y fuego). Los coches de la escolta, la cisterna, el coupé y el propio coche pasan por varios estados de daño antes de romperse. `fuga-renderer.js`, `fuga-art.js` y `fuga-light.js` pintan la carretera.
 
 **Escenas de Fuga del Sol.** `fuga-stage.js` es el guion puro de la llegada y del final, dentro del mismo motor de carretera: la llegada termina en la cámara de la partida y el final frena los dos coches desde la velocidad que lleven. `fuga-story.js` y `fuga-scenes.js` cuentan la historia del Notario, y `fuga-game.js` lleva la partida y guarda en `cap-dollar.fuga.retry.v1`. Las hojas salen de `build-fuga-ruta.py` (túneles, portales, sierra y borde), `build-fuga-dano.py` (daño de los coches, cisterna, objetos y llamas) y `build-fuga-notario.py`.
+
+**Expreso 13 (especial 03).** Es un beat 'em up de 20 encuentros que se abre tras Nueva York con el luchador. Va de la estación al andén, cruza cuatro coches de un tren en marcha, baja en la terminal y termina en el taller. Comparte motor con Distrito Quimera: `quimera.js`, `quimera-life.js` y `quimera-renderer.js` aceptan otro nivel, y `tren-level.js` es la ficha que lee `quimera-game.js` (`ArcadeBrawlLevel`). `tren.js` lleva el viaje, los frenazos, las vías y los cinco ataques de Hollín: llave, rueda, bidón, gancho de grúa y chatarra. `tren-renderer.js` pinta el paisaje en marcha y los coches, `tren-stage.js` es el guion de la entrada y del final, y `tren-story.js` y `tren-scenes.js` cuentan la historia. Guarda en `cap-dollar.tren.v1`. Las hojas salen de los `build-tren-*.py`.
+
+**Arsenal del Expreso.** Ganar el Expreso 13 guarda `arsenalUnlocked` en el perfil y cambia dos armas en todas las misiones a pie, en la carretera y bajo el mar. El lanzamisiles pasa a ser el Sabueso, con misiles que giran hacia el enemigo, y las granadas pasan a ser Lapas, que se pegan a quien tocan y estallan con él. `arsenal-prize.js` lleva la búsqueda de blanco, la adhesión y el dibujo, y cada motor (`encounter.js`, `mission-combat.js`, `road-war.js` y `sea-war.js`) lo llama al mover sus proyectiles. Las granadas enemigas no cambian. El arte sale de `build-armas-premio.py`.
 
 **Hojas del interceptor y la base.** `assets/sprites/build-interceptor.py` modela el avión en 3D y genera sus vistas de vuelo y de giro. `assets/sprites/build-cenit.py` genera la pista, el hangar y la torre, las antenas, las baterías, el humo, las explosiones, la llama y la columna de agua. Las dos usan `modelo_pixel.py`.
 

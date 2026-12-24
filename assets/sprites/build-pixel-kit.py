@@ -9,6 +9,7 @@ ya existe en la partida.
 
 Genera:
   ines-carrera-6.webp      Inés, la mecánica de Quimera (carrera de seis pasos)
+  nadia-carrera-6.webp     Nadia, la guardagujas del Expreso 13 (misma carrera)
   retratos-radio-v2.webp   retratos 64×64: una fila por personaje, boca cerrada / abierta
   rey-piedra-guardia.webp  el rey de piedra en reposo, para el plano de la cripta (misión 2)
 """
@@ -60,6 +61,32 @@ def ines(frame):
     return recolor(image, [(red, (38, .82, 1.42)), (denim, (36, .74, 1.35))])
 
 
+def nadia(frame):
+    """Nadia, la guardagujas del Expreso 13: coleta oscura, chaqueta naranja y gorra de la estación."""
+    source = sheet('civiles-huyendo-v2.png')
+    image = cell(source, 6, 4, 6 + frame)
+    jacket = lambda h, s, v, x, y: (h > 338 or h < 12) and s > .45 and v > .18 and y > image.height * .36
+    denim = lambda h, s, v, x, y: 190 < h < 250 and s > .16 and v > .14
+    hair = lambda h, s, v, x, y: 8 < h < 34 and s > .3 and v < .42 and y < image.height * .42
+    out = alone(recolor(image, [(jacket, (22, .88, 1.75)), (denim, (222, .5, 1.0)), (hair, (246, .28, .8))]))
+    worker = alone(cell(source, 6, 4, 12 + frame))
+    wx, wy, *_ = worker.getbbox()
+    cap = worker.crop((wx + 12, wy, wx + 126, wy + 41))
+    mustard = lambda h, s, v, x, y: 28 < h < 52 and s > .5
+    cap = recolor(cap, [(mustard, (222, .58, .74))])
+    px = cap.load()
+    for y in range(cap.height):
+        for x in range(cap.width):
+            r, g, b, a = px[x, y]
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            # Solo la gorra: fuera pelo, piel y cejas del original.
+            if a and not (215 < h * 360 < 230 and s > .5) and (v > .24 or y < 34 and x > 20 and v > .1):
+                px[x, y] = (0, 0, 0, 0)
+    ox, oy, *_ = out.getbbox()
+    out.alpha_composite(cap, (max(0, ox + 14), max(0, oy - 3)))
+    return out
+
+
 def alone(image):
     """Deja solo la figura mayor: las celdas vecinas asoman por los bordes."""
     alpha = image.getchannel('A').load()
@@ -86,8 +113,8 @@ def alone(image):
     return out
 
 
-def build_ines():
-    frames = [alone(ines(i)) for i in range(6)]
+def build_strip(who, name):
+    frames = [alone(who(i)) for i in range(6)]
     boxes = [f.getbbox() for f in frames]
     top, bottom = min(b[1] for b in boxes), max(b[3] for b in boxes)
     left, right = min(b[0] for b in boxes), max(b[2] for b in boxes)
@@ -99,7 +126,7 @@ def build_ines():
     for i in range(6):
         w = right - left
         flipped.paste(strip.crop((i * w, 0, i * w + w, strip.height)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (i * w, 0))
-    flipped.save(HERE / 'ines-carrera-6.webp', lossless=True, quality=100, method=6)
+    flipped.save(HERE / name, lossless=True, quality=100, method=6)
     return flipped
 
 
@@ -235,6 +262,14 @@ def portraits():
     # Fuga del Sol: el Notario, con la cabeza de su propia hoja.
     clerk = sheet('fuga-notario-8.webp')
     rows.append(('notario', [card(head(clerk, box)) for box in ((21, 7, 53, 39), (101, 86, 133, 118))]))
+    # Expreso 13: Hollín y la guardagujas que habla desde la torre.
+    driver = sheet('tren-maquinista.webp')
+    dirty = head(driver, (28, 112, 76, 160))
+    rows.append(('hollin', [card(dirty), card(nod(dirty))]))
+    signal = nadia(0).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    left, top, right, _ = signal.getbbox()
+    call = head(signal, (left + 56, top - 8, left + 186, top + 122))
+    rows.append(('nadia', [card(hush(call, (33, 39, 40, 46), (246, 166, 108, 255), (120, 58, 40, 255))), card(call)]))
     return rows
 
 
@@ -298,7 +333,8 @@ def build_king():
 
 
 if __name__ == '__main__':
-    build_ines()
+    build_strip(ines, 'ines-carrera-6.webp')
+    build_strip(nadia, 'nadia-carrera-6.webp')
     build_king()
     rows = portraits()
     page = Image.new('RGBA', (SIZE * 2, SIZE * len(rows)))

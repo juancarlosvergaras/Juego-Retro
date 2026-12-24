@@ -47,7 +47,7 @@ function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onP
  for(let slot=1;slot<=9;slot++){
   const button=document.createElement('button');button.type='button';button.dataset.slot=slot;
   button.innerHTML='<b class="slot-number">'+slot+'</b><canvas class="weapon-icon" width="44" height="34" aria-hidden="true"></canvas><span class="slot-name">'+ArcadeArsenal.weapons[slot].name+'</span><small class="slot-ammo"></small>';
-  ArcadeWeaponRenderer.pickup(button.querySelector('canvas').getContext('2d'),slot,22,17);
+  ArcadeWeaponRenderer.icon(button.querySelector('canvas'),slot);
   button.onclick=()=>{if(!blocked)onSelect(slot);canvas.focus({preventScroll:true});};ui['weapon-slots'].append(button);
  }
  const shopButton=document.getElementById('show-shop');if(shopButton)shopButton.onclick=()=>{const shop=document.getElementById('shop');shop.hidden=!shop.hidden;if(!shop.hidden)drawShop();};

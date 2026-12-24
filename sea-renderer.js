@@ -160,7 +160,7 @@
    if(s.intro<Stage.INTRO&&!s.inside)diving(c,s,p,e);
    else if(end)leaving(c,s,p,e,end);
    else if(!cut||cut.inside){c.save();if(p.respawnProtection>0&&!s.inside)c.globalAlpha*=root.ArcadeProgression.respawnAlpha(p);player(c,s,cut?calm(p,{facing:1,grounded:true,swimming:false,aim:{x:1,y:0},anim:s.time}):p,e);c.restore();}
-   for(const b of s.bullets){if(root.ArcadeBossAttackSprites?.projectile(c,b,s.time))continue;c.save();c.translate(Math.round(b.x),Math.round(b.y));c.rotate(Math.atan2(b.vy,b.vx));c.fillStyle=b.plasma?'#8bf396':b.enemy?'#ff705d':'#c4fcff';c.fillRect(-8,-2,b.slot===6||b.type==='missile'||b.type==='torpedo'?22:11,b.superCannon?7:4);c.fillStyle='#fff5d0';c.fillRect(5,-1,4,2);if(!s.inside){c.strokeStyle='#a4f4ff66';for(let j=1;j<5&&10+j*9<=(b.waterDistance??Infinity);j++)c.strokeRect(-10-j*9,-2+j%2,3,3);}c.restore();}
+   for(const b of s.bullets){if(root.ArcadeBossAttackSprites?.projectile(c,b,s.time)||root.ArcadeArsenalPrize?.projectile(c,b))continue;c.save();c.translate(Math.round(b.x),Math.round(b.y));c.rotate(Math.atan2(b.vy,b.vx));c.fillStyle=b.plasma?'#8bf396':b.enemy?'#ff705d':'#c4fcff';c.fillRect(-8,-2,b.slot===6||b.type==='missile'||b.type==='torpedo'?22:11,b.superCannon?7:4);c.fillStyle='#fff5d0';c.fillRect(5,-1,4,2);if(!s.inside){c.strokeStyle='#a4f4ff66';for(let j=1;j<5&&10+j*9<=(b.waterDistance??Infinity);j++)c.strokeRect(-10-j*9,-2+j%2,3,3);}c.restore();}
    if(p.fighterImpact&&s.ending<0)root.ArcadeAdvancedForms.drawFighterImpact(c,p);
    effects(c,s,p);if(powers&&s.ending<0&&s.intro>=5&&s.airlock<0){
     const underwaterShield=s.inside?null:sprites.shield;

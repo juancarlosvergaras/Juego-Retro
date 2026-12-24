@@ -8,9 +8,9 @@
   // CC0 firework recording by rubberduck: https://opengameart.org/content/25-cc0-bang-firework-sfx
   const recordings={pistol:'assets/audio/pistola.wav',rifle:'assets/audio/fusil.wav',shotgun:'assets/audio/escopeta.wav',
     step:'assets/audio/paso-1.ogg',otherStep:'assets/audio/paso-2.ogg',explosion:'assets/audio/detonacion.ogg'};
-  const names=['knife','axe','pistol','shotgun','rifle','rocket','bow','crossbow','grenade','explosion','debris','whiteRoar','blackRoar','zombieRoar','wolfHurt','wolfDeath','claw','kick','punch','fistSwing','scream','brake','carHorn','door','pickup','heal','cryo','wave','drone','turret','orbital','shield','hurt','jump','land','step','grip','splash','plasma','bat','thunder','distant','coverHit','coverBreak','steelTear','titanBlast'];
+  const names=['knife','axe','pistol','shotgun','rifle','rocket','bow','crossbow','grenade','explosion','debris','whiteRoar','blackRoar','zombieRoar','wolfHurt','wolfDeath','claw','kick','punch','fistSwing','scream','brake','carHorn','door','pickup','heal','cryo','wave','drone','turret','orbital','shield','hurt','jump','land','step','grip','splash','plasma','bat','thunder','distant','coverHit','coverBreak','steelTear','titanBlast','trainWhistle','railBrake','anvil'];
   // How much of each effect is sent to the shared room reverb.
-  const space={coverHit:.12,coverBreak:.2,steelTear:.28,titanBlast:.44,pistol:.3,rifle:.28,shotgun:.4,rocket:.4,explosion:.65,orbital:.6,grenade:.2,whiteRoar:.45,blackRoar:.5,zombieRoar:.5,wolfDeath:.45,wolfHurt:.25,scream:.35,thunder:.8,distant:.9,wave:.4,land:.12,debris:.25,door:.2,plasma:.25,splash:.2,turret:.25,kick:.1,claw:.1,axe:.1};
+  const space={trainWhistle:.7,railBrake:.35,anvil:.3,coverHit:.12,coverBreak:.2,steelTear:.28,titanBlast:.44,pistol:.3,rifle:.28,shotgun:.4,rocket:.4,explosion:.65,orbital:.6,grenade:.2,whiteRoar:.45,blackRoar:.5,zombieRoar:.5,wolfDeath:.45,wolfHurt:.25,scream:.35,thunder:.8,distant:.9,wave:.4,land:.12,debris:.25,door:.2,plasma:.25,splash:.2,turret:.25,kick:.1,claw:.1,axe:.1};
   function create(options={}){
     let context=options.context||null,master,gate,compressor,send=null,noiseBuffer,unlocked=!!context,running=true,muted=false,volume=.55;
     const voices=new Set(),loops=new Map(),limits=new Map();
@@ -118,6 +118,13 @@
       else if(name==='steelTear'){
         layer({type:'sawtooth',freq:224,end:69,duration:.79,cut:950,filter:'bandpass',q:1.3,gain:.24,flutter:18});
         body(.37,.42,640,.9,.07);tone(480,148,.52,.12,'triangle',.12);
+      }else if(name==='trainWhistle'){
+        // Acorde de silbato con aire: dos pitidos, el segundo largo.
+        for(const [at,span]of [[0,.34],[.46,1.15]]){for(const hz of [370,440,554,622])tone(drift(hz,.006),hz*.985,span,.075,'triangle',at);noise(span,.05,2300,at);}
+      }else if(name==='railBrake'){
+        for(const hz of [2140,2690,3180])tone(drift(hz,.02),hz*.72,1.05,.032,'sawtooth');noise(1.1,.1,3600);body(.9,.2,310,.7);
+      }else if(name==='anvil'){
+        for(const [hz,gain]of [[1180,.16],[1770,.1],[2660,.06]])tone(drift(hz,.03),hz*.99,.42,gain,'sine');noise(.04,.16,5200);body(.08,.3,420,.8);
       }else if(name==='titanBlast'){
         boom(1.45);body(.68,.66,530,.65);tone(174,64,.51,.47,'triangle',.015);
         body(.64,.32,730,.8,.22);tone(116,39,.83,.35,'sine',.28);
@@ -170,10 +177,12 @@
       if(!context||!unlocked||!running||muted||!volume||gain<.01){stopLoop(name);return;}
       setup();let item=loops.get(name);
       if(!item){
-        const {g,p}=output(0,pan),nodes=[],source=context.createBufferSource(),filter=context.createBiquadFilter(),bed=context.createGain();source.buffer=noiseBuffer;source.loop=true;filter.type='lowpass';filter.frequency.value={jeep:620,helicopter:850,jetpack:2600,flame:1700,beam:2000,wind:420,rain:6200}[name]||900;bed.gain.value=name==='rain'?.2:name==='wind'?.26:.12;source.connect(filter);filter.connect(bed);bed.connect(g);source.start();nodes.push(source,filter,bed);
-        const osc=context.createOscillator(),body=context.createGain(),pulse=context.createOscillator(),depth=context.createGain();osc.type=name==='jeep'?'sawtooth':'triangle';osc.frequency.value=name==='jeep'?47:name==='helicopter'?36:65;const weather=name==='wind'||name==='rain';body.gain.value=weather?0:name==='jeep'?.13:.08;pulse.frequency.value=name==='helicopter'?14:name==='jeep'?22:name==='wind'?.23:9;depth.gain.value=weather?0:.055;
+        const {g,p}=output(0,pan),nodes=[],source=context.createBufferSource(),filter=context.createBiquadFilter(),bed=context.createGain();source.buffer=noiseBuffer;source.loop=true;filter.type='lowpass';filter.frequency.value={jeep:620,helicopter:850,jetpack:2600,flame:1700,beam:2000,wind:420,rain:6200,train:380}[name]||900;bed.gain.value=name==='rain'?.2:name==='wind'?.26:.12;source.connect(filter);filter.connect(bed);bed.connect(g);source.start();nodes.push(source,filter,bed);
+        const osc=context.createOscillator(),body=context.createGain(),pulse=context.createOscillator(),depth=context.createGain();osc.type=name==='jeep'?'sawtooth':'triangle';osc.frequency.value=name==='jeep'?47:name==='helicopter'?36:65;const weather=name==='wind'||name==='rain';body.gain.value=weather?0:name==='jeep'?.13:.08;pulse.frequency.value=name==='helicopter'?14:name==='jeep'?22:name==='wind'?.23:name==='train'?3.1:9;depth.gain.value=weather?0:.055;
         // Weather breathes: a slow gust opens and closes the noise bed.
         if(name==='helicopter'){const rotor=context.createGain();rotor.gain.value=.08;pulse.connect(rotor);rotor.connect(bed.gain);nodes.push(rotor);}
+        // El traqueteo de las juntas: un golpe sordo por par de ruedas.
+        if(name==='train'){pulse.type='sawtooth';const clack=context.createGain();clack.gain.value=.11;pulse.connect(clack);clack.connect(bed.gain);nodes.push(clack);}
         if(name==='wind'){const gust=context.createGain();gust.gain.value=170;pulse.connect(gust);gust.connect(filter.frequency);nodes.push(gust);}pulse.connect(depth);depth.connect(body.gain);osc.connect(body);body.connect(g);osc.start();pulse.start();nodes.push(osc,body,pulse,depth);
         item={g,p,nodes,osc,pulse,filter};loops.set(name,item);
       }
@@ -181,6 +190,7 @@
         const engine=name==='jeep';target(item.pulse.frequency,(engine?22:14)*speed,.12);
         target(item.filter.frequency,(engine?620:850)*Math.sqrt(speed),.12);
       }
+      if(name==='train')target(item.pulse.frequency,3.1*speed,.2);
       target(item.g.gain,clamp(gain,0,1));target(item.p.pan,clamp(pan,-1,1));target(item.osc.frequency,(name==='jeep'?47:name==='helicopter'?36:65)*speed,.08);
     }
     function setRunning(value){music?.setRunning(value);if(running===value)return;running=value;if(gate)target(gate.gain,value?1:0,.01);if(!value){for(const name of [...loops.keys()])stopLoop(name);for(const v of voices)v.stop();}}

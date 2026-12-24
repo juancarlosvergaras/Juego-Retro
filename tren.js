@@ -1,0 +1,249 @@
+(function(root){
+  'use strict';
+  // Especial 03 · Expreso 13. Mismo combate que el Distrito Quimera (quimera.js) sobre otro nivel:
+  // vestíbulo, andén, cuatro coches en marcha, terminal, patio de vías y taller. Aquí viven el viaje
+  // del tren, los frenazos, lo que se cae o se lanza y el maquinista con sus cinco ataques.
+  const Base=typeof module!=='undefined'&&module.exports?require('./quimera'):root.ArcadeQuimera;
+  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const zones=['Gran vestíbulo','Galería de taquillas','Andén 13','Coche de pasajeros','Coche restaurante','Vagón plataforma','Furgón de correo','Terminal de la Sierra','Patio de vías','Taller del Expreso'];
+  // El tren ocupa este tramo del mundo; las estaciones se mueven cuando él se mueve.
+  const TRAIN={from:3010,to:7810,coach:1200},CLOSE=6,ARRIVE=14;
+  const at=route=>kind=>({kind,route}),right=at('right'),left=at('left'),roof=at('roof'),shutter=at('shutter'),air=()=>({kind:'jet',route:'air'});
+  const waves=[
+    {x:400,cast:[right('batter'),left('batter'),right('rifle')]},
+    {x:815,cast:[right('warden'),left('knife'),right('batter'),left('knife')]},
+    {x:1250,hazard:'cart',cast:[right('foreman'),left('batter'),right('knife'),left('rifle')]},
+    {x:1670,cast:[left('warden'),right('batter'),left('foreman'),right('knife'),right('rifle')]},
+    {x:2130,hazard:'cart',door:150,cast:[right('rifle'),shutter('warden'),left('knife'),right('batter')]},
+    {x:2560,cast:[right('inspector')]},
+    {x:3440,cast:[roof('knife'),right('batter'),roof('batter'),right('rifle')]},
+    {x:3850,jolt:true,cast:[left('warden'),right('knife'),roof('knife'),left('batter')]},
+    {x:4640,cast:[right('foreman'),roof('knife'),left('batter'),right('rifle')]},
+    {x:5040,jolt:true,cast:[left('robot'),right('warden'),roof('batter'),left('rifle')]},
+    {x:5840,cast:[air(),right('batter'),left('knife'),air(),right('foreman')]},
+    {x:6240,cast:[{kind:'gunner',route:'cover'}]},
+    {x:7030,jolt:true,cast:[left('foreman'),right('robot'),roof('knife'),left('rifle'),right('warden')]},
+    {x:7410,jolt:true,cast:[right('robot'),left('warden'),roof('batter'),right('foreman'),roof('knife')]},
+    {x:8240,hazard:'cart',door:-140,cast:[right('rifle'),shutter('warden'),air(),right('batter')]},
+    {x:8650,door:60,cast:[right('foreman'),shutter('robot'),left('knife'),air(),right('knife')]},
+    {x:9470,hazard:'loco',cast:[right('batter'),left('rifle'),air(),right('foreman'),left('knife')]},
+    {x:9880,hazard:'loco',cast:[right('robot'),left('warden'),right('rifle'),air(),left('batter'),right('knife')]},
+    {x:10660,hazard:'crane',door:20,cast:[shutter('robot'),right('foreman'),left('foreman'),roof('batter'),right('warden')]},
+    {x:11080,cast:[{kind:'engineer',route:'cab'}]}
+  ];
+  const foes={
+    inspector:{like:'blackWolf',hp:150,speed:168,wind:.52,reach:74,damage:14,boss:true},
+    engineer:{hp:440,speed:132,wind:.5,reach:100,damage:14,boss:true}
+  };
+  const fixtures={
+    trolley:{label:'Carro de equipajes',like:'stack',hp:34,width:104,height:86,score:160},
+    bench:{label:'Banco',like:'stack',hp:26,width:108,height:50,score:110},
+    kiosk:{label:'Quiosco de prensa',like:'van',hp:140,width:190,height:150,score:1500,food:true},
+    panel:{label:'Cuadro eléctrico',like:'generator',hp:42,width:76,height:112,score:250},
+    table:{label:'Mesa servida',like:'fish',hp:20,width:92,height:62,score:100,food:true},
+    cage:{label:'Jaula de correo',like:'stack',hp:40,width:88,height:106,score:180},
+    rack:{label:'Estantería de taller',like:'stack',hp:46,width:116,height:124,score:240},
+    boiler:{label:'Caldera de pruebas',like:'tank',hp:44,width:84,height:128,score:260}
+  };
+  // [encuentro, tipo, distancia a su centro, carril]. Contra la pared; en el paso solo hay barricas sueltas.
+  const fixtureSpots=[
+    [0,'trolley',-150],[0,'bench',190],[1,'vending',-40],[1,'bench',220],[2,'kiosk',30],[3,'trolley',-120],[3,'vending',120],[3,'bench',290],
+    [4,'panel',-120],[4,'bench',300],[5,'hydrant',-250],[5,'trolley',60],[5,'panel',250],
+    [6,'trolley',-240],[7,'trolley',190],
+    [8,'table',-190],[8,'table',40],[8,'table',260],[9,'table',20],[9,'table',240],[9,'cask',-250,424],
+    [10,'cask',-240,316],[10,'cage',160],[11,'cask',-260,420],[11,'cage',-60],
+    [12,'cage',-240],[12,'cage',60],[12,'cask',290,420],[13,'cage',-130],[13,'cage',150],[13,'panel',300],
+    [14,'bench',-290],[14,'vending',110],[14,'trolley',300],[15,'hydrant',-120],[15,'kiosk',260],
+    [16,'panel',-230],[16,'cask',240,420],[17,'boiler',-240],[17,'panel',150],
+    [18,'rack',-260],[18,'boiler',140],[19,'rack',-380],[19,'boiler',-60],[19,'rack',210]
+  ];
+  const barrelSpots=[[2330,322],[2790,420],[5660,420],[6080,322],[9290,420],[9690,322],[10080,420],[10440,322],[10760,424],[11290,322]];
+  const ventSpots=[[2240,398,1.2],[2700,338,3.1],[8420,372,0],[8840,398,2.4],[9330,338,2.2],[9620,398,.8],[10120,372,3.3],[10500,398,1.1]];
+  const riders={
+    // Tractor de equipajes: se puede reventar de una patada voladora.
+    cart:{speed:540,warn:1.15,every:7.5,half:66,reach:44,depth:20,damage:15,foe:26},
+    // Locomotora de maniobras: va por sus vías y no se detiene ante nadie.
+    loco:{speed:760,warn:1.7,every:8.6,half:190,reach:900,depth:25,damage:30,foe:95,solid:true,lanes:[338,402]}
+  };
+  // ── El viaje ──
+  const RIDE={top:640,push:150,brake:93,rest:2300};
+  function rideFor(wave){
+    const phase=wave<=CLOSE?'boarding':wave<ARRIVE?'cruise':'open';
+    return{phase,t:0,v:phase==='cruise'?RIDE.top:0,d:phase==='cruise'?9000:0,rest:phase==='open'?0:null,arrival:null};
+  }
+  function travel(s,dt){
+    const r=s.ride;r.t+=dt;
+    const turn=phase=>{r.phase=phase;r.t=0;};
+    if(r.phase==='boarding'){if(s.wave===CLOSE&&s.locked||s.wave>CLOSE){turn('closing');s.events.push('doors');}}
+    else if(r.phase==='closing'){if(r.t>.9){turn('cruise');s.events.push('whistle');}}
+    else if(r.phase==='cruise'){
+      r.v=Math.min(RIDE.top,r.v+RIDE.push*dt);
+      if(s.wave>=ARRIVE){turn('braking');r.rest=RIDE.rest;r.arrival=r.d;s.events.push('brakes');}
+    }else if(r.phase==='braking'){
+      r.v=Math.max(16,Math.min(r.v+RIDE.push*dt,Math.sqrt(2*RIDE.brake*r.rest)));
+      const step=Math.min(r.rest,r.v*dt);r.rest-=step;r.d+=step;
+      if(r.rest<=0){r.rest=0;r.v=0;turn('docked');s.shake=6;s.events.push('stopped');}
+      return;
+    }else if(r.phase==='docked'&&r.t>.6){turn('open');s.events.push('doors');}
+    r.d+=r.v*dt;
+  }
+  const moving=s=>s.ride.v>0;
+  // Cuánto se ha apartado cada estación de su sitio: la de salida se queda atrás, la de llegada viene.
+  const drift=s=>({start:['boarding','closing'].includes(s.ride.phase)?0:-s.ride.d,end:s.ride.rest==null?null:s.ride.rest});
+  function bounds(s,[a,b]){
+    const r=s.ride.phase;
+    if(['closing','cruise','braking','docked'].includes(r)){a=Math.max(a,TRAIN.from+28);b=Math.min(b,TRAIN.to-36);}
+    return[a,b];
+  }
+  // Nadie combate en la terminal hasta que el tren para y abre.
+  const ready=s=>s.wave!==ARRIVE||s.ride.phase==='open';
+
+  // ── Frenazos: aviso, tirón y equipaje que cae ──
+  const JOLT={every:8.4,warn:1.15,pull:.5,force:290};
+  function jolts(s,dt,k){
+    const on=s.locked&&waves[s.wave]?.jolt&&moving(s),j=s.jolt;
+    if(!on){if(j.phase!=='calm')Object.assign(j,{phase:'calm',t:0});j.wait=3.4;return;}
+    j.t+=dt;
+    if(j.phase==='calm'){if(j.t>j.wait){Object.assign(j,{phase:'warn',t:0,dir:j.count%2?-1:1});s.events.push('screech');}}
+    else if(j.phase==='warn'){
+      if(j.t<JOLT.warn)return;
+      Object.assign(j,{phase:'pull',t:0,count:j.count+1});s.shake=12;s.events.push('jolt');
+      for(const f of s.fixtures)if(f.kind==='cask'&&f.hp>0&&!f.roll&&Math.abs(f.x-s.cam-480)<560)k.smash(s,f,1,j.dir,60);
+      const p=s.player;for(const [dx,y]of [[0,p.y],[j.dir*130,p.y>366?330:404]])drop(s,'case',clamp(p.x+dx,s.arenaLeft+40,s.arenaLeft+730),y,.75);
+      for(const n of s.enemies)if(n.hp>0&&!n.entry&&!n.air&&!n.held&&!foes[n.kind]&&!Base.foes[n.kind].boss&&n.kind!=='robot'&&!k.cornered(n)&&n.kind!=='jet'){n.wind=n.strike=0;n.stun=Math.max(n.stun,.7);k.activity(n,'hurt');n.age=0;}
+    }else{
+      const force=JOLT.force*(1-j.t/JOLT.pull)*dt*j.dir,p=s.player;
+      const steady=p.act==='guard'||p.z>0||p.roll||p.grab;
+      if(!steady&&p.hp>0)p.x=clamp(p.x+force,...Q.span(s));
+      for(const n of s.enemies)if(n.hp>0&&!n.entry&&!n.air&&!n.held&&n.kind!=='robot'&&n.kind!=='jet')n.x=clamp(n.x+force*.8,s.arenaLeft+27,s.arenaLeft+745);
+      if(j.t>=JOLT.pull)Object.assign(j,{phase:'calm',t:0,wait:JOLT.every});
+    }
+  }
+
+  // ── Objetos en el aire: equipaje, llaves, ruedas, bidones y chatarra ──
+  const RAIN=['gear','anvil','piston','toolbox'];
+  function drop(s,kind,x,y,delay,data){s.props.push({kind,fall:true,x,y,z:320,delay,t:0,...data});}
+  function props(s,dt,k){
+    const p=s.player,hits=(b,rx,ry,top)=>Math.abs(p.x-b.x)<rx&&Math.abs(p.y-b.y)<ry&&p.z<top;
+    for(const b of s.props){
+      b.t+=dt;
+      if(b.fall){
+        if(b.t<b.delay)continue;
+        b.z-=(b.t-b.delay)*2600*dt+60*dt;
+        if(b.z>0)continue;
+        b.done=true;b.z=0;const big=b.kind!=='case';s.shake=Math.max(s.shake,big?7:3);s.events.push(big?'clang':'thud');
+        k.fx(s,'land',b.x,b.y,8,{kind:b.kind});
+        if(((p.x-b.x)/(big?42:32))**2+((p.y-b.y)/(big?21:17))**2<1&&p.z<70)k.hurt(s,{x:b.x+(p.x<b.x?1:-1)},big?14:7,true);
+        for(const n of s.enemies)if(n.hp>0&&!n.entry&&!isEngineer(n)&&((n.x-b.x)/44)**2+((n.y-b.y)/22)**2<1)k.strike(s,n,big?24:14,{dir:Math.sign(n.x-b.x)||1,push:24,source:'scrap'});
+        // De la chatarra siempre se puede sacar algo con lo que pegar.
+        if(b.gift&&!s.drops.length)s.drops.push({kind:'alloy',uses:7,x:b.x,y:b.y,readyAt:s.age+.3});
+      }else if(b.kind==='wrench'){
+        if(b.back&&!b.turned&&b.t>.92){b.turned=true;b.vx*=-1;b.vy*=-1;b.hit=false;}
+        b.x+=b.vx*dt;b.y+=b.vy*dt;
+        if(!b.hit&&hits(b,24,17,60)){b.hit=true;k.hurt(s,b,10);if(!b.back)b.done=true;}
+        if(b.y<300||b.y>434){b.vy*=-1;b.y=clamp(b.y,300,434);}
+        if(b.t>(b.back?1.9:1.6))b.done=true;
+      }else if(b.kind==='wheel'){
+        b.x+=b.vx*dt;b.spin=(b.spin||0)+b.vx*dt/30;
+        if(b.mine){
+          for(const n of s.enemies)if(n.hp>0&&!n.entry&&!b.struck?.has(n)&&Math.abs(n.x-b.x)<46&&Math.abs(n.y-b.y)<34){
+            (b.struck??=new Set()).add(n);k.strike(s,n,isEngineer(n)?38:40,{dir:Math.sign(b.vx),push:60,launch:isEngineer(n)?0:260,source:'wheel'});
+            if(isEngineer(n)&&n.hp>0){daze(s,n,k);b.done=true;k.fx(s,'land',b.x,b.y,30,{kind:'wheel'});}
+          }
+        }else if(!b.hit&&hits(b,34,18,42)){b.hit=true;k.hurt(s,{x:b.x-Math.sign(b.vx)*30},18,true);}
+        k.wreckArea(s,b.x,b.y,22,14,60,Math.sign(b.vx));
+        for(const o of s.barrels)if(o.hp>0&&Math.abs(o.x-b.x)<40&&Math.abs(o.y-b.y)<20)k.strikeBarrel(s,o,99);
+        if(b.x<s.cam-120||b.x>s.cam+1080||b.t>4)b.done=true;
+      }else if(b.kind==='drum'){
+        const u=Math.min(1,b.t/b.flight);b.x=b.fromX+(b.toX-b.fromX)*u;b.y=b.fromY+(b.toY-b.fromY)*u;b.z=70*(1-u)+300*u*(1-u);
+        if(u===1){b.done=true;s.slicks.push({x:b.toX,y:b.toY,t:0,life:4.4,rx:58,ry:24,tick:0});k.fx(s,'blast',b.toX,b.toY,14,{radius:64});s.shake=8;s.events.push('blast');
+          if(((p.x-b.toX)/58)**2+((p.y-b.toY)/25)**2<1&&p.z<50)k.hurt(s,b,14,true);
+          for(const o of s.barrels)if(o.hp>0&&Math.hypot(o.x-b.toX,(o.y-b.toY)*2)<70)k.strikeBarrel(s,o,99);}
+      }
+    }
+    s.props=s.props.filter(b=>!b.done);
+    for(const f of s.slicks){
+      f.t+=dt;f.tick-=dt;const inside=a=>((a.x-f.x)/f.rx)**2+((a.y-f.y)/f.ry)**2<.85;
+      if(f.t>.35&&f.t<f.life-.5&&f.tick<=0){
+        if(inside(p)&&p.z<14&&p.hp>0){f.tick=.8;k.hurt(s,{x:f.x},6,true);}
+        for(const n of s.enemies)if(n.hp>0&&!n.entry&&!isEngineer(n)&&!n.air&&inside(n)&&!(n.singed>s.age)){n.singed=s.age+.9;k.strike(s,n,8,{dir:n.x<f.x?-1:1,push:20,source:'fire'});}
+      }
+    }
+    s.slicks=s.slicks.filter(f=>f.t<f.life);
+  }
+  // Una rueda que viene de frente se devuelve de un golpe.
+  function swing(s,move){
+    const p=s.player;
+    for(const b of s.props)if(b.kind==='wheel'&&!b.mine&&Math.abs(b.y-p.y)<24&&(b.x-p.x)*p.face>-10&&(b.x-p.x)*p.face<move.reach+26&&p.z<50){
+      b.mine=true;b.vx=p.face*640;b.t=0;b.hit=true;s.hitstop=.08;s.events.push('parry');s.score+=200;s.fx.push({type:'parry',x:b.x,y:b.y,z:34,dir:p.face,word:'¡DEVUELTA!'});
+    }
+  }
+
+  // ── El maquinista ──
+  const isEngineer=n=>n.kind==='engineer';
+  const techniques={
+    wrench:{label:'Abanico de llaves',row:3,wind:.60,active:.26,recover:.58,range:460,damage:10},
+    drum:{label:'Bidón ardiendo',row:3,wind:.74,active:.24,recover:.62,range:430,damage:14},
+    wheel:{label:'Rueda de vagón',row:3,wind:.86,active:.30,recover:.74,range:480,damage:18},
+    hook:{label:'Gancho y cadena',row:3,wind:.62,active:1.05,recover:.66,range:175,damage:16},
+    scrap:{label:'Lluvia de chatarra',row:3,wind:.78,active:.30,recover:1.0,range:620,damage:14}
+  };
+  const patterns=[['wrench','drum','wheel','hook','scrap'],['wheel','scrap','wrench','hook','drum']];
+  const HOOK=[172,36];
+  function daze(s,n,k){n.tech=null;n.dazed=1.9;n.z=0;n.age=0;k.activity(n,'hurt');s.events.push('dazed');s.shake=9;}
+  function release(s,n,a,k){
+    const p=s.player,rage=n.phase===2,hand={x:n.x+n.face*34,y:n.y};s.events.push(a.kind);
+    if(a.kind==='wrench'){
+      const aim=clamp((a.toY-n.y)/Math.max(90,Math.abs(a.toX-n.x)),-.4,.4);
+      for(const fan of rage?[-.42,-.2,0,.2,.42]:[-.24,0,.24]){const slope=aim+fan;s.props.push({kind:'wrench',x:hand.x,y:n.y,z:44,t:0,vx:n.face*430,vy:430*slope,back:rage});}
+    }else if(a.kind==='drum'){
+      for(const o of rage?[-118,0,118]:[0]){const toX=clamp(a.toX+o,s.arenaLeft+40,s.arenaLeft+730),toY=clamp(a.toY+(o?Math.sign(o)*22:0),312,424);s.props.push({kind:'drum',x:hand.x,y:n.y,z:70,t:0,fromX:hand.x,fromY:n.y,toX,toY,flight:.66+Math.abs(o)/900});}
+    }else if(a.kind==='wheel')s.props.push({kind:'wheel',x:hand.x,y:clamp(a.toY,312,424),z:0,t:0,vx:n.face*(rage?520:440)});
+    else if(a.kind==='scrap'){
+      const spots=rage?8:5;
+      for(let i=0;i<spots;i++){const o=i?((i%2?1:-1)*(70+46*i)):0;drop(s,RAIN[(i+n.turn)%RAIN.length],clamp(p.x+o,s.arenaLeft+36,s.arenaLeft+735),i?clamp(330+((i*53+n.turn*31)%94),312,424):p.y,.72+i*.16,{gift:i===1});}
+    }
+  }
+  function engineer(s,n,dt,k){
+    const p=s.player,pace=k.tune('bosses.speed')*(n.phase===2?1.22:1);
+    if(n.dazed>0){n.dazed-=dt;n.stun=0;if(n.dazed<=0){n.dazed=0;n.cool=.25;k.activity(n,'idle');}return;}
+    // En la segunda mitad toca el silbato y entran dos fogoneros.
+    if(n.phase===2&&!n.called){n.called=true;s.events.push('whistle');s.enemies.push(k.spawn(s,left('batter'),0),k.spawn(s,right('foreman'),1));}
+    const dx=p.x-n.x,dy=p.y-n.y;
+    if(!n.tech){
+      const list=patterns[n.phase===2?1:0],kind=list[n.turn%list.length],m=techniques[kind];
+      n.face=dx<0?-1:1;n.cool-=dt/k.tune('bosses.reload');
+      const near=kind==='hook'?m.range*.62:kind==='scrap'?90:210,far=kind==='hook'?m.range*.8:330,gap=Math.abs(dx),ox=n.x,oy=n.y;
+      if(n.cool>0||gap>m.range||kind==='wheel'&&Math.abs(dy)>30){
+        if(gap>far)n.x+=n.face*foes.engineer.speed*pace*dt;else if(gap<near&&kind!=='hook')n.x-=n.face*foes.engineer.speed*pace*.9*dt;
+        if(Math.abs(dy)>5)n.y+=Math.sign(dy)*foes.engineer.speed*pace*.6*dt;
+        n.x=clamp(n.x,s.arenaLeft+30,s.arenaLeft+738);n.y=clamp(n.y,308,427);
+        k.activity(n,ox!==n.x||oy!==n.y?'walk':'idle');return;
+      }
+      n.tech={kind,t:0,toX:clamp(p.x,s.arenaLeft+30,s.arenaLeft+738),toY:p.y};n.turn++;n.age=0;k.activity(n,kind);s.events.push('wind');return;
+    }
+    const a=n.tech,m=techniques[a.kind];a.t+=dt;
+    if(a.t<m.wind){if(a.kind!=='hook'){a.toX=clamp(p.x,s.arenaLeft+30,s.arenaLeft+738);if(a.t<m.wind*.7)a.toY=p.y;n.face=dx<0?-1:1;}return;}
+    if(!a.released){a.released=true;release(s,n,a,k);}
+    if(a.kind==='wheel'&&n.phase===2&&!a.second&&a.t>m.wind+.42){a.second=true;s.props.push({kind:'wheel',x:n.x+n.face*34,y:clamp(p.y,312,424),z:0,t:0,vx:n.face*520});s.events.push('wheel');}
+    if(a.kind==='hook'&&a.t<m.wind+m.active){
+      n.x=clamp(n.x+Math.sign(dx)*118*pace*dt,s.arenaLeft+30,s.arenaLeft+738);n.y=clamp(n.y+Math.sign(dy)*70*pace*dt,308,427);
+      const d=(dx/HOOK[0])**2+(dy/HOOK[1])**2;
+      if(!a.connected&&d<1&&p.z<40){a.connected=true;k.hurt(s,n,m.damage,true);}
+      k.wreckArea(s,n.x,n.y,90,18,30);
+    }
+    if(a.t>=m.wind+m.active+m.recover){n.tech=null;n.cool=n.phase===2?.22:.42;k.activity(n,'idle');}
+  }
+
+  const level={zones,waves,foes,fixtures,fixtureSpots,barrelSpots,ventSpots,riders,techniques,final:'engineer',
+    stepSpan:{inspector:32,engineer:34},bodyScale:{inspector:1.44,engineer:1.62},
+    start(s){Object.assign(s,{ride:rideFor(s.wave),jolt:{phase:'calm',t:0,wait:3.4,dir:1,count:0},props:[],slicks:[]});},
+    step(s,input,dt,k){travel(s,dt);jolts(s,dt,k);props(s,dt,k);},
+    cleared(s){s.props=s.props.filter(b=>b.mine);},
+    bounds,ready,swing,bosses:{engineer},
+    portal:(gate,route)=>route==='cover'?{x:gate.x+250,y:366}:route==='cab'?{x:gate.x+30,y:306}:null
+  };
+  const Q=Base.make(level);
+  const api={...Q,level,TRAIN,CLOSE,ARRIVE,RIDE,JOLT,HOOK,patterns,moving,drift,rideFor,isEngineer};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeTren=api;
+})(typeof window!=='undefined'?window:globalThis);

@@ -1,6 +1,7 @@
 (function(root){
  'use strict';
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
+ const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize'):root.ArcadeArsenalPrize;
  const common=typeof module!=='undefined'&&module.exports,A=common?require('./arsenal'):root.ArcadeArsenal,R=common?require('./road-war'):root.ArcadeRoadWar;
  const turn=(common?require('./physics'):root.ArcadePhysics).jumpTurn;
  const WIDTH=11600,HEIGHT=3200,FLOOR=436,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=(v,f)=>Number.isFinite(v)?v:f;
@@ -44,7 +45,7 @@
  function damage(n,amount){if(n.hp<=0||!(amount>0))return;n.hp=Math.max(0,n.hp-amount);n.hit=.18;}
  function aim(p,input){return A.aimDirection({...input,up:false,down:false,aimUp:input.aimUp&&!input.up,aimDown:input.aimDown&&!input.down},p.facing||1);}
  function targets(s){return s.inside?(s.boss.active&&s.boss.phase!=='arrival'?[s.boss]:[]):s.enemies;}
- function blast(s,b){fx(s,b.x,b.y,b.plasma?'plasma':'blast',b.superCannon?100:65);for(const n of targets(s))if(n.hp>0&&Math.hypot(n.x-b.x,n.y-n.h*.5-b.y)<(b.radius||(b.superCannon?120:85))+n.w*.5){damage(n,b.damage||3);if(b.plasma)n.sticky=4;}if(b.plasma)s.pools.push({x:b.x,y:s.inside?FLOOR:Math.min(seabed(b.x),b.y+55),life:4.5});}
+ function blast(s,b){fx(s,b.x,b.y,b.plasma?'plasma':'blast',b.superCannon?100:65);for(const n of targets(s))if(n.hp>0&&Math.hypot(n.x-b.x,n.y-n.h*.5-b.y)<(b.radius||(b.superCannon?120:85))+n.w*.5){damage(n,b.stuck?.n===n?Prize.carried(b):b.damage||3);if(b.plasma)n.sticky=4;}if(b.plasma)s.pools.push({x:b.x,y:s.inside?FLOOR:Math.min(seabed(b.x),b.y+55),life:4.5});}
  function weaponOrigin(s,p){
   if(!s.inside)return swim.muzzle(p);
   if(p.form==='zombie')return Zombie.castOrigin(p);
@@ -271,7 +272,10 @@
     else{fx(s,g.tx,g.ty,'blast',g.radius);if(Grenades.inside(g,p.x,p.y))hurt(s,p,e,2,g.tx);}
   }
   s.grenades=s.grenades.filter(g=>!Grenades.spent(g));
-  for(const b of s.bullets){if(b.life<=0)continue;const ox=b.x,oy=b.y;b.life-=dt;b.vy+=(b.gravity||0)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+  const prey=targets(s).filter(n=>n.hp>0);
+  for(const b of s.bullets){if(b.life<=0)continue;if(b.guided)Prize.steer(b,prey,dt,s.inside?{}:{clear:(x0,y0,x1,y1)=>[.25,.5,.75].every(t=>{const x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;return reef.freeY(x,y)===y;})});
+   if(Prize.ride(b,dt)){if(b.life<=0)blast(s,b);continue;}if(b.limpet)b.age=(b.age||0)+dt;
+   const ox=b.x,oy=b.y;b.life-=dt;b.vy+=(b.gravity||0)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(Prize.cling(b,prey,ox,oy))continue;
    if(!s.inside&&!b.enemy&&b.slot===9&&!b.plasma&&b.vy>=0){
      const floor=reef.floorBelow(b.x,oy);
      if(oy<=floor&&b.y>=floor){s.grenades.push(Grenades.landed(b.x,floor,85,1,b.damage));b.life=0;continue;}

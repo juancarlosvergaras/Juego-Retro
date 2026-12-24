@@ -128,7 +128,7 @@
     root.ArcadePhysics.jumpTurn.apply(c,p);player(c,p,{...s,shadowed:true});c.restore();
    }});
    things.sort((a,b)=>a.y-b.y).forEach(t=>t.draw());if(p.fighterImpact&&!cut&&!end)root.ArcadeAdvancedForms.drawFighterImpact(c,p);if(cut?.heli.visible)helicopter(c,cut.heli,s.time);
-   for(const b of s.bullets){if(root.ArcadeBossAttackSprites?.projectile(c,b,s.time))continue;c.fillStyle=b.eyeRay?'#71cfff':b.plasma?'#83ff88':b.enemy?'#ff6259':'#fff1b1';if(b.plasma){c.fillRect(b.x-7,b.y-5,14,10);c.fillStyle='#d8ffc5';c.fillRect(b.x-3,b.y-3,6,5);}else{c.save();c.translate(b.x,b.y);c.rotate(Math.atan2(b.vy,b.vx));c.fillRect(-9,-2,b.slot===6?19:12,b.slot===6?6:3);c.restore();}}
+   for(const b of s.bullets){if(root.ArcadeBossAttackSprites?.projectile(c,b,s.time)||root.ArcadeArsenalPrize?.projectile(c,b,1.15))continue;c.fillStyle=b.eyeRay?'#71cfff':b.plasma?'#83ff88':b.enemy?'#ff6259':'#fff1b1';if(b.plasma){c.fillRect(b.x-7,b.y-5,14,10);c.fillStyle='#d8ffc5';c.fillRect(b.x-3,b.y-3,6,5);}else{c.save();c.translate(b.x,b.y);c.rotate(Math.atan2(b.vy,b.vx));c.fillRect(-9,-2,b.slot===6?19:12,b.slot===6?6:3);c.restore();}}
    if(powers&&s.ending<0&&!cut&&s.intro>=(Stage?.INTRO??5)){root.ArcadePowers?.draw(c,powers,p,e,{top:0,bottom:540});root.ArcadePowerFx?.draw(c,powers,p,e);}effects(c,s);foreground(c,s.scroll,s.boost&&!cut&&!end);
    // Atardecer: el cielo conserva su luz y la calzada se oscurece entre farolas.
    if(Stage&&root.ArcadeMissionOneFx)root.ArcadeMissionOneFx.lightmap(c,{x:0,y:0},960,540,[{x:480,y:40,r:520,a:.95},{x:120,y:120,r:360,a:.8},{x:840,y:120,r:360,a:.8},...Stage.lights(s,p),...(powers&&!cut&&!end&&root.ArcadePowerFx?root.ArcadePowerFx.lights(powers,p):[])],AMBIENT);

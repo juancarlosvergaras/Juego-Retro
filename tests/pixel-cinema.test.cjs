@@ -6,7 +6,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 
 test('all campaign and special pages load the pixel renderer before the story',()=>{
   for(const name of ['index','level-two','level-three','level-four','level-five','level-six',
-    'level-seven','level-eight','level-nine','level-ten','fuga','quimera']){
+    'level-seven','level-eight','level-nine','level-ten','fuga','quimera','tren']){
     const html=read(name+'.html');
     const at=html.indexOf('src="pixel-cinema.js"');
     assert.ok(at>=0&&at<html.indexOf('src="story-illustrations.js"'),name);

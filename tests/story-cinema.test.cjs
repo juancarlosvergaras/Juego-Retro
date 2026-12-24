@@ -294,7 +294,7 @@ test('los motores enganchan la historia sin tocar el juego: intro al empezar, ep
   assert.match(source,/debrief=\(\)=>ArcadeMissionResults\.show\(/,file+': el parte espera');assert.match(source,/if\(story\?\.outro\)story\.outro\(debrief(?:,\{[^\n;]*\})?\);else debrief\(\);/,file+': epílogo y después parte');
  }
  const eight=read('level-eight-game.js');assert.match(eight,/if\(story\?\.finale\)\{story\.finale\(\{store,player:p,stats:/);assert.doesNotMatch(eight,/Ver el final/,'el final ya no espera a un botón');
- for(const page of ['index.html','level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html','level-nine.html','quimera.html']){
+ for(const page of ['index.html','level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html','level-nine.html','quimera.html','tren.html']){
   const html=read(page);assert.ok(html.indexOf('<script src="story-cinema.js"></script>')>0&&html.indexOf('story-cinema.js')<html.indexOf('mission-one-story.js'),page);
  }
  const css=read('mission-one-polish.css');assert.match(css,/\n#briefing\{position:fixed;inset:0;z-index:500/,'la capa cubre la ventana, por encima del marco del juego');

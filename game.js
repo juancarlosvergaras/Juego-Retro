@@ -118,7 +118,7 @@
   for(let slot=1;slot<=9;slot++){
     const button=document.createElement('button');button.type='button';button.dataset.slot=slot;
     button.innerHTML='<b class="slot-number">'+slot+'</b><canvas class="weapon-icon" width="44" height="34" aria-hidden="true"></canvas><span class="slot-name">'+ArcadeArsenal.weapons[slot].name+'</span><small class="slot-ammo"></small>';
-    ArcadeWeaponRenderer.pickup(button.querySelector('canvas').getContext('2d'),slot,22,17);
+    ArcadeWeaponRenderer.icon(button.querySelector('canvas'),slot);
     button.onclick=()=>{if(!loaded||paused||encounter.dead)return;chooseWeapon(slot);canvas.focus({preventScroll:true});};ui['weapon-slots'].append(button);
   }
   function cycleWeapon(step){const inv=encounter.inventory,list=inv.owned.filter(s=>ArcadeArsenal.canEquip(player.form,s)).sort((a,b)=>a-b);if(!list.length)return;chooseWeapon(list[(list.indexOf(inv.selected)+step+list.length)%list.length]);}

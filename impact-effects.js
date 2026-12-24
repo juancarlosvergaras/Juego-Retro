@@ -24,6 +24,7 @@
   function projectile(c,b){
     if(b.zombiePlasma){c.save();c.translate(Math.round(b.x),Math.round(b.y));c.rotate(Math.atan2(b.vy,b.vx));for(let i=4;i>0;i--){c.globalAlpha=(1-i/5)*.6;c.fillStyle='#61e82e';c.fillRect(-i*4,-2+(i%2)*2,5,4);}c.globalAlpha=1;c.shadowColor='#65ff31';c.shadowBlur=8;c.fillStyle='#226d28';c.beginPath();c.arc(0,0,6,0,Math.PI*2);c.fill();c.fillStyle='#84f941';c.beginPath();c.arc(0,0,4.5,0,Math.PI*2);c.fill();c.fillStyle='#e4ff9c';c.beginPath();c.arc(1,-1,2.5,0,Math.PI*2);c.fill();c.shadowBlur=0;c.restore();return true;}
     if(b.fromTurret){c.save();c.translate(Math.round(b.x),Math.round(b.y));c.rotate(Math.atan2(b.vy,b.vx));c.fillStyle='#ff263a55';c.fillRect(-8,-3,15,6);c.fillStyle='#ff3344';c.fillRect(-6,-1.5,11,3);c.fillStyle='#ffd3d7';c.fillRect(3,-1,3,2);c.restore();return true;}
+    if(root.ArcadeArsenalPrize?.projectile(c,b))return true;
     if(b.slot!==6&&b.slot!==9&&!b.tankMissile)return false;
     const grenade=b.slot===9;c.save();c.translate(Math.round(b.x),Math.round(b.y));
     c.rotate(grenade?(b.age||0)*6:Math.atan2(b.vy,b.vx));

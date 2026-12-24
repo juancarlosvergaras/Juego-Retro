@@ -1,10 +1,13 @@
 (function(root){
   'use strict';
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
-  const zones=['Calle del muelle','Lonja del puerto','Varadero del Lobo','Canal de servicio','Patio de bombas','Dique de contención','Zona de carga','Pabellón de aislamiento','Laboratorio Quimera'];
+  // Base de los combates callejeros. Sin argumento es el Distrito Quimera; otro especial pasa sus
+  // encuentros, su reparto y unos pocos ganchos (`start`, `step`, `ready`, `bounds`, `bosses`).
+  function make(level={}){
+  const zones=level.zones||['Calle del muelle','Lonja del puerto','Varadero del Lobo','Canal de servicio','Patio de bombas','Dique de contención','Zona de carga','Pabellón de aislamiento','Laboratorio Quimera'];
   const right=kind=>({kind,route:'right'}),left=kind=>({kind,route:'left'}),hatch=kind=>({kind,route:'hatch'}),
     shutter=kind=>({kind,route:'shutter'}),air=()=>({kind:'jet',route:'air'});
-  const waves=[
+  const waves=level.waves||[
     {x:400,door:-210,cast:[shutter('batter'),right('rifle'),left('batter')]},
     {x:815,cast:[right('warden'),left('knife'),right('batter'),left('knife')]},
     {x:1250,cast:[hatch('infected'),right('knife'),hatch('infected'),left('batter')]},
@@ -27,8 +30,8 @@
   // Como mucho cuatro a la vez: el resto espera su turno fuera de la arena.
   const crowd=4;
   // Bidones de combustible repartidos por las arenas y respiraderos del canal.
-  const barrelSpots=[[545,322],[985,420],[1385,318],[1795,415],[2230,322],[3060,418],[3480,320],[3925,416],[4330,322],[4760,418],[5625,322],[6040,416],[6500,320],[6930,418],[7360,322]];
-  const ventSpots=[[2790,372,0],[3010,338,2.2],[3260,398,1.1],[3450,350,3.3],[3680,392,.6],[3900,344,2.7],[4090,398,1.6],[4300,352,3.8]];
+  const barrelSpots=level.barrelSpots||[[545,322],[985,420],[1385,318],[1795,415],[2230,322],[3060,418],[3480,320],[3925,416],[4330,322],[4760,418],[5625,322],[6040,416],[6500,320],[6930,418],[7360,322]];
+  const ventSpots=level.ventSpots||[[2790,372,0],[3010,338,2.2],[3260,398,1.1],[3450,350,3.3],[3680,392,.6],[3900,344,2.7],[4090,398,1.6],[4300,352,3.8]];
   // Keep the same space behind the final arena as in the original district.
   const worldEnd=waves[waves.length-1].x+310, maxCam=worldEnd-960;
   const moves={
@@ -69,12 +72,15 @@
     blackWolf:{hp:138,speed:178,wind:.49,reach:70,damage:14,boss:true},
     gunner:{hp:152,speed:0,wind:.66,reach:900,damage:11,boss:true},
     scientist:{hp:220,speed:105,wind:.59,reach:185,damage:9,boss:true},
-    lizard:{hp:365,speed:158,wind:.48,reach:100,damage:16,boss:true}
+    lizard:{hp:365,speed:158,wind:.48,reach:100,damage:16,boss:true},
+    ...level.foes
   };
+  // Un rival de otro nivel puede pelear como uno conocido (`like`) sin repetir sus reglas.
+  const role=n=>foes[n.kind].like||n.kind,FINAL=level.final||'lizard',isFinal=n=>n.kind==='scientist'||n.kind===FINAL;
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   const zoneOf=wave=>Math.min(zones.length-1,Math.floor(wave/2));
   // Pixel span of a planted sole in the authored gait, before projection.
-  const stepSpan={batter:34,foreman:34,fighter:36,knife:33,rifle:30,warden:32,infected:25,robot:28};
+  const stepSpan={batter:34,foreman:34,fighter:36,knife:33,rifle:30,warden:32,infected:25,robot:28,...level.stepSpan};
   const armedRows={batter:0,foreman:1,capBat:2,capAlloy:3,capRifle:4,capPistol:5};
   // El paquete publicado renombra las hojas con su hash (deployment/build.py).
   const published=path=>(typeof ARCADE_ASSETS!=='undefined'&&ARCADE_ASSETS[path])||path;
@@ -87,7 +93,7 @@
     return paths;
   }
   const bodyScale={batter:1.27,foreman:1.32,fighter:1.28,knife:1.34,rifle:1.22,warden:1.29,jet:1.63,infected:1.28,robot:1.28,
-    scientist:1.29,lizard:1.59,blackWolf:1.53,gunner:1.34};
+    scientist:1.29,lizard:1.59,blackWolf:1.53,gunner:1.34,...level.bodyScale};
   // El fondo de la calle está pintado a la escala de su borde: nadie encoge más al salir de una puerta.
   function floorScale(y){return (Math.max(306,y)-80)/(366-80);}
   function scaleAt(a){
@@ -126,17 +132,19 @@
     vending:{label:'Expendedora',hp:58,width:72,height:122,score:300,food:true},
     generator:{label:'Generador',hp:42,width:92,height:66,score:250},
     tank:{label:'Tanque de suero',hp:36,width:66,height:138,score:220},
-    van:{label:'Furgón de Quimera',hp:150,width:236,height:108,score:1500,food:true}
+    van:{label:'Furgón de Quimera',hp:150,width:236,height:108,score:1500,food:true},
+    ...level.fixtures
   };
+  const thing=f=>fixtures[f.kind].like||f.kind;
   // [encuentro, tipo, distancia a su centro]. El mobiliario va contra las fachadas, fuera del camino;
   // se golpea desde el carril alto. En la calle solo quedan unas pocas barricas, pegadas a los bordes.
-  const BACK=268,fixtureSpots=[
+  const BACK=268,fixtureSpots=(level.fixtureSpots||[
     [0,'fish',-20],[0,'cask',285,424],[1,'hydrant',-40],[1,'fish',215],[2,'vending',5],[2,'cask',290,424],
     [3,'hydrant',270],[4,'van',-30],[5,'fish',120],[5,'cask',285,424],[6,'generator',-60],[7,'hydrant',35],[7,'cask',290,424],[8,'vending',-45],[8,'generator',215],
     [9,'hydrant',230],[9,'cask',-60,320],[10,'generator',30],[11,'vending',-70],[11,'cask',285,424],
     [12,'hydrant',5],[12,'vending',245],[13,'van',135],[14,'generator',235],[14,'hydrant',-55],
     [15,'vending',40],[15,'cask',330,424],[16,'tank',-100],[16,'tank',220],[17,'tank',10],[17,'tank',215]
-  ].map(([wave,kind,offset,y=BACK])=>[wave,kind,offset,y]);
+  ]).map(([wave,kind,offset,y=BACK])=>[wave,kind,offset,y]);
   const JET=7;
   function createFixtures(gone){
     return fixtureSpots.map(([wave,kind,offset,y],id)=>{
@@ -150,19 +158,19 @@
     if(f.hp<=0||f.roll)return;
     const spec=fixtures[f.kind],before=fixtureStage(f);f.hp=Math.max(0,f.hp-damage);f.hitAt=s.age;f.dir=dir;
     spark(s,f.x,f.y-spec.height*.5,'hit');
-    if(f.kind==='cask'&&push>=36){f.hp=Math.max(1,f.hp);f.roll={t:0,vx:dir*400,struck:new Set()};s.events.push('roll');return;}
-    if(f.hp>0){fx(s,'wear',f.x,f.y,spec.height*.5,{kind:f.kind,worse:fixtureStage(f)!==before});s.events.push(fixtureStage(f)!==before&&(f.kind==='vending'||f.kind==='tank'||f.kind==='van')?'glass':'boxHit');return;}
+    if(thing(f)==='cask'&&push>=36){f.hp=Math.max(1,f.hp);f.roll={t:0,vx:dir*400,struck:new Set()};s.events.push('roll');return;}
+    if(f.hp>0){fx(s,'wear',f.x,f.y,spec.height*.5,{kind:f.kind,worse:fixtureStage(f)!==before});s.events.push(fixtureStage(f)!==before&&['vending','tank','van'].includes(thing(f))?'glass':'boxHit');return;}
     wreckFixture(s,f);
   }
   function wreckFixture(s,f){
     const spec=fixtures[f.kind],near=(rx,ry,hit)=>{for(const n of s.enemies)if(n.hp>0&&!n.entry&&((n.x-f.x)/rx)**2+((n.y-f.lane)/ry)**2<1)hit(n);};
     f.hp=0;f.roll=null;f.brokenAt=s.age;s.score+=spec.score;s.wrecked=(s.wrecked||0)+1;
     fx(s,'wreck',f.x,f.y,spec.height*.5,{kind:f.kind,score:spec.score,dir:f.dir});
-    s.events.push({cask:'boxBreak',fish:'splash',hydrant:'splash',vending:'glass',generator:'zap',tank:'glass',van:'crash'}[f.kind]);
-    if(spec.food)s.food.push({x:clamp(f.x+f.dir*34,s.cam+32,worldEnd-50),y:clamp(f.lane+20,310,424),used:false,at:s.age,amount:f.kind==='fish'?10:f.kind==='van'?28:16});
-    if(f.kind==='generator'){s.shake=8;near(170,62,n=>{strike(s,n,18,{dir:Math.sign(n.x-f.x)||1,push:10,source:'shock'});if(n.hp>0&&!foes[n.kind].boss){n.stun=Math.max(n.stun,1.5);}});}
-    if(f.kind==='tank')near(96,44,n=>strike(s,n,22,{dir:Math.sign(n.x-f.x)||1,push:46,launch:220,source:'glass'}));
-    if(f.kind==='van'){s.shake=12;gainFury(s,40);}
+    s.events.push({cask:'boxBreak',fish:'splash',hydrant:'splash',vending:'glass',generator:'zap',tank:'glass',van:'crash',stack:'boxBreak'}[thing(f)]);
+    if(spec.food)s.food.push({x:clamp(f.x+f.dir*34,s.cam+32,worldEnd-50),y:clamp(f.lane+20,310,424),used:false,at:s.age,amount:thing(f)==='fish'?10:thing(f)==='van'?28:16});
+    if(thing(f)==='generator'){s.shake=8;near(170,62,n=>{strike(s,n,18,{dir:Math.sign(n.x-f.x)||1,push:10,source:'shock'});if(n.hp>0&&!foes[n.kind].boss){n.stun=Math.max(n.stun,1.5);}});}
+    if(thing(f)==='tank')near(96,44,n=>strike(s,n,22,{dir:Math.sign(n.x-f.x)||1,push:46,launch:220,source:'glass'}));
+    if(thing(f)==='van'){s.shake=12;gainFury(s,40);}
   }
   // Todo lo que golpea una zona de la calle (cuerpos, motos, contenedores, bombas) pasa por aquí.
   function wreckArea(s,x,y,rx,ry,damage,dir=0,push=60){
@@ -170,7 +178,7 @@
   }
   function rollingCasks(s,dt){
     for(const f of s.fixtures){
-      if(f.kind==='hydrant'&&f.hp<=0&&s.age-f.brokenAt<JET){
+      if(thing(f)==='hydrant'&&f.hp<=0&&s.age-f.brokenAt<JET){
         // El chorro levanta a quien lo pisa; a Cap solo lo moja.
         for(const n of s.enemies)if(n.hp>0&&!n.entry&&!n.air&&!cornered(n)&&!(n.soaked>s.age)&&Math.abs(n.x-f.x)<42&&Math.abs(n.y-f.lane)<30){n.soaked=s.age+1.6;strike(s,n,7,{dir:Math.sign(n.x-f.x)||1,push:34,launch:270,source:'water'});}
       }
@@ -200,10 +208,15 @@
     }
     return nearest;
   }
+  // Tramo que puede pisar Cap: la arena cerrada o la calle abierta, con lo que añada el nivel.
+  function span(s){
+    const free=s.locked?[s.arenaLeft+24,s.arenaLeft+768]:[Math.max(28,s.cam+22),worldEnd-60];
+    return level.bounds?level.bounds(s,free):free;
+  }
   function equipDrop(s,d){
     const p=s.player;s.drops.splice(s.drops.indexOf(d),1);
     if(p.weapon){
-      const left=s.locked?s.arenaLeft+24:Math.max(28,s.cam+22),right=s.locked?s.arenaLeft+768:worldEnd-60;
+      const [left,right]=span(s);
       const behind=p.x-51*p.face,at=behind<left||behind>right?p.x+51*p.face:behind;
       s.drops.push({...p.weapon,x:clamp(at,left,right),y:p.y,readyAt:s.age+.22});
     }
@@ -228,38 +241,40 @@
 
     const smashed=Array.isArray(saved.gear?.fixtures)?saved.gear.fixtures:[];
     const gone=Array.isArray(saved.gear?.barrels)?saved.gear.barrels:[],fury=Number.isFinite(saved.gear?.fury)?clamp(saved.gear.fury,0,100):0;
-    return {wave,checkpoint:wave,locked:false,level:{...plain},kit:{damage:1,speed:1,life:0},god:false,resources:false,fx:[],bikes:[],crane:null,thrown:[],nextBike:0,
+    const state={wave,checkpoint:wave,locked:false,level:{...plain},kit:{damage:1,speed:1,life:0},god:false,resources:false,fx:[],bikes:[],crane:null,thrown:[],nextBike:0,
       barrels:barrelSpots.map(([x,y],id)=>({id,x,y,hp:gone.includes(id)?0:14,burst:gone.includes(id),fuse:0,hitAt:-10})),arenaLeft:0,mode:'play',age:0,clears:wave,pending:[],waveTime:0,cam:wave?Math.min(maxCam,Math.max(0,waves[wave].x-650)):0,
       drops:floor.map(d=>({...d,readyAt:0})),tracers:[],goSince:-10,checkpointGear:{weapon,floor,fury,barrels:gone,fixtures:smashed},fixtures:createFixtures(smashed),wrecked:0,
       supplies:objects,checkpointSupplies:supplySnapshot(objects),
       player:{kind:'fighter',weapon:weapon&&{...weapon},x:wave?waves[wave].x-290:145,y:366,z:0,vz:0,face:1,hp:100,maxHp:100,act:'idle',stride:0,stepping:false,gaitWeight:0,age:0,stun:0,immune:0,attack:null,pickup:null,chain:0,chainTime:0,fury,guardAge:0,roll:null,grab:null,land:0},
       enemies:[],shots:[],grenades:[],chemicals:[],sparks:[],food:[],score:Number.isFinite(saved.score)?Math.max(0,saved.score):0,
       checkpointScore:Number.isFinite(saved.score)?Math.max(0,saved.score):0,combo:0,comboTime:0,hitstop:0,shake:0,serial:0,events:[]};
+    level.start?.(state);return state;
   }
-  function portal(gate,route){return route==='shutter'?{x:gate.x+(gate.door??116),y:226}:{x:gate.x+42,y:406};}
+  function portal(gate,route){const own=level.portal?.(gate,route);if(own)return own;return route==='shutter'?{x:gate.x+(gate.door??116),y:226}:{x:gate.x+42,y:406};}
   function spawn(s,{kind,route},i){
     const cfg=foes[kind],gate=waves[s.wave],door=portal(gate,route),lane=330+(i%3)*36;
     const landing=gate.x+[145,230,-230,60,-120,300][i%6];
-    const fromX=route==='left'?s.cam-92:route==='right'?s.cam+1052:route==='air'?landing:door.x;
-    const fromY=route==='hatch'||route==='shutter'?door.y:lane;
+    const fromX=route==='left'?s.cam-92:route==='right'?s.cam+1052:route==='air'||route==='roof'?landing:door.x;
+    const fromY=route==='left'||route==='right'||route==='air'||route==='roof'?lane:door.y;
     const toX=route==='left'?s.arenaLeft+90:route==='right'?s.arenaLeft+698:route==='shutter'?clamp(fromX,s.arenaLeft+70,s.arenaLeft+690):fromX;
-    const toY=route==='shutter'?322:fromY;
-    const duration=route==='air'?1.05:route==='hatch'?.73:route==='shutter'?1.25:Math.max(.5,Math.abs(toX-fromX)/360);
-    return {kind,x:fromX,y:fromY,z:route==='air'?550:0,face:s.player.x<fromX?-1:1,
+    const toY=route==='shutter'?322:route==='cab'?352:fromY;
+    const duration=route==='air'?1.05:route==='roof'?.72:route==='cover'||route==='cab'?1.1:route==='hatch'?.73:route==='shutter'?1.25:Math.max(.5,Math.abs(toX-fromX)/360);
+    return {kind,x:fromX,y:fromY,z:route==='air'?550:route==='roof'?250:0,face:s.player.x<fromX?-1:1,
       entry:{route,fromX,fromY,toX,toY,t:0,duration},hp:lifeOf(s,kind),maxHp:lifeOf(s,kind),act:'walk',age:0,stride:0,stepping:false,gaitWeight:0,hoverAge:0,stun:0,cool:.32,wind:0,move:'jab',turn:0,id:++s.serial};
   }
-  function arrive(n,dt){
+  function arrive(s,n,dt){
     const e=n.entry;e.t+=dt;const t=Math.min(1,e.t/e.duration);
     n.x=e.fromX+(e.toX-e.fromX)*t;n.y=e.fromY+(e.toY-e.fromY)*t;
     if(e.route==='shutter'){const out=Math.max(0,(t-.38)/.62);n.y=e.fromY+(e.toY-e.fromY)*out;n.x=e.fromX+(e.toX-e.fromX)*out;}
     if(e.route==='air'){const hover=13+Math.sin(n.hoverAge*6)*5;n.z=hover+(550-hover)*(1-t)*(1-t);}
-    if(t===1){n.entry=null;n.age=0;}
+    if(e.route==='roof')n.z=250*(1-t*t);
+    if(t===1){if(e.route==='roof'){n.z=0;n.landing=.3;s.events.push('land');fx(s,'dust',n.x,n.y);}n.entry=null;n.age=0;}
   }
   function activity(a,act){if(a.act!==act){a.age=0;a.act=act;}}
   function spark(s,x,y,type){s.sparks.push({x,y,type,t:.25});s.shake=type==='block'?2:5;}
   function startAttack(p,name,weapon=null){p.attack={name,t:0,hit:false,weapon,rate:weapon?tune('weapons.rate'):1};p.face=p.face||1;p.age=0;activity(p,name);}
   function hitSupplies(s,move,only=null){
-    const p=s.player;
+    const p=s.player;level.swing?.(s,move,tools);
     for(const box of s.supplies){
       if(box.hp<=0||(only&&only!==box))continue;
       const spec=supplies[box.kind],ahead=(box.x-p.x)*p.face;
@@ -298,7 +313,7 @@
     for(const b of s.barrels)if(b.hp>0&&Math.hypot(b.x-x,(b.y-y)*2)<radius)strikeBarrel(s,b,99);
     for(const box of s.supplies)if(box.hp>0&&Math.hypot(box.x-x,(box.y-y)*2)<radius)breakBox(s,box,99);
     wreckArea(s,x,y,radius*.7,depth,60);
-    for(const m of s.bikes)if(!m.wreck&&Math.abs(m.x-x)<radius&&Math.abs(m.y-y)<depth)crash(s,m);
+    for(const m of s.bikes)if(!m.wreck&&!m.solid&&Math.abs(m.x-x)<radius&&Math.abs(m.y-y)<depth)crash(s,m);
   }
   function collectSupplies(s){
     const p=s.player;
@@ -347,18 +362,18 @@
   function damageEnemy(s,n,m){
     if(cornered(n))return;
     const p=s.player,boss=foes[n.kind].boss,dir=m.dir??p.face,own=m.source==null;
-    const final=n.kind==='scientist'||n.kind==='lizard';
-    const armored=final||(n.kind==='gunner'&&!(n.overheat>0))||(n.kind==='blackWolf'&&!(n.exposed>0))||
+    const final=isFinal(n);
+    const armored=final||(role(n)==='gunner'&&!(n.overheat>0))||(role(n)==='blackWolf'&&!(n.exposed>0))||
       (n.wind>0&&n.kind==='robot');
     if(n.kind==='warden'&&!n.stun&&!n.air&&n.act==='guard'&&(p.x-n.x)*n.face>0&&(m===moves.jab||m===moves.cross)){
       spark(s,n.x,n.y-45,'block');s.events.push('block');return;
     }
     const impactX=n.x-12*dir*scaleAt(n),impactY=n.y-(n.z||0)-(m===moves.uppercut?58:43)*scaleAt(n);
-    const multiplier=final&&n.tech?(techPhase(n)==='recovery'?1.25:.83):n.kind==='gunner'&&n.overheat>0?1.5:1;
+    const multiplier=final&&n.tech&&techniques[n.tech.kind]?(techPhase(n)==='recovery'?1.25:.83):role(n)==='gunner'&&n.overheat>0?1.5:n.dazed>0?1.35:1;
     const damage=Math.max(1,Math.round(m.damage*multiplier*s.kit.damage*tune('weapons.damage')*(n.air?.85:1)));
     n.hp=Math.max(0,n.hp-damage);
     if(boss&&damage>0)n.hitUntil=s.age+.18;
-    if(n.hp>0&&n.kind!=='gunner'&&!n.tech&&!n.evade)n.recoil=dir*m.push*(boss?.24:1);
+    if(n.hp>0&&role(n)!=='gunner'&&!n.tech&&!n.evade)n.recoil=dir*m.push*(boss?.24:1);
     n.taunt=0;if(!armored){n.wind=0;n.stun=m===moves.uppercut||m===moves.sweep?.65:.32;n.cool=Math.max(n.cool,.18);}
     spark(s,impactX,impactY,'hit');s.hitstop=Math.max(s.hitstop,m.damage>=23||n.hp<=0?.075:.045);s.events.push('hit');
     fx(s,'impact',impactX,n.y,n.y-impactY,{dir,power:m.damage,ko:n.hp<=0,kind:n.kind});
@@ -379,13 +394,13 @@
   function rouse(s,n){
     n.phase=2;n.howl=1;n.wind=n.strike=n.volley=n.dash=0;n.overheat=n.exposed=0;n.tech=null;n.evade=null;n.stun=0;n.z=0;n.recoil=0;n.age=0;activity(n,'guard');
     s.shots=[];s.events.push('phase');s.shake=9;fx(s,'howl',n.x,n.y,50,{kind:n.kind});
-    if(n.kind==='blackWolf')[left('knife'),right('knife')].forEach((entry,i)=>s.enemies.push(spawn(s,entry,i)));
+    if(role(n)==='blackWolf')[left('knife'),right('knife')].forEach((entry,i)=>s.enemies.push(spawn(s,entry,i)));
   }
   // Con el mouse, la bala sigue la recta hasta el punto del suelo señalado; sin él, va por el carril.
   function fireWeapon(s,move,aim=null){
     const p=s.player;let target=null,range=move.reach;
     const slope=aim&&(aim.x-p.x)*p.face>30?clamp((aim.y-p.y)/Math.abs(aim.x-p.x),-.62,.62):0,lane=x=>p.y+slope*Math.max(0,(x-p.x)*p.face);
-    for(const body of [...s.enemies,...s.supplies,...s.barrels,...s.fixtures.filter(f=>!f.roll),...s.bikes.filter(b=>!b.wreck&&b.warn<=0)]){
+    for(const body of [...s.enemies,...s.supplies,...s.barrels,...s.fixtures.filter(f=>!f.roll),...s.bikes.filter(b=>!b.wreck&&!b.solid&&b.warn<=0)]){
       if(body.hp<=0||body.entry||body.morph||body.rise>0||body.prone>0||body.howl>0||(body.z||0)>56||Math.abs((body.lane??body.y)-lane(body.x))>move.depth)continue;
       const forward=(body.x-p.x)*p.face;
       if(forward< -12||forward>range)continue;
@@ -514,25 +529,29 @@
   function crash(s,m){
     if(m.wreck)return;m.wreck=true;m.t=0;m.vx*=.4;s.score+=300;s.events.push('crash');explode(s,m.x+m.dir*20,m.y,{radius:96,depth:36,own:12,foe:40});
   }
+  // Lo que cruza la arena por un carril. `solid` no se puede derribar: solo cabe apartarse o saltar.
+  const riders={bike:{speed:640,warn:1.15,every:7.5,half:58,reach:44,depth:19,damage:17,foe:26},...level.riders};
   function bikes(s,dt){
-    const gate=waves[s.wave],p=s.player;
-    if(s.locked&&gate?.hazard==='bike'&&s.waveTime>s.nextBike&&s.enemies.some(n=>n.hp>0)&&!s.bikes.length){
-      const dir=s.serial%2?1:-1;s.nextBike=s.waveTime+7.5;
-      s.bikes.push({rider:true,hp:1,x:dir>0?s.cam-150:s.cam+1110,y:clamp(p.y,318,420),dir,vx:640*dir*tune('enemies.speed'),warn:1.15,t:0,struck:new Set()});s.events.push('horn');
+    const gate=waves[s.wave],p=s.player,spec=riders[gate?.hazard];
+    if(s.locked&&spec&&s.waveTime>s.nextBike&&s.enemies.some(n=>n.hp>0)&&!s.bikes.length){
+      const dir=s.serial%2?1:-1;s.nextBike=s.waveTime+spec.every;
+      s.bikes.push({kind:gate.hazard,rider:true,solid:spec.solid,hp:1,x:dir>0?s.cam-92-spec.half:s.cam+1052+spec.half,y:spec.lanes?spec.lanes.reduce((a,b)=>Math.abs(b-p.y)<Math.abs(a-p.y)?b:a):clamp(p.y,318,420),dir,vx:spec.speed*dir*tune('enemies.speed'),warn:spec.warn,t:0,struck:new Set()});s.events.push('horn');
     }
     for(const m of s.bikes){
-      m.t+=dt;if(m.warn>0){m.warn-=dt;m.x=m.dir>0?s.cam-150:s.cam+1110;if(m.warn<=0)s.events.push('bike');continue;}
+      const r=riders[m.kind]||riders.bike;
+      m.t+=dt;if(m.warn>0){m.warn-=dt;m.x=m.dir>0?s.cam-92-r.half:s.cam+1052+r.half;if(m.warn<=0)s.events.push(m.kind||'bike');continue;}
       m.x+=m.vx*dt;if(m.wreck){m.vx*=1-Math.min(1,dt*3.2);continue;}
-      if(Math.abs(p.x-m.x)<58&&Math.abs(p.y-m.y)<19){
+      if(Math.abs(p.x-m.x)<r.half&&Math.abs(p.y-m.y)<r.depth){
         const name=p.attack?.name,m2=p.attack&&moves[name];
-        if(p.z>26&&(name==='airkick'||name==='slam')||m2&&p.attack.t>=m2.impact*.6&&(name==='batSwing'||name==='heavySwing'||name==='whirl')){crash(s,m);continue;}
-        if(p.z<44&&!m.struck.has(p)){m.struck.add(p);hurt(s,{x:m.x-m.dir*40},17,true);}
+        if(!m.solid&&(p.z>26&&(name==='airkick'||name==='slam')||m2&&p.attack.t>=m2.impact*.6&&(name==='batSwing'||name==='heavySwing'||name==='whirl'))){crash(s,m);continue;}
+        if(p.z<r.reach&&!m.struck.has(p)){m.struck.add(p);hurt(s,{x:m.x-m.dir*40},r.damage,true);}
       }
-      for(const n of s.enemies)if(n.hp>0&&!n.entry&&!n.air&&!m.struck.has(n)&&Math.abs(n.x-m.x)<56&&Math.abs(n.y-m.y)<19){m.struck.add(n);strike(s,n,26,{dir:m.dir,push:60,launch:280,source:'bike'});}
+      for(const n of s.enemies)if(n.hp>0&&!n.entry&&!n.air&&!m.struck.has(n)&&Math.abs(n.x-m.x)<r.half-2&&Math.abs(n.y-m.y)<r.depth){m.struck.add(n);strike(s,n,r.foe,{dir:m.dir,push:60,launch:280,source:'bike'});}
       wreckArea(s,m.x,m.y,30,13,99,m.dir);
-      for(const b of s.barrels)if(b.hp>0&&Math.abs(b.x-m.x)<50&&Math.abs(b.y-m.y)<18){crash(s,m);break;}
+      for(const b of s.barrels)if(b.hp>0&&Math.abs(b.x-m.x)<50&&Math.abs(b.y-m.y)<18){if(m.solid)strikeBarrel(s,b,99);else{crash(s,m);break;}}
     }
-    s.bikes=s.bikes.filter(m=>m.wreck?m.t<2.4:m.x>s.cam-220&&m.x<s.cam+1190);
+    const edge=162+Math.max(58,...s.bikes.map(m=>(riders[m.kind]||riders.bike).half));
+    s.bikes=s.bikes.filter(m=>m.wreck?m.t<2.4:m.x>s.cam-edge&&m.x<s.cam+970+edge);
   }
   // Grúa de la zona de carga: sigue a Cap, se detiene, suelta el contenedor y lo recoge.
   const CRANE={track:3.4,warn:.95,drop:.22,rest:.9,lift:1.1};
@@ -581,7 +600,7 @@
     }
     if(p.roll){
       const r=p.roll;r.t+=dt;p.x+=r.x*(470-520*r.t)*dt;p.y=clamp(p.y+r.y*(300-300*r.t)*dt,306,429);
-      p.x=clamp(p.x,s.locked?s.arenaLeft+24:Math.max(28,s.cam+22),s.locked?s.arenaLeft+768:worldEnd-60);
+      p.x=clamp(p.x,...span(s));
       if(i.attack&&r.t>.07){if(r.x)p.face=Math.sign(r.x);p.roll=null;startAttack(p,'lunge');s.events.push('swing');}
       else if(r.t>=.42){p.roll=null;activity(p,'idle');}
       else{p.gaitWeight=0;return;}
@@ -651,7 +670,7 @@
       const norm=Math.hypot(dx,dy)||1,speed=guarding?90:286*s.kit.speed*tune('player.run',220);
       p.x+=dx*speed/norm*dt;p.y=clamp(p.y+dy*speed*.72/norm*dt,306,429);
     }
-    p.x=clamp(p.x,s.locked?s.arenaLeft+24:Math.max(28,s.cam+22),s.locked?s.arenaLeft+768:worldEnd-60);
+    p.x=clamp(p.x,...span(s));
     if(p.act==='walk'||p.act==='guard'){
       groundStep(p,startX,startY,dt);
       if(!p.stepping&&p.act==='walk')activity(p,'idle');
@@ -684,7 +703,8 @@
     gas:{label:'Nube química',row:4,wind:.68,active:.34,recover:.64,range:105,damage:15},
     tail:{label:'Latigazo de cola',row:5,wind:.53,active:.31,recover:.48,range:150,damage:17},
     leap:{label:'Salto de caza',row:6,wind:.58,active:.53,recover:.65,range:380,damage:21},
-    acid:{label:'Escupitajo ácido',row:7,wind:.56,active:.32,recover:.56,range:480,damage:14}
+    acid:{label:'Escupitajo ácido',row:7,wind:.56,active:.32,recover:.56,range:480,damage:14},
+    ...level.techniques
   };
   const bossPatterns={scientist:['flask','gas'],lizard:['tail','leap','acid']};
   function techPhase(n){
@@ -786,7 +806,7 @@
   }
   function enemy(s,n,dt){
     n.age+=dt;if(n.kind==='jet')n.hoverAge+=dt;
-    if(n.entry){arrive(n,dt);return;}
+    if(n.entry){arrive(s,n,dt);return;}
     if(n.morph>0){n.morph-=dt;if(n.morph<=0){Object.assign(n,{kind:'lizard',hp:lifeOf(s,'lizard'),maxHp:lifeOf(s,'lizard'),cool:.28,wind:0,turn:0,age:0,act:'idle',morph:0});s.events.push('roar');}return;}
     if(n.down){n.recoil=0;settle(s,n,dt);return;}
     if(n.howl>0){n.howl-=dt;if(n.howl<=0){n.howl=0;activity(n,'idle');n.cool=.2;}return;}
@@ -799,11 +819,12 @@
       n.recoil=Math.abs(n.recoil-travel)<.25?0:n.recoil-travel;
     }
     if(n.rise>0){n.rise=Math.max(0,n.rise-dt);if(!n.rise)activity(n,'idle');return;}
-    if(n.kind==='scientist'||n.kind==='lizard'){finalBoss(s,n,dt);return;}
+    if(level.bosses?.[n.kind]){level.bosses[n.kind](s,n,dt,tools);return;}
+    if(isFinal(n)){finalBoss(s,n,dt);return;}
     if(n.kind==='jet')n.z=13+Math.sin(n.hoverAge*6)*5;
     if(n.overheat>0)n.overheat-=dt;if(n.exposed>0)n.exposed-=dt;
     if(n.stun>0){n.stun-=dt;return;}
-    if(n.kind==='gunner'){gunner(s,n,dt);return;}
+    if(role(n)==='gunner'){gunner(s,n,dt);return;}
     const p=s.player,spec=foes[n.kind],pace=spec.boss?tune('bosses.speed')*(n.phase===2?1.25:1):tune('enemies.speed'),cfg={...spec,speed:spec.speed*pace},dx=p.x-n.x,dy=p.y-n.y;
     n.cool-=dt/tune(spec.boss?'bosses.reload':'enemies.reload');
     if(n.dash>0){n.dash-=dt;n.x=clamp(n.x+n.face*470*dt,s.arenaLeft+24,s.arenaLeft+748);
@@ -820,7 +841,7 @@
           s.events.push('grenade');
         }else if(n.move==='charge'){n.dash=.45;n.connected=false;}
         else if(n.move==='shoot'||n.move==='pulse'){
-          const count=n.kind==='warden'?3:1;
+          const count=role(n)==='warden'?3:1;
           for(let j=0;j<count;j++)s.shots.push({kind:n.move,x:n.x+28*n.face,y:n.y,dir:n.face,age:-j*.095,damage:cfg.damage});
           s.events.push('shot');
         }
@@ -831,18 +852,18 @@
     if(n.strike>0){n.strike-=dt;return;}
     n.face=dx<0?-1:1;
     if(n.taunt>0){n.taunt-=dt;activity(n,'taunt');return;}
-    const ranged=n.kind==='jet'||(n.kind==='rifle'||n.kind==='warden')&&n.turn%2===0;
+    const ranged=n.kind==='jet'||(n.kind==='rifle'||role(n)==='warden')&&n.turn%2===0;
     // Dos atacan y los demás rodean a Cap a la espera de su hueco, repartidos a ambos lados.
     const busy=s.enemies.filter(o=>o!==n&&(o.wind>0||o.strike>0||o.dash>0||o.volley>0)).length,turnFree=spec.boss||busy<(s.level.damage>1.4?3:2);
-    const range=(n.kind==='jet'||n.kind==='rifle')&&n.turn%3===1?260:n.kind==='blackWolf'&&n.turn%2===0?210:ranged?168:cfg.reach;
+    const range=(n.kind==='jet'||n.kind==='rifle')&&n.turn%3===1?260:role(n)==='blackWolf'&&n.turn%2===0?210:ranged?168:cfg.reach;
     if(turnFree&&Math.abs(dx)<range&&Math.abs(dy)<19&&n.cool<=0){
       if((n.kind==='jet'||n.kind==='rifle')&&n.turn%3===1&&!s.grenades.length){
         n.move='throw';n.throwX=p.x;n.throwY=p.y;
-      }else switch(n.kind){
+      }else switch(role(n)){
         case 'blackWolf':n.move=n.turn%2?'jab':'charge';break;
         case 'batter':case 'foreman':n.move='batStrike';break;
         case 'robot':n.move='pulse';break;
-        default:n.move=ranged?'shoot':n.kind==='warden'?'bash':n.kind==='knife'?'slash':'jab';
+        default:n.move=ranged?'shoot':role(n)==='warden'?'bash':role(n)==='knife'?'slash':'jab';
       }
       n.turn++;
       n.wind=cfg.wind;activity(n,'guard');n.age=0;s.events.push('wind');return;
@@ -877,9 +898,9 @@
     s.shake=Math.max(0,s.shake-28*dt);s.sparks=s.sparks.filter(f=>(f.t-=dt)>0);
     if(s.hitstop>0){s.hitstop=Math.max(0,s.hitstop-dt);return s.events;}
     s.comboTime-=dt;if(s.comboTime<=0)s.combo=0;
-    fighter(s,input,dt);burstBarrels(s,dt);rollingCasks(s,dt);thrownItems(s,dt);vents(s);bikes(s,dt);crane(s,dt);
+    fighter(s,input,dt);burstBarrels(s,dt);rollingCasks(s,dt);thrownItems(s,dt);vents(s);bikes(s,dt);crane(s,dt);level.step?.(s,input,dt,tools);
     const gate=waves[s.wave];if(!gate)return s.events;
-    if(!s.locked&&s.age-s.goSince>=.75&&s.player.x>=gate.x-80){
+    if(!s.locked&&(!level.ready||level.ready(s))&&s.age-s.goSince>=.75&&s.player.x>=gate.x-80){
       s.locked=true;s.arenaLeft=clamp(gate.x-375,0,worldEnd-810);s.waveTime=0;s.nextBike=2.6;
       s.pending=gate.cast.map((_,i)=>({i,at:.12+i*(.72+(s.wave%3)*.18)}));s.events.push('wave');
     }
@@ -913,11 +934,11 @@
       const kind=foes[n.kind].drop;
       if(n.hp<=0&&n.fall<=0&&kind)s.drops.push({kind,uses:weapons[kind].uses,x:n.x,y:n.y,readyAt:s.age+.12});
     }
-    for(const n of s.enemies)if(n.kind==='lizard'&&n.hp<=0&&n.fall<=0)s.remains={x:n.x,y:n.y,face:n.face};
+    for(const n of s.enemies)if(n.kind===FINAL&&n.hp<=0&&n.fall<=0)s.remains={x:n.x,y:n.y,face:n.face};
     s.enemies=s.enemies.filter(n=>n.hp>0||n.fall>0);
     s.drops=s.drops.filter(d=>d.x>s.cam-80);
     if(s.locked&&!s.enemies.length&&!s.pending.length&&s.mode==='play'){
-      s.locked=false;s.wave++;s.clears++;s.shots=[];s.chemicals=[];s.score+=400;s.events.push('clear');if(s.crane&&s.crane.phase!=='track')s.crane.phase='lift',s.crane.t=0;
+      s.locked=false;s.wave++;s.clears++;level.cleared?.(s,tools);s.shots=[];s.chemicals=[];s.score+=400;s.events.push('clear');if(s.crane&&s.crane.phase!=='track')s.crane.phase='lift',s.crane.t=0;
       if(s.wave===waves.length){s.mode='won';s.grenades=[];s.thrown=[];release(s);activity(s.player,'win');}
       else{s.goSince=s.age;if(s.wave%2===0){s.checkpoint=s.wave;s.checkpointGear=gearSnapshot(s);s.checkpointScore=s.score;s.checkpointSupplies=supplySnapshot(s.supplies);s.events.push('checkpoint');}
         s.food=[...s.food.filter(f=>!f.used&&f.x>s.cam),{x:clamp(s.player.x+62,s.cam+32,worldEnd-50),y:s.player.y,used:false,at:s.age}];}
@@ -925,6 +946,10 @@
     return s.events;
   }
   function checkpoint(s){return {version:2,checkpoint:s.checkpoint,score:s.checkpointScore,supplies:s.checkpointSupplies,gear:s.checkpointGear};}
-  const api={fixtures,fixtureSpots,fixtureStage,JET,WHIRL,crowd,barrelSpots,ventSpots,ventPhase,CRANE,rescale,launch,strike,grabbable,worldEnd,throwHand,zones,waves,moves,techniques,techPhase,fallTime,downTime,riseTime,foes,supplies,weapons,nearestDrop,stepSpan,armedRows,characterSprites,floorScale,scaleAt,maxCam,portal,zoneOf,create,update,checkpoint};
+  // Herramientas que reciben los ganchos del nivel.
+  const tools={clamp,tune,hurt,strike,strikeBarrel,breakBox,wreckArea,explode,smash,fx,spark,activity,spawn,cornered,scaleAt,groundStep,launch,gainFury,lifeOf,moves,foes,waves};
+  return {make,thing,role,riders,span,fixtures,fixtureSpots,fixtureStage,JET,WHIRL,crowd,barrelSpots,ventSpots,ventPhase,CRANE,rescale,launch,strike,grabbable,worldEnd,throwHand,zones,waves,moves,techniques,techPhase,fallTime,downTime,riseTime,foes,supplies,weapons,nearestDrop,stepSpan,armedRows,characterSprites,floorScale,scaleAt,maxCam,portal,zoneOf,create,update,checkpoint};
+  }
+  const api=make();
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeQuimera=api;
 })(typeof window!=='undefined'?window:globalThis);

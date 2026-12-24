@@ -328,6 +328,27 @@
       layer:{voice:'arp',level:1.1,bars:[x4('F#3 C#4 F#3 C#4'),x4('D3 A3 D3 A3'),x4('A3 E4 A3 E4'),x4('E3 B3 E3 B3')]}}
   };
 
+  const PA='D4+F4+A4',PG='D4+G4+Bb4',PC='E4+A4+C5',PB='F4+Bb4+D5';
+  const chug=chord=>chord+' . '+chord+' '+chord+' . '+chord+' '+chord+' .';
+  const expreso={
+    id:'expreso',page:'tren',title:'Expreso 13',character:'Tren nocturno, blues de vapor',
+    key:'D',scale:'minor',tempo:126,bars:8, // Dm Dm Gm Dm | Bb Gm A7 Dm
+    tracks:{
+      bass:{voice:'bass',bars:[
+        'D2 D3 D2 D3 F2 D3 D2 C3','D2 D3 D2 D3 F2 D3 A2 C3','G2 D3 G2 D3 Bb2 D3 G2 F3','D2 D3 D2 D3 F2 D3 D2 C3',
+        'Bb2 D3 Bb2 F3 Bb2 D3 Bb2 A2','G2 D3 G2 D3 Bb2 D3 G2 E3','A2 E3 A2 E3 C3 E3 A2 G3','D2 D3 F3 D3 A2 F2 E2 C3']},
+      lead:{voice:'lead',bars:[
+        'D5 - F5 D5 - C5 A4 .','A4 C5 D5 - - . F5 E5','G5 - F5 D5 Bb4 - D5 .','A4 - - . F4 G4 A4 C5',
+        'D5 - F5 - Bb5 - A5 F5','G5 F5 D5 - Bb4 . G4 .','A4 - C5 E5 G5 - E5 C5','D5 - - - A4 . D5 .']},
+      comp:{voice:'stab',bars:[chug(PA),chug(PA),chug(PG),chug(PA),chug(PB),chug(PG),chug(PC),chug(PA)]}
+    },
+    // La caja con escobillas repite el golpe de las juntas del raíl.
+    drums:{kick:['x..x..x.x..x..x.'],snare:['..o.X.o...o.X.oo'],hat:['xoxxxoxxxoxxxoxX']},
+    boss:{tempo:1.09,
+      drums:{kick:['x.xx..x.x.xx..xx'],snare:['..o.X.oo..o.X.oo'],hat:['xoxoxoxoxoxoxoXo']},
+      layer:{voice:'arp',level:1.1,bars:[x4('D3 A3 F3 A3'),x4('D3 A3 F3 A3'),x4('G3 D4 Bb3 D4'),x4('D3 A3 F3 A3'),x4('Bb2 F3 D3 F3'),x4('G3 D4 Bb3 D4'),x4('A3 E4 C4 E4'),x4('D3 A3 F3 A3')]}}
+  };
+
   const marea={
     id:'marea',mission:9,title:'Marea de hierro',character:'Bajo sincopado y arpegios de agua',key:'E',scale:'dorian',tempo:136,bars:8,
     tracks:{
@@ -346,7 +367,7 @@
     drums:{kick:['x..x....x.x.....'],snare:['....X.......X.o.'],hat:['x.x.o.x.x.x.o.x.']},
     boss:{tempo:1.08,drums:{kick:['x..x..x.x.xx..xx'],snare:['....X.oo....X.oo'],hat:['xoxoxoxoxoxoxoXo']},layer:{voice:'stab',bars:['A3+E4 . A3+E4 . . E4+A4 . .','F3+C4 . . F3+C4 . G3+D4 . .']}}
   };
-  const themes=[obra,umbral,aire,carretera,abismo,centro,vacio,nuevaYork,quimera,fuga,marea,cenit];
+  const themes=[obra,umbral,aire,carretera,abismo,centro,vacio,nuevaYork,quimera,fuga,expreso,marea,cenit];
   // Compás de acción, respuesta instrumental y cadencia de llegada escrita para cada misión.
   // Los espacios separan los cuatro tiempos del patrón de bombo.
   const arrangements={
@@ -361,7 +382,8 @@
     marea:{voice:'pluck',pulse:'X... .ox. x... .ox.',answer:[1,6,11],fill:[10,13,15],cadence:['B4 D5 E5 G5 F#5 E5 D5 B4','E5 - B4 - E5 - - -']},
     cenit:{voice:'stab',pulse:'X..x ..x. x.x. ..x.',answer:[0,5,10,14],fill:[9,12,14,15],cadence:['E5 A5 G5 E5 C5 D5 E5 G5','A5 - E5 - A4 - - -']},
     quimera:{voice:'pluck',pulse:'X..x ..o. ..x. x..o',answer:[3,6,9,14],fill:[9,12,15],cadence:['E4 G4 . A4 C5 B4 . G4','A4 . E4 G4 A4 - - -']},
-    fuga:{voice:'arp',pulse:'X... x..x x... x.x.',answer:[2,7,11,14],fill:[10,13,14,15],cadence:['C#5 - F#5 A5 G#5 F#5 E5 C#5','F#5 - A5 - F#5 - - -']}
+    fuga:{voice:'arp',pulse:'X... x..x x... x.x.',answer:[2,7,11,14],fill:[10,13,14,15],cadence:['C#5 - F#5 A5 G#5 F#5 E5 C#5','F#5 - A5 - F#5 - - -']},
+    expreso:{voice:'stab',pulse:'X.x. x.x. X.x. x.xo',answer:[2,6,10,13],fill:[9,11,13,15],cadence:['F5 E5 D5 A4 Bb4 A4 G4 E4','D5 - A4 F4 D4 - - -']}
   };
   function arrangementFor(theme){
     const root=theme.key+'4';
@@ -573,7 +595,7 @@
     let mission=0;try{mission=Number(doc?.getElementById('main-menu')?.dataset?.mission)||0;}catch{}
     if(mission>=1&&mission<=10)return themeFor(mission);
     const path=String(location?.pathname||'');
-    return /quimera/i.test(path)?quimera:/fuga/i.test(path)?fuga:null;
+    return /quimera/i.test(path)?quimera:/fuga/i.test(path)?fuga:/tren(\.|$)/i.test(path)?expreso:null;
   }
   // Deslizador «Volumen de música»: hermano del bloque de efectos en #menu-sound.
   // Solo se inserta cuando el bloque de efectos ya está ahí: antes de eso los

@@ -1,6 +1,7 @@
 (function(root){
   'use strict';
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
+  const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize.js'):root.ArcadeArsenalPrize;
   const Arsenal=typeof module!=='undefined'&&module.exports?require('./arsenal.js'):root.ArcadeArsenal;
   const Enemies=typeof module!=='undefined'&&module.exports?require('./enemies.js'):root.ArcadeEnemies;
   const Final=typeof module!=='undefined'&&module.exports?require('./final-boss.js'):root.ArcadeFinalBoss;
@@ -26,7 +27,9 @@
     for(const d of e.debris||[]){ctx.globalAlpha=Math.min(1,d.life*2);ctx.fillStyle=d.color;ctx.fillRect(Math.round(d.x),Math.round(d.y),Math.ceil(d.size),Math.max(2,Math.ceil(d.size*.6)));}
     ctx.restore();
   }
-  function stepGrenade(g,dt,platforms){
+  function stepGrenade(g,dt,platforms,targets=null,box){
+    if(Prize?.ride(g,dt))return;
+    if(targets&&g.limpet){const ox=g.x,oy=g.y;stepGrenade(g,dt,platforms);Prize.cling(g,targets,ox,oy,box?{box}:{});return;}
     g.age=(g.age||0)+dt;
     if(g.armed){g.life=Math.max(0,g.life-dt);return;}
     // Small collision steps keep fast throws from crossing thin platform slabs.
@@ -245,9 +248,13 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
         if(b.grounded&&b.shot<=0&&!near){b.shot=2.1*(root.ArcadeBalance?.get?.('bosses.reload')??1);const g=Final.whiteGun(b,p);b.flash=.16;b.gunAim=g;e.bullets.push({x:g.x,y:g.y,vx:g.facing*Math.cos(g.angle)*205,vy:Math.sin(g.angle)*205,life:Math.max(3,Math.hypot(p.x-g.x,p.y-25-g.y)/205+.15),enemy:true});}
       }
     }
+    // Blancos del Sabueso y de la Lapa: soldados, Capataz y jefe final, con la misma caja que usan las balas.
+    const prey=[...e.enemies,...(b.hp>0?[b]:[]),...(e.finalBoss?.active?[e.finalBoss]:[])];
+    const preyBox=n=>n===b?{x:b.x-30,y:b.y-75,w:60,h:75}:n===e.finalBoss?Final.box(n):{x:n.x-14,y:n.y-46,w:28,h:46};
     for(const bullet of e.bullets){
       if(bullet.life<=0)continue;
       if(bullet.slot===6&&!bullet.enemy){
+        if(bullet.guided)Prize.steer(bullet,prey,dt,{box:preyBox,clear:(x0,y0,x1,y1)=>!platforms.some(s=>segmentHit(x0,y0,x1-x0,y1-y0,{x:s.x,y:s.y,w:s.w,h:s.thickness||12})!==null)});
         if(stepMissile(bullet,dt,platforms,b,e.enemies,e.finalBoss)){
           // Misil: el blanco alcanzado de lleno recibe el impacto; los demás, la onda expansiva (igual que en mission-combat.js).
           const radius=95,direct=bullet.struck||null,impact=Arsenal.impactDamage(bullet);
@@ -265,12 +272,12 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
         continue;
       }
       if(bullet.slot===9&&!bullet.enemy){
-        stepGrenade(bullet,dt,platforms);
+        stepGrenade(bullet,dt,platforms,bullet.limpet?prey:null,preyBox);
         if(bullet.life===0){
           const selfDistance=Math.hypot(bullet.x-p.x,bullet.y-Math.max(p.y-(p.h||46),Math.min(p.y,bullet.y)));if(selfDistance<85)hurtPlayer(e,p,bullet.x,false,selfDistance<45?2:1,false);
-          const radius=85;Enemies.area(e.enemies,bullet.x,bullet.y,radius,bullet.damage);Final.area(e.finalBoss,bullet.x,bullet.y,radius,bullet.damage);e.explosions.push(Impact.create(bullet.x,bullet.y,radius,bullet.slot===6?'rocket':'grenade'));
+          const radius=85,held=bullet.stuck?.n||null,direct=held?Arsenal.impactDamage(bullet):bullet.damage;Enemies.area(e.enemies.filter(n=>n!==held),bullet.x,bullet.y,radius,bullet.damage);if(held&&held===e.finalBoss)Final.damage(held,direct);else{if(held&&held!==b)Enemies.damage(held,direct);Final.area(e.finalBoss,bullet.x,bullet.y,radius,bullet.damage);}e.explosions.push(Impact.create(bullet.x,bullet.y,radius,bullet.slot===6?'rocket':'grenade'));
           const nearX=Math.max(b.x-30,Math.min(b.x+30,bullet.x)),nearY=Math.max(b.y-75,Math.min(b.y,bullet.y));
-          if(b.hp>0&&Math.hypot(bullet.x-nearX,bullet.y-nearY)<=radius){hitForeman(b,bullet.damage);if(!b.hp){transformWolf(e,p);return;}}
+          if(b.hp>0&&Math.hypot(bullet.x-nearX,bullet.y-nearY)<=radius){hitForeman(b,held===b?direct:bullet.damage);if(!b.hp){transformWolf(e,p);return;}}
         }
         continue;
       }

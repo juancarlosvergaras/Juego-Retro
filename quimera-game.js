@@ -1,10 +1,12 @@
 (() => {
  'use strict';
- if(window.ArcadeCampaign?.guardEntry&&!ArcadeCampaign.guardEntry('quimera'))return;
+ // `ArcadeBrawlLevel` (tren-level.js) cambia de nivel sin tocar los mandos ni los indicadores.
+ const L=window.ArcadeBrawlLevel||{};
+ if(window.ArcadeCampaign?.guardEntry&&!ArcadeCampaign.guardEntry(L.id||'quimera'))return;
  const $=id=>document.getElementById(id),canvas=$('level-two'),ctx=canvas.getContext('2d'),menu=$('level-two-menu'),play=$('play-two'),audio=ArcadeAudio.create(),host=canvas.parentElement;
- const Q=ArcadeQuimera,Stage=ArcadeQuimeraStage,Art=ArcadeQuimeraRenderer,TOP=Art.TOP,PAGE='quimera.html',key='cap-dollar.quimera.v1';
+ const Q=L.rules||ArcadeQuimera,Stage=L.stage||ArcadeQuimeraStage,Art=L.art||ArcadeQuimeraRenderer,TOP=Art.TOP,PAGE=L.page||'quimera.html',key=L.save||'cap-dollar.quimera.v1';
  // Historia, puesta en escena e indicadores compartidos con las misiones 1 a 10.
- const story=ArcadeQuimeraStory.mount(host),presentation=window.ArcadeBossPresentation?.create(host,canvas),indicators=window.ArcadeCombatHud?.create({canvas,host}),gym=ArcadeVehicleHud.create({host});
+ const story=(L.story||ArcadeQuimeraStory).mount(host),presentation=window.ArcadeBossPresentation?.create(host,canvas),indicators=window.ArcadeCombatHud?.create({canvas,host}),gym=ArcadeVehicleHud.create({host});
  const store=ArcadeDeveloperMode.storage(localStorage),entry=new URLSearchParams(location.search).get('entry'),fresh=entry==='select';
  let saved={};try{if(!fresh)saved=JSON.parse(store.getItem(key)||'{}')||{};}catch{}
  const profile=ArcadeProgression.load(store),resumed=!!saved.checkpoint||!!saved.ending;
@@ -20,41 +22,41 @@
  function tuneUp(id=difficulty.id){difficulty=ArcadeDifficulty.get(id);Q.rescale(state,{health:difficulty.health,bossHealth:difficulty.bossHealth??difficulty.health,damage:difficulty.damage,grace:difficulty.grace/1.2},kit());}
  tuneUp();window.ArcadeBalance?.subscribe(()=>tuneUp(ArcadeDifficulty.load(store)));window.__arcadeSlot=()=>null;
  function save(){if(leaving||!started)return;try{ArcadeProgression.save(profile,store);const done=state.mode==='won';store.setItem(key,JSON.stringify({...Q.checkpoint(state),lifeScore,dead:state.mode==='down',respawnProtection:state.player.respawnProtection,...(done?{ending:true,finalScore:state.score}:{})}));}catch{notify('El navegador no ha podido guardar este puesto.');}}
- function savePrize(){profile.heroUnlocked=true;return ArcadeProgression.save(profile,store);}
+ function savePrize(){if(L.prize)L.prize(profile);else profile.heroUnlocked=true;return ArcadeProgression.save(profile,store);}
  function notify(text,time=3.4){notice=text;noticeAge=time;}
  function mirror(){const f=state.player;e.hp=Math.max(0,f.hp);e.maxHp=f.maxHp;e.dead=state.mode==='down';p.respawnProtection=f.respawnProtection;}
  const hud=ArcadeMissionHud.create({player:p,encounter:e,profile,powers,canvas,audio,score:()=>state.score,onSelect(){},onPower(){},onCycle(){},onPersist(){ArcadeProgression.save(profile,store);tuneUp();}});
  function clear(){keys.clear();queue.clear();firePointers.clear();brawl=0;}
  function overlay(title,text,action){pointer?.release();paused=true;clear();audio.setRunning(false);menu.hidden=false;canvas.inert=true;$('pause-options').hidden=false;$('level-two-title').textContent=title;$('level-two-message').textContent=text;play.textContent=action;}
  function pause(){if(!loaded||$('mission-results')?.hidden===false)return;const down=state.mode==='down';if(state.mode==='play')save();
-  overlay(down?'Has caído':'Partida en pausa',down?'Vuelve al inicio de la zona con cinco segundos de protección.':'El distrito queda detenido mientras consultas el menú.',down?'Volver al CHECK POINT':'Continuar');if(down)ArcadeProgression.showGameOver(document,profile);play.focus();}
+  overlay(down?'Has caído':'Partida en pausa',down?'Vuelve al inicio de la zona con cinco segundos de protección.':L.text?.pause||'El distrito queda detenido mientras consultas el menú.',down?'Volver al CHECK POINT':'Continuar');if(down)ArcadeProgression.showGameOver(document,profile);play.focus();}
  function leave(url){leaving=true;try{store.removeItem(key);}catch{}location.assign(url);}
  function results(){
   scene=null;script=null;view={...view};paused=true;clear();pointer?.release();canvas.inert=true;
-  if(!prizeSaved&&!(prizeSaved=savePrize())){overlay('Premio pendiente','El navegador bloqueó el guardado del traje. Puedes volver a intentarlo.','Guardar premio');play.focus();return;}
+  if(!prizeSaved&&!(prizeSaved=savePrize())){overlay('Premio pendiente',L.text?.unsaved||'El navegador bloqueó el guardado del traje. Puedes volver a intentarlo.','Guardar premio');play.focus();return;}
   save();audio.setRunning(false);const clock=ArcadeMissionKit.clock(state.age);
-  ArcadeMissionResults.show({kicker:'ESPECIAL 01 · MISIÓN COMPLETADA',title:'El puerto vuelve a respirar',
+  ArcadeMissionResults.show({...{kicker:'ESPECIAL 01 · MISIÓN COMPLETADA',title:'El puerto vuelve a respirar',
    stats:[['Puntos',state.score.toLocaleString('es-CO')],['Encuentros superados',state.clears+' / '+Q.waves.length],['Mejor combo','×'+(state.bestCombo||0)],['Tiempo',clock],['Traje recuperado','Centella Azul']],
-   epilogue:'Inés pasa lista a bordo del helicóptero de Vega. Están todos. Con Centella, F activa el vuelo y J dispara rayos azules. Las balas rebotan en el traje.',
+   epilogue:'Inés pasa lista a bordo del helicóptero de Vega. Están todos. Con Centella, F activa el vuelo y J dispara rayos azules. Las balas rebotan en el traje.'},...L.results?.({state,clock,total:Q.waves.length}),
    next:{label:'Volver al mapa',run:()=>leave('index.html?menu=levels')},retry:{label:'Repetir el especial',run:()=>leave(PAGE+'?entry=select')}});
  }
  function begin(id){scene=id;sceneTime=0;clear();pointer?.release();presentation?.reset();
   if(id==='ending'){const f=state.player;from={x:f.x,y:f.y,cam:state.cam,fx:look,fy:lift};Object.assign(state,{shots:[],chemicals:[],grenades:[],bikes:[],thrown:[],locked:false,crane:null});}}
  function endScene(){
-  if(opening()){scene=null;script=null;view={};Object.assign(state.player,{...Stage.SPOT,z:0,act:'idle',age:0,attack:null,gaitWeight:0});state.cam=0;notify('Cruza la lonja hasta el varadero');save();}
+  if(opening()){scene=null;script=null;view={};Object.assign(state.player,{...Stage.SPOT,z:0,act:'idle',age:0,attack:null,gaitWeight:0});state.cam=0;notify(L.text?.start||'Cruza la lonja hasta el varadero');save();}
   else if(ending()){sceneTime=Stage.cues(from).end;results();}
  }
  play.onclick=()=>{if(!loaded||story.briefingOpen())return;audio.unlock();
   if(state.mode==='won'&&started&&!scene){results();return;}
   if(ArcadeProgression.restartLives(profile,store,key)){leaving=true;location.assign(PAGE+'?entry=select');return;}
-  if(saved.ending&&!started){state.mode='won';state.wave=state.clears=Q.waves.length;state.score=Number.isFinite(saved.finalScore)?saved.finalScore:state.score;Object.assign(state.player,{x:7560,y:370,act:'win'});state.cam=Q.maxCam;prizeSaved=savePrize();begin('ending');}
+  if(saved.ending&&!started){state.mode='won';state.wave=state.clears=Q.waves.length;state.score=Number.isFinite(saved.finalScore)?saved.finalScore:state.score;Object.assign(state.player,{x:L.finish||7560,y:370,act:'win'});state.cam=Q.maxCam;prizeSaved=savePrize();begin('ending');}
   else if(state.mode==='down'||saved.dead&&!started){state=Q.create(Q.checkpoint(state));tuneUp();ArcadeProgression.protect(state.player);presentation?.reset();indicators?.reset();rival=null;slow=0;for(const id of Object.keys(staged))delete staged[id];}
   // Una partida nueva abre con el informe animado; reanudar o volver de la pausa va directo a la calle.
   else if(!started&&!state.checkpoint&&!briefed){briefed=true;story.reset();menu.hidden=true;story.briefing(()=>{begin('intro');play.click();});return;}
   else if(!started&&state.checkpoint){ArcadeProgression.protect(state.player,saved.respawnProtection||0);story.radio.prime(state);notify('Puesto de control · '+Q.zones[Q.zoneOf(state.wave)]);}
   saved.dead=false;started=true;paused=false;clear();menu.hidden=true;canvas.inert=false;audio.setRunning(true);canvas.focus({preventScroll:true});if(!scene)save();if(entry)history.replaceState(null,'',PAGE);};
  $('pause-two').onclick=()=>paused?play.click():pause();$('show-shortcuts').onclick=()=>{const panel=$('shortcuts'),button=$('show-shortcuts');panel.hidden=!panel.hidden;button.textContent=panel.hidden?'Ver controles':'Ocultar controles';button.setAttribute('aria-expanded',String(!panel.hidden));};$('restart').onclick=()=>leave(PAGE+'?entry=select');
- mainMenu=ArcadeMainMenu.create({mission:'quimera',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.setRunning(false);},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
+ mainMenu=ArcadeMainMenu.create({mission:L.id||'quimera',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.setRunning(false);},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
   onShop(place){ArcadeShopUI.permanent(place,profile,store,null,()=>{tuneUp();audio.play('pickup',{gain:.5});});return true;}});
  $('open-main-menu').onclick=()=>mainMenu.show();
  // ── Órdenes: el mismo idioma de teclas, mando y pantalla táctil que en las demás misiones ──
@@ -93,13 +95,13 @@
  }
  // ── Sucesos: sonido, avisos y puesta en escena ──
  const sounds={grenade:['grenade',.4],blast:['explosion',.62],gas:['grenade',.34],flask:['bow',.3],shatter:['debris',.4],acid:['plasma',.3],tail:['axe',.5],leap:['blackRoar',.4],land:['land',.45],equip:['pickup',.4],playerShot:['rifle',.4],batHit:['axe',.5],shot:['turret',.3],hit:['punch',.62],swing:['fistSwing',.3],jump:['jump',.3],hurt:['hurt',.4],block:['shield',.4],boxHit:['kick',.4],boxBreak:['debris',.5],points:['pickup',.34],knockout:['kick',.6],knockdown:['kick',.5],heal:['heal',.5],checkpoint:['pickup',.5],morph:['thunder',.7],roar:['blackRoar',.75],
-  parry:['shield',.75],grab:['grip',.5],throw:['kick',.7],dodge:['wind',.3],whirl:['wave',.6],slam:['steelTear',.4],horn:['carHorn',.4],bike:['jeep',.35],crash:['explosion',.7],phase:['blackRoar',.75],finisher:['titanBlast',.4],spent:['door',.26],rise:['zombieRoar',.35],overheat:['cryo',.4],glass:['debris',.6],splash:['wave',.35],zap:['thunder',.5],roll:['kick',.6]};
- const bosses={blackWolf:['EL LOBO NEGRO','Se aparta de tus golpes · Castígalo tras la embestida'],gunner:['ARTILLERO DEL DIQUE','Cruza su línea entre ráfagas y pega cuando recaliente'],scientist:['DOCTOR VARELA','El hombre que numeraba los lotes'],lizard:['QUIMERA','Lote sin número · Lee la marca del suelo antes de atacar']};
- const said={parry:'¡Desvío perfecto! El rival queda abierto',overheat:'¡Cañón recalentado! Acércate al artillero',spent:'Arma agotada · Vuelves a los puños',rise:'¡El infectado se levanta! Remátalo en el suelo',checkpoint:'Puesto de control guardado'};
+  parry:['shield',.75],grab:['grip',.5],throw:['kick',.7],dodge:['wind',.3],whirl:['wave',.6],slam:['steelTear',.4],horn:['carHorn',.4],bike:['jeep',.35],crash:['explosion',.7],phase:['blackRoar',.75],finisher:['titanBlast',.4],spent:['door',.26],rise:['zombieRoar',.35],overheat:['cryo',.4],glass:['debris',.6],splash:['wave',.35],zap:['thunder',.5],roll:['kick',.6],...L.sounds};
+ const bosses=L.bosses||{blackWolf:['EL LOBO NEGRO','Se aparta de tus golpes · Castígalo tras la embestida'],gunner:['ARTILLERO DEL DIQUE','Cruza su línea entre ráfagas y pega cuando recaliente'],scientist:['DOCTOR VARELA','El hombre que numeraba los lotes'],lizard:['QUIMERA','Lote sin número · Lee la marca del suelo antes de atacar']};
+ const said={parry:'¡Desvío perfecto! El rival queda abierto',overheat:'¡Cañón recalentado! Acércate al artillero',spent:'Arma agotada · Vuelves a los puños',rise:'¡El infectado se levanta! Remátalo en el suelo',checkpoint:'Puesto de control guardado',...L.said};
  function react(id){
   if(sounds[id]){const [name,gain]=sounds[id];audio.play(name,{gain});}if(said[id])notify(said[id]);
   if(id==='equip'){const w=state.player.weapon;if(w)notify(Q.weapons[w.kind].label+' · '+w.uses+' usos · E la lanza');}
-  if(id==='wave'){const lead=Q.waves[state.wave].cast[0].kind;rival=null;if(bosses[lead])presentation?.intro(...bosses[lead]);else notify(state.wave%3?'¡Emboscada! Vigila las persianas y las alcantarillas':'¡Emboscada! Que no te rodeen',2.4);}
+  if(id==='wave'){const lead=Q.waves[state.wave].cast[0].kind;rival=null;if(bosses[lead])presentation?.intro(...bosses[lead]);else notify(L.ambush?.(state)||(state.wave%3?'¡Emboscada! Vigila las persianas y las alcantarillas':'¡Emboscada! Que no te rodeen'),2.4);}
   if(id==='clear'){notify('Zona despejada · Recoge el botiquín y avanza',2.8);save();}
   if(id==='checkpoint')save();
   if(id==='morph')notify('¡El suero está transformando a Varela!');
@@ -108,10 +110,11 @@
   // El último golpe de cada emboscada se ve despacio y de cerca.
   if(id==='finisher'){slow=.62;punch=.62;}
  }
- function watch(){for(const n of state.enemies){const before=health.get(n);if(before!==undefined&&n.hp<before){rival={n,at:state.age};if(n.hp<=0&&Q.foes[n.kind].boss&&n.kind!=='scientist')presentation?.defeat((bosses[n.kind]||['JEFE'])[0]+' HA CAÍDO',n.kind==='lizard'?'Los golpes de la tubería siguen sonando':'El camino queda libre');}health.set(n,n.hp);}}
+ function watch(){for(const n of state.enemies){const before=health.get(n);if(before!==undefined&&n.hp<before){rival={n,at:state.age};if(n.hp<=0&&Q.foes[n.kind].boss&&n.kind!=='scientist')presentation?.defeat((bosses[n.kind]||['JEFE'])[0]+' HA CAÍDO',L.fallen?.[n.kind]||(n.kind==='lizard'?'Los golpes de la tubería siguen sonando':'El camino queda libre'));}health.set(n,n.hp);}}
  const introCues=[[.3,'helicopterPass',0],[Stage.DROP-.1,'jump',.4],[Stage.LAND,'land',.7],[Stage.LAND+.05,'splash',.4],[Stage.LAND+.4,'scream',.24]];
  function endingCues(){const q=Stage.cues(from);return[[q.walk,'punch',.5],[q.walk+.3,'coverBreak',.45],[q.flash-.2,'thunder',.6],[q.flash,'orbital',.4],[q.beam,'plasma',.5],[q.beam+.7,'plasma',.45],[q.beam+1.4,'plasma',.45],[q.cut,'steelTear',.7],[q.swing+.1,'wave',.7],[q.swing+.3,'splash',.6],[q.rise,'wind',.5],[q.fly,'rocket',.4]];}
  function direct(dt){
+  if(L.direct)return L.direct({dt,state,stage,Stage,audio,presentation,from,endScene,opening:opening(),time:sceneTime,advance:()=>sceneTime+=dt,script:v=>script=v});
   const before=sceneTime;sceneTime+=dt;for(const [at,name,gain]of opening()?introCues:endingCues())if(gain&&before<at&&sceneTime>=at)audio.play(name,{gain});
   if(opening()){
    script=stage.applyIntro(state,sceneTime);if(before<Stage.LAND&&sceneTime>=Stage.LAND){state.fx.push({type:'slam',x:Stage.SPOT.x,y:Stage.SPOT.y,z:0,radius:80});}
@@ -128,12 +131,12 @@
   audio.music?.follow?.(dt,f,null,{quiet:opening(),boss:!!boss()&&!scene,victory:ending(),pressure:!scene&&state.locked});
   if(scene)direct(dt);
   else{
-   audio.loop('helicopter',0);ArcadeProgression.tickProtection(f,dt);
+   L.loops?L.loops(audio,state):audio.loop('helicopter',0);ArcadeProgression.tickProtection(f,dt);
    const events=Q.update(state,orders(dt),dt);for(const id of events)react(id);watch();
    if(state.score>lifeScore){ArcadeProgression.addLifePoints(profile,state.score-lifeScore);lifeScore=state.score;}
    story.update(state,dt);mirror();indicators?.update(dt,combatView());
    if(state.mode==='down'){state.lifeLost=false;ArcadeProgression.loseLife(profile,state,key);save();pause();return;}
-   if(state.mode==='won'){prizeSaved=savePrize();ArcadeCampaign.markCompleted?.(store,'quimera');save();begin('ending');}
+   if(state.mode==='won'){prizeSaved=savePrize();ArcadeCampaign.markCompleted?.(store,L.id||'quimera');save();begin('ending');}
   }
   follow(dt);renderer.update(state,dt);slow=Math.max(0,slow-dt/.4);punch=Math.max(0,punch-dt/.4);age+=dt;if(age>4){age=0;if(!scene&&state.mode==='play')ArcadeProgression.save(profile,store);}
  }
@@ -146,8 +149,8 @@
  function drawIndicators(){if(started&&!scene&&state.mode==='play')indicators?.draw(ctx,{...combatView(),camera:{x:0,y:0},zoom:1,pointer:pointer?.cursor||null});}
  function missionProgress(){if(scene||state.mode!=='play')return null;const total=Q.waves.length,gate=Q.waves[state.wave],size=gate?gate.cast.length:1,left=state.locked?state.pending.length+state.enemies.filter(n=>n.hp>0).length:size,chief=boss();
   return{axis:'x',value:(state.wave+(state.locked?1-left/size:0))/total,label:Q.zones[Q.zoneOf(state.wave)].toUpperCase()+' · '+Math.min(total,state.wave+1)+' / '+total,
-   objective:chief?'Derrota '+({blackWolf:'al Lobo Negro',gunner:'al artillero',scientist:'al doctor Varela',lizard:'a la Quimera'})[chief.kind]:state.locked?'Despeja la emboscada: '+left+(left===1?' rival':' rivales'):'Avanza hacia el laboratorio',
-   marks:[...[5,11].map(w=>({at:(w+.5)/total,icon:'skull',done:state.wave>w})),...[2,8,14].map(w=>({at:w/total,icon:'flag',done:state.checkpoint>=w})),{at:.985,icon:'skull',done:false}]};}
+   objective:L.objective?.(state,chief,left)||(chief?'Derrota '+({blackWolf:'al Lobo Negro',gunner:'al artillero',scientist:'al doctor Varela',lizard:'a la Quimera'})[chief.kind]:state.locked?'Despeja la emboscada: '+left+(left===1?' rival':' rivales'):'Avanza hacia el laboratorio'),
+   marks:[...[5,11].map(w=>({at:(w+.5)/total,icon:'skull',done:state.wave>w})),...(L.flags||[2,8,14]).map(w=>({at:w/total,icon:'flag',done:state.checkpoint>=w})),{at:.985,icon:'skull',done:false}]};}
  function context(){
   const f=state.player,phone=touching();if(noticeAge>0)return notice;
   if(f.grab)return phone?'Golpe: rodillazo · Patada: lanzar':'Clic: rodillazo · E o clic derecho: lanzar hacia el puntero';
@@ -156,15 +159,15 @@
   if(!f.z&&!f.attack&&Q.grabbable(state))return phone?'Agárralo ahora':'E · Agárralo y lánzalo contra los demás';
   if(f.fury>=Q.WHIRL&&state.enemies.filter(n=>n.hp>0).length>2)return phone?'Torbellino listo':'Furia lista · G o rueda: torbellino';
   if(state.wave===0)return phone?'Golpe encadena · Cubrir + dirección esquiva':'Clic encadena golpes · Shift cubre · Shift + dirección esquiva';
-  return state.locked?'Cúbrete justo antes del golpe para desviarlo':'Sigue hacia la derecha';
+  return L.hint?.(state,phone)||(state.locked?'Cúbrete justo antes del golpe para desviarlo':'Sigue hacia la derecha');
  }
- function bossBar(){const b=boss();$('boss-hud').hidden=!b||!!scene||!!b.entry&&b.entry.t<.5;if(!b)return;const name=bosses[b.kind][0],bar=$('boss-fill').parentElement,hp=Math.max(0,Math.ceil(b.hp)),max=Math.ceil(b.maxHp);$('boss-title').textContent=(b.kind==='blackWolf'||b.kind==='gunner'?'JEFE DE ZONA · ':'JEFE FINAL · ')+name;$('boss-value').textContent=hp+' / '+max;$('boss-fill').style.width=100*Math.max(0,b.hp)/b.maxHp+'%';bar.setAttribute('aria-label','Vida de '+name);bar.setAttribute('aria-valuemax',max);bar.setAttribute('aria-valuenow',hp);}
+ function bossBar(){const b=boss();$('boss-hud').hidden=!b||!!scene||!!b.entry&&b.entry.t<.5;if(!b)return;const name=bosses[b.kind][0],bar=$('boss-fill').parentElement,hp=Math.max(0,Math.ceil(b.hp)),max=Math.ceil(b.maxHp);$('boss-title').textContent=(b.kind!==(L.final||'lizard')&&b.kind!=='scientist'?'JEFE DE ZONA · ':'JEFE FINAL · ')+name;$('boss-value').textContent=hp+' / '+max;$('boss-fill').style.width=100*Math.max(0,b.hp)/b.maxHp+'%';bar.setAttribute('aria-label','Vida de '+name);bar.setAttribute('aria-valuemax',max);bar.setAttribute('aria-valuenow',hp);}
  // Ficha del rival que acabas de golpear, como en los salones recreativos.
  function rivalCard(){const box=$('rival-card'),n=rival?.n,on=!!n&&!scene&&!Q.foes[n.kind].boss&&state.age-rival.at<2.6;box.hidden=!on;if(!on)return;const id=n.kind;if(lit!==id){lit=id;renderer.portrait(box.querySelector('canvas'),id);box.querySelector('strong').textContent=Art.labels[id];}box.querySelector('i').style.width=100*Math.max(0,n.hp)/n.maxHp+'%';box.classList.toggle('down',n.hp<=0);}
  const back=action=>()=>{if(playable())action();canvas.focus({preventScroll:true});};
  function cabinView(){
   const f=state.player,w=f.weapon,spec=w&&Q.weapons[w.kind],fury=f.fury/100,ready=f.fury>=Q.WHIRL,name=spec?spec.label:'Puños',uses=w?state.resources?'∞':String(w.uses):'∞',grab=!!f.grab,chain=f.chainTime>0?['Jab','Cruzado','Patada','Gancho'][f.chain]:'Combo';
-  p.cockpit={fire:grab?'Rodilla':spec?spec.ranged?'Disparar':'Batear':'Golpe',jump:'Saltar',kick:grab?'Lanzar':'Patada',form:'Gancho',hook:grab?'Lanzar':Q.nearestDrop(state)?'Recoger':w?'Lanzar arma':'Agarrar',jet:'Cubrir',power:ready?'Giro':'Furia '+Math.round(f.fury)+'%',cyclePower:'Barrido',weapon:name+' · '+uses,status:'Combo ×'+(state.combo||0),gauge:'Furia '+Math.round(f.fury)+'%',aux:Q.zones[Q.zoneOf(Math.min(17,state.wave))],hull:Math.round(100*f.hp/f.maxHp),stick:'MOVER POR LA CALLE'};
+  p.cockpit={fire:grab?'Rodilla':spec?spec.ranged?'Disparar':'Batear':'Golpe',jump:'Saltar',kick:grab?'Lanzar':'Patada',form:'Gancho',hook:grab?'Lanzar':Q.nearestDrop(state)?'Recoger':w?'Lanzar arma':'Agarrar',jet:'Cubrir',power:ready?'Giro':'Furia '+Math.round(f.fury)+'%',cyclePower:'Barrido',weapon:name+' · '+uses,status:'Combo ×'+(state.combo||0),gauge:'Furia '+Math.round(f.fury)+'%',aux:Q.zones[Q.zoneOf(Math.min(Q.waves.length-1,state.wave))],hull:Math.round(100*f.hp/f.maxHp),stick:'MOVER POR LA CALLE'};
   const slot=(id,k,icon,label,status,active,onUse,ratio=1)=>({id,key:k,icon,name:label,status,ratio,active,onUse:back(onUse)});
   return{label:'SALUD',hull:Math.max(0,f.hp),max:f.maxHp,weapon:name,count:uses,unit:w?'USOS · E LANZA':'CUERPO A CUERPO',gauge:{label:'FURIA',value:fury},aux:{label:'TORBELLINO',ready,text:ready?'LISTO':Math.round(f.fury)+' / '+Q.WHIRL,left:0},status:'Racha ×'+(state.combo||0)+' · Mejor ×'+(state.bestCombo||0)+' · Desvía con Shift justo antes del golpe · ESC: tienda y ajustes',
    slots:[slot('punch','CLIC',spec?spec.ranged?'bullet':'blade':'fist',spec?name:'Puños',spec?uses+' usos':chain,!!f.attack&&['jab','cross','batSwing','heavySwing','rifleShot','pistolShot'].includes(f.attack.name),()=>strike('jab')),slot('kick','L','boot','Patada','Clic der.',['kick','airkick'].includes(f.attack?.name),()=>strike('kick')),slot('uppercut','K','jump','Gancho','Lanza al aire',f.attack?.name==='uppercut',()=>strike('uppercut')),
@@ -172,7 +175,7 @@
  }
  function ui(){
   host.classList.toggle('road-cinematic',!!scene);mirror();hud.update(locked());gym.update(cabinView());const info=missionProgress(),wave=Math.min(Q.waves.length-1,state.wave);
-  $('stars-two').textContent=state.score.toLocaleString('es-CO')+' puntos'+(state.combo>1?' · ×'+state.combo:'');$('region-two').textContent=opening()?'Muelle viejo · Llegada':ending()?'Laboratorio Quimera · Rescate':Q.zones[Q.zoneOf(wave)];
+  $('stars-two').textContent=state.score.toLocaleString('es-CO')+' puntos'+(state.combo>1?' · ×'+state.combo:'');$('region-two').textContent=opening()?L.text?.arrival||'Muelle viejo · Llegada':ending()?L.text?.rescue||'Laboratorio Quimera · Rescate':Q.zones[Q.zoneOf(wave)];
   $('route-two').value=info?info.value*100:scene==='ending'?100:0;$('distance-two').textContent='ENCUENTRO '+(wave+1)+' / '+Q.waves.length;
   $('context-two').textContent=context();$('state').textContent='Luchador';$('hook-status').textContent='CLIC GOLPEA · CLIC DERECHO PATADA · E AGARRA · G TORBELLINO';bossBar();rivalCard();
  }
@@ -181,7 +184,7 @@
  function loadLevel(){if(loaded)return Promise.resolve(true);if(loading)return loading;
   const sheets=Object.entries(Art.paths());ArcadeLoading.begin(sheets.length,loadLevel);window.ArcadeGrenades?.load?.();
   loading=Promise.all(sheets.map(([id,path])=>image(id,path))).then(()=>{
-   canvas.width=960;canvas.height=540;renderer=Art.create(ctx,art);stage=Stage.create(renderer,art);warm();loaded=true;play.disabled=false;play.textContent='Entrar al muelle';ArcadeLoading.finish();mainMenu.ready({autoPlay:!!entry});ui();return true;
+   canvas.width=960;canvas.height=540;renderer=Art.create(ctx,art);stage=Stage.create(renderer,art);warm();loaded=true;play.disabled=false;play.textContent=L.text?.enter||'Entrar al muelle';ArcadeLoading.finish();mainMenu.ready({autoPlay:!!entry});ui();return true;
   }).catch(error=>{console.error(error);loading=null;ArcadeLoading.fail();mainMenu.fail();return false;});return loading;}
  // La primera vez que se pinta una hoja grande cuesta un tirón: se hace durante la carga.
  function warm(){ctx.save();ctx.globalAlpha=.004;for(const img of Object.values(art))ctx.drawImage(img,0,0,img.width,img.height,0,0,96,96);ctx.restore();renderer.update(state,0);renderer.draw(state,{});}

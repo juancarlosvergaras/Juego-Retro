@@ -3,6 +3,7 @@
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
   const common=typeof module!=='undefined'&&module.exports,A=common?require('./arsenal.js'):root.ArcadeArsenal,E=common?require('./encounter.js'):root.ArcadeEncounter,V=common?require('./powers.js'):root.ArcadePowers,N=common?require('./enemies.js'):root.ArcadeEnemies,T=common?require('./city-tank.js'):root.ArcadeCityTank;
   function create(inventory){return{inventory,won:true,hp:8,maxHp:8,invincible:0,dead:false,cooldown:0,flash:0,bullets:[],explosions:[],debris:[],enemies:[],boss:{active:false,hp:0},finalBoss:{active:false,hp:0}};}
+  const Prize=common?require('./arsenal-prize'):root.ArcadeArsenalPrize;
   const Cars=common?require('./wrecked-cars'):root.ArcadeWreckedCars;
   const K=common?require('./mausoleum-king'):root.ArcadeMausoleumKing;
   const Impact=common?require('./impact-effects.js'):root.ArcadeImpact;
@@ -30,6 +31,8 @@
   }
   function hit(x,y,dx,dy,box,padding=0){return E.segmentHit(x,y,dx,dy,{...box,h:box.h||box.thickness||12},padding);}
   function strike(e,target,damage){if(target===e.tank)T.damage(target,damage);else if(target===e.king)K.damage(target,damage);else N.damage(target,damage);}
+  // Un zombi que aún no ha salido de la tierra no recibe disparos.
+  function untouchable(n){return n.kind==='zombie'&&n.spawnType!=='sleep'&&(n.phase==='dormant'||n.phase==='waking'&&n.wakeAge<=.72);}
   // direct: blanco que recibió el misil de lleno. Se lleva `impact` en lugar de la onda expansiva (misma regla que encounter.js).
   function area(e,x,y,r,damage,direct=null,impact=damage){
     N.area([...e.enemies,...(K.targetable(e.king)?[e.king]:[])].filter(n=>n!==direct),x,y,r,damage);
@@ -85,10 +88,15 @@
         onShot(b,sound);
       }
     }
+    // Blancos del Sabueso y de la Lapa: los mismos que admiten daño de bala, con la misma caja.
+    const prey=e.bullets.some(b=>b.guided||b.limpet)?[...e.enemies.filter(n=>!untouchable(n)),...(e.tank?.hp>0?[e.tank]:[]),...(K.targetable(e.king)?[e.king]:[])]:[];
+    const preyBox=n=>n===e.tank?T.box(n):n===e.king?K.box(n):E.bodyBox(n);
+    const clear=(x0,y0,x1,y1)=>!platforms.some(pl=>N.blocksShot({x:x0,y:y0,vx:x1-x0,vy:y1-y0},pl)&&hit(x0,y0,x1-x0,y1-y0,pl)!==null);
     for(const b of e.bullets){
       if(b.life<=0)continue;
-      T.steer(b,dt);
-      if(b.slot===9)E.stepGrenade(b,dt,b.enemy?platforms:[...platforms,...(e.tank?.hp>0?[T.box(e.tank)]:[]),...(K.targetable(e.king)?[K.box(e.king)]:[])]);
+      T.steer(b,dt);if(b.guided)Prize.steer(b,prey,dt,{box:preyBox,clear});
+      if(b.slot===9&&b.limpet)E.stepGrenade(b,dt,platforms,prey,preyBox);
+      else if(b.slot===9)E.stepGrenade(b,dt,b.enemy?platforms:[...platforms,...(e.tank?.hp>0?[T.box(e.tank)]:[]),...(K.targetable(e.king)?[K.box(e.king)]:[])]);
       else{
         const travel=Math.min(dt,b.life);b.vy+=(b.gravity||0)*travel;const dx=b.vx*travel,dy=b.vy*travel;let contact=null,target=null,contactPlatform=null;
         for(const pl of platforms){if(!N.blocksShot(b,pl))continue;const t=hit(b.x,b.y,dx,dy,pl);if(t!==null&&(contact===null||t<contact)){contact=t;target=null;contactPlatform=pl;}}
@@ -101,7 +109,7 @@
           if(b.enemy&&box.vehicle&&(t===0||Math.abs(p.x-box.x-box.w/2)<box.w/2+(p.w||24)/2))continue;
           if(t!==null&&(contact===null||t<contact)){contact=t;target=null;contactPlatform=box;}
         }
-        for(const n of b.enemy?(p.cloak>0?[]:[p]):[...e.enemies,...(e.tank?[e.tank]:[]),...(K.targetable(e.king)?[e.king]:[])]){if(n!==p&&n.hp<=0||n.kind==='zombie'&&(n.phase==='dormant'&&n.spawnType!=='sleep'||n.phase==='waking'&&n.spawnType!=='sleep'&&n.wakeAge<=.72))continue;const boxes=n===e.tank?[T.box(n),T.crewBox(n)].filter(Boolean):[E.bodyBox(n)];for(const box of boxes){const t=hit(b.x,b.y,dx,dy,box,3);if(t!==null&&(contact===null||t<contact)){contact=t;target=n;contactPlatform=null;}}}
+        for(const n of b.enemy?(p.cloak>0?[]:[p]):[...e.enemies,...(e.tank?[e.tank]:[]),...(K.targetable(e.king)?[e.king]:[])]){if(n!==p&&n.hp<=0||untouchable(n))continue;const boxes=n===e.tank?[T.box(n),T.crewBox(n)].filter(Boolean):[E.bodyBox(n)];for(const box of boxes){const t=hit(b.x,b.y,dx,dy,box,3);if(t!==null&&(contact===null||t<contact)){contact=t;target=n;contactPlatform=null;}}}
         b.x+=dx*(contact??1);b.y+=dy*(contact??1);b.life=contact===null?b.life-travel:0;
         contactPlatform?.impact?.(b.carShot??b,b.enemy?Cars.ENEMY:1,b);
         if(contactPlatform?.kind==='wreck')e.damageCar?.(contactPlatform.car,b.carShot??b,b.enemy?Cars.ENEMY:1,b);

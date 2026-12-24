@@ -425,6 +425,7 @@
     }else root.ArcadeZombieForm?.drawPlayer(c,p);
     c.restore();
   }
+  const KING_EYES=[[97,24,4],[104,25,3]]; // ojos de rey-piedra-guardia.webp, en píxeles de la imagen
   const two={
     intro:[
       // 1 · El rumbo: el helicóptero cruza la ciudad en ruinas bajo el fuego antiaéreo.
@@ -466,7 +467,29 @@
         if(light>0){flash(c,v,light*.42,'170,196,255');bolt(c,v.w*(.2+hash(Math.floor(t/4.6))*.6),0,340,Math.floor(t/4.6)*13);}
         rain(c,v,t,.34);vignette(c,v,.8);
       }},
-      // 4 · El umbral: la puerta del mausoleo, y el cazador ante ella.
+      // 4 · El trono: la estatua del rey en su pedestal, y los ojos que se encienden.
+      {id:'trono',dur:8,draw(c,t,v){
+        fill(c,v,'#1a1410','#0c0a0c');
+        const push=1+.12*drift(t,v.dur);
+        c.save();c.translate(v.cx,FLOOR);c.scale(push,push);c.translate(-v.cx,-FLOOR);
+        const bg=plate(c,images.crypt,v,{u:.47,ground:[592,FLOOR]}),floor=bg?bg.py(592):FLOOR;
+        shade(c,v,'rgba(6,8,22,.5)');
+        const statue=atlas('atlas02',4,2,6)?.frames[7],king=images.kingGuard,k=1.12,wake=ramp(t,3.9,5.4),x=v.cx;
+        let step=floor;
+        if(statue){
+          // El pedestal es el del juego (level-two-renderer.js): solo su base, sin la estatua antigua.
+          const [sx,sy,sw,sh]=statue,part=.29,w=250*k,h=96*k;
+          c.drawImage(sheets['atlas02/4x2'].image,sx,sy+sh*(1-part),sw,sh*part,Math.round(x-w/2),Math.round(floor-h),w,h);step=floor-h+6;
+        }
+        const tremble=t>4.2&&t<5.6?Math.round(Math.sin(t*46)):0;
+        if(king){const w=king.width*k,h=king.height*k;c.drawImage(king,Math.round(x-w/2+tremble),Math.round(step-h),Math.round(w),Math.round(h));
+          if(wake>0){for(const [ox,oy,n] of KING_EYES){const ex=x-w/2+ox*k+tremble,ey=step-h+oy*k;glow(c,ex+3,ey+1,40,'150,255,110',.5*wake);c.fillStyle='rgba(206,255,150,'+wake.toFixed(2)+')';c.fillRect(Math.round(ex),Math.round(ey),Math.round(n*k),3);}}}
+        // Polvo que cae de la bóveda cuando la piedra respira.
+        for(let i=0;i<26;i++){const u=(t*(.16+hash(i)*.1)+hash(i+9))%1,strong=t>4.2?1:.4;c.fillStyle='rgba(214,204,176,'+(.5*strong*(1-u)).toFixed(3)+')';c.fillRect(Math.round(x+(hash(i+3)-.5)*340),Math.round(TOP+u*(floor-TOP)),i%5?2:4,i%5?3:4);}
+        for(const dx of [-330,330])glow(c,x+dx,floor-130,120,'255,170,80',.26+.07*Math.sin(t*7+dx));
+        c.restore();vignette(c,v,.9);
+      }},
+      // 5 · El umbral: la puerta del mausoleo, y el cazador ante ella.
       {id:'umbral',dur:7.5,draw(c,t,v){
         fill(c,v,'#0c1024','#232a44');
         const bg=plate(c,images.graves,v,{u:.82,ground:[688,FLOOR]}),floor=bg?bg.py(688):FLOOR;
@@ -652,7 +675,7 @@
 
   const files={
     one:{city:'assets/worlds/ciudad-fondo-v2.png',tower:'assets/worlds/mundo-01-edificio-v1.png',workers:'assets/sprites/trabajadores-carrera-v4.png',wolfWalk:'assets/sprites/lobo-caminata-v2.png',wolf:'assets/sprites/soldado-lobo-v1.png',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp',capSalute:'assets/sprites/cine-cap-saludo-12.webp'},
-    two:{ruins:'assets/worlds/mission-02/city-day-v1.png',graves:'assets/worlds/mission-02/cemetery-dusk-v1.png',chute:'assets/sprites/paracaidas-v1.png',chuteSoldier:'assets/sprites/soldado-escalada-v2.png',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp',zombie:'assets/sprites/zombi-cementerio-v1.png',atlas02:'assets/worlds/mission-02/environment-atlas-v1.png'},
+    two:{ruins:'assets/worlds/mission-02/city-day-v1.png',graves:'assets/worlds/mission-02/cemetery-dusk-v1.png',chute:'assets/sprites/paracaidas-v1.png',chuteSoldier:'assets/sprites/soldado-escalada-v2.png',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp',zombie:'assets/sprites/zombi-cementerio-v1.png',crypt:'assets/worlds/mission-02/mausoleum-interior-v1.png',kingGuard:'assets/sprites/rey-piedra-guardia.webp',atlas02:'assets/worlds/mission-02/environment-atlas-v1.png'},
     three:{carrier:'assets/worlds/mission-03/portaaviones-v1.png',air:'assets/worlds/mission-03/cubierta-atlas-v1.png',mecha:'assets/sprites/mecha-aereo-v1.png',mechaWalk:'assets/sprites/centinela-marcha-16.webp',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp'}
   };
 
@@ -665,7 +688,7 @@
   const api={register,sequence,load,images,sources,tools,span,sets:[]};
   register('one',files.one,one);register('two',files.two,two);register('three',files.three,three);
   sources['one:outro']={ruins:'assets/worlds/mission-02/city-day-v1.png',transformation:'assets/sprites/soldado-transformacion-v2.png',wolfActions:'assets/sprites/lobo-reposo-patadas-v2.png'};
-  sources['two:outro']={crypt:'assets/worlds/mission-02/mausoleum-interior-v1.png',kingFallen:'assets/sprites/rey-zombi-caido.webp'};
+  sources['two:outro']={kingFallen:'assets/sprites/rey-zombi-caido.webp'};
   sources['three:outro']={trench:'assets/worlds/mission-05/fosa-panoramica.webp',submarines:'assets/sprites/submarinos-abismo-8.webp'};
   root.ArcadeStoryScenes=api;
 })(typeof window!=='undefined'?window:globalThis);

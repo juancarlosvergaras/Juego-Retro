@@ -6,7 +6,7 @@ Conecta el mando por USB o Bluetooth y pulsa un botón. El panel indica si el na
 
 ## Controles del mouse
 
-La misión 1 es la referencia. El resto de las misiones conserva por ahora su propio apuntado con el mouse.
+Las misiones 1 y 2 usan este esquema. El resto conserva por ahora su propio apuntado con el mouse.
 
 | Control | Acción |
 | --- | --- |

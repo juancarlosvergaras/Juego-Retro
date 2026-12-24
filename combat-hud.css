@@ -6,6 +6,8 @@ canvas.pixel-icon{display:inline-block!important;width:auto!important;height:aut
 /* Escala de los paneles: un solo valor para toda la interfaz. */
 .combat-hud,.hud .health-hud,.combat-feed,.mission-progress .progress-objective{zoom:var(--hud-scale,1)}
 
+.combat-hud{transition:opacity .2s}.combat-hud.see-through{opacity:.3}
+
 /* Salud y munición avisan antes de agotarse. */
 .health-hud.health-low{border-color:#ff6a4d!important;animation:hud-alarm .7s steps(2) infinite}
 .health-hud.health-low .life-track i{background:#ff6a4d}
@@ -42,7 +44,7 @@ canvas.pixel-icon{display:inline-block!important;width:auto!important;height:aut
 .mission-progress.progress-across .progress-track{left:50%;right:auto;top:auto;bottom:10px;width:min(320px,34%);height:6px;transform:translateX(-50%)}
 .mission-progress.progress-across .progress-track i{top:0;right:auto;height:auto;width:var(--value,0%)}
 .mission-progress.progress-across .progress-mark{left:var(--at);bottom:9px;transform:translateX(-50%)}
-.mission-progress.progress-across .progress-label{left:50%;bottom:28px;transform:translateX(-50%)}
+.mission-progress.progress-across .progress-label{left:calc(50% - min(160px,17%) - 12px);bottom:7px;transform:translateX(-100%);white-space:nowrap}
 
 /* La radio enseña a quien habla. */
 #radio .radio-icon.radio-portrait{width:64px;height:64px;padding:0;overflow:hidden;animation:none;border-color:#6fb7a8}

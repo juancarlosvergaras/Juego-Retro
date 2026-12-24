@@ -98,3 +98,10 @@ test('el rey baja del andamio con una caída continua en su segunda forma',()=>{
  assert.ok(heights.filter(y=>y>450&&y<620).length>40);
  assert.ok(heights.every((y,i)=>!i||(y>=heights[i-1]&&y-heights[i-1]<6)));
 });
+test('un rey abatido junto a un andamio cae al suelo en vez de quedar tendido en el aire',()=>{
+ const K=require('../mausoleum-king'),k=K.create(),scaffold=[{x:960,y:480,w:300,solid:true}];
+ Object.assign(k,{active:true,stage:2,phase:'walk',x:920,y:480,cooldown:99});
+ K.update(k,{x:200,y:620,h:46},1/120,()=>{},[],scaffold);assert.equal(k.y,480,'vivo se apoya con todo el cuerpo');
+ k.hp=0;for(let i=0;i<120*5;i++)K.update(k,{x:200,y:620,h:46},1/120,()=>{},[],scaffold);
+ assert.equal(k.phase,'defeated');assert.equal(k.y,620);
+});

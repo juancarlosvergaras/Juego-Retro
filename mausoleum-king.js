@@ -50,7 +50,9 @@
   if(k.defeated)return;
   // Recover interrupted/old zero-health states before freeze or attack logic can stall them.
   if(k.hp<=0&&!['crack','death','defeated'].includes(k.phase)){enter(k,k.stage===1?'crack':'death');k.frozen=0;clearHazards(k);}
-  k.floorY=supportY(k,k.x,platforms);
+  // Vivo se apoya con todo el cuerpo; al morir solo lo sostiene lo que tiene debajo:
+  // si cae junto a un andamio llega al suelo en vez de quedar tendido en el aire.
+  k.floorY=supportY(k.phase==='death'?{w:2}:k,k.x,platforms);
   if(!['dormant','descend','leap'].includes(k.phase)){
    if(k.y<k.floorY){
     k.fallSpeed=(k.fallSpeed||0)+820*dt;

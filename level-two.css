@@ -10,3 +10,8 @@
 .touch-two button{touch-action:none;user-select:none;pointer-events:auto;min-width:38px;min-height:46px;border:1px solid #ffffff55;border-radius:10px;background:#121c2bcc;color:white;font-size:16px}
 @media(pointer:coarse){.touch-two{display:flex}#context-two{bottom:78px}}
 @media(max-width:720px){.touch-two{display:flex;right:12px;gap:4px}#context-two{bottom:180px;left:50%;max-width:70%}}
+/* En escritorio el recorrido lo enseña la barra común (combat-hud.js); los avisos quedan por encima de ella. */
+@media(min-width:721px){
+  :root:not(.mobile-play) .mission-two .route :is(#route-two,#distance-two){display:none}
+  :root:not(.mobile-play) .mission-two #context-two{left:50%;bottom:62px;max-width:40%}
+}

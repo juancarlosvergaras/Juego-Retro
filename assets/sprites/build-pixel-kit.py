@@ -10,6 +10,7 @@ ya existe en la partida.
 Genera:
   ines-carrera-6.webp      Inés, la mecánica de Quimera (carrera de seis pasos)
   retratos-radio-v2.webp   retratos 64×64: una fila por personaje, boca cerrada / abierta
+  rey-piedra-guardia.webp  el rey de piedra en reposo, para el plano de la cripta (misión 2)
 """
 import colorsys
 from pathlib import Path
@@ -189,11 +190,37 @@ def portraits():
             pair = face, nod(face)
         rows.append((name, [card(image) for image in pair]))
     rows.append(('obrero', [card(head(crew[0], (88, 8, 258, 178))), card(head(crew[1], (76, 8, 246, 178)))]))
+    # Las voces de la misión 2 salen de sus propios jefes.
+    king = cell(sheet('rey-piedra-v2.png'), 6, 5, 0)
+    rotten = cell(sheet('rey-zombi-marcha-v4.png'), 6, 1, 5)
+    herald = cell(sheet('zombi-electrico-v1.png'), 6, 6, 0)
+    stone, flesh = head(king, (95, 62, 159, 126)), head(rotten, (180, 190, 308, 318))
+    rows.append(('rey', [card(stone), card(nod(stone))]))
+    rows.append(('reyvivo', [card(flesh), card(nod(flesh))]))
+    rows.append(('voz', [card(shade(flesh, eye)) for eye in ((72, 150, 66, 255), (190, 255, 120, 255))]))
+    storm = head(herald, (94, 13, 158, 77))
+    rows.append(('heraldo', [card(storm), card(nod(storm))]))
     return rows
+
+
+def shade(face, eye):
+    """La voz bajo la tierra: solo la silueta coronada y los ojos, que se encienden al hablar."""
+    out = Image.new('RGBA', face.size, (6, 11, 15, 255))
+    out.putalpha(face.getchannel('A'))
+    d = ImageDraw.Draw(out)
+    d.rectangle((35, 27, 37, 28), fill=eye)
+    d.rectangle((41, 27, 42, 28), fill=eye)
+    return out
+
+
+def build_king():
+    king = cell(sheet('rey-piedra-v2.png'), 6, 5, 0)
+    king.crop(king.getbbox()).save(HERE / 'rey-piedra-guardia.webp', lossless=True, quality=100, method=6)
 
 
 if __name__ == '__main__':
     build_ines()
+    build_king()
     rows = portraits()
     page = Image.new('RGBA', (SIZE * 2, SIZE * len(rows)))
     for y, (name, pair) in enumerate(rows):

@@ -31,7 +31,8 @@
           const amount=before.hp-Math.max(0,unit.hp),killed=before.hp>0&&unit.hp<=0;
           events.push({type:killed?'kill':'hit',unit,name,boss,amount,x:unit.x,y:unit.y-(unit.h||46)*.7});
         };
-        for(const unit of enemies)look(unit,NAMES[unit.kind]||'Enemigo',false);
+        // Algunos jefes también figuran en la lista de enemigos: cuentan una sola vez.
+        for(const unit of enemies)if(!bosses.some(b=>b.unit===unit))look(unit,NAMES[unit.kind]||'Enemigo',false);
         for(const {unit,name} of bosses)look(unit,name||'Jefe',true);
         const hp=encounter.hp,max=encounter.maxHp;
         if(health&&health.owner===encounter&&health.max===max&&hp<health.hp)events.push({type:'hurt',amount:health.hp-hp,direction:-(player.hitDirection||0)});
@@ -68,7 +69,7 @@
 
   function create({canvas,host=canvas?.parentElement}={}){
     const doc=root.document,K=kit(),tracker=createTracker();
-    let numbers=[],mark=null,wounds=[],streak={count:0,age:0},recoil=0,clock=0,vignette=null,feedAge=0,shownAmmo='',shownProgress='',kills=0;
+    let numbers=[],mark=null,wounds=[],streak={count:0,age:0},recoil=0,clock=0,vignette=null,feedAge=0,ghost=false,shownAmmo='',shownProgress='',kills=0;
     // ── Interfaz: iconos en los paneles que ya existen ──
     const el=(tag,cls,text)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(text!=null)node.textContent=text;return node;};
     const add=(parent,node,first=true)=>{if(parent&&node)first?parent.prepend(node):parent.append(node);};
@@ -142,6 +143,8 @@
       if(!K)return;
       const {player,encounter,camera={x:0,y:0},enemies=[],bosses=[],pointer=null}=state,width=canvas.width,height=canvas.height;
       const px=player.x-camera.x,py=player.y-camera.y;
+      // El cazador nunca queda tapado por los paneles de la esquina.
+      const covered=px>width*.8&&py>height*.7;if(covered!==ghost){ghost=covered;doc.querySelector('.combat-hud')?.classList.toggle('see-through',covered);}
       c.save();c.imageSmoothingEnabled=false;
       const ratio=encounter.maxHp?encounter.hp/encounter.maxHp:1;
       if(setting('hud.danger',1)&&ratio>0&&ratio<=.34){c.save();c.globalAlpha=(.24+.13*Math.sin(clock*(ratio<.18?9:5.5)))*(ratio<.18?1.35:1);c.drawImage(dangerFrame(width,height),0,0);c.restore();}
@@ -161,7 +164,7 @@
       const ammo=ammoState(encounter,player),alive=encounter.hp>0&&!(player.transform>0);
       if(setting('hud.sight',1)&&alive){
         if(pointer){
-          const wx=pointer.x+camera.x,wy=pointer.y+camera.y,over=[...enemies,...bosses.filter(b=>b.unit?.active).map(b=>b.unit)].some(n=>n.hp>0&&Math.abs(n.x-wx)<20&&wy<n.y+3&&wy>n.y-(n.h||48)-5);
+          const wx=pointer.x+camera.x,wy=pointer.y+camera.y,over=[...enemies,...bosses.filter(b=>b.unit?.active).map(b=>b.unit)].some(n=>n.hp>0&&Math.abs(n.x-wx)<Math.max(20,(n.w||0)/2)&&wy<n.y+3&&wy>n.y-(n.h||48)-5);
           drawSight(c,Math.round(pointer.x),Math.round(pointer.y),state,ammo,over);
         }else if(player.aim&&!player.ladder&&!player.rope&&ammo.state!=='melee'&&player.form!=='wolf'&&player.form!=='fighter'){
           // Sin mouse: un punto a media distancia marca hacia dónde irá el disparo.

@@ -116,3 +116,30 @@ test('la historia no usa láminas con personas ajenas al reparto',()=>{
  const code=read('story-illustrations.js')+read('story-sprites.js')+read('horizon-story.js')+read('fuga-renderer.js')+read('quimera-story.js');
  for(const plate of ['six-intro','eight-intro','eight-outro','nine-intro','nine-outro','quimera-intro','quimera-outro','ten-home','fuga-intro','cine-ines','cine-radio'])assert.ok(!code.includes(plate),plate);
 });
+test('las misiones 1 y 2 usan la misma interfaz, el mismo mouse y los mismos indicadores',()=>{
+ for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js']]){
+  const html=read(page),code=read(game),at=f=>html.indexOf('src="'+f+'"');
+  for(const file of ['mouse-aim.js','combat-hud.js'])assert.ok(at('controls.js')>=0&&at(file)>at('controls.js')&&at(file)<at(game),page+' '+file);
+  for(const wire of ['ArcadeMouseAim','ArcadeCombatHud','ArcadeBalance'])assert.ok(code.includes(wire),game+' '+wire);
+ }
+ const section=page=>read(page).match(/<h3[^>]*>Mouse<\/h3>[\s\S]*?(?=<h3|<\/section>)/)?.[0];
+ assert.ok(section('index.html'),'la ayuda explica el mouse');assert.equal(section('level-two.html'),section('index.html'),'la ayuda del mouse es la misma');
+});
+test('un jefe que también está en la lista de enemigos cuenta un solo golpe',()=>{
+ const tracker=Hud.createTracker(),unit={kind:'storm',hp:42,x:0,y:0,h:80},encounter={hp:6,maxHp:6},player={};
+ const look=()=>tracker.read({enemies:[unit],bosses:[{unit,name:'Heraldo'}],encounter,player});
+ look();unit.hp=40;const hits=look().filter(e=>e.type==='hit');assert.equal(hits.length,1);assert.equal(hits[0].name,'Heraldo');assert.equal(hits[0].boss,true);
+});
+test('cada voz de la misión 2 tiene su retrato en la radio',()=>{
+ const Story=require('../mission-two-story'),faces=new Set(Story.beats.map(b=>{const face=Kit.faceFor(b.who);assert.ok(face,b.who);return face;}));
+ for(const face of ['vega','cap','voz','heraldo','rey','reyvivo'])assert.ok(faces.has(face),face);
+});
+test('un aviso que ya no viene a cuento se descarta y uno urgente se adelanta',()=>{
+ const {createRadio}=require('../mission-one-story'),said=[];
+ const radio=createRadio([{id:'start',who:'A',text:'Hola.',when:()=>true},{id:'long',who:'A',text:'Charla.',when:c=>c.talk},{id:'tank',who:'A',text:'¡Tanque!',when:c=>c.near,urgent:true,until:c=>c.down}],/^$/,/^$/);
+ const run=(c,time)=>{for(let t=0;t<time;t+=.1){const id=radio.update(c,.1)?.id;if(id&&said.at(-1)!==id)said.push(id);}};
+ run({talk:false},.5);run({talk:true,near:true},20);assert.deepEqual(said,['start','tank','long']);
+ const late=createRadio([{id:'start',who:'A',text:'Hola.',when:()=>true},{id:'tank',who:'A',text:'¡Tanque!',when:c=>c.near,until:c=>c.down}],/^$/,/^$/);
+ said.length=0;for(let t=0;t<20;t+=.1){const id=late.update({near:t>.5,down:t>1},.1)?.id;if(id&&said.at(-1)!==id)said.push(id);}
+ assert.deepEqual(said,['start']);
+});

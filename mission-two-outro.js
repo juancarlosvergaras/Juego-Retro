@@ -5,7 +5,7 @@
   // aparte, para que el juego solo tenga que seguirlo.
   // HELI es la escala del helicóptero frente a un soldado de 46 px: la misma en
   // la llegada y en la recogida, para que no parezca de juguete.
-  const DURATION=7.8,GROUND=620,PICKUP=500,WALK=3.1,HELI=.62,BOARD=3.6,DOOR=56;
+  const DURATION=7,GROUND=620,PICKUP=500,WALK=3.1,HELI=.62,BOARD=3.6,DOOR=56;
   const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
   function script(age,doorX){
     // El punto de recogida queda en cielo abierto, lejos de la fachada: el morro no la toca.
@@ -48,6 +48,8 @@
     root.ArcadePixelCinema?.finish(c);
     c.fillStyle='#05080d';c.fillRect(0,0,w,bars);c.fillRect(0,h-bars,w,bars);
     if(age<DURATION-1&&bars>10){c.fillStyle='#9fb4c4';c.font='10px monospace';c.textAlign='center';c.fillText('Espacio · Saltar la escena',w/2,h-Math.round(bars/2)+3);c.textAlign='start';}
+    // Funde a negro: la cinemática siguiente empieza desde ahí, sin corte.
+    const out=ease((age-DURATION+.5)/.5);if(out>0){c.fillStyle='rgba(5,8,13,'+out.toFixed(3)+')';c.fillRect(0,0,w,h);}
   }
   const api={DURATION,GROUND,PICKUP,WALK,BOARD,HELI,DOOR,script,draw,overlay};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeMissionTwoOutro=api;

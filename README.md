@@ -70,13 +70,15 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 | Módulo | Qué aporta | Dónde está conectado |
 | --- | --- | --- |
-| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misión 1 |
-| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misión 1 (los estilos, en todas) |
+| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 y 2 |
+| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 y 2 (los estilos, en todas) |
 | `balance.js` | Tabla única de valores: jugador, armas, enemigos, jefes, juego e indicadores | Todas las misiones |
 | `balance-panel.js` | Panel de desarrollador para mover esos valores | Todas las misiones |
 | `pixel-kit.js` | Iconos y retratos de la radio en una sola paleta | Todas las misiones |
 
 **Panel de balance.** Se abre con F2, desde la pausa o desde Ajustes. Con el interruptor encendido, tocar un indicador de la pantalla abre el valor que lo gobierna. Los cambios se aplican al instante, se guardan en el navegador y se copian o pegan como texto. Apagado, el juego usa exactamente los valores escritos en las reglas. Para dejar un valor fijo hay que llevarlo a `balance.js` y a su regla. `tests/shooter-standard.test.cjs` comprueba que ambos coincidan.
+
+**Conectar otra misión.** La misión 2 sirve de ejemplo. Se cargan `mouse-aim.js` y `combat-hud.js` después de `controls.js`. El juego enlaza el puntero con `ArcadeMouseAim.bind`, pasa las órdenes por `commands()` y entrega a `combat-hud.js` el estado del combate, los jefes y el recorrido con sus marcas. La salud de tropas y jefes se recalcula en `applyDifficulty`, que también atiende al panel de balance. Un aviso de radio puede llevar `until` para descartarse cuando lo que anuncia ya ocurrió y `urgent` para adelantarse a los que esperan.
 
 **Estilo de los personajes.** Toda persona sale del reparto jugable: cabeza grande, cuerpo compacto, contorno negro grueso y sombreado por bloques, como `soldado-v2.png`. Un personaje nuevo se viste o se recolorea a partir de ese reparto. No se mezclan ilustraciones de proporciones realistas. Los retratos y la carrera de Inés se regeneran con `assets/sprites/build-pixel-kit.py`.
 

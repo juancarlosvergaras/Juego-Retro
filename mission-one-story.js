@@ -34,6 +34,8 @@
     {id:'rescue',who:VEGA,text:'Azotea despejada. Te dije que volvía. Sujétate, y por el camino me explicas esa mordida.',when:c=>c.extraction}
   ];
   const epilogue='El Capataz guardaba una puerta. La manada obedece a un rey, y la mordida ya late por su cuenta. Vega ha puesto rumbo a las ruinas.';
+  // Un aviso puede traer `after` (id que debe haber salido antes), `until` (condición que
+  // lo vuelve inútil) y `urgent` (pasa delante de los que esperan).
   // `list` son los avisos de la mision; `ambient` marca los que caducan cuando
   // llega un aviso de historia y `series` los que se sustituyen entre si.
   function createRadio(list=beats,ambient=/^(workers|militia|hurt|floor)/,series=/^floor/){
@@ -46,7 +48,9 @@
         if(!state.primed)this.prime(c);
         for(const b of beats)if(!state.seen.has(b.id)&&(!b.after||state.seen.has(b.after))&&b.when(c)){state.seen.add(b.id);const story=!ambient.test(b.id);
           // Un aviso atrasado no debe sonar despues de lo que anuncia.
-          state.queue=state.queue.filter(q=>story?!ambient.test(q.id):!(series.test(q.id)&&series.test(b.id)));state.queue.push(b);}
+          state.queue=state.queue.filter(q=>story?!ambient.test(q.id):!(series.test(q.id)&&series.test(b.id)));b.urgent?state.queue.unshift(b):state.queue.push(b);}
+        // `until`: lo que anunciaba ya pasó; el aviso se descarta sin sonar.
+        state.queue=state.queue.filter(q=>!q.until?.(c));
         if(state.current){state.age+=dt;if(state.age>=state.current.duration){state.current=null;state.gap=.6;}}
         else if(state.gap>0)state.gap=Math.max(0,state.gap-dt);
         else if(state.queue.length){const next=state.queue.shift();state.current={...next,duration:Math.max(4,2.2+next.text.length*.055)};state.age=0;}

@@ -148,6 +148,7 @@
    const row=q.row===0?2:q.row-1,phase=q.row===0?(p.anim||0)*.6:(p.zombieStride||0);
    if(root.ArcadeSoldierAnimation?.baseSprite?.(c,p,row,phase))return;
   }
+  if(playable&&scale===1&&p.ladder&&!q.cast&&!q.extra&&!p.transform&&root.ArcadeSoldierAnimation?.climbBack?.(c,p))return;
   if(buried.hidden)return;
   if(playable&&castSheet&&p.zombiePose>0&&!p.transform&&!p.burrow&&!p.emerging){const a=castPose(p);c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(p.x),Math.round(p.y));c.scale(a.facing,1);if(p.hurt>0)c.filter='brightness(1.6)';c.drawImage(castSheet,a.x,a.y,a.w,a.h,(a.x-a.pivot)*a.scale,(a.y-a.base)*a.scale,a.w*a.scale,a.h*a.scale);c.restore();return;}
   c.save();c.imageSmoothingEnabled=false;if(buried.depth){c.beginPath();c.rect(p.x-100,p.y-180,200,180);c.clip();}c.translate(Math.round(p.x),Math.round(p.y+buried.depth));c.scale(p.facing||1,1);if(playable&&(p.hit>0||p.hurt>0))c.filter='brightness(1.6)';apiOf('ArcadeImpact','./impact-effects').hitSprite(c,playable?0:p.hit,sheet.image,f.x,f.y,f.w,f.h,(f.x-f.pivot)*s,-(running?600-f.y:f.h)*s,f.w*s,f.h*s);c.restore();

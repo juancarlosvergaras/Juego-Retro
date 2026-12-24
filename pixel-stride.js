@@ -142,15 +142,25 @@
     return {side:step%2?-1:1,planted:rung(1),free:rung(2*lift),
       holding:rung(grip+1),reaching:rung(grip+2*reach)};
   }
-  function climb(c,sheet,p){
-    const q=climbPose(p.y,p.ladder);
+  // Same ladder, four bodies. `hip` and `shoulder` are heights over the soles;
+  // `back` is the column of espaldas-formas-v1 (the soldier's comes in his sheet).
+  const oliveArm=['#120f09','#413618','#665427'],darkLeg=['#110e0b','#382b15','#665027'];
+  const glove=['#130e09','#524327','#ab9054','#291f12'];
+  const climbers={
+    soldier:{hip:20,shoulder:33,knee:10,thigh:3,shin:2,arm:3,fore:2,cloth:oliveArm,leg:darkLeg,skin:['#221109','#b26634','#ffbc74'],hand:glove},
+    robot:{back:1,hip:22,shoulder:36,knee:11,thigh:3,shin:3,arm:3,fore:3,pants:oliveArm,cloth:['#15161a','#6d7277','#c3c8ca'],leg:['#110e0b','#54513f','#99957c'],skin:['#15161a','#7b8085','#dfe2e2'],hand:['#0e0e10','#33343a','#8c9096','#1d1e22']},
+    fighter:{back:2,hip:22,shoulder:36,knee:11,thigh:4,shin:3,arm:3,fore:3,cloth:oliveArm,leg:['#160e0b','#4c3618','#705123'],skin:['#2a140b','#c47a44','#ffbc74'],hand:['#120f0e','#3a3230','#d9925c','#1f1a19']},
+    zombie:{back:0,hip:28,shoulder:44,knee:14,thigh:4,shin:3,arm:4,fore:3,cloth:['#100e0b','#38301c','#5a4e30'],leg:['#100e0b','#332b1c','#574b32'],skin:['#14170f','#8a9a74','#dcebc9'],hand:['#14170f','#94a57e','#e4f1d3','#4c5a41']}
+  };
+  function climb(c,sheet,p,form='soldier'){
+    const q=climbPose(p.y,p.ladder),k=climbers[form]||climbers.soldier;
     // Draw hard-edged links from back to front, then the pack over the joints.
     function link(x,y,tx,ty,r,colors){
       const n=Math.max(1,Math.abs(tx-x),Math.abs(ty-y));
       for(let j=0;j<colors.length;j++){
         c.fillStyle=colors[j];
-        for(let k=0;k<=n;k++){
-          const px=Math.round(x+(tx-x)*k/n),py=Math.round(y+(ty-y)*k/n);
+        for(let i=0;i<=n;i++){
+          const px=Math.round(x+(tx-x)*i/n),py=Math.round(y+(ty-y)*i/n);
           c.fillRect(px-r+j,py-r+j,r*2+1-2*j,r*2+1-2*j);
         }
       }
@@ -158,23 +168,24 @@
     for(const side of [-1,1]){
       c.save();c.scale(side,1);
       const foot=q.side===side?q.free:q.planted,hand=q.side===side?q.holding:q.reaching;
-      const kneeX=5+Math.round(-foot*.28),kneeY=Math.min(-10,foot-3);
-      const olive=['#120f09','#413618','#665427'];
-      link(4,-20,kneeX,kneeY,3,olive);
-      link(kneeX,kneeY,5,foot-4,2,['#110e0b','#382b15','#665027']);
+      const kneeX=5+Math.round(-foot*.28),kneeY=Math.min(-k.knee,foot-3);
+      link(4,-k.hip,kneeX,kneeY,k.thigh,k.pants||k.cloth);
+      link(kneeX,kneeY,5,foot-4,k.shin,k.leg);
       c.fillStyle='#100c08';c.fillRect(2,foot-5,7,4);c.fillRect(3,foot-1,5,1);
       c.fillStyle='#54301a';c.fillRect(3,foot-5,5,3);
       c.fillStyle='#96613a';c.fillRect(4,foot-4,3,1);
-      const elbowX=hand<-47?10:13,elbowY=Math.round((-33+hand)/2)+2;
-      link(6,-33,elbowX,elbowY,3,olive);
-      link(elbowX,elbowY,9,hand,2,['#221109','#b26634','#ffbc74']);
-      c.fillStyle='#130e09';c.fillRect(6,hand-1,6,4);c.fillRect(7,hand-2,4,6);
-      c.fillStyle='#524327';c.fillRect(7,hand-1,4,4);
-      c.fillStyle='#ab9054';c.fillRect(8,hand-1,2,1);
-      c.fillStyle='#291f12';c.fillRect(7,hand+1,3,1);
+      const elbowX=hand<-k.shoulder-14?10:13,elbowY=Math.round((-k.shoulder+hand)/2)+2;
+      link(6,-k.shoulder,elbowX,elbowY,k.arm,k.cloth);
+      link(elbowX,elbowY,9,hand,k.fore,k.skin);
+      const [edge,palm,light,fold]=k.hand;
+      c.fillStyle=edge;c.fillRect(6,hand-1,6,4);c.fillRect(7,hand-2,4,6);
+      c.fillStyle=palm;c.fillRect(7,hand-1,4,4);
+      c.fillStyle=light;c.fillRect(8,hand-1,2,1);
+      c.fillStyle=fold;c.fillRect(7,hand+1,3,1);
       c.restore();
     }
-    c.drawImage(sheet,4*256+112,6*192+70,32,62,-8,-49,16,31);
+    if(k.back===undefined)c.drawImage(sheet,4*256+112,6*192+70,32,62,-8,-49,16,31);
+    else c.drawImage(sheet,k.back*56,0,56,72,-14,2-k.hip-36,28,36);
   }
   const api={leg,draw,climb,climbPose,bob:(style,i)=>styles[style].bob[i%6]};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;

@@ -103,7 +103,7 @@
   }
   document.getElementById('show-shop').onclick=()=>{const shop=document.getElementById('shop');shop.hidden=!shop.hidden;if(!shop.hidden)drawShop();};
   const specialistImages={ramHit:new Image(),turret:new Image(),knife:new Image()};
-  const zombieCast=new Image(),formTransition=new Image(),zombieIdle=new Image(),zombieSoldier=new Image(),zombieSoldierExtra=new Image(),zombiePlayer=new Image(),zombieExtra=new Image(),soldierCrouch=new Image(),transformationSheet=new Image(),meleeSoldier=new Image(),soldierDismount=new Image(),jeepArrival=new Image(),workerRun=new Image(),whiteDeath=new Image(),cityBackdrop=new Image(),workerSheet=new Image(),ambienceSheet=new Image(),orbitalSheet=new Image(),helicopterDoor=new Image(),zombieWolf=new Image(),powerSheet=new Image(),wolfClimb=new Image(),soldierWalk=new Image(),helicopter=new Image(),soldierClimb=new Image(),enemySoldier=new Image(),soldierV2=new Image(),soldierSlide=new Image(),blackWolf=new Image();
+  const zombieCast=new Image(),formTransition=new Image(),zombieIdle=new Image(),zombieSoldier=new Image(),zombieSoldierExtra=new Image(),zombiePlayer=new Image(),zombieExtra=new Image(),soldierCrouch=new Image(),transformationSheet=new Image(),meleeSoldier=new Image(),soldierDismount=new Image(),jeepArrival=new Image(),workerRun=new Image(),whiteDeath=new Image(),cityBackdrop=new Image(),workerSheet=new Image(),ambienceSheet=new Image(),orbitalSheet=new Image(),zombieWolf=new Image(),powerSheet=new Image(),wolfClimb=new Image(),soldierWalk=new Image(),helicopter=new Image(),soldierClimb=new Image(),enemySoldier=new Image(),soldierV2=new Image(),soldierSlide=new Image(),blackWolf=new Image();
   const zombieRun=new Image(),shockSheet=new Image(),jetMk2=new Image(),checkpointPc=new Image(),impactSheet=new Image(),wolfWalk=new Image(),wolfSprint=new Image(),wolfJump=new Image(),wolfRam=new Image(),wolfCombos=new Image(),wolfActions=new Image(),kicks=new Image(),bows=new Image(),soldier=new Image(),building=new Image(),mobility=new Image(),weapons=new Image(),wolf=new Image();
   function resize(snap=false){const bounds=canvas.getBoundingClientRect();if(!(bounds.width>0&&bounds.height>0))return;
     // Un lienzo sin tamaño (pestaña minimizada o transición de pantalla completa) daría una altura NaN y dejaría la cámara inservible.
@@ -488,12 +488,11 @@
     [workerSheet,'assets/sprites/trabajadores-descanso-huida-v3.png'],
     [ambienceSheet,'assets/sprites/ambiente-animado-v1.png'],
     [orbitalSheet,'assets/sprites/orbital-superrayo-v1.png'],
-    [helicopterDoor,'assets/sprites/helicoptero-puerta-cerrada-v1.png'],
     [zombieWolf,'assets/sprites/lobo-zombie-jefe-v1.png'],
     [powerSheet,'assets/sprites/poderes-v1.png'],
     [wolfClimb,'assets/sprites/lobo-escalada-v1.png'],
     [soldierWalk,'assets/sprites/soldado-pasos-v3.png'],
-    [helicopter,'assets/sprites/helicoptero-rescate-v3.png'],
+    [helicopter,'assets/sprites/helicoptero-piezas-v1.webp'],
     [soldierClimb,'assets/sprites/soldado-escalada-v2.png'],
     [blackWolf,'assets/sprites/lobo-negro-jefe-v1.png'],
     [soldierSlide,'assets/sprites/soldado-deslizamiento-v1.png'],
@@ -531,8 +530,7 @@
     ArcadeAmbience.setWorkerRunSheet(workerRun,WORKER_RUN_FRAMES,WORKER_RUN_SCALE);
     ArcadePowerSprites.setSpriteSheet(powerSheet);
     ArcadePowerSprites.setOrbitalSheet(orbitalSheet);
-    ArcadeExtraction.setSpriteSheet(helicopter,HELICOPTER_FRAMES);
-    ArcadeExtraction.setDoorSprite(helicopterDoor);
+    ArcadeExtraction.setSpriteSheet(helicopter);
     ArcadeExtraction.setPassengerSprites(soldierV2,SOLDIER_V2_FRAMES[0][0],wolf,ACTION_FRAMES.wolf[0][7]);
     if(useZombie){
       ArcadeZombieForm.setRunSheet(prepareWhiteDeath(zombieRun));

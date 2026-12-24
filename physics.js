@@ -141,6 +141,7 @@
   const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
   // Los enemigos comparten esta física: el ajuste del cazador no debe alterarlos.
   const original=(id,fallback)=>fallback;
+  const heroFloat=190;
   function stepFree(p,input,dt,platforms,environment={}){
     const own=p.kind?original:tune;
     p.jetBoost=false;
@@ -189,7 +190,7 @@
     if(!p.dropping&&!p.rope&&!p.ladder&&!p.ladderCooldown&&!input.blockLadder&&(input.up||input.down))p.ladder=(environment.ladders||[]).find(l=>Math.abs(p.x-l.x)<24&&p.y>=l.top-3&&p.y<=l.bottom+8&&(input.up?p.y>l.top+1:p.y<l.bottom-1))||null;
     if(p.ladder){
       if(input.jumpPressed||dir){p.ladder=null;p.ladderCooldown=.25;p.grounded=false;p.jumps=0;}
-      else{const l=p.ladder;p.x=l.x;p.vx=0;p.vy=((input.down?1:0)-(input.up?1:0))*own('player.climb',95);p.y+=p.vy*dt;p.grounded=false;p.ground=null;p.slide=0;
+      else{const l=p.ladder;p.x=l.x;p.vx=0;p.vy=((input.down?1:0)-(input.up?1:0))*own('player.climb',95)*(p.form==='hero'?1.6:1);p.y+=p.vy*dt;p.grounded=false;p.ground=null;p.slide=0;
         if(p.y<=l.top||p.y>=l.bottom){p.y=Math.max(l.top,Math.min(l.bottom,p.y));p.ladder=null;p.ladderCooldown=.2;p.vy=0;land(p,p.y,platforms);}
         p.fallPeak=p.y;
         return{climbing:!!p.ladder,crouching:false,sliding:false};
@@ -268,6 +269,8 @@
     const oldX=p.x,oldY=p.y;
     p.fallPeak=Math.min(p.fallPeak??oldY,oldY);
     p.vy=Math.min(p.vy+own('player.gravity',1050)*dt,720);
+    // Centella no se desploma: baja flotando, salvo que se pida bajar deprisa.
+    if(hero){p.fallPeak=p.y;if(!input.down)p.vy=Math.min(p.vy,heroFloat);}
     p.x=Math.max(p.w/2+8,Math.min(WORLD.width-p.w/2-8,p.x+p.vx*dt));
     p.y+=p.vy*dt;
     land(p,oldY,platforms);

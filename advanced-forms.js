@@ -19,7 +19,7 @@
    }).then(image=>{
      const sheet=id==='hero'||id==='fighterCombat'?image:(root.prepareWhiteDeath?.(image)||image);
      sheets[id]=sheet;
-     if(id==='hero')frames.hero=[[24,8,62,84]];
+     if(id==='hero')frames.hero=[[11,1779,69,77]];
      if(id==='tank')frames.tank=atlas(sheet);
      if(id==='tankJump')frames.tankJump=atlas(sheet,4,3,{y:[0,400/1086,770/1086,1]});
      if(id==='fighter')frames.fighter=atlas(sheet,4,6,{y:[0,275/1536,535/1536,800/1536,1050/1536,1240/1536,1],x:{2:[0,.25,.5,.786,1]}});
@@ -27,7 +27,7 @@
      if(id==='enemyStyle')root.ArcadeExpansionEnemies?.setStyleSheet(sheet);
      if(id==='alienPower')root.ArcadePowerSprites?.setAlienSheet(sheet);
      if(['hero','tank','fighter'].includes(id)){
-       const f=frames[id][0],height=id==='hero'?54:id==='tank'?f[3]*105/f[2]:57;
+       const f=frames[id][0],height=id==='hero'?51:id==='tank'?f[3]*105/f[2]:57;
        root.ArcadeFormTransition?.setEndpoint(id,sheet,f,height);
      }
    }).catch(error=>{pending.delete(id);throw error;});
@@ -38,24 +38,90 @@
    const required=Object.keys(paths).filter(id=>!player||!gear[id]||gear[id]===reward||
      player.form===gear[id]||player[gear[id]+'Unlocked']);
    const baseForms=['soldier','wolf','robot','zombie','tank','fighter'].filter(form=>!player||form==='soldier'||form==='wolf'||player.form===form||form===reward||player[form+'Unlocked']);
-   return Promise.all([root.ArcadeBossAttackSprites?.load(),...required.map(loadSheet),...baseForms.map(form=>root.ArcadeSoldierAnimation?.loadBase?.(form))]);
+   return Promise.all([root.ArcadeBossAttackSprites?.load(),...required.map(loadSheet),...[...baseForms,'backs'].map(form=>root.ArcadeSoldierAnimation?.loadBase?.(form))]);
  }
  function icon(form){return frames[form]?{image:sheets[form],frame:frames[form][0]}:null;}
  function special(p){return p.form==='tank'||p.form==='fighter'||p.form==='hero';}
- function heroAirRow(p){
-    if(p.swimming)return 16;
-    if(!(p.heroFlight||p.onMotorcycle))return null;
-    return p.onMotorcycle||Math.hypot(p.vx||0,p.vy||0)>8?16:18;
+ // Centella siempre flota. Un solo dato, el eje del cuerpo en grados (0 = de pie,
+ // 90 = tendido hacia delante), decide dibujo, giro y ojos: así nunca pisa ni patina.
+ const HERO={cell:[120,98],scale:.66,anchor:[53,91],upright:{row:18,center:[60,52],eye:[62,27]},prone:{row:16,center:[56,71],eye:[71,61]}};
+ function heroTarget(p){
+  const vx=p.vx||0,vy=p.vy||0,forward=vx*(p.facing||1);
+  if(p.hurt>0)return {axis:-16,lift:4,center:26};
+  if(p.ladder)return {axis:vy<-8?8:0,lift:0,center:26,fist:vy<-8};
+  if(p.heroFlight){
+   if(Math.hypot(vx,vy)<=8)return {axis:0,lift:0,center:26};
+   // Hacia abajo en vertical baja de pie; en diagonal se lanza de cabeza.
+   if(Math.abs(vx)<=8)return {axis:vy<0?8:0,lift:0,center:26,fist:vy<0};
+   const axis=Math.atan2(Math.abs(vx),-vy)*180/Math.PI;
+   return {axis:forward<0?-20:axis,lift:0,center:24,fist:forward>=0};
   }
-  function heroEyes(p){
-    if(p.swimming){
-      const cel=Math.floor((p.anim||0)*12)%12;
-      const swim=typeof module!=='undefined'&&module.exports?require('./sea-sprites'):root.ArcadeSeaSprites;
-      return swim.point(p,8.6,cel>=3&&cel<=8?1.2:1.9);
-    }
-    const forward=heroAirRow(p)===16;
-    return {x:p.x+(p.facing||1)*(forward?12:6),y:p.y-(forward?20:42)};
+  if(p.grounded!==false){
+   if(p.crouching)return {axis:88,lift:0,center:14,fist:true};
+   if(p.sprinting&&forward>60)return {axis:80,lift:5,center:24,fist:true};
+   return {axis:Math.max(-14,Math.min(24,forward*.15)),lift:6,center:26};
   }
+  return {axis:Math.max(-14,Math.min(30,forward*.13)),lift:0,center:26,fist:vy<-230};
+ }
+ // `steady` quita el vaivén: el rayo nace siempre a la misma altura, sea cual sea el reloj.
+ function heroPose(p,steady=false){
+  const goal=heroTarget(p),now=p.heroPose||goal,wave=Math.sin((p.anim||0)*2.6);
+  const prone=now.axis>44||!!goal.fist&&goal.axis<44&&!(p.grounded!==false),art=prone?HERO.prone:HERO.upright;
+  // Pasos de 5°: el giro no hace temblar los píxeles al mantenerse.
+  const axis=Math.round(now.axis/5)*5,angle=(prone?axis-90:axis)*Math.PI/180;
+  const bob=steady||p.crouching&&p.grounded!==false?0:wave*(p.grounded!==false?2:1.4);
+  return {art,angle,lift:now.lift,x:p.x,y:p.y-now.center-now.lift+bob,facing:p.facing||1};
+ }
+ function heroPoint(q,[x,y]){
+  const dx=(x-q.art.center[0])*HERO.scale,dy=(y-q.art.center[1])*HERO.scale,a=Math.cos(q.angle),b=Math.sin(q.angle);
+  return {x:q.x+q.facing*(dx*a-dy*b),y:q.y+dx*b+dy*a};
+ }
+ function tickHero(p,dt){
+  if(p.form!=='hero'){p.heroPose=null;return;}
+  const goal=heroTarget(p),now=p.heroPose||(p.heroPose={axis:goal.axis,lift:goal.lift,center:goal.center}),blend=1-Math.exp(-14*dt);
+  for(const key of ['axis','lift','center'])now[key]+=(goal[key]-now[key])*blend;
+ }
+ function heroRides(p){return !!(p.swimming||p.onMotorcycle);}
+ function heroEyes(p,steady=false){
+  if(p.swimming){
+   const cel=Math.floor((p.anim||0)*12)%12;
+   const swim=typeof module!=='undefined'&&module.exports?require('./sea-sprites'):root.ArcadeSeaSprites;
+   return swim.point(p,8.6,cel>=3&&cel<=8?1.2:1.9);
+  }
+  if(p.onMotorcycle)return {x:p.x+(p.facing||1)*12,y:p.y-20};
+  const q=heroPose(p,steady);return heroPoint(q,q.art.eye);
+ }
+ function drawHero(c,p){
+  const frame=Math.floor((p.anim||0)*12)%12,[w,h]=HERO.cell,k=HERO.scale,[ax,ay]=HERO.anchor;
+  c.save();c.imageSmoothingEnabled=false;
+  if(heroRides(p)){
+   c.translate(Math.round(p.x),Math.round(p.y));c.scale((p.facing||1)*k,k);
+   c.drawImage(sheets.hero,frame*w,16*h,w,h,-ax,-ay,w,h);
+  }else{
+   const q=heroPose(p),[cx,cy]=q.art.center;
+   if(p.grounded!==false&&!p.ladder&&!p.heroFlight){
+    // La sombra se queda en el suelo y se encoge al subir: es lo que hace leer el vuelo.
+    const r=Math.round(15-(p.y-q.y-26)*.5);c.fillStyle='#10161a5c';
+    c.fillRect(Math.round(p.x)-r,Math.round(p.y),r*2,2);c.fillRect(Math.round(p.x)-r+5,Math.round(p.y)+2,r*2-10,1);
+   }
+   if(p.hurt>0)c.filter='brightness(1.35)';
+   c.translate(Math.round(q.x),Math.round(q.y));c.scale(q.facing,1);c.rotate(q.angle);c.scale(k,k);
+   c.drawImage(sheets.hero,frame*w,q.art.row*h,w,h,-cx,-cy,w,h);
+  }
+  c.restore();
+ }
+ // El mini tanque trepa con las orugas pegadas a los largueros. Cerca de cada extremo
+ // se va enderezando, de modo que entra y sale de la escalera sin saltos.
+ function tankClimb(p){
+  const l=p.ladder;if(p.form!=='tank'||!l||!(l.bottom>l.top))return null;
+  const near=Math.min(1,Math.max(0,Math.min(l.bottom-p.y,p.y-l.top)/46)),t=near*near*(3-2*near),a=t*Math.PI/2;
+  return {angle:-a,x:-13*t,height:(53*Math.cos(a)+96*Math.sin(a))/2};
+ }
+ function tankPoint(p,x,y){
+  const q=tankClimb(p);if(!q)return {x:p.x+x,y:p.y+y};
+  const f=p.facing||1,dx=x*f,dy=y+26,a=Math.cos(q.angle),b=Math.sin(q.angle);
+  return {x:p.x+f*(q.x+dx*a-dy*b),y:p.y-q.height+dx*b+dy*a};
+ }
  // Rows are the jab, cross, uppercut and side kick from Distrito Quimera.
  const fighterMoves=[
   {row:0,duration:.30,contact:.153,damage:.85,bossDamage:4,deck:[36,-36],water:[49,8]},
@@ -134,24 +200,30 @@
  }
  function shot(p){if(!special(p))return null;const turn=(typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics).jumpTurn,a=p.aim||{x:p.facing||1,y:0},bonus=p.damageBonus||1;
   if(p.form==='hero'){
-    p.eyeFlash=.2;const {x,y}=turn.point(p,heroEyes(p));
+    p.eyeFlash=.2;const {x,y}=turn.point(p,heroEyes(p,true));
     return {weapon:{rate:.24,damage:4,ammo:null},bullets:[{x,y,vx:a.x*880,vy:a.y*880,life:1.15,damage:4*bonus,eyeRay:true,enemy:false,slot:3}]};
   }
   if(p.form==='fighter'){const move=startFighterStrike(p,p.fighterKickInput,p.rateBonus||1);return{weapon:{rate:move.duration,contact:move.contact/move.duration,range:move.deck[0]+17,damage:move.damage,ammo:null},bullets:[]};}
-  p.cannonPose=.65;return{weapon:{rate:.95,damage:8,ammo:null,speed:620},bullets:[{...turn.point(p,{x:p.x+a.x*48,y:p.y-33+a.y*32}),vx:a.x*620,vy:a.y*620,life:2.4,damage:8*bonus,slot:6,superCannon:true,enemy:false}]};
+  p.cannonPose=.65;return{weapon:{rate:.95,damage:8,ammo:null,speed:620},bullets:[{...turn.point(p,p.ladder?tankPoint(p,(p.facing||1)*48,-33):{x:p.x+a.x*48,y:p.y-33+a.y*32}),vx:a.x*620,vy:a.y*620,life:2.4,damage:8*bonus,slot:6,superCannon:true,enemy:false}]};
  }
  function tankJumpFrame(p){if(p.grounded!==false)return 8+Math.min(3,Math.floor((.24-Math.max(0,p.landing||0))/.24*4));const age=p.tankAirAge||0;if(age<.1)return Math.min(3,Math.floor(age/.025));return p.vy<-90?4:p.vy<60?5:p.vy<300?6:7;}
  function tick(p,dt){
   if(p.fighterImpact&&(p.fighterImpact.age+=dt)>=.16)p.fighterImpact=null;
+  tickHero(p,dt);
   const hold=Math.min(p.fighterFreeze||0,dt);p.fighterFreeze=Math.max(0,(p.fighterFreeze||0)-dt);
   p.eyeFlash=Math.max(0,(p.eyeFlash||0)-dt);p.tankAirAge=p.grounded===false?(p.tankAirAge||0)+dt:0;p.cannonPose=Math.max(0,(p.cannonPose||0)-dt);p.fighterPose=Math.max(0,(p.fighterPose||0)-dt);p.fighterAge=(p.fighterAge||0)+(dt-hold)*(p.fighterRate||1);}
  function draw(c,p){if(!special(p)||!sheets[p.form])return false;
   if(p.form==='hero'){
-    const row=heroAirRow(p)??(p.eyeFlash>0?17:!p.grounded?3:Math.abs(p.vx)>8?1:0);
-    const frame=Math.floor((p.anim||0)*12)%12,scale=.66;
-    c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(p.x),Math.round(p.y));c.scale((p.facing||1)*scale,scale);
-    c.drawImage(sheets.hero,frame*120,row*98,120,98,-53,-91,120,98);c.restore();
+    drawHero(c,p);
     if(p.eyeFlash>0){const aim=p.aim||{x:p.facing||1,y:0};c.save();const eyes=heroEyes(p);c.translate(eyes.x,eyes.y);c.rotate(Math.atan2(aim.y,aim.x));c.globalAlpha=Math.min(1,p.eyeFlash*9);c.fillStyle='#3384ff';c.fillRect(0,-3,34,6);c.fillStyle='#bafaff';c.fillRect(0,-2,35,1);c.fillRect(0,1,35,1);c.restore();}return true;
+  }
+  if(p.form==='fighter'&&p.ladder&&!p.transform&&!(p.fighterPose>0)&&root.ArcadeSoldierAnimation?.climbBack?.(c,p))return true;
+  const climbing=tankClimb(p);
+  if(climbing&&!p.transform){
+   c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.facing||1,1);c.translate(climbing.x,-climbing.height);c.rotate(climbing.angle);
+   const still={...p,x:0,y:26,facing:1,ladder:null,grounded:true,landing:0,vx:0,anim:-p.y/40};
+   if(p.cannonPose>0||!root.ArcadeSoldierAnimation?.baseSprite?.(c,still,0,-p.y/42))draw(c,still);
+   c.restore();return true;
   }
   if(p.form==='fighter'&&(p.swimming||p.onMotorcycle||p.victoryAge!==undefined)){const fs=frames.fighter,index=p.victoryAge!==undefined?15:p.onMotorcycle?20+(p.grounded===false?3:p.fighterPose>0?2:p.roadBoost?1:0):16+Math.floor((p.anim||0)*8)%4,f=fs[index],scale=p.victoryAge!==undefined?57/fs[0][3]:p.onMotorcycle?104/fs[20][2]:90/fs[16][2];c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.facing||1,1);c.drawImage(sheets.fighter,...f,-Math.round(f[2]*scale/2),-Math.round(f[3]*scale),Math.round(f[2]*scale),Math.round(f[3]*scale));c.restore();return true;}
   if(p.form==='fighter'&&sheets.fighterCombat){
@@ -180,6 +252,6 @@
   const f=frames.tank[8+Math.min(3,Math.floor(Math.max(0,t)*4))],h=width*f[3]/f[2];
   c.drawImage(sheets.tank,...f,x-width/2,y-h/2,width,h);
  }
- const api={load,atlas,icon,special,shot,tick,draw,morph,tankJumpFrame,fighterMove,fighterFrame,startFighterStrike,connectFighter,drawFighterImpact,drawSeatedStrike,seat};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeAdvancedForms=api;
+ const api={load,atlas,icon,special,shot,tick,draw,morph,tankJumpFrame,heroPose,heroEyes,tankClimb,fighterMove,fighterFrame,startFighterStrike,connectFighter,drawFighterImpact,drawSeatedStrike,seat};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeAdvancedForms=api;
 })(typeof window!=='undefined'?window:globalThis);
 

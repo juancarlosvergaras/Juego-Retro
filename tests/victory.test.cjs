@@ -18,12 +18,8 @@ test('background gradually defocuses as the title appears, and flight stays subt
  for(let t=0;t<30;t+=.02){const a=V.scene(t),b=V.scene(t+.02);assert.ok(Math.abs(a.lead.y-.32)<=.00101);assert.ok(Math.abs(b.lead.x-a.lead.x)<.00002);assert.ok(Math.abs(b.lead.y-a.lead.y)<.00002);}
 });
 
-test('rotor frames retain one fuselage pivot and scale during the flyby',()=>{
- const E=require('../extraction.js'),fs=require('node:fs'),vm=require('node:vm'),scope={window:{}};
- vm.runInNewContext(fs.readFileSync(require.resolve('../helicopter-atlas.js'),'utf8'),scope);
- const frames=scope.window.HELICOPTER_FRAMES;E.setSpriteSheet({},frames);
- const calls=[],ctx={drawImage(...args){calls.push(args);}};
- for(let i=0;i<frames.length;i++)E.drawFlyby(ctx,400,220,504,(i+.1)/18);
- const pivots=calls.map((a,i)=>[a[5]+frames[i][4]*(a[7]/a[3]),a[6]+frames[i][5]*(a[8]/a[4])]);
- for(let i=0;i<calls.length;i++){assert.equal(calls[i][7]/calls[i][3],1);assert.equal(calls[i][8]/calls[i][4],1);assert.deepEqual(pivots[i],pivots[0]);}
+test('el casco conserva posición y escala durante todo el vuelo final',()=>{
+ const E=require('../extraction.js'),moves=[];E.setSpriteSheet({});
+ for(let i=0;i<40;i++){const log=[],c={save(){},restore(){},translate:(...a)=>log.push(a),scale:(...a)=>log.push(a),rotate:a=>log.push(a),drawImage(...a){if(a[3]===504)log.push(a.slice(1));}};E.drawFlyby(c,400,220,504,i/60);moves.push(JSON.stringify(log));}
+ assert.equal(new Set(moves).size,1);
 });

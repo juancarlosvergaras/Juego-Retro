@@ -54,6 +54,7 @@
  function transition(c,p,t){if(!sheet||t<.18||t>.88)return false;const progress=(t-.18)/.7,col=Math.min(5,Math.floor((p.form==='robot'?progress:1-progress)*6));c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.facing,1);blit(c,frames[3][col],col);c.restore();return true;}
  function draw(c,p,encounter){
   if(p.form!=='robot'||!sheet)return false;if(movement(c,p))return true;
+  if(p.ladder&&!p.transform&&root.ArcadeSoldierAnimation?.climbBack?.(c,p))return true;
   const q=pose(p,encounter),m=motion(p,encounter),f=frames[q.row][q.col];
   c.save();c.imageSmoothingEnabled=false;
   if(p.grounded!==false){c.fillStyle='#10161a55';c.fillRect(Math.round(p.x)-15,Math.round(p.y),30,2);c.fillRect(Math.round(p.x)-10,Math.round(p.y)+2,20,1);}

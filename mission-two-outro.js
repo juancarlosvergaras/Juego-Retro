@@ -25,20 +25,15 @@
     return{heli,cabin,player,rope:0,pick,dawn:ease((age-1.5)/5),light:down*(1-away),done:age>=DURATION,loud:.12+.3*down*(1-away*.7)};
   }
   function draw(c,age,doorX,image,time,passenger){
-    const s=script(age,doorX),frames=root.HELICOPTER_FRAMES;if(!image||!frames)return;
-    const k=HELI,f=frames[Math.floor(time*16)%frames.length],h=s.heli;
+    const s=script(age,doorX);if(!image||!root.ArcadeRescueHelicopter)return;
+    const k=HELI,h=s.heli;
     c.save();c.imageSmoothingEnabled=false;
     // Polvo que levanta el rotor al acercarse al suelo.
     if(s.light>.02)for(let i=0;i<16;i++){const u=(time*1.3+i/16)%1,side=i%2?1:-1;c.fillStyle='rgba(196,200,190,'+((1-u)*.5*s.light).toFixed(3)+')';c.fillRect(Math.round(h.x-40+side*(30+u*150)),Math.round(GROUND-3-u*14),u>.5?6:4,2);}
     // Sombra de contacto bajo el aparato mientras está cerca del suelo.
     if(s.light>.3){c.fillStyle='rgba(8,12,16,'+(.4*s.light).toFixed(3)+')';c.fillRect(Math.round(h.x-150),GROUND-2,230,3);}
     c.translate(Math.round(s.cabin.x),Math.round(s.cabin.y));c.rotate(h.tilt);
-    if(root.ArcadeRescueHelicopter){
-      root.ArcadeRescueHelicopter.draw(c,image,0,0,504*k,time,s.player.hidden?passenger:null);
-      c.restore();return;
-    }
-    c.translate((332-294)*k,0);
-    c.drawImage(image,f[0],f[1],f[2],f[3],Math.round(-(f[4]??f[2]/2)*k),Math.round(-(f[5]??f[3]/2)*k),Math.round(f[2]*k),Math.round(f[3]*k));
+    root.ArcadeRescueHelicopter.draw(c,image,0,0,504*k,time,s.player.hidden?passenger:null);
     c.restore();
   }
   // Sobre la escena ya iluminada: el cielo se abre y entran las bandas de cine.

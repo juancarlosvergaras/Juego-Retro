@@ -84,6 +84,10 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 **Rejas del mausoleo.** `mausoleum-gate.js` guarda los tiempos de la apertura y `assets/sprites/build-mausoleum-gate.py` dibuja los 16 cuadros sobre el hueco real de la portada.
 
+**Movimientos por forma.** Centella flota siempre: `heroPose` en `advanced-forms.js` decide postura, giro y ojos a partir del eje del cuerpo. Zombi, robot y luchador trepan de espaldas con `pixel-stride.js` y las espaldas de `assets/sprites/build-espaldas-formas.py`. El mini tanque sube la escalera en vertical.
+
+**Helicóptero.** Todas las misiones usan `helicopter-atlas.js` y la hoja `helicoptero-piezas-v1.webp`, que genera `assets/sprites/build-helicoptero.py`: un solo casco y dos rotores con giro continuo.
+
 **Estilo de los personajes.** Toda persona sale del reparto jugable: cabeza grande, cuerpo compacto, contorno negro grueso y sombreado por bloques, como `soldado-v2.png`. Un personaje nuevo se viste o se recolorea a partir de ese reparto. No se mezclan ilustraciones de proporciones realistas. Los retratos y la carrera de Inés se regeneran con `assets/sprites/build-pixel-kit.py`.
 
 ### Lista de chequeo visual de cada misión

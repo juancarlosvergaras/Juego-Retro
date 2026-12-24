@@ -514,7 +514,7 @@
   const paths=Q.characterSprites();paths.city='assets/worlds/distrito-quimera.png';
   paths.port='assets/worlds/quimera-puerto-dique.webp';paths.booth='assets/sprites/quimera-garita.png';paths.drain='assets/sprites/quimera-desague.png';
   paths.supplies='assets/sprites/quimera-suministros.png';
-  paths.workers='assets/sprites/trabajadores-carrera-v4.png';paths.heli='assets/sprites/helicoptero-rescate-v3.png';
+  paths.workers='assets/sprites/trabajadores-carrera-v4.png';paths.heli='assets/sprites/helicoptero-piezas-v1.webp';
   paths.waterfront='assets/worlds/quimera-vista-del-muelle.webp';
   paths.actions='assets/sprites/quimera-acciones.webp';paths.armed='assets/sprites/quimera-armados-claves.webp';paths.loot='assets/sprites/quimera-armas-suelo.webp';
   ArcadeLoading.begin(Object.keys(paths).length);

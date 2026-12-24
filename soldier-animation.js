@@ -3,7 +3,9 @@
   const basePaths={
     soldier:'assets/sprites/base-soldado-12.webp',wolf:'assets/sprites/base-lobo-12.webp',
     zombie:'assets/sprites/base-zombi-12.webp',robot:'assets/sprites/base-robot-12.webp',
-    fighter:'assets/sprites/base-luchador-12.webp',tank:'assets/sprites/base-tanque-12.webp'
+    fighter:'assets/sprites/base-luchador-12.webp',tank:'assets/sprites/base-tanque-12.webp',
+    // Espaldas de las formas que trepan sin hoja propia de escalera.
+    backs:'assets/sprites/espaldas-formas-v1.webp'
   };
   const baseSheets=new Map(),pendingSheets=new Map();
   function loadBase(form){
@@ -67,6 +69,14 @@
     }else c.drawImage(sheet,frame*256,row*192,256,192,-64,-84,128,96);
     c.restore();
     return true;
+  }
+  // Zombi, robot y luchador suben de espaldas, con manos y pies en los peldaños.
+  function climbBack(c,p){
+    const sheet=baseSheets.get('backs'),stride=root.ArcadePixelStride,l=p.ladder;
+    if(!sheet||!stride||!l||!(l.bottom>l.top))return false;
+    c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(p.x),Math.round(p.y));
+    if(p.hurt>0)c.filter='brightness(1.6)';
+    stride.climb(c,sheet,p,p.form);c.restore();return true;
   }
   function breath(p){
     return Math.round(Math.sin((p.anim||0)*2.7)*.85);
@@ -298,6 +308,6 @@
     ctx.clip();
     const height=drawTorso(steps.bob);ctx.restore();return height;
   }
-  const api={loadBase,baseSprite,basePose,RUN_LIFT,wolfMotion,applyWolfMotion,wolfJumpFrames,pose,grip,weaponGrip,gait,advanceWalk,drawGait,meleeFrame,wolfIdlePose,wolfActionFrames,wolfActionScale,wolfAirPose,wolfComboPose,wolfComboFrames,wolfComboScale,wolfRamPose,wolfRamFrames,wolfRamScale,wolfSprintPose,wolfWalkPose,transformation,transformationFrames};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeSoldierAnimation=api;
+  const api={loadBase,climbBack,baseSprite,basePose,RUN_LIFT,wolfMotion,applyWolfMotion,wolfJumpFrames,pose,grip,weaponGrip,gait,advanceWalk,drawGait,meleeFrame,wolfIdlePose,wolfActionFrames,wolfActionScale,wolfAirPose,wolfComboPose,wolfComboFrames,wolfComboScale,wolfRamPose,wolfRamFrames,wolfRamScale,wolfSprintPose,wolfWalkPose,transformation,transformationFrames};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeSoldierAnimation=api;
 })(typeof window!=='undefined'?window:globalThis);
 

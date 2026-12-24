@@ -9,7 +9,7 @@ const mappings={
  'wolf-sprint-atlas.js':{WOLF_SPRINT_FRAMES:'lobo-carrera-cuatro-patas-v1.png'},'enemy-atlas.js':{ENEMY_FRAMES:'soldado-enemigo-v1.png'},
  'black-wolf-atlas.js':{BLACK_WOLF_FRAMES:'lobo-negro-jefe-v1.png'},'zombie-wolf-atlas.js':{ZOMBIE_WOLF_FRAMES:'lobo-zombie-jefe-v1.png'},
  'white-death-atlas.js':{WHITE_DEATH_FRAMES:'lobo-blanco-muerte-v1.png'},'bow-atlas.js':{BOW_FRAMES:'soldado-escudo-arco-ballesta-v1.png'},
- 'helicopter-atlas.js':{HELICOPTER_FRAMES:'helicoptero-rescate-v3.png'},'jeep-atlas.js':{JEEP_ARRIVAL_FRAMES:'jeep-llegada-v1.png',SOLDIER_DISMOUNT_FRAMES:'soldado-desembarco-v1.png'},
+ 'jeep-atlas.js':{JEEP_ARRIVAL_FRAMES:'jeep-llegada-v1.png',SOLDIER_DISMOUNT_FRAMES:'soldado-desembarco-v1.png'},
  'worker-atlas.js':{WORKER_FRAMES:'trabajadores-descanso-huida-v3.png',WORKER_RUN_FRAMES:'trabajadores-carrera-v4.png'}
 };
 function rects(data){if(Array.isArray(data)&&data.length>=4&&data.slice(0,4).every(Number.isFinite))return[data];return Object.values(data).flatMap(rects);}

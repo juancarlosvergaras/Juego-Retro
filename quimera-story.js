@@ -50,10 +50,7 @@
   }
   function helicopter(c,art,t,x,height,depth){
     const pos=project(x,height,depth);
-    const [sx,sy,sw,sh,ax,ay]=root.HELICOPTER_FRAMES[Math.floor(t*14)%3];
-    const scale=14*pos.ppm/500;
-    c.save();c.globalAlpha=.9;
-    c.drawImage(art.heli,sx,sy,sw,sh,Math.round(pos.x-ax*scale),Math.round(pos.y-ay*scale),sw*scale,sh*scale);c.restore();
+    c.save();c.globalAlpha=.9;root.ArcadeHelicopter.draw(c,art.heli,pos.x,pos.y,14*pos.ppm/500,t);c.restore();
   }
   function transmission(c,t,kicker,line){
     root.ArcadePixelCinema?.finish(c);

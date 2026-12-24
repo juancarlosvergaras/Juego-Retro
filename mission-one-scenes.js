@@ -20,7 +20,7 @@
   const hash=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};
 
   // ───────────────────────── Imágenes ─────────────────────────
-  const shared={soldier:'assets/sprites/soldado-v2.png',heli:'assets/sprites/helicoptero-rescate-v3.png',fx:'assets/sprites/ambiente-animado-v1.png',boom:'assets/sprites/explosion-impacto-v1.png'};
+  const shared={soldier:'assets/sprites/soldado-v2.png',heli:'assets/sprites/helicoptero-piezas-v1.webp',fx:'assets/sprites/ambiente-animado-v1.png',boom:'assets/sprites/explosion-impacto-v1.png'};
   const sources={},scenes={},images={},pending={};
   // Cada imagen se pide una sola vez; si falla o tarda, el plano dibuja lo que haya.
   function fetchImage(id,src){
@@ -129,15 +129,10 @@
     frame(c,sheet.image,F[row]?.[order[Math.floor(Math.max(0,t)*rate)%order.length]],x,y,size/145,flip,alpha);
   }
   // Helicóptero de Vega. (x, y) es el umbral de la puerta; size, el largo del fuselaje. Morro a la derecha salvo flip.
-  const HELI=[[8,242,504,211,332,174],[512,237,500,216,336,179],[1035,203,485,250,318,213]];
   function heli(c,x,y,size,t,o={}){
-    const sheet=atlas('heli',3,2);if(!sheet)return;
+    if(!images.heli)return;
     c.save();c.translate(Math.round(x),Math.round(y));if(o.flip)c.scale(-1,1);if(o.tilt)c.rotate(o.tilt);if(o.alpha!=null)c.globalAlpha*=o.alpha;
-    if(root.ArcadeRescueHelicopter)root.ArcadeRescueHelicopter.draw(c,sheet.image,0,0,size,t);
-    else {
-      const f=HELI[Math.floor(Math.max(0,t)*14)%3],k=size/504;
-      c.drawImage(sheet.image,f[0],f[1],f[2],f[3],Math.round(-f[4]*k),Math.round(-f[5]*k),Math.round(f[2]*k),Math.round(f[3]*k));
-    }
+    root.ArcadeRescueHelicopter?.draw(c,images.heli,0,0,size,t);
     c.restore();
   }
   // Ambiente animado (fuego 3, humo 4, salpicadura 6…): celda centrada en (x, y).
@@ -674,9 +669,9 @@
   };
 
   const files={
-    one:{city:'assets/worlds/ciudad-fondo-v2.png',tower:'assets/worlds/mundo-01-edificio-v1.png',workers:'assets/sprites/trabajadores-carrera-v4.png',wolfWalk:'assets/sprites/lobo-caminata-v2.png',wolf:'assets/sprites/soldado-lobo-v1.png',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp',capSalute:'assets/sprites/cine-cap-saludo-12.webp'},
-    two:{ruins:'assets/worlds/mission-02/city-day-v1.png',graves:'assets/worlds/mission-02/cemetery-dusk-v1.png',chute:'assets/sprites/paracaidas-v1.png',chuteSoldier:'assets/sprites/soldado-escalada-v2.png',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp',zombie:'assets/sprites/zombi-cementerio-v1.png',crypt:'assets/worlds/mission-02/mausoleum-interior-v1.png',kingGuard:'assets/sprites/rey-piedra-guardia.webp',gate:'assets/sprites/reja-mausoleo-16.webp',atlas02:'assets/worlds/mission-02/environment-atlas-v1.png'},
-    three:{carrier:'assets/worlds/mission-03/portaaviones-v1.png',air:'assets/worlds/mission-03/cubierta-atlas-v1.png',mecha:'assets/sprites/mecha-aereo-v1.png',mechaWalk:'assets/sprites/centinela-marcha-16.webp',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp'}
+    one:{city:'assets/worlds/ciudad-fondo-v2.png',tower:'assets/worlds/mundo-01-edificio-v1.png',workers:'assets/sprites/trabajadores-carrera-v4.png',wolfWalk:'assets/sprites/lobo-caminata-v2.png',wolf:'assets/sprites/soldado-lobo-v1.png',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp',capSalute:'assets/sprites/cine-cap-saludo-12.webp'},
+    two:{ruins:'assets/worlds/mission-02/city-day-v1.png',graves:'assets/worlds/mission-02/cemetery-dusk-v1.png',chute:'assets/sprites/paracaidas-v1.png',chuteSoldier:'assets/sprites/soldado-escalada-v2.png',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp',zombie:'assets/sprites/zombi-cementerio-v1.png',crypt:'assets/worlds/mission-02/mausoleum-interior-v1.png',kingGuard:'assets/sprites/rey-piedra-guardia.webp',gate:'assets/sprites/reja-mausoleo-16.webp',atlas02:'assets/worlds/mission-02/environment-atlas-v1.png'},
+    three:{carrier:'assets/worlds/mission-03/portaaviones-v1.png',air:'assets/worlds/mission-03/cubierta-atlas-v1.png',mecha:'assets/sprites/mecha-aereo-v1.png',mechaWalk:'assets/sprites/centinela-marcha-16.webp',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp'}
   };
 
   // Otras misiones aportan sus planos sin engordar este archivo. `list` es

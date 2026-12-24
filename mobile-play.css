@@ -45,6 +45,8 @@
  .mobile-play .mobile-stick-area{position:absolute;left:10px;bottom:6px}
  .mobile-play .mobile-tools{position:absolute;left:7px;top:88px;width:122px;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
  .mobile-play .mobile-tools button{min-height:44px}
+ /* La barra del jefe ocupa una fila más: los botones bajan con ella en vez de quedar debajo. */
+ .mobile-play .game-card:has(>.boss-hud:not([hidden])) .mobile-tools{margin-top:26px}
  .mobile-play .mobile-actions{position:absolute;right:6px;bottom:30px;width:116px;grid-template-columns:repeat(2,55px);grid-template-rows:60px 50px}
  .mobile-play .mobile-stick{width:94px;height:94px}.mobile-play .mobile-stick i{left:26px;top:26px}
  .mobile-play .mobile-stick-area>small{font-size:7px}

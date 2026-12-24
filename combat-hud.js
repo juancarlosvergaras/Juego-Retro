@@ -75,7 +75,7 @@
   }
 
   function create({canvas,host=canvas?.parentElement}={}){
-    const doc=root.document,K=kit(),tracker=createTracker();
+    const doc=root.document,K=kit(),tracker=createTracker(),feel=root.ArcadeCombatFeel?.create()||null;
     let numbers=[],mark=null,wounds=[],streak={count:0,age:0},recoil=0,clock=0,vignette=null,feedAge=0,ghost=false,radioCheck=0,shownAmmo='',shownProgress='',kills=0;
     // ── Interfaz: iconos en los paneles que ya existen ──
     const el=(tag,cls,text)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(text!=null)node.textContent=text;return node;};
@@ -102,17 +102,19 @@
       feed.prepend(line);while(feed.children.length>4)feed.lastElementChild.remove();
       feedAge=4;
     }
-    function reset(){tracker.reset();numbers=[];mark=null;wounds=[];streak={count:0,age:0};recoil=0;kills=0;feed.replaceChildren();}
+    function reset(){tracker.reset();numbers=[];mark=null;wounds=[];streak={count:0,age:0};recoil=0;kills=0;feel?.reset();feed.replaceChildren();}
 
     function update(dt,state){
       clock+=dt;recoil=Math.max(0,recoil-dt*5);streak.age=Math.max(0,streak.age-dt);
       if(mark&&(mark.age+=dt)>mark.life)mark=null;
       for(const n of numbers){n.age+=dt;n.span+=dt;n.y-=dt*(30-n.age*18);n.x+=n.drift*dt;}numbers=numbers.filter(n=>n.age<.75);
       for(const w of wounds)w.age+=dt;wounds=wounds.filter(w=>w.age<.9);
+      feel?.update(dt,state);
       if(feedAge>0&&(feedAge-=dt)<=0){feed.lastElementChild?.remove();if(feed.children.length)feedAge=.6;}
       for(const event of tracker.read(state)){
         if(event.type==='shot'){recoil=Math.min(1,recoil+(event.slot===4||event.slot===6?1:.45));continue;}
         if(event.type==='hurt'){wounds.push({age:0,angle:sourceAngle(state.player,event.direction,[...(state.enemies||[]),...(state.bosses||[]).map(b=>b.unit)])});continue;}
+        feel?.hit(event,state);
         // Los impactos seguidos de una ráfaga se suman en el mismo número, pero solo durante medio
         // segundo: con fuego continuo cada tanda deja el suyo en vez de un total que no para.
         const recent=numbers.find(n=>n.unit===event.unit&&n.age<.16&&n.span<.5);
@@ -178,6 +180,7 @@
         for(const p of away.slice(0,4))K.draw(c,'chevron',p.x,p.y,{rotate:p.angle,scale:p.seen?2:1,tint:p.seen?'#ff6a4d':null,alpha:.9});
         for(const {unit} of bosses)if(unit?.active&&unit.hp>0){const p=edgePoint(sx(unit.x),sy(unit.y-34),width,height,24);if(p){K.draw(c,'chevron',p.x,p.y,{rotate:p.angle,scale:2,tint:'#ff6a4d'});K.draw(c,'skull',p.x-Math.cos(p.angle)*18,p.y-Math.sin(p.angle)*18,{scale:1});}}
       }
+      feel?.draw(c,(x,y)=>[sx(x),sy(y)]);
       if(setting('hud.damage',1))for(const n of numbers){c.globalAlpha=clamp((.75-n.age)*4);text(c,String(Math.max(.1,Math.round(n.amount*10)/10)).replace('.',','),Math.round(sx(n.x)),Math.round(sy(n.y)),n.kill?'#ff8d5c':'#ffffff',n.kill?13:11);c.globalAlpha=1;}
       const ammo=ammoState(encounter,player),alive=encounter.hp>0&&!(player.transform>0);
       if(setting('hud.sight',1)&&alive){

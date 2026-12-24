@@ -4,9 +4,13 @@
   function spatial(source,listener,range=850){
     if(!source||!listener)return{gain:1,pan:0};
     const distance=Math.hypot(source.x-listener.x,(source.y-listener.y)*1.15);
-    return{gain:Math.max(0,1-distance/range)**2,pan:Math.max(-.85,Math.min(.85,(source.x-listener.x)/400))};
+    return{gain:Math.max(0,1-distance/range)**2,far:Math.max(0,Math.min(.8,distance/range-.15)),pan:Math.max(-.85,Math.min(.85,(source.x-listener.x)/400))};
   }
-  function create(audio){
+  // Ataques de los jefes que el motor describe como peligros del suelo o del aire: [sonido, ganancia] al nacer
+  // y, si estallan contra el piso, al morir.
+  const HAZARDS={aimedRock:[['fistSwing',.6],['debris',.6]],rock:[['debris',.4],['titanBlast',.3]],fist:[['titanBlast',.42]],wave:[['wave',.5]],
+    tentacle:[['claw',.55],['splash',.3]],laser:[['orbital',.36]],pod:[['drone',.3],['explosion',.4]],missile:[['rocket',.35]],bomb:[['grenade',.4],['explosion',.45]]};
+  function create(audio,{mute=[]}={}){
     const history=new WeakMap(),seen=new WeakSet();let walking=0,lastPlayer=null,rumble=4;
     function state(o){let value=history.get(o);if(!value){value={};history.set(o,value);}return value;}
     function fresh(o){if(seen.has(o))return false;seen.add(o);return true;}
@@ -16,7 +20,7 @@
       if(weather){audio.loop('wind',(weather.wind||0)*.2);audio.loop('rain',(weather.rain||0)*.22);
         if(weather.bolt&&fresh(weather.bolt))audio.play('thunder',{gain:.85,pan:Math.max(-.7,Math.min(.7,(weather.bolt.x-p.x)/500))});
         if(weather.distant){rumble-=dt;if(rumble<=0){rumble=5+Math.random()*9;audio.play('distant',{gain:.3+Math.random()*.3,pan:Math.random()*1.6-.8});}}}
-      const emit=(name,source=p,extra={})=>audio.play(name,{...spatial(source,p),...extra});
+      const quiet=new Set(mute),emit=(name,source=p,extra={})=>{if(!quiet.has(name))audio.play(name,{...spatial(source,p),...extra});};
       const ep=state(e),pp=state(p),action=e.weaponAction;
       if(action&&(action.fighter?!action.soundHandled:!dischargesHandled||action.slot<3||action.slot>6)&&fresh(action)&&action.age<=dt+.02)
         emit(action.fighter?'fistSwing':root.ArcadeGoldenKey?.sound(weapons[action.slot],p)||weapons[action.slot]);
@@ -37,12 +41,12 @@
         if(n.hp>0&&n.phase==='missiles'&&h.marked&&!n.markers.length)emit('rocket',n);
         if(n.waves?.length&&!h.wave)emit('explosion',n);
         h.marked=!!n.markers?.length;h.wave=!!n.waves?.length;
-      }if(n.kind==='zombie'&&n.phase==='waking'&&h.phase!=='waking')emit('zombieRoar',n);if(n.kind==='zombie'){if(n.lunge!=null&&h.lunge==null)emit('wolfHurt',n,{...spatial(n,p),gain:spatial(n,p).gain*.6});h.lunge=n.lunge;}if(n.kind==='bat'&&n.phase==='wake'&&h.phase!=='wake')emit('bat',n);h.phase=n.phase;if(n.kind==='knife'&&n.attackAge>=.24&&(h.attackAge==null||h.attackAge<.24))emit('knife',n);if(h.hp!==undefined&&n.hp<h.hp)emit('hurt',n);h.attackAge=n.attackAge;h.flash=n.flash;h.hp=n.hp;}
+      }if(n.kind==='zombie'&&n.phase==='waking'&&h.phase!=='waking')emit('zombieRoar',n);if(n.kind==='zombie'){if(n.lunge!=null&&h.lunge==null)emit('wolfHurt',n,{...spatial(n,p),gain:spatial(n,p).gain*.6});h.lunge=n.lunge;}if(n.kind==='bat'&&n.phase==='wake'&&h.phase!=='wake')emit('bat',n);h.phase=n.phase;if(n.kind==='knife'&&n.attackAge>=.24&&(h.attackAge==null||h.attackAge<.24))emit('knife',n);if(!root.ArcadeCombatFeel&&h.hp!==undefined&&n.hp<h.hp)emit('hurt',n);h.attackAge=n.attackAge;h.flash=n.flash;h.hp=n.hp;}
       for(const [b,roar] of [[e.boss,'whiteRoar'],[e.finalBoss,'blackRoar']]){
         if(!b)continue;const h=state(b);
         if(b.active&&!h.active)emit(roar,b);
         if(h.stage!==undefined&&b.stage!==h.stage&&b.stage===2)emit('zombieRoar',b);
-        if(h.hp!==undefined&&b.hp<h.hp)emit(b.hp<=0?'wolfDeath':'wolfHurt',b);
+        if(!root.ArcadeCombatFeel&&h.hp!==undefined&&b.hp<h.hp)emit(b.hp<=0?'wolfDeath':'wolfHurt',b);
         if((b.flash||0)>(h.flash||0))emit('rifle',b);
         if(b.phase!==h.phase){
           if(['attack','zClaw'].includes(b.phase))emit(b.kind==='kick'?'kick':'claw',b);
@@ -53,7 +57,7 @@
         }
         Object.assign(h,{active:b.active,stage:b.stage,hp:b.hp,phase:b.phase,flash:b.flash});
       }
-      if(e.tank){const t=e.tank,h=state(t);if(t.flash>(h.flash||0))emit('explosion',t,{gain:.6});if(t.launchFlash>(h.launchFlash||0))emit('rocket',t);if(h.damageStage!==undefined&&t.damageStage>h.damageStage)emit('debris',t);h.flash=t.flash;h.launchFlash=t.launchFlash;h.damageStage=t.damageStage;}
+      if(e.tank){const t=e.tank,h=state(t);if(t.flash>(h.flash||0))emit('cannon',t,{gain:.7});if(t.launchFlash>(h.launchFlash||0))emit('rocket',t);if(h.damageStage!==undefined&&t.damageStage>h.damageStage)emit('debris',t);h.flash=t.flash;h.launchFlash=t.launchFlash;h.damageStage=t.damageStage;}
       for(const b of e.bullets||[])if(b.tankGrenade&&fresh(b))emit('grenade',b);
       for(const blast of e.explosions||[])if(fresh(blast))emit(blast.kind==='plasma'?'splash':'explosion',blast);
       let rubble=null;for(const d of e.debris||[])if(fresh(d))rubble=d;if(rubble)emit('debris',rubble);
@@ -78,8 +82,16 @@
     }
     // Recargas que ya venían en curso (partida reanudada): no son un lanzamiento nuevo.
     function prime(powers){if(!powers)return;const h=state(powers);for(const [id,wait] of Object.entries(powers.cooldowns||{}))h[id]=wait;}
-    return{update,prime};
+    // Jefes de las misiones 6 a 8: el aviso de cada ataque y lo que lanza. `tell` es el sonido del aviso.
+    const thrown=new Map();
+    function boss(b,hazards,p,tell=['steelTear',.22]){
+      if(b){const h=state(b);if(h.phase!==undefined&&b.phase!==h.phase&&/Warn$/.test(b.phase||''))audio.play(tell[0],{...spatial(b,p),gain:tell[1]});h.phase=b.phase;}
+      const live=new Set(hazards||[]);
+      for(const h of live)if(!thrown.has(h)){thrown.set(h,h.type);const s=HAZARDS[h.type]?.[0];if(s&&h.age<.2)audio.play(s[0],{...spatial({x:h.x??h.aimX??p.x,y:p.y},p),gain:s[1]});}
+      for(const [h,type]of thrown)if(!live.has(h)){thrown.delete(h);const s=HAZARDS[type]?.[1];if(s&&b?.hp>0)audio.play(s[0],{...spatial({x:h.x??p.x,y:p.y},p),gain:s[1]});}
+    }
+    return{update,prime,boss};
   }
-  const api={create,spatial,weapons};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeSoundEvents=api;
+  const api={create,spatial,weapons,HAZARDS};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeSoundEvents=api;
 })(typeof window!=='undefined'?window:globalThis);
 

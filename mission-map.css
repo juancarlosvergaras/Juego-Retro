@@ -221,3 +221,20 @@ canvas.hit-shake{animation:hit-shake .15s linear}
 @media(min-width:721px) and (orientation:landscape){
   .mission-map .map-node{--node:clamp(29px,8.2cqw,76px)}
 }
+
+/* Los especiales son estrellas, no círculos: el retrato se recorta y el borde es otra estrella un poco mayor. */
+.map-node.special{--star:polygon(50.0% 1.4%,67.3% 28.1%,97.6% 36.6%,78.1% 61.7%,79.4% 93.7%,50.0% 82.5%,20.6% 93.7%,21.9% 61.7%,2.4% 36.6%,32.7% 28.1%);--edge:#8a6f3c;filter:drop-shadow(0 4px 6px #000a)}
+.map-node.special::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:calc(var(--node)*1.34);height:calc(var(--node)*1.34);transform:translate(-50%,-50%);clip-path:var(--star);background:var(--edge);transition:transform .15s,background .15s}
+.mission-map .map-node.special .map-thumb{width:calc(var(--node)*1.18);height:calc(var(--node)*1.18);margin:calc(var(--node)*-.09);border:0;border-radius:0;box-shadow:none;clip-path:var(--star);animation:none}
+.map-node.special.open{--edge:#f7b64c}.map-node.special.done{--edge:#8fe3cf}.map-node.special.locked{--edge:#4c5a68}
+.map-node.special.finale:not(.locked){--edge:linear-gradient(160deg,#fff3b0,#ffcf3e 45%,#c9741a);animation:map-star 2.4s ease-in-out infinite}
+.map-node.special:hover,.map-node.special:focus-visible{--edge:#ffe294}
+.map-node.special.selected{--edge:#ffe294;filter:drop-shadow(0 0 7px #ffe29488) drop-shadow(0 6px 8px #000c)}
+.map-node.special:hover::before,.map-node.special:focus-visible::before{transform:translate(-50%,-50%) scale(1.08)}
+.map-node.special.selected::before{transform:translate(-50%,-50%) scale(1.14)}
+.map-node.special.locked.selected{--edge:#9fb4c4;filter:drop-shadow(0 0 6px #9fb4c466)}
+.mission-map .map-node.special .map-name{margin-top:calc(var(--node)*.02)}
+.map-road.to-special{stroke:#d9a94ecc;stroke-width:4;stroke-dasharray:2 8}
+.map-legend .star::before{border:0;border-radius:0;width:15px;height:15px;background:#f7b64c;clip-path:polygon(50.0% 1.4%,67.3% 28.1%,97.6% 36.6%,78.1% 61.7%,79.4% 93.7%,50.0% 82.5%,20.6% 93.7%,21.9% 61.7%,2.4% 36.6%,32.7% 28.1%)}
+@keyframes map-star{50%{filter:drop-shadow(0 0 10px #ffcf3e99) drop-shadow(0 4px 6px #000a)}}
+@media (prefers-reduced-motion:reduce){.map-node.special.finale:not(.locked){animation:none}}

@@ -125,6 +125,8 @@
    if(s.ending>=0)runEnding();else if(s.travel>=0&&Stage){p.vx=Stage.crossing(s.travel,s.travelX-City.widths[s.travelFrom]+960).vx;p.facing=1;p.grounded=true;}
    ArcadeSoldierAnimation.advanceWalk(p,dt);sceneSounds(...ages);
   }
+  // El aviso de cada ataque del jefe y lo que lanza.
+  soundEvents?.boss?.(s.boss?.active?s.boss:null,s.hazards,p,['armorImpact',.4]);
   indicators?.update(dt,combatView());for(const ev of events){
    if(ev.type==='streetSound'){const pos=ArcadeSoundEvents.spatial({x:ev.x,y:p.y},p);audio.play(ev.name,{...pos,gain:pos.gain*(ev.gain??1)});}
    if(ev.type==='collapseSound')audio.play(ev.name,{gain:ev.gain,pan:.12});

@@ -71,12 +71,14 @@
   saved.dead=false;saved.ending=false;started=true;paused=false;clear();menu.hidden=true;canvas.inert=false;audio.setRunning(true);canvas.focus({preventScroll:true});if(!scene)save();if(entry)history.replaceState(null,'',PAGE);};
  $('pause-two').onclick=()=>paused?play.click():pause();$('show-shortcuts').onclick=()=>{const panel=$('shortcuts'),button=$('show-shortcuts');panel.hidden=!panel.hidden;button.textContent=panel.hidden?'Ver controles':'Ocultar controles';button.setAttribute('aria-expanded',String(!panel.hidden));};$('restart').onclick=()=>leave(PAGE+'?entry=select');
  mainMenu=ArcadeMainMenu.create({mission:'puerto',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.setRunning(false);},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
-  onShop(place){ArcadeShopUI.permanent(place,profile,store,null,()=>{tuneUp();audio.play('pickup',{gain:.5});});return true;}});
+  onShop(place){ArcadeShopUI.permanent(place,profile,store,null,()=>{tuneUp();});return true;}});
  $('open-main-menu').onclick=()=>mainMenu.show();
 
  // ── Órdenes: el mismo idioma de teclas, mando y pantalla táctil que en las demás misiones ──
  const touching=()=>!!window.ArcadeMobile?.active||document.documentElement.classList.contains('mobile-play');
- const COVER=['Space','ShiftLeft','ShiftRight','KeyL'],RELOAD=['KeyR','KeyF'],BOMB=['KeyG','KeyE'],NEXT=['BracketRight','KeyT','KeyH'],PREV=['BracketLeft'];
+ const COVER=['Space','KeyS','ShiftLeft','ShiftRight','KeyL'],RELOAD=['KeyR','KeyF'],BOMB=['KeyG','KeyE'],NEXT=['BracketRight','KeyT','KeyH'],PREV=['BracketLeft'];
+ // Las flechas llevan la mira; A y D mueven a Cap: no pueden ser la misma orden.
+ window.ArcadeControls?.reserveKeys?.(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']);
  function press(code){if(paused||story.briefingOpen())return;
   if(scene){if(code==='Space'||code==='Enter')endScene();return;}
   keys.add(code);if(locked())return;
@@ -107,17 +109,19 @@
  }
  function orders(dt){
   if(locked()){firePointers.clear();queue.clear();return{};}
-  const input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))});
-  const pads=[...(navigator.getGamepads?.()||[])].filter(Boolean),stick=pads.map(g=>[(g.axes[0]||0)+(g.axes[2]||0),(g.axes[1]||0)+(g.axes[3]||0)]).find(a=>Math.hypot(...a)>.2);
+  // A y D (o el stick izquierdo) corren a Cap a los lados de su puesto; las flechas (o el derecho) llevan la mira.
+  const input=ArcadeControls.decorate({left:keys.has('KeyA'),right:keys.has('KeyD'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))});
+  // Un mando con una sola palanca, como las pistolas antiguas, la usa para apuntar.
+  const pads=[...(navigator.getGamepads?.()||[])].filter(Boolean),single=pads.some(g=>g.axes.length<4&&Math.hypot(g.axes[0]||0,g.axes[1]||0)>.2),stick=pads.map(g=>g.axes.length<4?[g.axes[0]||0,g.axes[1]||0]:[g.axes[2]||0,g.axes[3]||0]).find(a=>Math.hypot(...a)>.2);
   const cursor=pointer?.cursor;if(cursor&&lastAim==='mouse')reticle={x:cursor.x,y:cursor.y};
-  if(stick)glide(stick[0],stick[1],dt);else glide((input.right?1:0)-(input.left?1:0),(input.down?1:0)-(input.up?1:0),dt);
-  const pick=[0,1,2,3].find(i=>queue.has('pick'+i)),result={aim:{...reticle},fire:input.fire,tap:queue.has('fire'),cover:COVER.some(k=>keys.has(k)),reload:queue.has('reload'),grenade:queue.has('grenade'),weapon:queue.has('next')?1:queue.has('prev')?-1:0};
+  if(stick)glide(stick[0],stick[1],dt);else glide((keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0),(keys.has('ArrowDown')?1:0)-(keys.has('ArrowUp')?1:0),dt);
+  const pick=[0,1,2,3].find(i=>queue.has('pick'+i)),result={aim:{...reticle},side:single?0:(input.right?1:0)-(input.left?1:0),fire:input.fire,tap:queue.has('fire'),cover:!single&&COVER.some(k=>keys.has(k)&&!(touching()&&k.startsWith('Shift')))||single&&['Space','KeyL'].some(k=>keys.has(k)),reload:queue.has('reload'),grenade:queue.has('grenade'),weapon:queue.has('next')?1:queue.has('prev')?-1:0};
   if(pick!==undefined)result.pick=pick;queue.clear();return result;
  }
 
  // ── Sucesos: sonido, avisos y puesta en escena ──
  const GUNS={pistola:['pistol',.42],ak:['rifle',.3],escopeta:['shotgun',.5],sabueso:['rocket',.55],laser:['laser',.34],super:['minigun',.3]};
- const sounds={metal:['coverHit',.14],shield:['armorImpact',.32],break:['coverBreak',.42],glass:['debris',.5],boom:['explosion',.55],burst:['explosion',.34],crash:['steelTear',.55],patrol:['titanBlast',.5],thud:['land',.3],saved:['pickup',.4],loot:['pickup',.5],intercept:['coverBreak',.45],cover:['coverHit',.5],hurt:['hurt',.55],reload:['reload',.5],empty:['door',.25],swap:['door',.22],throw:['grenade',.45],stick:['grenade',.4],lob:['grenade',.3],grab:['steelTear',.35],hurl:['titanBlast',.35],roar:['blackRoar',.6],giantHurt:['zombieRoar',.5],giantDown:['titanBlast',.7],snap:['steelTear',.6],missile:['rocket',.4],charge:['orbital',.3],beam:['plasma',.6],raise:['steelTear',.4],slam:['titanBlast',.6],claw:['claw',.5],cancel:['steelTear',.4],crack:['coverBreak',.55],part:['titanBlast',.7],bossRoar:['leviathan',.7],bossBlast:['explosion',.5],bossDown:['titanBlast',.8]};
+ const sounds={metal:['coverHit',.14],shield:['armorImpact',.32],break:['coverBreak',.42],glass:['debris',.5],boom:['explosion',.55],burst:['explosion',.34],crash:['steelTear',.55],patrol:['titanBlast',.5],thud:['land',.3],saved:['pickup',.4],loot:['pickup',.5],intercept:['coverBreak',.45],cover:['coverHit',.5],sidestep:['step',.4],kill:['fleshHit',.2],stop:['uiSelect',.3],loaded:['door',.2],wave:['bossAlarm',.16],hurt:['hurt',.55],reload:['reload',.5],empty:['door',.25],swap:['door',.22],throw:['grenade',.45],stick:['grenade',.4],lob:['grenade',.3],grab:['steelTear',.35],hurl:['titanBlast',.35],roar:['blackRoar',.6],giantHurt:['zombieRoar',.5],giantDown:['titanBlast',.7],snap:['steelTear',.6],missile:['rocket',.4],charge:['orbital',.3],beam:['plasma',.6],raise:['steelTear',.4],slam:['titanBlast',.6],claw:['claw',.5],cancel:['steelTear',.4],crack:['coverBreak',.55],part:['titanBlast',.7],bossRoar:['leviathan',.7],bossBlast:['explosion',.5],bossDown:['titanBlast',.8]};
  const ENEMY={plasma:['plasma',.2],rayo:['thunder',.22],bullet:['turret',.2]};
  const LOTS=['LOTE UNO · INFANTERÍA','LOTE DOS · FAUNA EXTERIOR','LOTE TRES · MANO DE OBRA','LOTE CUATRO · GUARDIA MECÁNICA','LOTE CINCO · UN CAZADOR'];
  function shake(amount){if(presentation)presentation.timeline.state.shake=Math.max(presentation.timeline.state.shake,amount);}
@@ -129,10 +133,13 @@
    case'coins':coins(v.amount);break;
    case'loot':notify(v.name||'Recogido',1.8);break;
    case'innocent':audio.play('scream',{gain:.45,variant:v.count%3});notify(v.count>=5?'Cinco inocentes':'¡Inocente! '+v.count+' de 5 · −'+v.fine+' monedas',3.4);shake(.4);break;
+   case'whiz':audio.play('ricochet',{gain:v.dodge?.34:.24,pan:Math.random()*1.2-.6});if(v.dodge)audio.play('fistSwing',{gain:.3});break;
+   case'chip':case'dust':if(Math.random()<.3)audio.play('ricochet',hear(v,.26));else audio.play('coverHit',hear(v,.1));break;
+   case'kill':if(v.head)audio.play('critical',{gain:.5});break;
    case'empty':if(s.reserve[s.gun]<=0)notify('Sin munición de reserva · Cambia de arma',2);break;
    case'stop':mark=Rules.checkpoint(s);ArcadeProgression.save(profile,store);if(v.fresh){reward('scene'+v.scene,400);presentation?.title('ESCENA '+(v.scene+1)+' · '+LOTS[v.scene],Rules.SCENES[v.scene],'Punto de control · Salud y munición repuestas');}else notify(Rules.SPOTS[v.stop]+' · Punto de control');
     if(v.stop===5)once('coloso','intro','EL COLOSO','Rompe los contenedores en el aire · Dispárale a la cabeza');save();break;
-   case'clear':notify(v.scene?'Escena superada · Avanza':'Despejado · Avanza',2);break;
+   case'clear':notify(v.scene?'Escena superada · Cap avanza':'Zona despejada · Cap avanza',2);break;
    case'giantDown':presentation?.defeat('COLOSO ABATIDO','La barricada resiste');slow=.8;shake(.8);break;
    case'snap':shake(.6);break;
    case'raise':if(once('rise','intro','LEVIATÁN','El comprador número trece · Rómpelo por piezas'))audio.play('shipHorn',{gain:.4});break;
@@ -177,17 +184,17 @@
   const cam=Rules.pose(s),lens=PuertoMotor.camera(cam),at=(x,y,z)=>PuertoMotor.project(lens,x,y,z,W,H),view=n=>{const q=at(n.x,n.y-(n.sink||0),n.z);return q&&{x:q.x,y:q.y,scale:q.k,depth:q.depth+2};};
   const units=s.enemies.filter(n=>!n.pinned);for(const n of units){n.type=n.kind;n.size??={w:.9*n.big,h:1.9*n.big};const dx=(n.x-cam.x)*Math.cos(cam.yaw)+(n.z-cam.z)*Math.sin(cam.yaw);n.side=dx>0?.4:-.4;}
   const list=scope.read(units,view,W,H),bosses=[];
-  const chief=(spot,hp,max,name,id)=>{const q=spot&&at(spot[0],spot[1],spot[2]);const unit=chiefs[id]??={active:true};unit.hp=hp;unit.maxHp=max;unit.x=q?.x??480;unit.y=(q?.y??200)+30;unit.w=60;unit.h=70;bosses.push({unit,name});};
+  const chief=(spot,hp,max,name,id)=>{const q=spot&&at(spot[0],spot[1],spot[2]);const unit=chiefs[id]??={active:true,matter:id==='giant'?'alien':'metal'};unit.hp=hp;unit.maxHp=max;unit.x=q?.x??480;unit.y=(q?.y??200)+30;unit.w=60;unit.h=70;bosses.push({unit,name});};
   if(s.giant&&s.stop===5&&!s.giant.gone)chief(Rules.giantPose(s)?.spots.head,s.giant.hp,s.giant.maxHp,'El Coloso','giant');
   if(s.boss&&!s.boss.gone&&s.stop>=12&&s.boss.rise>=1){const v=Rules.bossPose(s);for(const id of Rules.STAGES[s.boss.stage]||[]){const q=s.boss.parts[id];chief(v?.spots[id],q.hp,q.max,q.name,id);}}
-  return{player:pilot,encounter:hull,foot:46,enemies:list,bosses};
+  return{player:pilot,encounter:hull,foot:46,enemies:list,bosses,ownFx:true};
  }
  const chiefs={};
  const active=()=>started&&!scene&&s.mode==='play';
  function drawIndicators(){if(!active())return;indicators?.draw(ctx,{...combatView(),camera:{x:0,y:0},zoom:1,pointer:null});}
  function missionProgress(){if(!active())return null;const at=Math.floor(s.stop/3),alive=s.enemies.filter(n=>n.hp>0).length;
   return{axis:'x',value:Rules.progress(s),label:Rules.SCENES[at].toUpperCase()+' · POSICIÓN '+(s.stop%3+1)+' / 3',
-   objective:s.phase==='walk'?'Avanza a la siguiente posición':s.stop===5&&!s.giant?.dead?'Derriba al Coloso: dispárale a la cabeza':s.stop>=12?s.boss?.rise<1?'Algo sube del agua':['Rompe los lanzamisiles y el cañón','Arranca la garra y el blindaje','Apaga el visor y destruye el núcleo'][s.stop-12]:alive?'Despeja «'+Rules.SPOTS[s.stop]+'»':'Atento: llegan más',
+   objective:s.phase==='walk'?'Avanzando a la siguiente posición':s.stop===5&&!s.giant?.dead?'Derriba al Coloso: dispárale a la cabeza':s.stop>=12?s.boss?.rise<1?'Algo sube del agua':['Rompe los lanzamisiles y el cañón','Arranca la garra y el blindaje','Apaga el visor y destruye el núcleo'][s.stop-12]:alive?'Despeja «'+Rules.SPOTS[s.stop]+'»':'Atento: llegan más',
    marks:[3,6,9,12].map(n=>({at:n/15,icon:n===6||n===12?'skull':'flag',done:s.stop>=n}))};}
  function context(){
   const phone=touching(),g=s.guns[s.gun];if(noticeAge>0)return notice;
@@ -196,7 +203,7 @@
   if(s.clips[s.gun]<=0&&!s.reloading)return phone?'Cargador vacío · Pulsa Cubrirse':'Cargador vacío · Clic derecho recarga a cubierto';
   if(s.shells.some(b=>b.hp>0&&b.kind==='container'))return'¡Contenedor! Revienta la carga en el aire o cúbrete';
   if(s.shells.some(b=>b.hp>0))return'Derriba los proyectiles marcados antes de que lleguen';
-  if(s.stop===0)return phone?'Toca a los enemigos para disparar · Cubrirse también recarga':'Apunta y haz clic · Mantén el clic derecho para cubrirte y recargar';
+  if(s.stop===0)return phone?'Toca a los enemigos para disparar · La palanca te corre a los lados':'Clic: disparar · A y D: correrte a los lados · Clic derecho: cubrirte y recargar';
   if(s.stop===1)return phone?'Bomba lanza una granada adhesiva':'La rueda o 1–4 cambian de arma · G lanza una granada';
   if(s.stop===6)return'A la cabeza caen antes · No dejes que te agarren';
   return s.phase==='walk'?'Corriendo a cubierto':g.name+' · Los barriles rojos explotan';
@@ -209,7 +216,7 @@
  const ICONS={pistola:'bullet',laser:'bolt',ak:'bullet',super:'bullet',escopeta:'shell',sabueso:'rocket'};
  function cabinView(){
   const g=s.guns[s.gun],clip=s.clips[s.gun],reserve=v=>s.resources||!Number.isFinite(v)?'∞':String(v),busy=s.reloading>0,share=busy?1-s.reloading/s.reload:clip/g.clip;
-  p.cockpit={fire:'Disparar',jump:'Cubrirse',kick:'Recarga',form:'Arma',hook:'Bomba ×'+s.grenades,weapon:g.name+' · '+clip+'/'+reserve(s.reserve[s.gun]),status:'Inocentes heridos '+s.innocent+'/5',gauge:busy?'Recargando':'Cargador '+clip,aux:'A salvo '+s.rescued,hull:Math.ceil(s.hp),stick:'MOVER LA MIRA'};
+  p.cockpit={fire:'Disparar',jump:'Cubrirse',kick:'Recarga',form:'Arma',hook:'Bomba ×'+s.grenades,weapon:g.name+' · '+clip+'/'+reserve(s.reserve[s.gun]),status:'Inocentes heridos '+s.innocent+'/5',gauge:busy?'Recargando':'Cargador '+clip,aux:'A salvo '+s.rescued,hull:Math.ceil(s.hp),stick:'MOVERSE · ABAJO: CUBRIRSE'};
   return{label:'SALUD',hull:Math.max(0,s.hp),max:100,weapon:g.name,count:clip+' / '+reserve(s.reserve[s.gun]),unit:busy?'RECARGANDO':clip?'CARGADOR / RESERVA':'¡RECARGA!',gauge:{label:busy?'RECARGA':'CARGADOR',value:share},aux:{label:'INOCENTES',ready:true,left:0,text:s.innocent+' / 5'},status:'A salvo '+s.rescued+' · Racha ×'+s.combo+' · Precisión '+Math.round(100*s.landed/Math.max(1,s.shots))+' % · Mejoras en la tienda (ESC)',
    slots:[...s.guns.map((n,i)=>({id:'gun'+i,key:String(i+1),icon:ICONS[n.id],name:n.name,status:s.clips[i]+' / '+reserve(s.reserve[i]),ratio:s.gun===i&&busy?share:s.clips[i]+(Number.isFinite(s.reserve[i])?s.reserve[i]:1)>0?1:0,active:s.gun===i,onUse:back(()=>queue.add('pick'+i))})),
     {id:'bomb',key:'G',icon:'grenade',name:'Lapas',status:'×'+s.grenades,ratio:s.grenades?1:0,active:s.thrown>0,onUse:back(()=>queue.add('grenade'))},{id:'cover',key:'ESP',icon:'shield',name:'Cubrirse',status:s.cover>.5?'A cubierto':'Recarga',ratio:1,active:s.cover>.5}]};
@@ -218,7 +225,7 @@
   host.classList.toggle('port-cinematic',!!scene);host.classList.toggle('port-play',active());mirror();hud.update(locked());cabin.update(cabinView());const info=missionProgress(),at=Math.floor(s.stop/3);
   $('stars-two').textContent=points().toLocaleString('es-CO')+' puntos · '+s.kills+(s.kills===1?' baja':' bajas');$('region-two').textContent=opening()?'Puerto Cobalto · Llegada':ending()?'Reina de Hierro · Amanecer':Rules.SPOTS[s.stop];
   $('route-two').value=info?info.value*100:ending()?100:0;$('distance-two').textContent='POSICIÓN '+(s.stop+1)+' / 15';
-  $('context-two').textContent=context();$('state').textContent=Rules.SCENES[at];$('hook-status').textContent='CLIC · DISPARAR / CLIC DERECHO · CUBRIRSE Y RECARGAR / G · GRANADA';bossBar();
+  $('context-two').textContent=context();$('state').textContent=Rules.SCENES[at];$('hook-status').textContent='CLIC · DISPARAR / A D · MOVERSE / CLIC DERECHO · CUBRIRSE Y RECARGAR / G · GRANADA';bossBar();
  }
  function showIndicators(){indicators?.panels({player:pilot,encounter:hull});indicators?.progress(missionProgress());}
 

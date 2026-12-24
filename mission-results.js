@@ -26,7 +26,7 @@
         button.type='button';button.className='results-route';bind(button,action);
         next.parentElement.append(button);
       }
-      bind(next,n);bind(retry,r);layer.hidden=false;(n?next:retry).focus({preventScroll:true});
+      bind(next,n);bind(retry,r);layer.hidden=false;root.ArcadeInterfaceSound?.play('missionDone',{gain:.6});(n?next:retry).focus({preventScroll:true});
     }
     layer.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Tab'){const items=[...layer.querySelectorAll('.results-actions button')].filter(b=>!b.hidden);if(items.length<2){e.preventDefault();return;}e.preventDefault();items[(items.indexOf(doc.activeElement)+(e.shiftKey?-1:1)+items.length)%items.length].focus();}});
     return{show,hide,isOpen:()=>!layer.hidden};

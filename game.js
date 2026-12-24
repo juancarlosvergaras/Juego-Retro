@@ -97,8 +97,8 @@
     const say=text=>{document.getElementById('shop-message').textContent=text;};
     ArcadeShopUI.render(document.getElementById('shop-list'),{profile,inventory:encounter.inventory,catalog:ArcadeProgression.catalog,flash:shopFlash,
       onEquip(id){profile.equipped=id;persist();shopFlash=null;drawShop();},
-      onBuy(id){if(arrival?.active){say('La tienda abre al bajar del jeep.');drawShop();return;}const result=ArcadeProgression.buy(profile,id);say(result.message);if(result.ok){ArcadeProgression.apply(profile,player,encounter);fuelMax=player.fuelMax;persist();sound.play('pickup',{gain:.5,ui:true});shopFlash=id;}drawShop();},
-      onBuyWeapon(slot){if(arrival?.active){say('La tienda abre al bajar del jeep.');drawShop();return;}const result=ArcadeArmory.buy(profile,encounter.inventory,slot);say(result.message);if(result.ok){persist();rememberLoadout();sound.play('pickup',{gain:.5,ui:true});shopFlash='w'+slot;}drawShop();}});
+      onBuy(id){if(arrival?.active){say('La tienda abre al bajar del jeep.');drawShop();return;}const result=ArcadeProgression.buy(profile,id);say(result.message);if(result.ok){ArcadeProgression.apply(profile,player,encounter);fuelMax=player.fuelMax;persist();sound.play('uiBuy',{gain:.6,ui:true});shopFlash=id;}else window.ArcadeInterfaceSound?.play('uiDeny');drawShop();},
+      onBuyWeapon(slot){if(arrival?.active){say('La tienda abre al bajar del jeep.');drawShop();return;}const result=ArcadeArmory.buy(profile,encounter.inventory,slot);say(result.message);if(result.ok){persist();rememberLoadout();sound.play('uiBuy',{gain:.6,ui:true});shopFlash='w'+slot;}else window.ArcadeInterfaceSound?.play('uiDeny');drawShop();}});
     shopFlash=null;
   }
   document.getElementById('show-shop').onclick=()=>{const shop=document.getElementById('shop');shop.hidden=!shop.hidden;if(!shop.hidden)drawShop();};

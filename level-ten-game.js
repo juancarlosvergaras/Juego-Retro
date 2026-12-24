@@ -133,7 +133,7 @@
   const units=[...s.enemies.filter(n=>n.defeat==null),...s.sites.filter(n=>near(n,118))];
   for(const n of units){n.side=side(n);n.size=n.kind==='carrier'?bossSize:n.kind==='relay'||n.kind==='battery'?siteSize:Cenit.model(n).size;}
   const list=scope.read(units,spot,W,H),boss=list.find(v=>v.source.kind==='carrier');
-  return{player:pilot,encounter:hull,foot:46,enemies:list.filter(v=>v!==boss),bosses:boss?[{unit:boss,name:'El Cénit'}]:[]};
+  return{player:pilot,encounter:hull,foot:46,matter:'metal',enemies:list.filter(v=>v!==boss),bosses:boss?[{unit:boss,name:'El Cénit'}]:[]};
  }
  const clampSide=v=>Math.max(-1,Math.min(1,v));
  function missionProgress(){

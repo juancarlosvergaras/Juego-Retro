@@ -70,9 +70,9 @@
         'Compra '+kit.missing+(kit.missing===1?' mejora':' mejoras')+' a tu elección. Cada nivel comprado y cada poder de pago cuentan para toda la campaña.';
       render(list,{profile,catalog,permanent:true,flash,onBuy(id){
         const next=JSON.parse(JSON.stringify(profile)),result=P.buy(next,id);
-        if(!result.ok){status.textContent=result.message;return;}
+        if(!result.ok){status.textContent=result.message;root.ArcadeInterfaceSound?.play('uiDeny');return;}
         if(!P.save(next,store)){status.textContent='No se pudo guardar. Conservas tus puntos.';return;}
-        Object.assign(profile,next);draw(id);onChange?.(profile);
+        Object.assign(profile,next);root.ArcadeInterfaceSound?.play('uiBuy',{gain:.6});draw(id);onChange?.(profile);
       }});
       // No permitir que una compra cara deje incompleto un equipo que ya se podía pagar.
       if(kit.missing>1&&!kit.shortfall)for(const b of list.querySelectorAll('[data-upgrade]:enabled')){

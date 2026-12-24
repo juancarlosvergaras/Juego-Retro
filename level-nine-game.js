@@ -176,7 +176,7 @@
   const boat=spot(s.player);if(boat){pilot.x=boat.x;pilot.y=boat.y;}pilot.hitDirection=s.impact&&s.impact.until>s.t?-s.impact.side:0;
   hull.hp=s.hp;hull.shotSerial=s.shotSerial||0;hull.cooldown=Math.max(0,s.missile);
   const list=scope.read(s.rivals.map(n=>{n.size=sizes[n.type];n.side=Math.sign(n.x-s.player.x)*Math.min(1,Math.abs(n.x-s.player.x)/18);return n;}),spot,W,H),boss=list.find(v=>v.source.boss);
-  return{player:pilot,encounter:hull,foot:64,enemies:list.filter(v=>v!==boss),bosses:boss?[{unit:boss,name:'Patrullera insignia'}]:[]};
+  return{player:pilot,encounter:hull,foot:64,matter:'metal',enemies:list.filter(v=>v!==boss),bosses:boss?[{unit:boss,name:'Patrullera insignia'}]:[]};
  }
  const decks=['Muelle','Taller','Bombas','Grúas','Control'];
  function missionProgress(){

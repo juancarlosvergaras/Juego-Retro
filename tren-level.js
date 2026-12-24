@@ -26,7 +26,7 @@
   text:{start:'Cruza el vestíbulo hasta el andén 13',pause:'El expreso queda detenido mientras consultas el menú.',unsaved:'El navegador bloqueó el guardado de las armas nuevas. Puedes volver a intentarlo.',arrival:'Estación Central · Llegada',rescue:'Taller del Expreso · Final',enter:'Entrar en la estación'},
   loops(audio,s){audio.loop('train',Q.moving(s)?.05+.17*Math.min(1,s.ride.v/500):0,0,Math.max(.25,s.ride.v/520));},
   sounds:{doors:['door',.6],whistle:['trainWhistle',.6],brakes:['railBrake',.5],stopped:['steelTear',.35],screech:['railBrake',.4],jolt:['steelTear',.45],clang:['anvil',.5],thud:['kick',.5],dazed:['wolfHurt',.3],wind:['fistSwing',.3],
-   wrench:['axe',.5],drum:['grenade',.4],wheel:['steelTear',.4],hook:['wind',.5],scrap:['coverHit',.5],cart:['jeep',.45],loco:['trainWhistle',.55]},
+   wrench:['axe',.5],drum:['grenade',.4],wheel:['steelTear',.4],hook:['fistSwing',.5],scrap:['coverHit',.5],cart:['debris',.4],loco:['trainWhistle',.55]},
   bosses:{inspector:['EL REVISOR','Se aparta de tus golpes · Castígalo tras la embestida'],gunner:['ARTILLERO DEL CONVOY','Cruza su línea entre ráfagas y pega cuando recaliente'],engineer:['HOLLÍN, EL MAQUINISTA','Lee qué coge: llave, bidón, rueda, cadena o gancho']},
   fallen:{inspector:'El andén 13 queda libre',gunner:'Nadie más dispara desde la lona',engineer:'La caja sigue latiendo al fondo del taller'},
   said:{overheat:'¡Cañón recalentado! Acércate al artillero',doors:'',whistle:'El Expreso 13 está en marcha',stopped:'Terminal de la Sierra · Baja y sigue',dazed:'¡Hollín está mareado! Es tu momento',brakes:'El tren frena: llegas a la terminal'},

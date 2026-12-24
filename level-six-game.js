@@ -1,7 +1,7 @@
 (() => {
  'use strict';
   if(window.ArcadeCampaign?.guardEntry && !ArcadeCampaign.guardEntry('m6'))return;
- const $=id=>document.getElementById(id),canvas=$('level-two'),ctx=canvas.getContext('2d'),menu=$('level-two-menu'),play=$('play-two'),audio=ArcadeAudio.create();
+ const $=id=>document.getElementById(id),canvas=$('level-two'),ctx=canvas.getContext('2d'),menu=$('level-two-menu'),play=$('play-two'),audio=ArcadeAudio.create(),soundEvents=window.ArcadeSoundEvents?.create?.(audio);
  // Historia, puesta en escena e indicadores compartidos con las misiones 1 a 5.
  const story=window.ArcadeMissionSixStory?.mount(canvas.parentElement),presentation=window.ArcadeBossPresentation?.create(canvas.parentElement,canvas),staged={};let briefed=false;
  const indicators=window.ArcadeCombatHud?.create({canvas,host:canvas.parentElement}),Mall=ArcadeMallWorld,Stage=window.ArcadeMallStage;
@@ -121,6 +121,8 @@
   }else if(s.ending>=0)ArcadeMissionCombat.aftermath(e,p,powers,dt,s.geometry.platforms);
   const sceneAge=s.ending,events=ArcadeMallWorld.update(s,p,e,input,dt);
   if(s.intro<Mall.INTRO||s.ending>=0){if(s.ending>=0)runEnding(dt);ArcadeSoldierAnimation.advanceWalk(p,dt);sceneSounds(sceneAge);}
+  // Pasos, saltos, caídas, explosiones, recogidas y ataques del jefe.
+  if(acting())soundEvents?.update({player:p,encounter:e,powers,dischargesHandled:true},dt);soundEvents?.boss?.(s.boss?.active?s.boss:null,s.hazards,p,['distant',.4]);
   indicators?.update(dt,combatView());for(const ev of events){if(ev.type==='rear'){notify('← Refuerzos por el pasillo');audio.play('land',{gain:.25,pan:-.75});}if(ev.type==='points'){score.total+=ev.amount;ArcadeProgression.credit(profile,ev.amount);notify(ev.text+' · +'+ev.amount);save();}if(ev.type==='checkpoint'){if(!ev.keepPowers){powers.beams=[];powers.drones=[];powers.turrets=[];powers.effects=[];}notify(ev.text);audio.play('pickup',{gain:.5});save();}if(ev.type==='pickup')notify(ev.text);
    if(ev.type==='scan'){audio.play('pickup',{gain:.3});audio.play('shield',{gain:.2});}
    if(ev.type==='boss'){presentation?.intro('EL COLOSO','Lote 12 · Piedra que respira');audio.play('distant',{gain:.5});}

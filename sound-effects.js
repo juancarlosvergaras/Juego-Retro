@@ -6,25 +6,32 @@
   // CC BY 3.0, https://creativecommons.org/licenses/by/3.0/ (license included with archive).
   // CC0 footsteps: https://opengameart.org/content/footsteps-0
   // CC0 firework recording by rubberduck: https://opengameart.org/content/25-cc0-bang-firework-sfx
-  const recordings={pistol:'assets/audio/pistola.wav',rifle:'assets/audio/fusil.wav',shotgun:'assets/audio/escopeta.wav',
-    step:'assets/audio/paso-1.ogg',otherStep:'assets/audio/paso-2.ogg',explosion:'assets/audio/detonacion.ogg'};
-  const names=['knife','axe','pistol','shotgun','rifle','rocket','bow','crossbow','grenade','explosion','debris','whiteRoar','blackRoar','zombieRoar','wolfHurt','wolfDeath','claw','kick','punch','fistSwing','scream','brake','carHorn','door','pickup','heal','cryo','wave','drone','turret','orbital','shield','hurt','jump','land','step','grip','splash','plasma','bat','thunder','distant','coverHit','coverBreak','steelTear','titanBlast','trainWhistle','railBrake','anvil','laser','minigun','reload','shipHorn','leviathan'];
+  // Esas grabaciones son la capa real de los disparos y de la explosión en las hojas que crea
+  // assets/audio/build-efectos.py; sound-bank.js las reparte. Lo que sigue siendo síntesis en directo
+  // es la reserva que suena mientras las hojas llegan o si no se pueden descargar.
+  const names=['knife','axe','pistol','shotgun','rifle','rocket','bow','crossbow','grenade','explosion','debris','whiteRoar','blackRoar','zombieRoar','wolfHurt','wolfDeath','claw','kick','punch','fistSwing','scream','brake','carHorn','door','pickup','heal','cryo','wave','drone','turret','orbital','shield','hurt','jump','land','step','grip','splash','plasma','bat','thunder','distant','coverHit','coverBreak','steelTear','titanBlast','trainWhistle','railBrake','anvil','laser','minigun','reload','shipHorn','leviathan',
+    'cannon','casing','armorImpact','ricochet','fleshHit','glass','enemyHurt','enemyDeath','zombieHurt','alienHurt','robotHurt','stepMetal','stepEarth','stepWater','heartbeat','uiMove','uiSelect','uiBack','uiBuy','uiDeny','hitMark','killMark','critical','missionStart','bossAlarm','missionDone'];
+  // Síntesis de reserva de los sonidos que nacieron con las hojas.
+  const stand={cannon:'explosion',casing:'grip',armorImpact:'coverHit',ricochet:'coverHit',fleshHit:'punch',glass:'coverBreak',enemyHurt:'hurt',enemyDeath:'hurt',zombieHurt:'wolfHurt',alienHurt:'wolfHurt',robotHurt:'coverHit',stepMetal:'step',stepEarth:'step',stepWater:'step',heartbeat:'land',uiMove:'grip',uiSelect:'pickup',uiBack:'grip',uiBuy:'heal',uiDeny:'grip',hitMark:'grip',killMark:'grip',critical:'coverHit',missionStart:'distant',bossAlarm:'distant',missionDone:'heal'};
+  // Lo grande aparta la música un instante: [cuánto, segundos].
+  const heavy={explosion:[.3,.7],cannon:[.3,.5],titanBlast:[.65,2],orbital:[.6,2.4],thunder:[.3,1.4],wave:[.3,.8],whiteRoar:[.45,1.5],blackRoar:[.55,1.9],zombieRoar:[.45,1.6],wolfDeath:[.5,2],leviathan:[.6,2.8],shipHorn:[.45,2.4],trainWhistle:[.4,1.8],bossAlarm:[.6,2.2],missionStart:[.5,1.6],missionDone:[.5,1.8],critical:[.25,.4],steelTear:[.25,1]};
+  const urgent=new Set(['steelTear','titanBlast','explosion','bossAlarm','hurt','leviathan','orbital','missionDone']);
+  const shells=new Set(['pistol','rifle','shotgun','minigun']);
+  // Suelo y fondo sonoro de cada página: [pisada, bucle, nivel].
+  const places={obra:['step','ciudad',.75],umbral:['step','cripta',.8],aire:['stepMetal','wind',.4],carretera:['step','wind',.3],abismo:['stepMetal','bajoMar',.6],centro:['step','centroComercial',.85],vacio:['stepMetal','espacio',.8],'nueva-york':['step','ciudad',.85],quimera:['step','ciudad',.75],fuga:['step','mar',.35],expreso:['stepMetal',null,0],cobalto:['step','muelle',.8],marea:['stepMetal','mar',.8],cenit:['stepMetal','wind',.5]};
   // How much of each effect is sent to the shared room reverb.
   const space={shipHorn:.8,leviathan:.7,laser:.3,minigun:.2,trainWhistle:.7,railBrake:.35,anvil:.3,coverHit:.12,coverBreak:.2,steelTear:.28,titanBlast:.44,pistol:.3,rifle:.28,shotgun:.4,rocket:.4,explosion:.65,orbital:.6,grenade:.2,whiteRoar:.45,blackRoar:.5,zombieRoar:.5,wolfDeath:.45,wolfHurt:.25,scream:.35,thunder:.8,distant:.9,wave:.4,land:.12,debris:.25,door:.2,plasma:.25,splash:.2,turret:.25,kick:.1,claw:.1,axe:.1};
   function create(options={}){
     let context=options.context||null,master,gate,compressor,send=null,noiseBuffer,unlocked=!!context,running=true,muted=false,volume=.55;
     const voices=new Set(),loops=new Map(),limits=new Map();
-    const samples=new Map();
-    let loadingSamples=false,foot=0;
-    function loadSamples(){
-      if(loadingSamples||!context.decodeAudioData||!root.fetch)return;
-      loadingSamples=true;
-      for(const [key,url] of Object.entries(recordings)){
-        root.fetch(url).then(response=>{
-          if(!response.ok)throw Error(url);
-          return response.arrayBuffer();
-        }).then(bytes=>context.decodeAudioData(bytes)).then(buffer=>samples.set(key,buffer)).catch(()=>{});
-      }
+    const sounding=new Map();
+    let bank=null,place=null,surface='step';
+    function loadBank(){
+      if(bank||!root.ArcadeSoundBank)return;
+      const next=root.ArcadeSoundBank.forContext(context);if(!next.usable)return;
+      bank=next;bank.loadEffects();
+      const theme=root.ArcadeMusic?.detectTheme?.(root.document,root.location);
+      place=places[theme?.id]||null;if(place)surface=place[0];
     }
     let storage=options.storage;
     if(storage===undefined)try{storage=root.localStorage;}catch{}
@@ -39,7 +46,8 @@
     function setup(){
       if(master)return;
       master=context.createGain();gate=context.createGain();compressor=context.createDynamicsCompressor();
-      compressor.threshold.value=-14;compressor.knee.value=12;compressor.ratio.value=5;compressor.attack.value=.005;compressor.release.value=.11;
+      // Deja pasar el golpe inicial y sujeta el cuerpo: pega sin que todo suene aplastado.
+      compressor.threshold.value=-12;compressor.knee.value=10;compressor.ratio.value=4;compressor.attack.value=.006;compressor.release.value=.16;
       gate.connect(compressor);compressor.connect(master);master.connect(context.destination);master.gain.value=muted?0:volume;gate.gain.value=running?1:0;
       noiseBuffer=context.createBuffer(1,context.sampleRate*2,context.sampleRate);const data=noiseBuffer.getChannelData(0);
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
@@ -56,7 +64,7 @@
     async function unlock(){
       try{if(!context){const Audio=root.AudioContext||root.webkitAudioContext;if(!Audio)return false;context=new Audio();}setup();
         // iOS deja el contexto en «interrupted» tras una llamada o al volver del segundo plano: también hay que reanudarlo.
-        if(context.state!=='running')await context.resume?.();unlocked=context.state==='running';if(unlocked){music?.attach(context,noiseBuffer);loadSamples();}return unlocked;}catch{return false;}
+        if(context.state!=='running')await context.resume?.();unlocked=context.state==='running';if(unlocked){music?.attach(context,noiseBuffer);loadBank();bed();}return unlocked;}catch{return false;}
     }
     function output(gain,pan,room=0,direct=false){const g=context.createGain(),p=context.createStereoPanner();g.gain.value=gain;p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(direct?compressor:gate);let s=null;if(room>0&&send){s=context.createGain();s.gain.value=room;p.connect(s);s.connect(send);}return{g,p,s};}
     // No two shots are identical: a little pitch and level drift keeps bursts alive.
@@ -77,26 +85,34 @@
       if(type==='noise')node.start(t,Math.random()*1.9);else node.start(t);
       node.stop(t+duration+.01);return duration+delay+.03;
     }
+    function sampled(name,buffer,{gain,pan,far,delay,rate,direct}){
+      // Seis voces iguales como mucho: la más antigua cede su sitio con un fundido corto.
+      let group=sounding.get(name);if(!group)sounding.set(name,group=[]);
+      if(group.length>=6)group[0].fade();
+      const t=context.currentTime+delay,source=context.createBufferSource(),{g,p,s:roomSend}=output(clamp(gain,0,1.2),pan,direct||buffer.numberOfChannels>1?0:(space[name]||0)*(1+far),direct);
+      source.buffer=buffer;source.playbackRate.value=drift(rate,.035);
+      let muffle=null;
+      if(far>.2){muffle=context.createBiquadFilter();muffle.type='lowpass';muffle.frequency.value=600+15000*(1-far)**2.2;source.connect(muffle);muffle.connect(g);}else source.connect(g);
+      const entry={stop(){try{source.stop();}catch{}},fade(){const i=group.indexOf(entry);if(i>=0)group.splice(i,1);target(g.gain,0,.02);try{source.stop(context.currentTime+.1);}catch{}}};
+      voices.add(entry);group.push(entry);
+      source.onended=()=>{voices.delete(entry);const i=group.indexOf(entry);if(i>=0)group.splice(i,1);source.disconnect();muffle?.disconnect();g.disconnect();p.disconnect();roomSend?.disconnect();};
+      source.start(t);return true;
+    }
     // ui: sonido de interfaz (comprar en la tienda). Suena también con la partida en pausa, sin pasar por la compuerta del juego.
-    function play(name,{gain=1,pan=0,variant=0,ui=false}={}){
+    // far: 0 junto al jugador, 1 al límite del oído; apaga los agudos como lo hace el aire. delay: segundos de espera.
+    function play(name,{gain=1,pan=0,variant,ui=false,far=0,delay=0,rate=1}={}){
       if(!context||!unlocked||(!running&&!ui)||muted||!volume||gain<.015||!names.includes(name))return false;
-      setup();const now=context.currentTime,minGap=name==='debris'?.07:name==='step'?.065:.018;
-      const priority=name==='steelTear'||name==='titanBlast';
-      if(now-(limits.get(name)??-Infinity)<minGap||voices.size>(priority?144:90))return false;limits.set(name,now);
-      const {g,p,s:roomSend}=output(clamp(gain,0,1),pan,ui&&!running?0:space[name]||0,ui&&!running);let length=0;
-      const walking=name==='step'||name==='land'||name==='jump';
-      const key=walking?(foot++%2?'otherStep':'step'):name==='turret'?'rifle':name==='distant'||name==='titanBlast'?'explosion':name;
-      const buffer=samples.get(key);
-      if(buffer){
-        const source=context.createBufferSource();
-        source.buffer=buffer;
-        source.playbackRate.value=drift(name==='land'||name==='titanBlast'?.77:name==='distant'?.65:1,.035);
-        g.gain.value*=name==='jump'?.55:walking?.85:name==='distant'?.48:.92;
-        const entry={stop(){try{source.stop();}catch{}}};
-        voices.add(entry);source.connect(g);
-        source.onended=()=>{voices.delete(entry);source.disconnect();g.disconnect();p.disconnect();roomSend?.disconnect();};
-        source.start();return true;
-      }
+      setup();if(name==='step')name=surface;
+      const now=context.currentTime,minGap=name==='debris'||name==='casing'?.07:/^step/.test(name)?.065:.018;
+      if(now-(limits.get(name)??-Infinity)<minGap||voices.size>(urgent.has(name)?144:90))return false;limits.set(name,now);
+      const direct=ui&&!running,push=heavy[name];
+      if(push&&!direct)music?.duck?.(push[0]*Math.min(1,gain*1.3),push[1]);
+      if(shells.has(name)&&gain>.7&&far<.05&&bank?.has('casing'))play('casing',{gain:.5+Math.random()*.3,pan:pan-.18,delay:name==='shotgun'?.52:.24+Math.random()*.1});
+      const buffer=bank?.take(name,variant);
+      if(buffer)return sampled(name,buffer,{gain,pan,far,delay,rate,direct});
+      if(stand[name])name=stand[name];
+      variant=variant||0;
+      const {g,p,s:roomSend}=output(clamp(gain,0,1),pan,direct?0:space[name]||0,direct);let length=0;
       const layer=o=>{length=Math.max(length,voice(g,o));};
       const tone=(freq,end,duration,gain=.2,type='sine',delay=0)=>layer({type,freq,end,duration,gain,delay,cut:4500});
       const noise=(duration,gain=.2,cut=2000,delay=0)=>layer({duration,gain,cut,delay});
@@ -183,10 +199,30 @@
       const timer=context.createBufferSource();timer.buffer=context.createBuffer(1,1,context.sampleRate);timer.connect(g);timer.onended=()=>{timer.disconnect();g.disconnect();p.disconnect();roomSend?.disconnect();};timer.start(now+length);
       return true;
     }
+    // Bucle grabado: motor, llama, tiempo o el fondo de un lugar.
+    const levels={jeep:1.6,helicopter:1.6,jetpack:1.5,flame:1.2,beam:1,wind:3,rain:3,train:1.3};
+    const pace={jeep:.8,helicopter:.6,jetpack:.35,train:.7};
+    function recordedLoop(name,buffer){
+      const {g,p}=output(0,0),source=context.createBufferSource();source.buffer=buffer;source.loop=true;source.connect(g);source.start(0,Math.random()*buffer.duration*.9);
+      const item={g,p,nodes:[source],osc:source,source,recorded:true};loops.set(name,item);return item;
+    }
+    // El lugar suena siempre por debajo de la acción.
+    function bed(){if(place?.[1]&&running)loop('@'+place[1],place[2]);}
     function stopLoop(name){const item=loops.get(name);if(!item)return;target(item.g.gain,0,.015);for(const n of item.nodes)try{n.stop?.(context.currentTime+.08);}catch{}item.osc.onended=()=>{for(const n of item.nodes)n.disconnect();item.g.disconnect();item.p.disconnect();};loops.delete(name);}
     function loop(name,gain=0,pan=0,speed=1){
       if(!context||!unlocked||!running||muted||!volume||gain<.01){stopLoop(name);return;}
       setup();let item=loops.get(name);
+      if(bank&&!item?.recorded){
+        const own=name[0]==='@',buffer=bank.loop(own?name.slice(1):name);
+        if(buffer){if(item)stopLoop(name);item=recordedLoop(name,buffer);}
+        else if(own){root.setTimeout?.(()=>{if(running)bed();},700);return;}
+      }
+      if(item?.recorded){
+        target(item.g.gain,clamp(gain*(levels[name]||1.5),0,1.4),name[0]==='@'?.8:.05);target(item.p.pan,clamp(pan,-1,1));
+        if(pace[name])target(item.source.playbackRate,clamp(Math.pow(Math.max(.2,speed),pace[name]),.45,2.2),.12);
+        return;
+      }
+      if(name[0]==='@')return;
       if(!item){
         const {g,p}=output(0,pan),nodes=[],source=context.createBufferSource(),filter=context.createBiquadFilter(),bed=context.createGain();source.buffer=noiseBuffer;source.loop=true;filter.type='lowpass';filter.frequency.value={jeep:620,helicopter:850,jetpack:2600,flame:1700,beam:2000,wind:420,rain:6200,train:380}[name]||900;bed.gain.value=name==='rain'?.2:name==='wind'?.26:.12;source.connect(filter);filter.connect(bed);bed.connect(g);source.start();nodes.push(source,filter,bed);
         const osc=context.createOscillator(),body=context.createGain(),pulse=context.createOscillator(),depth=context.createGain();osc.type=name==='jeep'?'sawtooth':'triangle';osc.frequency.value=name==='jeep'?47:name==='helicopter'?36:65;const weather=name==='wind'||name==='rain';body.gain.value=weather?0:name==='jeep'?.13:.08;pulse.frequency.value=name==='helicopter'?14:name==='jeep'?22:name==='wind'?.23:name==='train'?3.1:9;depth.gain.value=weather?0:.055;
@@ -204,12 +240,15 @@
       if(name==='train')target(item.pulse.frequency,3.1*speed,.2);
       target(item.g.gain,clamp(gain,0,1));target(item.p.pan,clamp(pan,-1,1));target(item.osc.frequency,(name==='jeep'?47:name==='helicopter'?36:65)*speed,.08);
     }
-    function setRunning(value){music?.setRunning(value);if(running===value)return;running=value;if(gate)target(gate.gain,value?1:0,.01);if(!value){for(const name of [...loops.keys()])stopLoop(name);for(const v of voices)v.stop();}}
+    function setRunning(value){music?.setRunning(value);if(running===value)return;running=value;if(gate)target(gate.gain,value?1:0,.01);if(!value){for(const name of [...loops.keys()])stopLoop(name);for(const v of [...voices])v.stop();}else bed();}
     function setVolume(value){volume=clamp(Number(value)||0,0,1);if(master)target(master.gain,muted?0:volume);save();}
     function setMuted(value){muted=!!value;music?.setMuted(muted);if(master)target(master.gain,muted?0:volume);if(muted)for(const name of [...loops.keys()])stopLoop(name);save();}
     function status(){return{unlocked,muted,volume,running,voices:voices.size,loops:loops.size,supported:!!(context||root.AudioContext||root.webkitAudioContext)};}
-    if(context){setup();music?.attach(context,noiseBuffer);}
-    return{unlock,play,loop,setRunning,setVolume,setMuted,status,music};
+    if(context){setup();music?.attach(context,noiseBuffer);loadBank();}
+    const instance={unlock,play,loop,setSurface(value){surface=value||place?.[0]||'step';},setRunning,setVolume,setMuted,status,music};
+    // Los módulos comunes (impactos, menús, rótulos) hablan con el sonido de la página en curso.
+    if(root.ArcadeAudio)root.ArcadeAudio.current=instance;
+    return instance;
   }
   const api={create,names};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeAudio=api;
 })(typeof window!=='undefined'?window:globalThis);

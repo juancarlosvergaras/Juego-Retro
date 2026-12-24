@@ -7,7 +7,7 @@
   const paths={soldado:'assets/sprites/puerto-soldado.webp',granadero:'assets/sprites/puerto-granadero.webp',guardia:'assets/sprites/puerto-guardia.webp',jet:'assets/sprites/puerto-jet.webp',alien:'assets/sprites/puerto-alien.webp',capitan:'assets/sprites/puerto-capitan.webp',zombi:'assets/sprites/puerto-zombi.webp',obrero:'assets/sprites/puerto-obrero.webp',electrico:'assets/sprites/puerto-electrico.webp',robot:'assets/sprites/puerto-robot.webp',centinela:'assets/sprites/puerto-centinela.webp',civiles:'assets/sprites/puerto-civiles.webp',policias:'assets/sprites/puerto-policias.webp',cap:'assets/sprites/puerto-cap.webp'};
   const CELL=128,COLS=16,FOOT=118/128;
   // Cuadros por segundo de cada movimiento.
-  const FPS={run:20,advance:17,aim:11,fire:34,rise:17,hit:16,back:24,side:22,throw:19,drop:18,claw:16,cower:12,wave:14,rope:14,land:21,walk:22,lift:15.5,triumph:12};
+  const FPS={run:25,advance:21,charge:26,aim:14,fire:45,rise:24,hit:20,back:29,side:27,throw:17,drop:18,claw:19,cower:14,wave:14,rope:21,land:24,walk:26,lift:16.6,triumph:12};
   const HOT=[1,.72,.28],CYAN=[.35,.92,1],VIOLET=[.86,.42,1],RED=[1,.26,.18],GOLD=[1,.84,.4];
   function rect(kind,move,t){const a=Atlas[kind],m=a.moves[move]||a.moves.aim,n=floor(max(0,t)*(FPS[move]||14)),f=m[0]+(m[2]?n%m[1]:min(m[1]-1,n));return[(f%COLS)*CELL,floor(f/COLS)*CELL,CELL,CELL];}
 
@@ -69,18 +69,21 @@
 
     // ── Reparto ──
     function person(kind,move,t,x,y,z,o={}){const a=Atlas[kind];engine.figure(art[a.sheet],rect(kind,move,t),x,y,z,R.BIG*(o.big||R.HERO),{footX:.5,footY:FOOT,...o});}
-    const muzzleOf=n=>[n.x,n.y-n.sink+(n.kind==='centinela'?1.32:1.16)*n.big,n.z];
+    // La boca del arma, medida sobre el dibujo de frente y llevada al mundo en el plano de la pantalla.
+    const muzzleOf=n=>{const t=Atlas[n.kind].tip||[64,74],k=R.BIG*n.big/CELL,u=(t[0]-64)*k,yaw=stage.view.yaw;return[n.x+cos(yaw)*u,n.y-n.sink+(118-t[1])*k,n.z+sin(yaw)*u];};
+    // El perfil mira a la derecha y se refleja; de frente nunca, para que la luz y el arma no salten de lado.
+    const mirrored=(n,move)=>move==='run'?!n.flip:move==='side'&&n.id%2===1;
     function cast(s){
       const eye=R.eyeOf(s),near=(x,y,z,k)=>{const dx=eye[0]-x,dz=eye[2]-z,l=hypot(dx,dz)||1;return[x+dx/l*k,y,z+dz/l*k];};
-      for(const n of s.enemies){const flash=n.hurt>.09,o={flip:n.flip,big:n.big,glow:flash?[1,1,1,-.55]:undefined};
+      for(const n of s.enemies){const flash=n.hurt>.09,o={flip:mirrored(n,n.anim),big:n.big,glow:flash?[1,1,1,-.55]:undefined};
         if(n.hp<=0){o.alpha=1-ease((n.age-1.35)/.5);if(R.KINDS[n.kind].air)smokeTrail(n);}
         // Agachado: solo se hunde; al trepar, la propia animación sube.
         person(n.kind,n.anim,n.hp<=0?n.age:n.frame,n.x,n.y-(n.how==='climb'&&n.hp>0?0:n.sink),n.z,o);
-        if(n.kind==='jet'&&n.hp>0)for(const k of [-1,1]){const f=near(n.x+k*.2,n.y+.62,n.z,-.18);engine.spark(5,f[0],f[1]-.32,f[2],.16+.05*sin(time*41+k),[1,.62,.22],.95,{tall:2.1,seed:floor(time*24)+k*7,spin:PI});}
+        if(n.kind==='jet'&&n.hp>0&&n.anim!=='run')for(const k of [-1,1]){const f=near(n.x+k*.2,n.y+.62,n.z,-.18);engine.spark(5,f[0],f[1]-.32,f[2],.16+.05*sin(time*41+k),[1,.62,.22],.95,{tall:2.1,seed:floor(time*24)+k*7,spin:PI});}
         if(n.flash>0){const q=near(...muzzleOf(n),.5),c=n.kind==='alien'||n.kind==='capitan'?VIOLET:n.kind==='electrico'?CYAN:HOT;engine.spark(6,...q,.55*n.big,c,1,{seed:floor(time*40)});engine.spark(0,...q,1.3,c,.7);}
         if(n.kind==='electrico'&&n.hp>0){const q=[n.x,n.y+1.1,n.z];for(let i=0;i<2;i++)if(hash(floor(time*16)+i*7+n.id)>.5)bolt(near(q[0]+(hash(time+i)-.5)*.8,q[1]+.8,q[2],.3),near(q[0]+(hash(time*2+i)-.5)*1,q[1]-.8,q[2],.3),CYAN,.02,5);if(n.state==='aim')engine.spark(0,...near(n.x,n.y+1.3,n.z,.5),.5+n.t*.9,CYAN,.9);}}
-      for(const n of s.civils){const a=n.state==='down'?'back':n.state==='run'?'run':n.state==='wave'?'wave':n.mode==='cower'?'cower':'aim';person(n.kind,a,n.t,n.x,n.y,n.z,{flip:n.flip,alpha:n.state==='down'?1-ease((n.age-2)/.6):1});}
-      for(const p of s.police){const a=p.state==='down'?'side':p.state==='flee'?'run':p.state==='fire'?'fire':'aim';person(p.kind,a,p.state==='down'?p.age:p.t+p.id*.3,p.x,p.y,p.z,{flip:p.x>2,alpha:p.state==='down'?1-ease((p.age-1.8)/.6):1});}
+      for(const n of s.civils){const a=n.state==='down'?'back':n.state==='run'?'run':n.state==='wave'?'wave':n.mode==='cower'?'cower':'aim';person(n.kind,a,n.t,n.x,n.y,n.z,{flip:mirrored(n,a),alpha:n.state==='down'?1-ease((n.age-2)/.6):1});}
+      for(const p of s.police){const a=p.state==='down'?'side':p.state==='flee'?'run':p.state==='fire'?'fire':'aim';person(p.kind,a,p.state==='down'?p.age:p.t+p.id*.3,p.x,p.y,p.z,{flip:a==='run'?p.x<=2:a==='side'&&p.id%2===1,alpha:p.state==='down'?1-ease((p.age-1.8)/.6):1});}
     }
     const smokeTrail=n=>{if(hash(time*50+n.id)<.4)add({kind:3,x:n.x,y:n.y+.8,z:n.z,life:.7,size:.2,grow:.8,c:[.25,.23,.28],a:.6,add:false,seed:time*50%97});};
     function bolt(a,b,c,w,n){let q=a;for(let i=1;i<=n;i++){const u=i/n,r=i===n?0:.16*hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/n*2,p=a.map((v,k)=>lerp(v,b[k],u)+(hash(floor(time*30)*3+i*7+k*13)-.5)*r*2);engine.beam(q,p,w,c,1);q=p;}}

@@ -64,7 +64,7 @@
   saved.dead=false;saved.ending=false;started=true;paused=false;clear();menu.hidden=true;canvas.inert=false;audio.setRunning(true);canvas.focus({preventScroll:true});if(!scene)save();if(entry)history.replaceState(null,'',PAGE);};
  $('pause-two').onclick=()=>paused?play.click():pause();$('show-shortcuts').onclick=()=>{const panel=$('shortcuts'),button=$('show-shortcuts');panel.hidden=!panel.hidden;button.textContent=panel.hidden?'Ver controles':'Ocultar controles';button.setAttribute('aria-expanded',String(!panel.hidden));};$('restart').onclick=()=>leave(PAGE+'?entry=select');
  mainMenu=ArcadeMainMenu.create({mission:'fuga',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.setRunning(false);},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
-  onShop(place){ArcadeShopUI.permanent(place,profile,store,null,()=>{tuneUp();audio.play('pickup',{gain:.5});});return true;}});
+  onShop(place){ArcadeShopUI.permanent(place,profile,store,null,()=>{tuneUp();});return true;}});
  $('open-main-menu').onclick=()=>mainMenu.show();
  // ── Órdenes: el mismo idioma de teclas, mando y pantalla táctil que en las demás misiones ──
  const touching=()=>!!window.ArcadeMobile?.active||document.documentElement.classList.contains('mobile-play'),padded=()=>[...(navigator.getGamepads?.()||[])].some(Boolean),missiles=['KeyE','KeyK','KeyL'],slides=['KeyF','KeyQ','KeyC'];
@@ -92,7 +92,7 @@
   queue.clear();return result;
  }
  // ── Sucesos: sonido, avisos y puesta en escena ──
- const sounds={gun:['rifle',.16],rocket:['rocket',.5],shot:['turret',.2],wreck:['explosion',.42],blast:['explosion',.5],hurt:['coverHit',.5],bump:['armorImpact',.5],barrier:['debris',.45],scrape:['steelTear',.16],drift:['brake',.4],grenade:['grenade',.4],barrel:['door',.34],mine:['grenade',.3],slide:['distant',.42],land:['armorImpact',.5],checkpoint:['pickup',.55],repair:['heal',.5],phase:['steelTear',.6],tanker:['carHorn',.5],tankerDown:['titanBlast',.7],bossDown:['titanBlast',.7],duel:['jeep',.4],chase:['jeep',.4]};
+ const sounds={gun:['rifle',.16],rocket:['rocket',.5],shot:['turret',.2],wreck:['explosion',.42],blast:['explosion',.5],hurt:['coverHit',.5],bump:['armorImpact',.5],barrier:['debris',.45],scrape:['steelTear',.16],drift:['brake',.4],grenade:['grenade',.4],barrel:['door',.34],mine:['grenade',.3],slide:['distant',.42],land:['armorImpact',.5],checkpoint:['pickup',.55],repair:['heal',.5],phase:['steelTear',.6],tanker:['carHorn',.5],tankerDown:['titanBlast',.7],go:['missionStart',.4],civil:['uiDeny',.4],bossDown:['titanBlast',.7],duel:['brake',.5],chase:['carHorn',.45]};
  const said={repair:'Reparación recogida',grenade:'¡Granada en la calzada! Sal del círculo',slide:'¡Desprendimiento! Aléjate de la marca roja',tankerGone:'La cisterna se aleja por la salida del puerto',chase:'¡Pierde velocidad! Alcánzalo con el nitro',civil:'Los coches claros son vecinos: no les dispares'};
  function shake(amount){if(presentation)presentation.timeline.state.shake=Math.max(presentation.timeline.state.shake,amount);}
  function react(id){
@@ -144,7 +144,7 @@
   const units=[...s.cars.filter(n=>!Combat.models[n.kind].civil&&n.z-s.z<125&&n.z-s.z>-24),...(s.duel?[s.boss]:[])];
   for(const n of units){const m=Combat.models[n.kind];n.type=n.kind==='turret'?'gunCar':n.kind;n.size??={w:m.w,h:m.h};n.side=n.x>=s.x?.4:-.4;}
   const list=scope.read(units,spot,W,H),chief=list.find(v=>v.source.kind==='boss'||v.source.kind==='tanker');
-  return{player:pilot,encounter:hull,foot:46,enemies:list.filter(v=>v!==chief),bosses:chief?[{unit:chief,name:chief.source.kind==='boss'?'El coupé negro':'Cisterna'}]:[]};
+  return{player:pilot,encounter:hull,foot:46,ownFx:true,matter:'metal',enemies:list.filter(v=>v!==chief),bosses:chief?[{unit:chief,name:chief.source.kind==='boss'?'El coupé negro':'Cisterna'}]:[]};
  }
  const active=()=>started&&!scene&&s.mode==='race';
  // Blanco fijado por el misil: cuatro esquinas que se cierran hasta que la mira se vuelve dorada.

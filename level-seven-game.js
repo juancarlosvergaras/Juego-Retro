@@ -1,7 +1,7 @@
 (() => {
  'use strict';
   if(window.ArcadeCampaign?.guardEntry && !ArcadeCampaign.guardEntry('m7'))return;
- const $=id=>document.getElementById(id),canvas=$('level-two'),ctx=canvas.getContext('2d'),menu=$('level-two-menu'),play=$('play-two'),audio=ArcadeAudio.create();
+ const $=id=>document.getElementById(id),canvas=$('level-two'),ctx=canvas.getContext('2d'),menu=$('level-two-menu'),play=$('play-two'),audio=ArcadeAudio.create(),soundEvents=window.ArcadeSoundEvents?.create?.(audio);
  // Historia, puesta en escena e indicadores compartidos con las misiones 1 a 6.
  const story=window.ArcadeMissionSevenStory?.mount(canvas.parentElement),presentation=window.ArcadeBossPresentation?.create(canvas.parentElement,canvas),staged={};let briefed=false;
  const indicators=window.ArcadeCombatHud?.create({canvas,host:canvas.parentElement}),Space=ArcadeSpaceWorld,Stage=window.ArcadeSpaceStage;
@@ -122,6 +122,8 @@
   }else if(s.ending>=0)ArcadeMissionCombat.aftermath(e,p,powers,dt,s.geometry.platforms);
   const ages=[s.intro,s.travel,s.ending],events=ArcadeSpaceWorld.update(s,p,e,input,dt);
   if(ages[0]<Space.INTRO||ages[1]>=0||s.ending>=0){if(s.ending>=0)runEnding();ArcadeSoldierAnimation.advanceWalk(p,dt);sceneSounds(...ages);}
+  // Pasos, saltos, caídas, explosiones, recogidas y ataques del jefe.
+  if(acting())soundEvents?.update({player:p,encounter:e,powers,dischargesHandled:true},dt);soundEvents?.boss?.(s.boss?.active?s.boss:null,s.hazards,p,['drone',.26]);
   indicators?.update(dt,combatView());for(const ev of events){if(ev.type==='unlock'){if(!profile.owned.includes('alien'))profile.owned.push('alien');profile.equipped='alien';save();}if(ev.type==='points'){score.total+=ev.amount;ArcadeProgression.credit(profile,ev.amount);notify(ev.text+' · +'+ev.amount);save();}if(ev.type==='checkpoint'){if(!ev.keepPowers){powers.beams=[];powers.drones=[];powers.turrets=[];powers.effects=[];}notify(ev.text);audio.play('pickup',{gain:.5});save();}if(ev.type==='pickup')notify(ev.text);
    if(ev.type==='boss'){presentation?.intro('EL SOBERANO DEL VACÍO','Busca un cuerpo a su medida');audio.play('distant',{gain:.5});}
    if(ev.type==='rage'){presentation?.phase('EL VACÍO SE ENCIENDE','El Soberano ya casi no descansa');audio.play('plasma',{gain:.4});}

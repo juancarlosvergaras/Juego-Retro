@@ -1,7 +1,8 @@
 (function(root){
   'use strict';
   // Reglas del especial 04. Quince paradas en cinco escenas: Cap corre de cobertura en cobertura y en
-  // cada una se asoma, dispara a donde apunta la mira y se agacha para recargar. No dibuja nada: el
+  // cada una se asoma, da pasos a los lados, dispara a donde apunta la mira y se agacha para recargar. Al
+  // vaciar la zona avanza solo. No dibuja nada: el
   // disparo es un rayo que se cruza con cuerpos, cajas y piezas de los gigantes, igual que en pantalla.
   const need=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
   const E=need('PuertoMotor','./puerto-motor'),W=need('PuertoMundo','./puerto-mundo'),J=need('PuertoJefe','./puerto-jefe');
@@ -101,25 +102,35 @@
   function arsenal(golden){return GUNS.map(g=>golden&&GOLD[g.id]?{...g,...GOLD[g.id],slot:g.id}:{...g,slot:g.id});}
   function create(o={}){
     const guns=arsenal(o.golden),s={mode:'play',stop:0,phase:'fight',leg:0,age:0,time:0,clock:0,hp:100,cover:0,hide:false,grace:0,cursor:{x:480,y:270},gun:0,guns,clips:guns.map(g=>g.clip),reserve:guns.map(g=>g.start??Infinity),cool:0,reload:0,reloading:0,recoil:0,heat:0,
-      grenades:4,score:0,coins:0,innocent:0,rescued:0,kills:0,heads:0,shots:0,landed:0,combo:0,comboAge:0,best:0,enemies:[],civils:[],shells:[],rockets:[],loot:[],items:[],glass:[],queue:[],wave:0,rest:.6,wrecked:[],debris:[],police:[],fall:null,giant:null,boss:null,events:[],shotSerial:0,shake:0,slow:0,seed:o.seed||7,
+      grenades:4,score:0,coins:0,innocent:0,rescued:0,kills:0,heads:0,shots:0,landed:0,combo:0,comboAge:0,best:0,enemies:[],civils:[],shells:[],rockets:[],loot:[],items:[],glass:[],queue:[],wave:0,rest:.6,side:0,slide:0,wrecked:[],debris:[],police:[],fall:null,giant:null,boss:null,events:[],shotSerial:0,shake:0,slow:0,seed:o.seed||7,
       scale:{health:1,boss:1,damage:1,speed:1,reload:1},kit:{damage:1,rate:1,armor:1},god:false,resources:false,hitDirection:0,hitAt:-9};
     Object.assign(s.scale,o.scale);enter(s,o.stop||0,true);return s;
   }
   const rnd=s=>{s.seed=(s.seed*16807+11)%2147483647;return(s.seed%100000)/100000;};
   const emit=(s,id,data)=>s.events.push({id,...data});
+  // ── Puesto ── Cap no camina por la zona: pisa su sitio y solo se corre a un lado u otro de la cobertura.
+  const STEP=1.15,PACE=2.5,DODGE=.55,reaches=[];
+  // Hasta dónde llega a cada lado sin meterse en una pared, de pie y agachado.
+  function reach(stop){return reaches[stop]??=(()=>{const p=W.STOPS[stop].p,yaw=W.aim(p,W.STOPS[stop].look).yaw,far=k=>max(0,min(STEP,...[0,-.8].map(y=>W.hit([p[0],p[1]+y,p[2]],[cos(yaw)*k||1e-9,1e-9,sin(yaw)*k||1e-9],STEP+.5,W.near(stop))).map(t=>t===Infinity?STEP:t-.5)));return[-far(-1),far(1)];})();}
+  const beside=(s,p,yaw)=>[p[0]+cos(yaw)*s.side,p[1],p[2]+sin(yaw)*s.side];
+  function sidestep(s,want,dt){const [lo,hi]=reach(s.stop),pace=PACE*(s.cover>.5?.55:1),v=clamp(Number(want)||0,-1,1)*pace;s.slide=lerp(s.slide,v,1-Math.exp(-dt*13));const before=s.side;s.side=clamp(s.side+s.slide*dt,lo,hi);if(s.side===lo&&s.slide<0||s.side===hi&&s.slide>0)s.slide=0;
+    s.paces=(s.paces||0)+abs(s.side-before);if(s.paces>.62){s.paces=0;emit(s,'sidestep',{to:Math.sign(s.slide)});}}
   // ── Cámara ── la misma para apuntar, para dibujar y para los indicadores.
   function pose(s){
     let p,look,walk=0;if(s.phase==='walk'){const leg=W.legs[s.stop],q=leg.at(ease(s.leg)*.35+s.leg*.65);p=q.p.slice();look=q.look;walk=min(1,s.leg*9,(1-s.leg)*9);}else{p=W.STOPS[s.stop].p.slice();look=W.STOPS[s.stop].look;}
-    const a=W.aim(p,look),steps=s.phase==='walk'?s.leg*W.legs[s.stop].length*2.5:0,c=ease(s.cover),k=s.shake*s.shake;
-    return{x:p[0]+cos(a.yaw)*.035*sin(steps)*walk,y:p[1]-.80*c+.055*abs(sin(steps))*walk+.012*sin(s.age*1.5),z:p[2]+sin(a.yaw)*.035*sin(steps)*walk,yaw:a.yaw+(s.cursor.x-480)/480*.055+.012*k*sin(s.age*61),pitch:a.pitch+(270-s.cursor.y)/270*.035-.05*c+.004*s.recoil+.014*k*sin(s.age*53),roll:.010*sin(steps)*walk+.012*k*sin(s.age*47),fov:.87};
+    const a=W.aim(p,look);p=beside(s,p,a.yaw);const steps=s.phase==='walk'?s.leg*W.legs[s.stop].length*2.5:0,c=ease(s.cover),k=s.shake*s.shake;
+    return{x:p[0]+cos(a.yaw)*.035*sin(steps)*walk,y:p[1]-.80*c+.055*abs(sin(steps))*walk+.012*sin(s.age*1.5),z:p[2]+sin(a.yaw)*.035*sin(steps)*walk,yaw:a.yaw+(s.cursor.x-480)/480*.055+.012*k*sin(s.age*61),pitch:a.pitch+(270-s.cursor.y)/270*.035-.05*c+.004*s.recoil+.014*k*sin(s.age*53),roll:.010*sin(steps)*walk-.007*s.slide+.012*k*sin(s.age*47),fov:zoom(s)};
   }
+  // En el puesto la lente se cierra y acerca a la tropa; al correr, y ante los dos gigantes, se abre.
+  const WIDE=.87,CLOSE=[.79,WIDE,WIDE,.76,.80,WIDE,.74,.74,.74,.81,.74,.76,WIDE,WIDE,WIDE];
+  const zoom=s=>lerp(WIDE,CLOSE[s.stop],s.phase==='walk'?1-ease(s.leg*legTime(s.stop)/.6):ease(s.clock/.6));
   const lens=s=>E.camera(pose(s));
   const screen=(s,x,y,z)=>E.project(lens(s),x,y,z,960,540);
   function rayAt(s,x,y){return E.ray(lens(s),x/480-1,1-y/270);}
 
   // ── Paradas ──
   function enter(s,stop,first=false){
-    s.stop=stop;s.phase='fight';s.leg=0;s.wave=0;s.clock=0;s.rest=first?.8:.35;s.queue=[];s.shells=[];s.enemies=s.enemies.filter(n=>n.hp<=0);s.civils=s.civils.filter(n=>n.left);
+    s.stop=stop;s.phase='fight';s.leg=0;s.side=0;s.slide=0;s.wave=0;s.clock=0;s.rest=first?.8:.35;s.queue=[];s.shells=[];s.enemies=s.enemies.filter(n=>n.hp<=0);s.civils=s.civils.filter(n=>n.left);
     s.items=(ITEMS[stop]||[]).map(([kind,x,z,y=0,loot])=>({id:serial++,kind,x,z,y:y||(stop>8?D:0),loot,hp:kind==='barril'?2:kind==='armas'?3:2,maxHp:3}));s.glass=W.GLASS.filter(g=>g.stop===stop).map(g=>({...g,broken:false}));
     if(stop>=2&&stop<6&&!s.giant)s.giant={mode:'idle',t:0,side:1,hp:150*s.scale.boss,maxHp:150*s.scale.boss,wait:2.5,rise:stop===2?0:1,dead:false};
     if(stop>=3&&stop<6&&!s.police.length)s.police=[[-4.4,-109.8],[-8.6,-110.6],[3.6,-110.4],[7.2,-109.6],[12,-109.4],[-1,-111.6]].map(([x,z],i)=>({id:serial++,kind:i%2?'antidisturbios':'policia',x,y:0,z,t:rnd(s)*3,state:'aim',age:0}));
@@ -144,7 +155,7 @@
     if(q.fall)n.pinned=true;
     s.enemies.push(n);
   }
-  const eyeOf=s=>s.phase==='walk'?W.legs[s.stop].at(s.leg).p:W.STOPS[s.stop].p;
+  function eyeOf(s){const q=s.phase==='walk'?W.legs[s.stop].at(s.leg):W.STOPS[s.stop];return s.side?beside(s,q.p,W.aim(q.p,q.look).yaw):q.p;}
   // Rayo contra los cuerpos sólidos cercanos a la parada.
   const wall=(s,o,d,far)=>W.hit(o,d,far,s.phase==='walk'?W.solids:W.near(s.stop));
   // Un zombi rodea lo que tiene delante: prueba rumbos cada vez más abiertos.
@@ -156,7 +167,7 @@
   // ── Disparos del enemigo ── `true` viaja a la cara; si no, pasa rozando.
   function shell(s,n,kind,o={}){
     const e=eyeOf(s),hits=o.hits??true,a=o.from||[n.x,n.y-n.sink+1.05*n.big,n.z],side=(rnd(s)<.5?-1:1)*(.9+rnd(s)*1.3),yaw=W.aim(a,e).yaw,to=hits?[e[0],e[1]-.18,e[2]]:[e[0]+cos(yaw)*side,e[1]+rnd(s)*.9-.2,e[2]+sin(yaw)*side],l=dist(a,to),speed={bullet:62,plasma:26,rayo:34,grenade:0,missile:0,container:0}[kind];
-    const b={id:serial++,kind,from:a,to,t:0,dur:o.dur||max(.12,l/(speed||30)),hits,dmg:o.dmg??KINDS[n?.kind]?.dmg??10,x:a[0],y:a[1],z:a[2],hp:o.hp||0,arc:o.arc||0,by:n?.id,seed:rnd(s)*9,...o.extra};
+    const b={id:serial++,kind,from:a,to,t:0,dur:o.dur||max(.12,l/(speed||30)),hits,dmg:o.dmg??KINDS[n?.kind]?.dmg??10,x:a[0],y:a[1],z:a[2],hp:o.hp||0,arc:o.arc||0,by:n?.id,side:s.side,seed:rnd(s)*9,...o.extra};
     // La bala que falla sigue de largo; la que acierta muere en el cazador.
     if(!hits&&kind!=='container'&&kind!=='grenade'){b.to=a.map((v,i)=>v+(to[i]-v)*1.35);b.dur*=1.35;}
     s.shells.push(b);return b;
@@ -172,8 +183,10 @@
     if(b.kind==='container'){boom(s,b.to,2.4,0,{quiet:true});emit(s,'crash',{x:b.to[0],y:b.to[1],z:b.to[2]});s.shake=min(1,s.shake+(b.target===undefined?.7:.35));s.debris.push({id:serial++,x:b.to[0],y:b.to[1]-1.3<0?0:b.to[1]-1.3,z:b.to[2],yaw:b.seed,tint:b.tint});if(s.debris.length>5)s.debris.shift();
       if(b.target!==undefined){if(!s.wrecked.includes(b.target)){s.wrecked.push(b.target);emit(s,'patrol',{i:b.target,x:b.to[0],z:b.to[2]});for(const p of s.police)if(p.state!=='down'&&hypot(p.x-b.to[0],p.z-b.to[2])<5){p.state=rnd(s)<.5?'down':'flee';p.age=0;}}}
       else if(!covered(s))hurt(s,24,b.from,'Contenedor');else emit(s,'cover',{});return;}
-    if(b.kind==='grenade'||b.kind==='missile'){boom(s,b.to,2,0,{quiet:true});if(b.hits&&!covered(s))hurt(s,b.dmg,b.from,b.kind==='missile'?'Misil':'Granada');else if(b.hits)emit(s,'cover',{});return;}
+    if(b.kind==='grenade'||b.kind==='missile'){boom(s,b.to,2,0,{quiet:true});if(b.hits&&b.kind==='grenade'&&abs(s.side-b.side)>1.05){emit(s,'whiz',{dodge:true});return;}if(b.hits&&!covered(s))hurt(s,b.dmg,b.from,b.kind==='missile'?'Misil':'Granada');else if(b.hits)emit(s,'cover',{});return;}
     if(!b.hits){emit(s,'whiz',{});return;}
+    // Iba a donde Cap estaba al apretar el gatillo: si ya se corrió, pasa de largo.
+    if(abs(s.side-b.side)>DODGE){s.dodged=(s.dodged||0)+1;emit(s,'whiz',{dodge:true});return;}
     if(covered(s)){emit(s,'cover',{});return;}
     hurt(s,b.dmg,b.from,b.kind==='bullet'?'Disparo':b.kind==='rayo'?'Descarga':'Plasma');
   }
@@ -187,7 +200,7 @@
     const boss=bossPose(s);if(boss){let best=null,b=Infinity;for(const [id,q]of Object.entries(boss.spots)){const d=dist(at,q)-q[3];if(d<r*.6&&d<b&&s.boss.parts[id]&&!s.boss.parts[id].dead&&STAGES[s.boss.stage]?.includes(id)){b=d;best=id;}}if(best)strikeBoss(s,best,dmg);}
   }
   function kill(s,n,o){
-    n.hp=0;n.sink=min(n.sink,.2);n.pinned=false;set(n,'dead',KINDS[n.kind].air?'back':o.blast||rnd(s)<.5?'back':'side');n.age=0;n.vy=0;s.kills++;s.combo++;s.comboAge=3.2;s.best=max(s.best,s.combo);if(o.head)s.heads++;
+    n.hp=0;n.sink=min(n.sink,.2);n.pinned=false;set(n,'dead',KINDS[n.kind].air||n.kind==='centinela'?'back':o.blast||rnd(s)<.5?'back':'side');n.age=0;n.vy=0;s.kills++;s.combo++;s.comboAge=3.2;s.best=max(s.best,s.combo);if(o.head)s.heads++;
     const k=KINDS[n.kind],points=Math.round((k.points+(o.head?60:0))*(1+min(1.5,.1*(s.combo-1))));s.score+=points;emit(s,'kill',{kind:n.kind,x:n.x,y:n.y+1.4,z:n.z,head:!!o.head,points});
     if(rnd(s)<.17)drop_(s,n.x,n.y+.9,n.z,['balas','moneda','balas','granada','vida'][floor(rnd(s)*5)]);
   }
@@ -206,7 +219,7 @@
 
   // ── Disparo del cazador ──
   // Cuerpo de pie mirando a la cámara: cruza el rayo con su plano. Devuelve {t, head} o null.
-  function body(o,d,n,big=1){const dx=n.x-o[0],dz=n.z-o[2],l=hypot(dx,dz)||1,nx=dx/l,nz=dz/l,den=d[0]*nx+d[2]*nz;if(den<=.02)return null;const t=l/den,x=o[0]+d[0]*t-n.x,z=o[2]+d[2]*t-n.z,u=x*-nz+z*nx,v=(o[1]+d[1]*t-(n.y-(n.sink||0)))/big,lying=n.low?.62:1;if(v<-.05||v>TALL*lying+.06)return null;const w=(v>1.18*lying?.43:.50)*big;return abs(u)<w?{t,head:v>1.20*lying,u,v}:null;}
+  function body(o,d,n,big=1){const dx=n.x-o[0],dz=n.z-o[2],l=hypot(dx,dz)||1,nx=dx/l,nz=dz/l,den=d[0]*nx+d[2]*nz;if(den<=.02)return null;const t=l/den,x=o[0]+d[0]*t-n.x,z=o[2]+d[2]*t-n.z,u=x*-nz+z*nx,v=(o[1]+d[1]*t-(n.y-(n.sink||0)))/big,lying=n.low?.8:1;if(n.kind==='centinela')return v>-.05&&v<1.86&&abs(u)<(v<.8?.72:1.02)*big?{t,head:abs(u)<.34*big&&v>.9&&v<1.42,u,v}:null;if(v<-.05||v>TALL*lying+.06)return null;const w=(v>1.18*lying?.43:.50)*big;return abs(u)<w?{t,head:v>1.20*lying,u,v}:null;}
   const ball=(o,d,q)=>{const x=q[0]-o[0],y=q[1]-o[1],z=q[2]-o[2],b=x*d[0]+y*d[1]+z*d[2],c=x*x+y*y+z*z-b*b;return b>0&&c<q[3]*q[3]?b-Math.sqrt(q[3]*q[3]-c):null;};
   function giantPose(s){const g=s.giant;if(!g||g.gone||g.rise<=0)return null;if(g.stamp!==s.time||!g.view){g.stamp=s.time;g.view=J.giant(g,s.time);}return g.view;}
   function bossPose(s){const b=s.boss;if(!b||b.gone)return null;if(b.stamp!==s.time||!b.view){b.stamp=s.time;b.view=J.leviathan(b,s.time,eyeOf(s));}return b.view;}
@@ -336,14 +349,14 @@
     n.flash=max(0,(n.flash||0)-dt);
   }
   // De lado cuando cruza la pantalla, de frente cuando se acerca.
-  function side(s,n,dx,dz,always){const a=pose(s).yaw,right=dx*cos(a)+dz*sin(a),deep=dx*sin(a)-dz*cos(a);if(always||abs(right)>abs(deep)*.75){n.anim='run';n.flip=right>0;}else n.anim='advance';}
+  function side(s,n,dx,dz,always){const a=pose(s).yaw,right=dx*cos(a)+dz*sin(a),deep=dx*sin(a)-dz*cos(a);if(n.kind!=='centinela'&&(always||abs(right)>abs(deep)*.75)){n.anim='run';n.flip=right>0;}else n.anim='advance';}
   function walker(s,n,dt,k,e,speed){
     const dx=e[0]-n.x,dz=e[2]-n.z,l=hypot(dx,dz);n.flash=max(0,(n.flash||0)-dt);
-    if(n.state==='enter'){if(n.how==='climb'){if(n.t>1.05)set(n,'walk','advance');}else set(n,'walk',k.fast?'run':'advance');return;}
-    if(n.state==='walk'){n.anim=k.fast&&l>5?'run':'advance';
+    if(n.state==='enter'){if(n.how==='climb'){if(n.t>1.05)set(n,'walk','advance');}else set(n,'walk',k.fast?'charge':'advance');return;}
+    if(n.state==='walk'){
       if(k.bolt&&l<15&&(n.zap=(n.zap??1.2)-dt)<=0&&attackers(s)<(s.scale.guns||2)){n.deadly=rnd(s)<k.acc;set(n,'aim','claw');return;}
       if(l<2.5){n.deadly=true;set(n,'claw','claw');return;}
-      const a=wander(s,n,e[0],e[2]),v=speed*(l<6&&k.fast?.72:1);n.x+=cos(a)*v*dt;n.z+=sin(a)*v*dt;}
+      const a=wander(s,n,e[0],e[2]),v=speed*(l<6&&k.fast?.72:1);side(s,n,cos(a),sin(a));if(k.fast&&n.anim==='advance')n.anim='charge';n.x+=cos(a)*v*dt;n.z+=sin(a)*v*dt;}
     else if(n.state==='aim'){n.frame=min(n.frame,.44);if(n.t>k.tell*s.scale.reload){n.frame=.45;n.flash=.12;shell(s,n,'rayo',{hits:n.deadly});emit(s,'enemyShot',{kind:n.kind,x:n.x,y:n.y+1.2,z:n.z});n.zap=2.6*s.scale.reload;set(n,'after');}}
     else if(n.state==='after'){if(n.t>.5)set(n,'walk','advance');}
     else if(n.state==='claw'){
@@ -364,13 +377,14 @@
     const f=s.fall;if(!f)return;const before=f.t;f.t+=dt;f.y=max(0,18.6-18.6*(clamp(f.t/f.dur)**2));if(before<f.dur&&f.t>=f.dur){s.shake=1;emit(s,'crash',{x:f.x,y:0,z:f.z,big:true});for(const n of [...s.enemies])if(n.hp>0&&!n.pinned&&hypot(n.x-f.x,n.z-f.z)<5)kill(s,n,{blast:true});}
   }
 
-  // ── Paso ── orders: {aim:{x,y}, fire, tap, cover, reload, grenade, weapon:±1, pick:n}
+  // ── Paso ── orders: {aim:{x,y}, side:-1..1, fire, tap, cover, reload, grenade, weapon:±1, pick:n}
   function update(s,orders,dt){
     s.events=[];s.age+=dt;if(s.mode==='down'){s.downAge=(s.downAge||0)+dt;return s;}
     s.time+=dt;s.shake=max(0,s.shake-dt*1.7);s.recoil=max(0,s.recoil-dt*6);s.heat=max(0,s.heat-dt*1.8);s.grace=max(0,s.grace-dt);s.cool=max(0,s.cool-dt);s.swap=max(0,(s.swap||0)-dt);s.thrown=max(0,(s.thrown||0)-dt);s.comboAge=max(0,s.comboAge-dt);if(!s.comboAge)s.combo=0;
     if(orders.aim){s.cursor.x=clamp(orders.aim.x,0,960);s.cursor.y=clamp(orders.aim.y,0,540);}
     if(s.mode==='won'){return s;}
     const fighting=s.phase==='fight';s.hide=fighting&&!!orders.cover;s.cover=clamp(s.cover+(s.hide?dt/.13:-dt/.17));
+    if(fighting)sidestep(s,orders.side,dt);else{s.side*=Math.exp(-dt*5);s.slide*=Math.exp(-dt*8);}
     if(orders.pick!==undefined&&orders.pick!==null)select(s,orders.pick);else if(orders.weapon)select(s,s.gun+orders.weapon);
     const g=s.guns[s.gun];
     if(s.reloading>0){s.reloading=max(0,s.reloading-dt*(s.cover>.6?1.5:1));if(!s.reloading){const want=g.clip-s.clips[s.gun],n=min(want,s.reserve[s.gun]);s.clips[s.gun]+=n;if(Number.isFinite(s.reserve[s.gun])&&!s.resources)s.reserve[s.gun]-=n;emit(s,'loaded',{gun:g.id});}}
@@ -413,6 +427,6 @@
   function resume(save={},o={}){const stop=Number.isInteger(save.stop)?clamp(save.stop,0,14):0,s=create({...o,stop});
     if(save.stop!==undefined){for(const k of ['score','rescued','kills','heads','shots','landed','best','time'])s[k]=max(0,Number(save[k])||0);s.innocent=clamp(Number(save.innocent)||0,0,4);s.grenades=clamp(Number(save.grenades)||0,3,9);if(Array.isArray(save.reserve))s.guns.forEach((g,i)=>{if(g.pack)s.reserve[i]=max(g.start,Number(save.reserve[i])||0);});}
     if(s.giant&&stop>=3)s.giant.rise=1;return s;}
-  const api={SCENES,SPOTS,KINDS,GUNS,GOLD,WAVES,STAGES,ITEMS,LOOT,BIG,TALL,HERO,arsenal,create,resume,checkpoint,update,pose,lens,screen,rayAt,trace,giantPose,bossPose,giantOpen,rescale,select,progress,legTime,enter,walk,hurt,wound,kill,strikeBoss,strikeGiant,eyeOf,chest,covered,makeBoss};
+  const api={SCENES,SPOTS,KINDS,GUNS,GOLD,WAVES,STAGES,ITEMS,LOOT,BIG,TALL,HERO,arsenal,create,resume,checkpoint,update,pose,lens,screen,rayAt,trace,giantPose,bossPose,giantOpen,rescale,select,progress,reach,STEP,legTime,enter,walk,hurt,wound,kill,strikeBoss,strikeGiant,eyeOf,chest,covered,makeBoss};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PuertoReglas=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -54,8 +54,9 @@ test('la campaña tiene cuatro recorridos y todos pasan por el abismo',()=>{
     'm1-m2-m3-m5-m6-m8-m9-m10','m1-m2-m3-m5-m7-m8-m9-m10','m1-m2-m4-m5-m6-m8-m9-m10','m1-m2-m4-m5-m7-m8-m9-m10'
   ]);
   for(const n of nodes.filter(n=>n.special)){
-    assert.deepEqual(edges.filter(e=>e.to===n).map(e=>e.from.id),[{fuga:'m4',quimera:'m5',tren:'m8',puerto:'m10'}[n.id]]);
-    assert.ok(!edges.some(e=>e.from===n));
+    assert.deepEqual(edges.filter(e=>e.to===n).map(e=>e.from.id),{fuga:['m4'],quimera:['m5'],tren:['m8'],puerto:['m10','tren']}[n.id]);
+    // Los especiales nunca llevan a la campaña; el último solo conduce a Puerto Cobalto.
+    assert.ok(edges.filter(e=>e.from===n).every(e=>n.id==='tren'&&e.to.id==='puerto'));
   }
 });
 test('el mapa distingue las alternativas, las victorias y los premios de cada especial',()=>{
@@ -69,7 +70,9 @@ test('el mapa distingue las alternativas, las victorias y los premios de cada es
 });
 test('las curvas del camino unen exactamente sus dos paradas',()=>{
   const {edges}=Map.graph();
-  for(const e of edges){const d=Map.route(e.from,e.to);assert.ok(d.startsWith('M'+e.from.x+' '+e.from.y+' C'));assert.ok(d.endsWith(e.to.x+' '+e.to.y));}
+  for(const e of edges){const d=Map.route(e.from,e.to);
+    // Un tramo vertical recto quedaría tapado por los rótulos: tiene que arquearse.
+    if(e.from.x===e.to.x)assert.ok(Math.abs(Number(d.split('C')[1].trim().split(' ')[0])-e.from.x)>4);assert.ok(d.startsWith('M'+e.from.x+' '+e.from.y+' C'));assert.ok(d.endsWith(e.to.x+' '+e.to.y));}
 });
 
 test('el mapa recuerda las victorias del perfil tras repetir y distingue las rutas solo visitadas',()=>{

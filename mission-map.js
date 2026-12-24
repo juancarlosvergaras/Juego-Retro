@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   // El eje principal avanza por etapas. Los especiales son desvíos opcionales.
-  const lanes=[{id:'sky',name:'RUTA ALTERNATIVA',short:'ALTERNATIVA',y:18},{id:'land',name:'CAMPAÑA',short:'CAMPAÑA',y:50},{id:'sea',name:'MISIONES ESPECIALES',short:'ESPECIALES',y:82}];
+  const lanes=[{id:'sky',name:'RUTA ALTERNATIVA',short:'ALTERNATIVA',y:18},{id:'land',name:'CAMPAÑA',short:'CAMPAÑA',y:50},{id:'sea',name:'MISIONES ESPECIALES',short:'ESPECIALES',y:80}];
   const campaign=typeof module!=='undefined'&&module.exports?require('./campaign'):root.ArcadeCampaign;
   const COLUMNS=8;
   const upcoming={};
@@ -14,7 +14,8 @@
     {id:'m9',mission:9,col:6,lane:'land'},{id:'tren',special:true,col:6,lane:'sea'},{id:'m10',mission:10,col:7,lane:'land'},{id:'puerto',special:true,col:7,lane:'sea'}
   ];
   const shortNames={m1:'La obra',m2:'El umbral',m3:'Aire',m4:'Carretera',m5:'Abismo',m6:'Centro',m7:'Espacio',m8:'Nueva York',m9:'Marea',m10:'Último vector',quimera:'Quimera',fuga:'Fuga',tren:'Expreso 13',puerto:'Cobalto'};
-  const links=plan.flatMap(n=>campaign.previous[n.id].map(level=>['m'+level,n.id]));
+  // Puerto Cobalto pide además los especiales: su camino también llega desde el último de ellos.
+  const links=[...plan.flatMap(n=>campaign.previous[n.id].map(level=>['m'+level,n.id])),['tren','puerto']];
   function graph(){
     const nodes=plan.map(n=>({...n,x:8+n.col*(84/(COLUMNS-1)),y:lanes.find(l=>l.id===n.lane).y}));
     const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
@@ -24,7 +25,8 @@
     return{nodes,edges,forks};
   }
   // Curva suave entre dos paradas, en el sistema 0–100 del mapa.
-  function route(a,b){const mid=(a.x+b.x)/2;return'M'+a.x+' '+a.y+' C'+mid+' '+a.y+' '+mid+' '+b.y+' '+b.x+' '+b.y;}
+  // Dos paradas en la misma columna se unen con un arco lateral, para que los retratos y los rótulos no tapen el tramo.
+  function route(a,b){if(a.x===b.x){const side=a.x+(a.x>50?8.4:-8.4);return'M'+a.x+' '+a.y+' C'+side+' '+(a.y+2)+' '+side+' '+(b.y-2)+' '+b.x+' '+b.y;}const mid=(a.x+b.x)/2;return'M'+a.x+' '+a.y+' C'+mid+' '+a.y+' '+mid+' '+b.y+' '+b.x+' '+b.y;}
   // done: ya superada · current: la misión de la campaña · choice: alternativa
   // de la misma bifurcación · open: disponible · soon: mundo aún por construir.
   function states(level,nodes,specialCleared=false,chaseCleared=false,completed=[],trainCleared=false,portCleared=false){
@@ -59,7 +61,7 @@
     const map=doc.createElement('div');map.className='mission-map';map.setAttribute('role','group');map.setAttribute('aria-label','Mapa de misiones con bifurcaciones');
     for(const lane of lanes){const band=doc.createElement('div');band.className='map-lane lane-'+lane.id;band.style.top=lane.y+'%';band.style.setProperty('--y',lane.y+'%');band.dataset.short=lane.short;band.innerHTML='<span></span>';band.firstChild.textContent=lane.name;map.append(band);}
     const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
-    const roads=edges.map(edge=>{const base=doc.createElementNS(ns,'path'),lit=doc.createElementNS(ns,'path'),d=route(edge.from,edge.to);base.setAttribute('class','map-road'+(edge.soon?' soon':''));lit.setAttribute('class','map-road-done');base.setAttribute('d',d);lit.setAttribute('d',d);svg.append(base);return lit;});
+    const roads=edges.map(edge=>{const base=doc.createElementNS(ns,'path'),lit=doc.createElementNS(ns,'path'),d=route(edge.from,edge.to);base.setAttribute('class','map-road'+(edge.soon?' soon':''));lit.setAttribute('class','map-road-done');if(edge.to.special){base.classList.add('to-special');}base.setAttribute('d',d);lit.setAttribute('d',d);svg.append(base);return lit;});
     roads.forEach(lit=>svg.append(lit));map.append(svg);
     for(const fork of forks){const sign=doc.createElement('div');sign.className='map-fork';sign.style.left=fork.x+'%';sign.style.setProperty('--x',fork.x+'%');sign.innerHTML='<i aria-hidden="true">◆</i><span>BIFURCACIÓN</span><small>elige una ruta</small>';map.append(sign);}
     const cards=nodes.map(node=>{
@@ -84,13 +86,13 @@
     const hint=doc.createElement('p');hint.className='menu-tip map-hint';hint.innerHTML='<span>Elige 3 o 4 antes de la misión 5. Después, elige 6 o 7 para llegar a Nueva York.</span> <span class="map-keys">Las flechas recorren el mapa.</span>';
     // Resumen de progreso junto al título y leyenda de estados bajo el mapa.
     const summary=doc.createElement('p');summary.className='map-summary';summary.setAttribute('role','status');
-    const legend=doc.createElement('ul');legend.className='map-legend';legend.setAttribute('aria-label','Leyenda del mapa');legend.innerHTML='<li class="done">Completada</li><li class="current">Misión actual</li><li class="choice">Ruta alternativa</li><li class="locked">Bloqueada</li>';
+    const legend=doc.createElement('ul');legend.className='map-legend';legend.setAttribute('aria-label','Leyenda del mapa');legend.innerHTML='<li class="done">Completada</li><li class="current">Misión actual</li><li class="choice">Ruta alternativa</li><li class="locked">Bloqueada</li><li class="star">Especial</li>';
     const foot=doc.createElement('div');foot.className='map-foot';foot.append(legend,hint);
     // En teléfonos en vertical el mapa se dibuja de arriba abajo: las flechas siguen lo que se ve.
     const upright=root.matchMedia?.('(max-width:720px) and (orientation:portrait)');
     const buttons=nodes.map((node,i)=>{
       const button=doc.createElement('button'),card=cards[i],img=card?.querySelector('img'),title=card?.querySelector('strong')?.textContent||'Misión '+node.mission;
-      button.type='button';button.className='map-node lane-'+node.lane;button.style.left=node.x+'%';button.style.top=node.y+'%';button.style.setProperty('--x',node.x+'%');button.style.setProperty('--y',node.y+'%');
+      button.type='button';button.className='map-node lane-'+node.lane+(node.special?' special':'')+(node.id==='puerto'?' finale':'');button.style.left=node.x+'%';button.style.top=node.y+'%';button.style.setProperty('--x',node.x+'%');button.style.setProperty('--y',node.y+'%');
       button.innerHTML='<span class="map-thumb"></span><b></b><span class="map-name"></span>';
       if(img)button.querySelector('.map-thumb').style.backgroundImage='url("'+img.getAttribute('src')+'")';
       button.querySelector('b').textContent=node.soon?'?':node.special?'★':String(node.mission);button.querySelector('.map-name').textContent=title;button.querySelector('.map-name').dataset.short=shortNames[node.id];

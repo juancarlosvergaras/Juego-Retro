@@ -13,7 +13,7 @@
   // Estado puro y comprobable; `create` lo conecta al documento.
   function timeline(){
     const s={freeze:0,slow:0,scale:1,flash:0,flashTotal:0,shake:0,banner:0,bars:0,cue:null,queue:[]};
-    function start(kind,title,subtitle,kicker){const cue=CUES[kind];if(!cue)return null;s.cue={kind,title,subtitle:subtitle||'',kicker:kicker||'',tone:cue.tone};s.freeze=cue.freeze;s.slow=cue.slow;s.scale=cue.scale;s.flash=s.flashTotal=cue.flash;s.shake=cue.shake;s.banner=cue.banner;return s.cue;}
+    function start(kind,title,subtitle,kicker){const cue=CUES[kind];if(!cue)return null;root.ArcadeCombatFeel?.cue(kind,title,kicker);s.cue={kind,title,subtitle:subtitle||'',kicker:kicker||'',tone:cue.tone};s.freeze=cue.freeze;s.slow=cue.slow;s.scale=cue.scale;s.flash=s.flashTotal=cue.flash;s.shake=cue.shake;s.banner=cue.banner;return s.cue;}
     return{state:s,
       // Un segundo aviso espera a que termine el primero en lugar de pisarlo.
       cue(kind,title,subtitle,kicker){if(s.banner>0){s.queue.push([kind,title,subtitle,kicker]);return null;}return start(kind,title,subtitle,kicker);},
@@ -32,7 +32,7 @@
     };
   }
   function create(host,canvas){
-    const doc=root.document,line=timeline(),s=line.state;
+    const doc=root.document,line=timeline(),s=line.state;if(root.ArcadeCombatFeel)root.ArcadeCombatFeel.stage=line;
     const banner=doc.createElement('div');banner.id='boss-banner';banner.hidden=true;banner.setAttribute('role','status');banner.setAttribute('aria-live','assertive');
     banner.innerHTML='<span class="boss-banner-kicker"></span><strong></strong><span class="boss-banner-sub"></span>';host.append(banner);
     const kicker=banner.querySelector('.boss-banner-kicker'),title=banner.querySelector('strong'),sub=banner.querySelector('.boss-banner-sub');let shown=null;

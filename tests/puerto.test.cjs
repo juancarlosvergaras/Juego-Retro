@@ -73,3 +73,14 @@ test('la página guarda aparte, entrega la llave y dispara con el mouse o tocand
  for(const piece of ['cap-dollar.puerto.v1','unlockAll','ArcadeMouseAim','ArcadeCombatHud','ArcadeMissionResults'])assert.ok(game.includes(piece),piece);
  assert.ok(html.indexOf('arsenal-prize.js')<html.indexOf('arsenal-key.js'));for(const key of ['Space','KeyJ','KeyG','KeyT'])assert.ok(html.includes('data-key="'+key+'"'),key);
 });
+
+test('Cap no deja su puesto: solo se corre a los lados, y avanza solo al caer el último enemigo',()=>{
+ const s=quiet(0),home=R.pose(s);run(s,1.5,{side:1});assert.ok(s.side>.8);const right=R.pose(s);run(s,3,{side:-1});const left=R.pose(s);
+ assert.ok(s.side<-.8);assert.ok(gap([right.x,right.z],[left.x,left.z])<3.2,'nunca pasea por el escenario');assert.equal(s.stop,0);assert.equal(s.phase,'fight');
+ run(s,.1,{side:0});s.side=0;s.slide=0;assert.ok(gap([R.pose(s).x,R.pose(s).z],[home.x,home.z])<.4);
+ s.rest=0;s.wave=99;run(s,R.legTime(0)+4);assert.equal(s.stop,1,'sigue sin tocar nada');
+});
+test('las flechas llegan a la misión como mira y el reparto camina de frente',()=>{
+ const game=fs.readFileSync('puerto-game.js','utf8');assert.match(game,/reserveKeys\?\.\(\['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'\]\)/);
+ const seen=new Set();R.WAVES.forEach((waves,stop)=>waves.forEach((wave,i)=>{if(!wave.some(q=>q.k==='centinela'))return;const s=quiet(stop);s.wave=i;s.rest=0;run(s,12,{cover:true},x=>{for(const n of x.enemies)if(n.kind==='centinela')seen.add(n.anim);});}));assert.ok(seen.size);assert.ok(!seen.has('run')&&!seen.has('side'),[...seen].join());
+});

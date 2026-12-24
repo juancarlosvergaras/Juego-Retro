@@ -57,7 +57,7 @@
   saved.dead=false;started=true;paused=false;clear();menu.hidden=true;canvas.inert=false;audio.setRunning(true);canvas.focus({preventScroll:true});if(!scene)save();if(entry)history.replaceState(null,'',PAGE);};
  $('pause-two').onclick=()=>paused?play.click():pause();$('show-shortcuts').onclick=()=>{const panel=$('shortcuts'),button=$('show-shortcuts');panel.hidden=!panel.hidden;button.textContent=panel.hidden?'Ver controles':'Ocultar controles';button.setAttribute('aria-expanded',String(!panel.hidden));};$('restart').onclick=()=>leave(PAGE+'?entry=select');
  mainMenu=ArcadeMainMenu.create({mission:L.id||'quimera',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.setRunning(false);},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
-  onShop(place){ArcadeShopUI.permanent(place,profile,store,null,()=>{tuneUp();audio.play('pickup',{gain:.5});});return true;}});
+  onShop(place){ArcadeShopUI.permanent(place,profile,store,null,()=>{tuneUp();});return true;}});
  $('open-main-menu').onclick=()=>mainMenu.show();
  // ── Órdenes: el mismo idioma de teclas, mando y pantalla táctil que en las demás misiones ──
  const touching=()=>!!window.ArcadeMobile?.active,walking=()=>['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].some(k=>keys.has(k)),directions=/^(Key[ADWS]|Arrow(Left|Right|Up|Down))$/;
@@ -95,7 +95,7 @@
  }
  // ── Sucesos: sonido, avisos y puesta en escena ──
  const sounds={grenade:['grenade',.4],blast:['explosion',.62],gas:['grenade',.34],flask:['bow',.3],shatter:['debris',.4],acid:['plasma',.3],tail:['axe',.5],leap:['blackRoar',.4],land:['land',.45],equip:['pickup',.4],playerShot:['rifle',.4],batHit:['axe',.5],shot:['turret',.3],hit:['punch',.62],swing:['fistSwing',.3],jump:['jump',.3],hurt:['hurt',.4],block:['shield',.4],boxHit:['kick',.4],boxBreak:['debris',.5],points:['pickup',.34],knockout:['kick',.6],knockdown:['kick',.5],heal:['heal',.5],checkpoint:['pickup',.5],morph:['thunder',.7],roar:['blackRoar',.75],
-  parry:['shield',.75],grab:['grip',.5],throw:['kick',.7],dodge:['wind',.3],whirl:['wave',.6],slam:['steelTear',.4],horn:['carHorn',.4],bike:['jeep',.35],crash:['explosion',.7],phase:['blackRoar',.75],finisher:['titanBlast',.4],spent:['door',.26],rise:['zombieRoar',.35],overheat:['cryo',.4],glass:['debris',.6],splash:['wave',.35],zap:['thunder',.5],roll:['kick',.6],...L.sounds};
+  parry:['shield',.75],grab:['grip',.5],throw:['kick',.7],dodge:['fistSwing',.35],whirl:['wave',.6],slam:['steelTear',.4],horn:['carHorn',.4],bike:['brake',.45],crash:['explosion',.7],phase:['blackRoar',.75],finisher:['titanBlast',.4],spent:['door',.26],rise:['zombieRoar',.35],overheat:['cryo',.4],glass:['debris',.6],splash:['wave',.35],zap:['thunder',.5],roll:['kick',.6],wind:['fistSwing',.18],clear:['critical',.4],arrival:['land',.4],...L.sounds};
  const bosses=L.bosses||{blackWolf:['EL LOBO NEGRO','Se aparta de tus golpes · Castígalo tras la embestida'],gunner:['ARTILLERO DEL DIQUE','Cruza su línea entre ráfagas y pega cuando recaliente'],scientist:['DOCTOR VARELA','El hombre que numeraba los lotes'],lizard:['QUIMERA','Lote sin número · Lee la marca del suelo antes de atacar']};
  const said={parry:'¡Desvío perfecto! El rival queda abierto',overheat:'¡Cañón recalentado! Acércate al artillero',spent:'Arma agotada · Vuelves a los puños',rise:'¡El infectado se levanta! Remátalo en el suelo',checkpoint:'Puesto de control guardado',...L.said};
  function react(id){
@@ -112,7 +112,7 @@
  }
  function watch(){for(const n of state.enemies){const before=health.get(n);if(before!==undefined&&n.hp<before){rival={n,at:state.age};if(n.hp<=0&&Q.foes[n.kind].boss&&n.kind!=='scientist')presentation?.defeat((bosses[n.kind]||['JEFE'])[0]+' HA CAÍDO',L.fallen?.[n.kind]||(n.kind==='lizard'?'Los golpes de la tubería siguen sonando':'El camino queda libre'));}health.set(n,n.hp);}}
  const introCues=[[.3,'helicopterPass',0],[Stage.DROP-.1,'jump',.4],[Stage.LAND,'land',.7],[Stage.LAND+.05,'splash',.4],[Stage.LAND+.4,'scream',.24]];
- function endingCues(){const q=Stage.cues(from);return[[q.walk,'punch',.5],[q.walk+.3,'coverBreak',.45],[q.flash-.2,'thunder',.6],[q.flash,'orbital',.4],[q.beam,'plasma',.5],[q.beam+.7,'plasma',.45],[q.beam+1.4,'plasma',.45],[q.cut,'steelTear',.7],[q.swing+.1,'wave',.7],[q.swing+.3,'splash',.6],[q.rise,'wind',.5],[q.fly,'rocket',.4]];}
+ function endingCues(){const q=Stage.cues(from);return[[q.walk,'punch',.5],[q.walk+.3,'coverBreak',.45],[q.flash-.2,'thunder',.6],[q.flash,'orbital',.4],[q.beam,'plasma',.5],[q.beam+.7,'plasma',.45],[q.beam+1.4,'plasma',.45],[q.cut,'steelTear',.7],[q.swing+.1,'wave',.7],[q.swing+.3,'splash',.6],[q.rise,'wave',.3],[q.fly,'rocket',.4]];}
  function direct(dt){
   if(L.direct)return L.direct({dt,state,stage,Stage,audio,presentation,from,endScene,opening:opening(),time:sceneTime,advance:()=>sceneTime+=dt,script:v=>script=v});
   const before=sceneTime;sceneTime+=dt;for(const [at,name,gain]of opening()?introCues:endingCues())if(gain&&before<at&&sceneTime>=at)audio.play(name,{gain});
@@ -145,7 +145,7 @@
  const self={x:0,y:0,form:'fighter',grounded:true,vx:0},pulse={hp:100,maxHp:100,shotSerial:0,cooldown:0};
  function combatView(){const f=state.player,at=project(f.x,f.y-f.z);self.x=at.x;self.y=at.y;self.grounded=!f.z;self.hitDirection=state.impact&&state.age-state.impact.at<.25?-state.impact.side:0;pulse.hp=f.hp;pulse.maxHp=f.maxHp;
   const all=state.enemies.filter(n=>!n.entry||n.entry.t>.3).map(unitOf),chief=boss(),chiefView=chief&&all.find(v=>v.source===chief);
-  return{player:self,encounter:pulse,foot:0,enemies:all.filter(v=>v!==chiefView),bosses:chiefView?[{unit:chiefView,name:bosses[chief.kind][0]}]:[]};}
+  return{player:self,encounter:pulse,foot:0,ownFx:true,enemies:all.filter(v=>v!==chiefView),bosses:chiefView?[{unit:chiefView,name:bosses[chief.kind][0]}]:[]};}
  function drawIndicators(){if(started&&!scene&&state.mode==='play')indicators?.draw(ctx,{...combatView(),camera:{x:0,y:0},zoom:1,pointer:pointer?.cursor||null});}
  function missionProgress(){if(scene||state.mode!=='play')return null;const total=Q.waves.length,gate=Q.waves[state.wave],size=gate?gate.cast.length:1,left=state.locked?state.pending.length+state.enemies.filter(n=>n.hp>0).length:size,chief=boss();
   return{axis:'x',value:(state.wave+(state.locked?1-left/size:0))/total,label:Q.zones[Q.zoneOf(state.wave)].toUpperCase()+' · '+Math.min(total,state.wave+1)+' / '+total,

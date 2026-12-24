@@ -71,6 +71,8 @@
   // Teclas cuya pulsación consumió este módulo: solo a ellas se les consume también la suelta.
   const routed=new Set();
   let keyAllowed=()=>true;
+  // Teclas que una misión reserva para sí: llegan tal cual, sin convertirse en la acción compartida.
+  let raw=new Set();
   const emit=(id,down)=>{const a=actions.find(a=>a.id===id);if(!a)return;const e=new KeyboardEvent(down?'keydown':'keyup',{code:a.code,key:a.code==='Escape'?'Escape':a.code,bubbles:true,cancelable:true});Object.defineProperty(e,'arcadeControl',{value:true});doc.dispatchEvent(e);};
   const router=createRouter(emit);
   const visible=el=>el&&!el.hidden&&!el.closest('[hidden]')&&!el.closest('[inert]');
@@ -104,6 +106,7 @@
    // A key may arrive after Continue but before the next animation frame.
    // Acknowledge that transition before recording it, so poll cannot erase it.
    if(surface!==lastMenu){reset();lastMenu=surface;}
+   if(raw.has(e.code)||raw.has(e.key))return;
    const a=keyboardAction(settings,e.code,e.key);if(a){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);const continuous=['left','right','up','down','aimUp','aimDown','run','fire','diagonalUp','diagonalDown','diagonalRightUp','diagonalRightDown'].includes(a.id);if((!e.repeat||continuous)&&keyAllowed(e.code,a.id))router.set('key:'+e.code,[a.id]);}else if(actions.some(a=>a.keys.includes(e.code))){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);}
   },true);
   // En un menú la suelta pertenece al navegador: Espacio activa botones y casillas al soltarse.
@@ -130,7 +133,7 @@
    menuFocus.clear();const input=sample(pad,settings);if(neutral){if(!input.held.size&&Math.hypot(input.aim.x,input.aim.y)===0)neutral=false;previous=heldButtons;return;}
    aim=Math.hypot(input.aim.x,input.aim.y)>0?input.aim:null;router.set('pad',input.held);previous=heldButtons;
   }
-  mount();return{poll,reset,pointer:()=>({aim:settings.mouse,right:settings.rightButton}),setKeyFilter(filter){keyAllowed=filter;},setTouch:(source,ids)=>router.set('touch:'+source,menu()?[]:ids),decorate:input=>decorateInput(input,router.held,aim)};
+  mount();return{poll,reset,pointer:()=>({aim:settings.mouse,right:settings.rightButton}),setKeyFilter(filter){keyAllowed=filter;},reserveKeys(codes){raw=new Set(codes);},setTouch:(source,ids)=>router.set('touch:'+source,menu()?[]:ids),decorate:input=>decorateInput(input,router.held,aim)};
  }
  const api={actions,buttonNames,fresh,clean,load,sample,keyboardAction,createRouter,createMenuFocus,decorateInput,bind};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeControls={...api,...install()};}

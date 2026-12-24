@@ -55,6 +55,7 @@
     ['hud.scale','Tamaño de los paneles',1,.7,1.4,.05,'×'],
     ['hud.sight','Retícula',1,0,1,1,'sí/no'],
     ['hud.hits','Marca de impacto',1,0,1,1,'sí/no'],
+    ['hud.impact','Fuerza de los impactos (chispas, pausa y temblor)',1,0,2,.1,'×'],
     ['hud.damage','Números de daño',1,0,1,1,'sí/no'],
     ['hud.direction','Dirección del golpe recibido',1,0,1,1,'sí/no'],
     ['hud.danger','Aviso de vida baja',1,0,1,1,'sí/no'],

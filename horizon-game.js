@@ -128,7 +128,7 @@
   function soundLabel(){mute.textContent=audio.status().muted?'♫ ×':'♫';mute.setAttribute('aria-label',audio.status().muted?'Activar sonido':'Silenciar sonido');}
   mute.onclick=()=>{audio.unlock();audio.setMuted(!audio.status().muted);soundLabel();};soundLabel();
   menu=ArcadeMainMenu.create({mission:level,onShop(host){
-      ArcadeShopUI.permanent(host,profile,store,null,()=>{audio.play('pickup');save();});return true;
+      ArcadeShopUI.permanent(host,profile,store,null,()=>{save();});return true;
     },soundControls:document.querySelector('.sound-controls'),tutorial,
     difficulty:ArcadeDifficulty.load(store),resumeAvailable:!!saved.horizon,onPlay:play,onPause:pause,onSound:()=>audio.setRunning(false),
     onSelectMission(){save();leaving=true;},onDifficulty(id){const next=ArcadeDifficulty.get(id).health,boss=state.enemies.find(n=>n.kind==='carrier');

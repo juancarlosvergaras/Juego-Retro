@@ -6,6 +6,8 @@
   //  · Parte de audio: osciladores y ruido filtrado con envolventes; cada nota se
   //    desconecta al terminar y el bus entero se desmonta al detenerse.
   //  · Parte de página: tema según la misión, variación de jefe y deslizador.
+  // La partitura se produce con instrumentos grabados cuando music-style.js y sound-bank.js están en la
+  // página; mientras se descargan, o sin ellos, suena con los osciladores de aquí.
   const STORAGE_KEY='cap-dollar.music.v1',DEFAULT_VOLUME=.45;
   const LOOKAHEAD=.12,INTERVAL_MS=25,START_DELAY=.06,FADE_IN=1.5,FADE_OUT=.5,PREVIEW_MS=3000;
   // Ganancia del bus a volumen 100 %. La música queda por debajo de los efectos.
@@ -575,12 +577,13 @@
     }
     function enter(sequence){
       if(!seq||seq.id!==sequence.id||seq.mode!==sequence.mode&&(seq.mode==='victory'||sequence.mode==='victory'))step=0;
+      if(step>=sequence.totalSteps)step%=sequence.totalSteps;
       seq=sequence;pending=null;
     }
     return{
       start(sequence,at){enter(sequence);time=at;started=true;},
       // Cambia de variación (calma ↔ jefe) en el siguiente tiempo del compás.
-      use(sequence){if(!started||!seq||seq.id!==sequence.id||seq.totalSteps!==sequence.totalSteps)enter(sequence);else pending=sequence===seq?null:sequence;},
+      use(sequence){if(!started||!seq||seq.id!==sequence.id)enter(sequence);else pending=sequence===seq?null:sequence;},
       stop(){started=false;},
       reset(){started=false;seq=null;pending=null;step=0;},
       tick(now,emit){
@@ -650,6 +653,28 @@
     let followsGame=false,scanIn=0,combatHold=0;
     let playing=false,timer=null,teardownTimer=null,previewTimer=null,hits=0;
     const transport=createTransport(),active=new Set();
+    // Producción con instrumentos grabados: el banco es el mismo de los efectos.
+    const Style=root.ArcadeMusicStyle||null,arranged=new Map();
+    let bank=null,ready='',heard='';
+    function score(){
+      const seq=compile(theme,mode);
+      if(!Style||!seq||ready!==theme.id)return seq;
+      if(!arranged.has(seq))arranged.set(seq,Style.produce(seq,scaleNotes(theme.key,theme.scale)));
+      return arranged.get(seq)||seq;
+    }
+    function equip(){
+      if(!Style||!theme||ready===theme.id)return;
+      bank=bank||root.ArcadeSoundBank?.forContext(context);if(!bank?.usable)return;
+      const id=theme.id;bank.loadMusic(Style.needs(id)).then(ok=>{
+        if(!ok||theme?.id!==id)return;
+        ready=id;if(playing){const seq=score();transport.use(seq);shade(seq);}
+      });
+    }
+    // La música se abre con la acción: filtrada al explorar, entera contra el jefe.
+    function shade(seq){
+      if(!bus?.tone)return;const cut=seq.style?.cut;
+      bus.tone.frequency.setTargetAtTime(!cut||seq.mode==='victory'?17000:cut[seq.mode==='boss'?2:seq.mode==='combat'?1:0],context.currentTime,.45);
+    }
 
     function ramp(param,value,seconds){const now=context.currentTime;param.cancelScheduledValues(now);param.setTargetAtTime(value,now,seconds/4);}
     function finish(node){if(!active.delete(node))return;try{node.disconnect();node.envelope.disconnect();}catch{}}
@@ -661,15 +686,34 @@
       const c=context,nodes=[],make=node=>{nodes.push(node);return node;};
       const sum=make(c.createGain()),fade=make(c.createGain()),level=make(c.createGain());
       fade.gain.value=0;level.gain.value=volume*MIX;
-      sum.connect(fade);fade.connect(level);level.connect(destination);
+      fade.connect(level);level.connect(destination);
+      let glue=null,duck=null,tone=null,pump=null;
+      if(Style&&c.createDynamicsCompressor){
+        // Mesa: pegamento de mezcla, hueco para los golpes del juego, filtro de tensión y bombeo del bombo.
+        glue=make(c.createDynamicsCompressor());duck=make(c.createGain());tone=make(c.createBiquadFilter());pump=make(c.createGain());
+        glue.threshold.value=-16;glue.knee.value=8;glue.ratio.value=3;glue.attack.value=.012;glue.release.value=.18;
+        tone.type='lowpass';tone.frequency.value=2600;tone.Q.value=.6;
+        tone.connect(pump);pump.connect(sum);sum.connect(glue);glue.connect(duck);duck.connect(fade);
+      }else sum.connect(fade);
       let delay=null,send=null;
-      if(theme.echo&&c.createDelay){
+      const plan=Style?.styles[theme.id]?.echo||[3,.3,.3],echo=theme.echo||(Style?{steps:plan[0],feedback:plan[1],mix:plan[2]}:null);
+      if(echo&&c.createDelay){
         delay=make(c.createDelay(2));send=make(c.createGain());
-        const tone=make(c.createBiquadFilter()),feedback=make(c.createGain()),wet=make(c.createGain());
-        delay.delayTime.value=theme.echo.steps*seq.stepSeconds;tone.type='lowpass';tone.frequency.value=2400;feedback.gain.value=theme.echo.feedback;wet.gain.value=theme.echo.mix;
-        send.connect(delay);delay.connect(tone);tone.connect(feedback);feedback.connect(delay);tone.connect(wet);wet.connect(sum);
+        const dull=make(c.createBiquadFilter()),feedback=make(c.createGain()),wet=make(c.createGain());
+        delay.delayTime.value=echo.steps*seq.stepSeconds;dull.type='lowpass';dull.frequency.value=2400;feedback.gain.value=echo.feedback;wet.gain.value=echo.mix;
+        send.connect(delay);delay.connect(dull);dull.connect(feedback);feedback.connect(delay);dull.connect(wet);wet.connect(sum);
       }
-      const inputs=seq.instruments.map(inst=>{
+      const channels=new Map();
+      // Canal de un instrumento grabado, creado la primera vez que toca.
+      const channel=inst=>{
+        let input=channels.get(inst);if(input)return input;
+        input=make(c.createGain());input.gain.value=inst.gain;let out=input;
+        if(inst.pan&&c.createStereoPanner){const stereo=make(c.createStereoPanner());stereo.pan.value=inst.pan;out.connect(stereo);out=stereo;}
+        out.connect(inst.group==='bateria'?sum:inst.group==='bajo'?pump:tone);
+        if(inst.send&&send){const amount=make(c.createGain());amount.gain.value=inst.send;out.connect(amount);amount.connect(send);}
+        channels.set(inst,input);return input;
+      };
+      const inputs=compile(theme,mode).instruments.map(inst=>{
         const input=make(c.createGain());let out=input;
         const shape=inst.drum==='snare'?['bandpass',2200,.5]:inst.drum==='hat'?['highpass',7500,.7]:inst.drum?null:['lowpass',inst.cutoff,.7];
         if(shape){const filter=make(c.createBiquadFilter());filter.type=shape[0];filter.frequency.value=shape[1];filter.Q.value=shape[2];input.connect(filter);out=filter;}
@@ -679,7 +723,7 @@
         if(inst.echo&&send){const amount=make(c.createGain());amount.gain.value=inst.echo;out.connect(amount);amount.connect(send);}
         return input;
       });
-      return{nodes,fade,level,delay,inputs};
+      return{nodes,fade,level,delay,inputs,channel,duck,tone,pump,echo};
     }
     function teardown(){
       teardownTimer=null;
@@ -700,7 +744,37 @@
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
       return noise;
     }
+    function sampled(event,time,stepSeconds){
+      const inst=event.inst,seq=transport.state().sequence,swing=seq.style?.swing;
+      if(event.shift)time+=event.shift*stepSeconds;
+      if(swing&&event.step%2)time+=swing*stepSeconds;
+      // Golpe de entrada al subir la tensión, siempre a tiempo.
+      if(seq.mode!==heard&&event.step%4===0){
+        const rising=heard==='explore'||seq.mode==='boss';heard=seq.mode;
+        if(rising&&seq.mode!=='victory'&&seq.mode!=='explore')strike(bank.drum('impact'),time,.5);
+      }
+      const voice=inst.drum?{buffer:bank.drum(inst.sample),rate:1}:bank.tone(inst.sample,event.midi);if(!voice?.buffer)return;
+      const node=context.createBufferSource(),envelope=context.createGain(),gain=envelope.gain,rate=voice.rate*(inst.drum?1+(Math.random()-.5)*.03:1);
+      node.buffer=voice.buffer;node.playbackRate.value=rate;
+      const natural=time+voice.buffer.duration/rate;let end=natural;
+      const level=event.level*(1+(Math.random()-.5)*.12);
+      gain.setValueAtTime(level,time);
+      if(!inst.drum){const off=time+event.len*stepSeconds*.96;if(off<natural){gain.setTargetAtTime(0,off,inst.release/3);end=Math.min(natural,off+inst.release*2);}}
+      node.connect(envelope);envelope.connect(bus.channel(inst));track(node,envelope,end+.02);node.start(time);node.stop(end+.02);
+      const depth=seq.style?.pump;
+      if(depth&&inst.drum&&/^kick/.test(inst.sample)&&event.level>.6){bus.pump.gain.setTargetAtTime(1-depth,time,.005);bus.pump.gain.setTargetAtTime(1,time+.045,.09);}
+    }
+    function strike(buffer,time,level){
+      if(!buffer)return;const node=context.createBufferSource(),envelope=context.createGain(),end=time+buffer.duration+.02;
+      node.buffer=buffer;envelope.gain.value=level;node.connect(envelope);envelope.connect(bus.nodes[0]);track(node,envelope,end);node.start(time);node.stop(end);
+    }
+    // Aparta la música un instante cuando algo grande estalla en el juego.
+    function duck(amount,seconds=.6){
+      if(!playing||!bus?.duck)return;const now=context.currentTime,gain=bus.duck.gain;
+      gain.cancelScheduledValues(now);gain.setTargetAtTime(1-clamp(amount,0,.85),now,.012);gain.setTargetAtTime(1,now+seconds*.35,seconds*.3);
+    }
     function emit(event,time,stepSeconds){
+      if(event.inst.sample){sampled(event,time,stepSeconds);return;}
       const inst=event.inst,input=bus.inputs[inst.slot],peak=inst.gain*event.level,envelope=context.createGain(),gain=envelope.gain;let node,end;
       // Lay the Quimera backbeat slightly behind the grid and let the funk guitar answer it.
       if(theme.id==='quimera'&&(inst.name==='snare'||inst.name==='comp')&&event.step%8!==0)time+=stepSeconds*.09;
@@ -723,10 +797,10 @@
     }
     function tick(){if(!playing)return;try{transport.tick(context.currentTime,emit);}catch{}}
     function begin(){
-      const seq=compile(theme,mode);
+      equip();const seq=score();heard=mode;
       if(teardownTimer!==null){timers.clearTimeout(teardownTimer);teardownTimer=null;}
       if(!bus)bus=buildBus(seq);
-      ramp(bus.fade.gain,1,FADE_IN);ramp(bus.level.gain,volume*MIX,.08);
+      shade(seq);ramp(bus.fade.gain,1,FADE_IN);ramp(bus.level.gain,volume*MIX,.08);
       transport.start(seq,context.currentTime+START_DELAY);
       playing=true;timer=timers.setInterval(tick,INTERVAL_MS);tick();
     }
@@ -761,8 +835,8 @@
       if(mode===next)return;
       mode=next;
       if(!playing)return;
-      const seq=compile(theme,mode);transport.use(seq);
-      if(bus.delay)try{bus.delay.delayTime.setTargetAtTime(theme.echo.steps*seq.stepSeconds,context.currentTime,.3);}catch{}
+      const seq=score();transport.use(seq);shade(seq);
+      if(bus.delay)try{bus.delay.delayTime.setTargetAtTime(bus.echo.steps*seq.stepSeconds,context.currentTime,.3);}catch{}
     }
     function setBoss(value){setMode(value?'boss':'explore');}
     function follow(dt,p,field,{victory=false,boss=false,quiet=false,pressure=false}={}){
@@ -802,8 +876,8 @@
       previewing=true;previewTimer=timers.setTimeout(()=>{previewTimer=null;previewing=false;sync();},ms);sync();
     }
     function setHidden(value){value=!!value;if(hidden===value)return;hidden=value;sync();}
-    function status(){return{theme:theme?theme.id:null,playing,running,muted,volume,boss:mode==='boss',mode,attached:!!context,voices:active.size,tempo:theme?compile(theme,mode).tempo:0};}
-    const player={attach,setRunning,setMuted,setVolume,setBoss,setMode,follow,setTheme,setHidden,preview,status,slider:null};
+    function status(){return{theme:theme?theme.id:null,playing,running,muted,volume,boss:mode==='boss',mode,attached:!!context,voices:active.size,produced:!!theme&&ready===theme.id,tempo:theme?compile(theme,mode).tempo:0};}
+    const player={attach,setRunning,setMuted,setVolume,setBoss,setMode,follow,setTheme,setHidden,preview,duck,status,slider:null};
 
     if(doc){
       try{

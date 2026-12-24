@@ -6,8 +6,8 @@
   //   rueda: cambiar de arma    · clic de la rueda: cambiar de poder
   // El último dispositivo usado manda: al apuntar o disparar con el teclado o con
   // el stick derecho la mira se retira, y vuelve en cuanto se mueve el mouse.
-  // El táctil no pasa por aquí. La moto de la misión 4 y el buceo de la 5 también la usan; los
-  // demás vehículos conservan su propia mira (vehicle-sight.js) hasta que les llegue el turno.
+  // El táctil no pasa por aquí. La moto de la misión 4, el buceo de la 5 y el hidroplano de la 9
+  // también la usan; el avión de la 10 conserva su mira (vehicle-sight.js) hasta que le llegue el turno.
   const AIM_KEYS=new Set(['KeyJ','KeyX','Numpad0','KeyI','KeyK','KeyQ','KeyC','KeyO','KeyM']);
   const NEAR=30,DEAD=7;
   const swimmer=()=>typeof module!=='undefined'&&module.exports?require('./sea-sprites.js'):root.ArcadeSeaSprites;
@@ -50,7 +50,9 @@
   }
   // Mezcla la mira con las órdenes del jugador. Función pura: sin documento ni eventos.
   function apply(input,p,target,slot=3){
-    if(!target||input.aimVector||p.transform>0||p.ladder||p.rope)return input;
+    if(!target||input.aimVector||p.transform>0||p.rope)return input;
+    // En la escalera no hay mira libre, pero las teclas siguen siendo de movimiento: disparar no frena la subida.
+    if(p.ladder)return{...input,mouseAim:true};
     // El lobo no apunta: corre hacia donde va y solo se vuelve hacia el cursor al atacar.
     if(p.form==='wolf'&&!input.fire&&!input.kick)return input;
     return{...input,aimVector:solve(p,target,muzzleFor(slot)),mouseAim:true};

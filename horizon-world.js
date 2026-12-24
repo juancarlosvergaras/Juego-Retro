@@ -3,6 +3,9 @@
   const node=typeof module!=='undefined'&&module.exports;
   const Rig=node?require('./oil-rig'):root.ArcadeOilRig,Patrol=node?require('./delta-patrol'):root.ArcadeDeltaPatrol;
   const Cenit=node?require('./cenit-combat'):root.ArcadeCenit;
+  const Stage=node?require('./delta-stage'):root.ArcadeDeltaStage;
+  // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
+  const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
   const TAU=2*Math.PI,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
   const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
   const approach=(a,b,rate,dt)=>mix(a,b,1-Math.exp(-rate*dt));
@@ -39,7 +42,7 @@
   function hurt(s,dmg,source='Impacto',side=0){
     if(s.grace>0||s.god||s.phase!=='play')return;
     const before=s.hp;
-    s.hp=Math.max(0,s.hp-dmg*s.difficulty/(s.kit?.armor||1));s.grace=1.35;s.shieldFlash=.35;
+    s.hp=Math.max(0,s.hp-dmg*(s.harm??s.difficulty)/(s.kit?.armor||1)/tune('vehicles.armor'));s.grace=1.35*tune('player.grace');s.shieldFlash=.35;
     if(s.level===9)s.impact={source,side:Math.sign(side),loss:before-s.hp,until:s.t+1.2};
     s.events.push({type:'hurt'});
     if(!s.hp){s.reason=s.rig?'Cap ha caído en la plataforma.':s.level===9?'El casco no resistió el impacto.':'El interceptor perdió el blindaje.';s.phase='lost';s.events.push({type:'lost'});}
@@ -55,15 +58,25 @@
   }
   function position(s){return 1+s.rivals.filter(r=>r.z>s.route).length;}
   function approachRig(z){return ease((z-riverLength+215)/215);}
+  // Los primeros segundos son la salida del muelle: el guion lleva el casco y la partida
+  // empieza con la posición, la velocidad y la cámara en las que termina.
+  function depart(s,dt){
+    const t=s.opening=Math.min(Stage.INTRO,s.opening+dt),scene=Stage.intro(t),p=s.player;
+    s.route=scene.route;s.speed=scene.speed;p.z=s.route;p.x=center(s.route)+s.lane;p.y=swell(p.x,p.z,s.t);
+    p.yaw=Math.atan2(center(s.route+4)-center(s.route-4),8)*clamp(s.speed/20,0,1);p.pitch=.045*Math.cos(s.route*.079-s.t*2.1)*clamp(s.speed/40,0,1)+.09*(scene.speed/Stage.CRUISE)*(1-scene.near);p.roll=.03*Math.sin(s.t*1.4);
+    if(s.speed>6)waterTrail(p,s.t,p.yaw);
+    if(t>=Stage.INTRO){delete s.opening;s.events.push({type:'departed'});}
+  }
+  function skipDeparture(s){if(s.opening==null)return;s.opening=Stage.INTRO-1e-6;depart(s,1e-3);}
   function boat(s,i,dt){
     const p=s.player,old=s.route,steer=i.x||0;
     const docking=approachRig(old);
     if(!i.boost)s.usingBoost=false;
     s.boosting=!!i.boost&&!s.usingBoost&&s.boost>0&&!docking;
-    s.boost=clamp(s.boost+(s.boosting?-.31:.055)*dt,0,1);if(!s.boost)s.usingBoost=true;
+    s.boost=clamp(s.boost+(s.boosting?-.31:.055*tune('vehicles.turbo'))*dt,0,1);if(!s.boost)s.usingBoost=true;
     const target=s.boosting?142:i.y<-.25?106:i.y>.25?63:92;
-    s.speed=approach(s.speed,mix(target*(s.kit?.engine||1),15,docking),docking?3.8:s.boosting?2.8:1.25,dt);
-    s.slide=approach(s.slide,steer*(s.air>0?32:54),s.air>0?1.2:4.1,dt);
+    s.speed=approach(s.speed,mix(target*(s.kit?.engine||1)*tune('vehicles.speed'),15,docking),docking?3.8:s.boosting?2.8:1.25,dt);
+    s.slide=approach(s.slide,steer*(s.air>0?32:54)*tune('vehicles.steer'),s.air>0?1.2:4.1,dt);
     s.route=Math.min(riverLength,s.route+s.speed*dt);
     s.lane+=(s.slide*dt-.78*(center(s.route)-center(old)))*(1-docking);
     if(docking)s.lane=approach(s.lane,0,2.6*docking,dt);
@@ -92,23 +105,31 @@
         s.vy=4.8+s.speed*.034;s.air=2.1;s.flightY=water+s.air;
         award(s,obj.id,260);s.events.push({type:'jump'});
       }
-      if(obj.kind==='mine'&&dx<5&&s.air<2.5){hurt(s,19,'Mina',obj.x-p.x);s.speed*=.76;burst(s,p,'#ffad64');}
+      if(obj.kind==='mine'&&!s.awards.has(obj.id)&&dx<5&&s.air<2.5)strikeMine(obj);
     }
+    // Las que suelta la patrullera insignia flotan igual, pero no están en el mapa.
+    for(const obj of s.mines||[]){
+      obj.age+=dt;obj.y=swell(obj.x,obj.z,s.t);
+      if(obj.z>=old&&obj.z<s.route&&Math.abs(p.x-obj.x)<5&&s.air<2.5){obj.gone=true;strikeMine(obj);}
+    }
+    if(s.mines)s.mines=s.mines.filter(obj=>!obj.gone&&obj.z>s.route-20);
+    function strikeMine(obj){hurt(s,19,'Mina',obj.x-p.x);s.speed*=.76;burst(s,p,'#ffad64');}
+    // La caja 13 sigue un rato la corriente antes de quedar atrás.
+    if(s.crate){s.crate.age+=dt;s.crate.z+=s.speed*.9*Math.max(0,1-s.crate.age/4)*dt;s.crate.x+=(center(s.crate.z)+5-s.crate.x)*Math.min(1,dt*2);s.crate.y=swell(s.crate.x,s.crate.z,s.t);if(s.crate.z<s.route-25)delete s.crate;}
     const elevation=Math.max(lift,s.air);
     const rebound=Math.sin((.55-s.landing)*16)*s.landing;
     p.y=water+elevation-rebound*.55;
     const pitch=s.air>0?clamp(Math.atan2(s.vy,s.speed)*1.6,-.19,.19):lift>0?.15:.045*Math.cos(s.route*.079-s.t*2.1)-rebound*.18;
     p.pitch=approach(p.pitch,pitch,10,dt);
     waterTrail(p,s.t,p.yaw,elevation);
-    Patrol.update(s,i,dt,{center,breadth,swell,clamp,award,hurt,burst,riverLength});
+    Patrol.update(s,i,dt,{center,breadth,swell,clamp,award,hurt,burst,riverLength,items});
     for(const n of s.rivals)if(n.hp>0&&!n.airborne)waterTrail(n,s.t,Math.atan2(center(n.z+4)-center(n.z-4),8)+(n.heading<0?Math.PI:0));
-    if(s.route>=3200)checkpoint(s,1,'Vega · Entran patrulleras por popa. El torpedo sigue al contacto más cercano.');
-    if(s.route>=6400)checkpoint(s,2,'Vega · Último tramo. Sigue el canal hasta la torre petrolera.');
-    if(old<riverLength-450&&s.route>=riverLength-450)cue(s,'Vega · Sigue las boyas. Reduciré la velocidad para atracar.');
+    if(s.route>=3200)checkpoint(s,1,'Punto de control · El astillero');
+    if(s.route>=6400)checkpoint(s,2,'Punto de control · Último tramo del canal');
     if(s.route>=riverLength&&s.phase==='play'){
-      s.route=riverLength;s.speed=0;s.boosting=false;s.rivals=[];s.shots=[];s.fx=[];delete s.impact;delete s.aim;
-      s.rig=Rig.create(3,s.difficulty);s.hp=100;s.grace=2;
-      checkpoint(s,3,'Cap · Estoy a bordo. Subo al control de la torre.');
+      s.route=riverLength;s.speed=0;s.boosting=false;s.rivals=[];s.shots=[];s.fx=[];s.mines=[];delete s.crate;delete s.impact;delete s.aim;
+      s.rig=Rig.create(3,s.difficulty,s.bossScale);s.hp=100;s.grace=2;
+      checkpoint(s,3,'Punto de control · La torre petrolera');
       s.events.push({type:'board'});
     }
   }
@@ -234,7 +255,7 @@
     s.speed=approach(s.speed,i.boost?108*(s.kit?.engine||1):72,2,dt);s.route+=s.speed*dt;
   }
   function vehicleAim(s){
-    return s.level===9?!s.rig:s.level===10&&s.blend===1;
+    return s.level===9?!s.rig&&s.opening==null:s.level===10&&s.blend===1;
   }
   function weapons(s,i,dt){
     const p=s.player,f=direction(p.yaw,p.pitch);
@@ -325,15 +346,15 @@
   }
   function update(s,input,dt){
     s.events=[];if(s.phase!=='play')return s.events;dt=clamp(dt,0,.05);s.t+=dt;s.grace=Math.max(0,s.grace-dt);s.shieldFlash=Math.max(0,s.shieldFlash-dt);
-    if(s.rig)Rig.update(s,input,dt,{hurt,award,win,checkpoint});else if(s.level===9)boat(s,input,dt);else flight(s,input,dt);
+    if(s.opening!=null)depart(s,dt);else if(s.rig)Rig.update(s,input,dt,{hurt,award,win,checkpoint});else if(s.level===9)boat(s,input,dt);else flight(s,input,dt);
     for(const f of s.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vy-=9*dt;f.life-=dt;}s.fx=s.fx.filter(f=>f.life>0);
     return s.events;
   }
   function snapshot(s){
-    const {events,fx,god,impact,aim,kit,...save}=s;
+    const {events,fx,god,impact,aim,kit,harm,bossScale,...save}=s;
     return {...save,rig:s.rig?JSON.parse(JSON.stringify({...s.rig,loadout:Rig.saveLoadout(s.rig)},(k,v)=>k==='ram'?null:v)):null,version:1,awards:[...s.awards],player:{...s.player},rivals:s.rivals.map(r=>({...r})),enemies:s.enemies.map(n=>({...n})),shots:s.shots.map(b=>({...b}))};
   }
-  function restore(level,save,difficulty=1){
+  function restore(level,save,difficulty=1,bossScale=difficulty){
     const fresh=create(level,difficulty);if(save?.level!==level||save.version!==1||!Number.isFinite(save.route))return fresh;
     const restored=Object.assign(fresh,save,{difficulty,events:[],fx:[],awards:new Set(save.awards||[]),player:{...fresh.player,...save.player},
       rivals:(save.rivals||fresh.rivals).map(r=>({...r})),enemies:(save.enemies||[]).map(n=>({...n})),shots:(save.shots||[]).map(b=>({...b}))});
@@ -342,7 +363,7 @@
       restored.wave=save.wave??Math.max(0,Math.ceil((save.route-50)/485));
       if(save.rig){
         restored.rig=JSON.parse(JSON.stringify(save.rig));
-        Rig.restoreGuards(restored.rig,difficulty);
+        Rig.restoreGuards(restored.rig,difficulty);Rig.rescaleBoss(restored.rig,bossScale);
         const p=restored.rig.p;
         if(p.ground)p.ground=Rig.platforms[p.ground.id];
         if(p.ladder)p.ladder=Rig.ladders[p.ladder.id];
@@ -364,15 +385,22 @@
   }
   function retry(s){
     const next=create(s.level,s.difficulty),cp=s.checkpoint;
-    next.checkpoint=cp;next.score=s.score;next.awards=new Set(s.awards);next.kills=s.kills;next.grace=5;
+    next.bossScale=s.bossScale;next.harm=s.harm;next.checkpoint=cp;next.score=s.score;next.awards=new Set(s.awards);next.kills=s.kills;next.grace=5;
     if(s.level===9){next.route=Math.min(cp*3200,riverLength);next.wave=Math.max(0,Math.ceil((next.route-50)/485));if(cp>=3){
-        next.rig=Rig.create(cp,s.difficulty);next.rig.arrival=0;next.speed=0;
+        next.rig=Rig.create(cp,s.difficulty,s.bossScale);next.rig.arrival=0;next.speed=0;
         if(s.rig){const kit=Rig.saveLoadout(s.rig);if(kit)next.rig.respawnKit={form:s.rig.p.form,inventory:kit.inventory,cooldowns:kit.cooldowns};}
       }next.player.z=next.route;next.player.x=center(next.route);next.rivals.forEach(r=>r.z+=next.route);}
     else if(cp){next.route=cp===1?turnAt:turnAt+orbitLength+2400;next.nextWave=Math.floor(next.route/555);
       next.player.z=next.route;if(cp===2){next.blend=1;next.flightTime=32;spawnCarrier(next);}}
     return next;
   }
-  const api={create,update,vehicleAim,snapshot,restore,retry,position,center,breadth,canal,swell,items,riverLength,approachRig,turnAt,orbitLength,direction,targetInfo,angle,ease,clamp,mix};
+  // Cambiar la dificultad o el balance a media partida conserva la proporción de vida.
+  function rescale(s,difficulty,bossScale=difficulty){
+    const scale=(n,max)=>{const part=n.maxHp?n.hp/n.maxHp:1;n.maxHp=max;n.hp=part>0?Math.max(1,Math.ceil(max*part)):0;};
+    for(const n of s.rivals)scale(n,Patrol.strength(n,n.boss?bossScale:difficulty));
+    if(s.rig){for(const n of s.rig.guards)scale(n,Math.max(1,Math.ceil(3*difficulty)));Rig.rescaleBoss(s.rig,bossScale);}
+    s.difficulty=difficulty;s.bossScale=bossScale;
+  }
+  const api={create,update,skipDeparture,rescale,vehicleAim,snapshot,restore,retry,position,center,breadth,canal,swell,items,riverLength,approachRig,turnAt,orbitLength,direction,targetInfo,angle,ease,clamp,mix};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeHorizon=api;
 })(typeof window!=='undefined'?window:globalThis);

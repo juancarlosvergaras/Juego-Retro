@@ -152,6 +152,7 @@ def nod(face):
 
 
 CAPTAIN = (58, 24, 122, 88)
+FOREMAN = (1866, 248, 1930, 312)
 
 
 def portraits():
@@ -220,6 +221,10 @@ def portraits():
     void = sheet('soberano-horror-v2.png')
     mask = lambda box: head(void.crop(box), (0, 0, box[2] - box[0], box[3] - box[1])).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     rows.append(('soberano', [card(mask(box)) for box in ((74, 134, 214, 274), (70, 590, 200, 720))]))
+    # El Contramaestre (misión 9): el casco y el bigote de su propia hoja.
+    worker = sheet('delta-contramaestre.webp')
+    foreman = head(worker, FOREMAN).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    rows.append(('contramaestre', [card(foreman), card(nod(foreman))]))
     return rows
 
 

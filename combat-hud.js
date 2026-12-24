@@ -11,7 +11,8 @@
   //   hud.draw(ctx,{player,encounter,enemies,bosses,camera,pointer});         // tras dibujar la escena
   //   hud.progress({value:.4,label:'PISO 8 / 20',objective:'Sube a la azotea',marks:[…]});
   const NAMES={rifle:'Soldado',knife:'Cuchillero',turret:'Torreta',bat:'Murciélago',zombie:'Zombi',swimmer:'Buzo',jetSoldier:'Soldado volador',
-    bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno',diver:'Buzo',sub:'Minisubmarino',shark:'Tiburón',squid:'Calamar',warden:'Antidisturbios'};
+    bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno',diver:'Buzo',sub:'Minisubmarino',shark:'Tiburón',squid:'Calamar',warden:'Antidisturbios',
+    patrol:'Patrullera',gunboat:'Cañonera',drone:'Dron',sentinel:'Centinela aéreo'};
   // Los vehículos y lo que nada comparten `kind` y se distinguen por `type`.
   const nameOf=unit=>NAMES[unit.kind]||NAMES[unit.type]||'Enemigo';
   const STREAK=3.2,STREAKS=['','','DOBLE','TRIPLE','CUÁDRUPLE'];
@@ -167,7 +168,8 @@
         c.restore();
       }
       if(setting('hud.arrows',1)){
-        const away=[];
+        // `foot`: franja inferior ocupada por el marcador, donde una flecha no se vería.
+        const away=[],height=canvas.height-(state.foot||0);
         for(const n of enemies)if(n.hp>0&&(n.alert||n.kind==='road')&&Math.hypot(n.x-player.x,n.y-player.y)<(n.kind==='road'?1000:620)){const p=edgePoint(sx(n.x),sy(n.y-24),width,height,16);if(p)away.push({...p,seen:n.awareness==='sight'});}
         away.sort((a,b)=>a.distance-b.distance);
         for(const p of away.slice(0,4))K.draw(c,'chevron',p.x,p.y,{rotate:p.angle,scale:p.seen?2:1,tint:p.seen?'#ff6a4d':null,alpha:.9});

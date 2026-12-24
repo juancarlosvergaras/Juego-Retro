@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const C=require('../story-cinema.js');
 const read=file=>fs.readFileSync(file,'utf8');
-const stories=[1,2,3,4,5,6,7,8].map(n=>require('../mission-'+['one','two','three','four','five','six','seven','eight'][n-1]+'-story.js'));
-const names=['one','two','three','four','five','six','seven','eight'];
+const stories=[1,2,3,4,5,6,7,8,9].map(n=>require('../mission-'+['one','two','three','four','five','six','seven','eight','nine'][n-1]+'-story.js'));
+const names=['one','two','three','four','five','six','seven','eight','nine'];
 
 // ── Página de mentira: lo justo para montar la capa, dibujar y pulsar teclas ──
 function fakeContext(log){
@@ -139,12 +139,12 @@ test('con movimiento reducido los planos quedan fijos y solo avanza el jugador',
 // Todas las escenas, montadas sobre la página de mentira con sus atlas reales.
 function scenes(){
  const box=sandbox();
- for(const file of ['story-cinema.js','soldier-v2-atlas.js','action-atlas.js','white-death-atlas.js','helicopter-atlas.js','impact-effects.js','air-mecha.js','mission-one-scenes.js','mission-four-scenes.js','mission-late-scenes.js','mission-finale-scenes.js'])box.run(file);
+ for(const file of ['story-cinema.js','soldier-v2-atlas.js','action-atlas.js','white-death-atlas.js','helicopter-atlas.js','impact-effects.js','air-mecha.js','mission-one-scenes.js','mission-four-scenes.js','mission-late-scenes.js','mission-finale-scenes.js','mission-nine-scenes.js'])box.run(file);
  return box;
 }
 test('cada plano usa arte que existe y dibuja sin errores, con o sin imágenes, en cualquier ventana',()=>{
- const box=scenes(),S=box.win.ArcadeStoryScenes,sets=['one','two','three','four','five','six','seven','eight'];
- for(const file of ['mission-one-scenes.js','mission-four-scenes.js','mission-late-scenes.js','mission-finale-scenes.js'])for(const path of read(file).match(/assets\/[^'"]+/g))assert.ok(fs.existsSync(path),file+': '+path);
+ const box=scenes(),S=box.win.ArcadeStoryScenes,sets=names;
+ for(const file of ['mission-one-scenes.js','mission-four-scenes.js','mission-late-scenes.js','mission-finale-scenes.js','mission-nine-scenes.js'])for(const path of read(file).match(/assets\/[^'"]+/g))assert.ok(fs.existsSync(path),file+': '+path);
  for(const [set,files] of Object.entries(S.sources))for(const path of Object.values(files))assert.ok(fs.statSync(path).size>1000,set+': '+path);
  const draw=label=>{
   for(const set of sets)for(const kind of ['intro','outro','finale'])for(const s of S.sequence(set,kind)){
@@ -256,7 +256,7 @@ test('los subtítulos narran: sin objetivos, sin consejos y sin describir enemig
   for(const page of lines){assert.ok(!page.objectives&&!page.title,'misión '+(i+1)+': sin listas ni títulos de página');assert.ok(page.text.length<=150,'breve: '+page.text);assert.doesNotMatch(page.text,banned,'misión '+(i+1)+': '+page.text);assert.doesNotMatch(page.text,/\b(tu|tú|te)\b/i,'narración, no instrucciones: '+page.text);}
   const spoken=story.briefing.filter(p=>p.text);assert.ok(spoken.length>=2&&spoken.length<=4,'misión '+(i+1)+': de dos a cuatro líneas');
  });
- for(const file of ['mission-one-story.js','mission-two-story.js','mission-three-story.js','mission-four-story.js','mission-five-story.js','mission-six-story.js','mission-seven-story.js','mission-eight-story.js'])assert.doesNotMatch(read(file),/objectives:/,file);
+ for(const file of ['mission-one-story.js','mission-two-story.js','mission-three-story.js','mission-four-story.js','mission-five-story.js','mission-six-story.js','mission-seven-story.js','mission-eight-story.js','mission-nine-story.js'])assert.doesNotMatch(read(file),/objectives:/,file);
  // La trama decidida se mantiene: contrato, mordida, Vega y el Consorcio.
  const all=stories.flatMap(s=>[...s.briefing,...(s.config.outro||[])].map(p=>p.text)).join('\n');
  for(const word of ['Cap Dollar','Vega','Capataz','lobo blanco','mordida','Consorcio','Comandante','rey','antena','Soberano'])assert.ok(all.includes(word),word);
@@ -294,7 +294,7 @@ test('los motores enganchan la historia sin tocar el juego: intro al empezar, ep
   assert.match(source,/debrief=\(\)=>ArcadeMissionResults\.show\(/,file+': el parte espera');assert.match(source,/if\(story\?\.outro\)story\.outro\(debrief(?:,\{[^\n;]*\})?\);else debrief\(\);/,file+': epílogo y después parte');
  }
  const eight=read('level-eight-game.js');assert.match(eight,/if\(story\?\.finale\)\{story\.finale\(\{store,player:p,stats:/);assert.doesNotMatch(eight,/Ver el final/,'el final ya no espera a un botón');
- for(const page of ['index.html','level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html','quimera.html']){
+ for(const page of ['index.html','level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html','level-nine.html','quimera.html']){
   const html=read(page);assert.ok(html.indexOf('<script src="story-cinema.js"></script>')>0&&html.indexOf('story-cinema.js')<html.indexOf('mission-one-story.js'),page);
  }
  const css=read('mission-one-polish.css');assert.match(css,/\n#briefing\{position:fixed;inset:0;z-index:500/,'la capa cubre la ventana, por encima del marco del juego');
@@ -312,7 +312,7 @@ test('los planos ilustrados conservan sus ocho poses y la obra conserva sus acto
   box.run('mission-four-scenes.js');box.run('mission-late-scenes.js');box.run('mission-finale-scenes.js');
   const art=box.win.ArcadeStoryIllustrations,scenes=box.win.ArcadeStoryScenes;
   assert.equal(loaded.length,0);
-  for(const set of names)for(const kind of ['intro',set==='eight'?'finale':'outro']){
+  for(const set of names.slice(0,8))for(const kind of ['intro',set==='eight'?'finale':'outro']){
     const base=scenes.sequence(set,kind),film=art.decorate(set,base),i=film.findIndex((s,j)=>s!==base[j]);
     // Sin láminas de personas: esos planos los interpreta el reparto de la partida.
     const cast=['one','two','three'].includes(set)||kind==='intro'&&['six','eight'].includes(set);

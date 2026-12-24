@@ -12,7 +12,7 @@
   const KEY='cap-dollar.balance.v1',VERSION=1;
   const groups=[
     ['player','Cazador','heart'],['weapons','Armas','bullet'],['enemies','Enemigos','skull'],
-    ['bosses','Jefes','alert'],['game','Partida','clock'],['hud','Indicadores','headshot']
+    ['bosses','Jefes','alert'],['vehicles','Vehículos','wheel'],['game','Partida','clock'],['hud','Indicadores','headshot']
   ].map(([id,label,icon])=>({id,label,icon}));
   const table=[
     // id, etiqueta, original, mínimo, máximo, paso, unidad
@@ -43,6 +43,13 @@
     ['bosses.health','Resistencia',1,.2,5,.05,'×'],
     ['bosses.speed','Velocidad de persecución',1,.3,2.5,.05,'×'],
     ['bosses.reload','Tiempo entre ataques a distancia',1,.3,3,.05,'×'],
+    ['vehicles.speed','Velocidad',1,.4,2,.05,'×'],
+    ['vehicles.steer','Maniobra',1,.4,2.5,.05,'×'],
+    ['vehicles.armor','Resistencia del casco',1,.2,5,.05,'×'],
+    ['vehicles.damage','Daño de cañones y torpedos',1,.1,5,.05,'×'],
+    ['vehicles.rate','Cadencia de los cañones',1,.25,4,.05,'×'],
+    ['vehicles.torpedo','Recarga del torpedo',1,.2,3,.05,'×'],
+    ['vehicles.turbo','Recarga del turbo',1,0,5,.1,'×'],
     ['game.speed','Velocidad del juego',1,.25,1.5,.05,'×'],
     ['game.points','Puntos ganados',1,0,5,.1,'×'],
     ['hud.scale','Tamaño de los paneles',1,.7,1.4,.05,'×'],

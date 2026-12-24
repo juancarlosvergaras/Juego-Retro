@@ -55,8 +55,8 @@ test('cada aviso de radio se dispara con su contexto y ninguno falla con un cont
 });
 
 test('el hilo es uno solo: el Consorcio, sin regionalismos ni restos del guion anterior',()=>{
- const stories=[require('../mission-two-story.js'),require('../mission-three-story.js'),require('../mission-four-story.js'),...missions.map(m=>m.story)];
- const sources=['mission-two-story.js','mission-three-story.js','mission-four-story.js','mission-five-story.js','mission-six-story.js','mission-seven-story.js','mission-eight-story.js','mission-endings.js','level-three-game.js','level-five-game.js','level-six-game.js','level-seven-game.js','level-eight-game.js','sea-renderer.js','mall-renderer.js','space-renderer.js','new-york-renderer.js','quimera-game.js','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html'];
+ const stories=[require('../mission-two-story.js'),require('../mission-three-story.js'),require('../mission-four-story.js'),...missions.map(m=>m.story),require('../mission-nine-story.js')];
+ const sources=['mission-nine-story.js','level-nine-game.js','oil-rig.js','oil-rig-renderer.js','level-nine.html','mission-two-story.js','mission-three-story.js','mission-four-story.js','mission-five-story.js','mission-six-story.js','mission-seven-story.js','mission-eight-story.js','mission-endings.js','level-three-game.js','level-five-game.js','level-six-game.js','level-seven-game.js','level-eight-game.js','sea-renderer.js','mall-renderer.js','space-renderer.js','new-york-renderer.js','quimera-game.js','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html'];
  for(const file of sources){const text=read(file);for(const banned of [/os vean/,/aparcad/i,/los dueños/i,/vosotros/i,/\bcoches?\b/i])assert.doesNotMatch(text,banned,file+' no contiene '+banned);}
  for(const story of stories)for(const line of allText(story))for(const banned of [/os vean/,/aparcad/i,/los dueños/i,/dueño de la manada/i])assert.doesNotMatch(line,banned);
  for(const story of stories.slice(1))assert.ok(allText(story).some(line=>line.includes('Consorcio')),'cada misión desde la 03 nombra al Consorcio');
@@ -107,7 +107,7 @@ test('las páginas 5 a 8 cargan estilos y guiones en orden, con los marcadores d
  assert.deepEqual(boss('level-six.html'),['JEFE · EL COLOSO','Vida del Coloso']);
  assert.deepEqual(boss('level-eight.html'),['JEFE · EL COMANDANTE','Vida del Comandante']);
  assert.ok(read('level-five.html').includes('id="stars-two">★ 0 / 4<'),'la misión 05 tiene cuatro estrellas');assert.ok(read('level-five-game.js').includes("s.stars.size+' / '+War.STARS"));
- // La interfaz es una sola en las ocho misiones: ya no quedan reglas aparte para una página antigua.
+ // La interfaz es una sola en las nueve misiones: ya no quedan reglas aparte para una página antigua.
  const css=read('mission-one-polish.css');
  for(const file of ['mission-one-polish.css','combat-hud.css','level-five.css','level-six.css'])assert.doesNotMatch(read(file),/mission-six/,file);
  assert.ok(css.includes(':root:not(.mobile-play) body>.header,')&&css.includes(':root:not(.mobile-play) body{--scene-height:'),'el encuadre sin cabecera vale para las ocho misiones');

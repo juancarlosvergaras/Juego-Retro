@@ -9,7 +9,7 @@
  }
  function mount(){
   const doc=root.document,card=doc.querySelector('.game-card'),viewport=doc.querySelector('.viewport');if(!card||!viewport)return{};
-  const media=root.ArcadeTouchScreen.media;let active=false,locked=true,descending=false;
+  const media=root.ArcadeTouchScreen.media;let active=false,locked=true,descending=false,dressed=false;
   const hud=doc.createElement('div');hud.className='mobile-hud';hud.setAttribute('aria-label','Estado del jugador');
   hud.innerHTML='<div class="mobile-life"><small class="mobile-lives" aria-live="polite" aria-atomic="true">VIDAS ×3</small><strong></strong><progress max="100" value="100" aria-label="Salud"></progress></div><div class="mobile-loadout"><strong></strong><small></small></div><div class="mobile-resources"><strong></strong><small></small></div>';
   card.insertBefore(hud,viewport);
@@ -50,6 +50,12 @@
    for(const action of ['hook','jet'])controls.querySelector('[data-mobile-action="'+action+'"]').hidden=!!p.onMotorcycle||!!p.inSeaMission||((p.form||'soldier')!=='soldier'&&!(action==='jet'&&p.form==='hero'));
    const flightButton=controls.querySelector('[data-mobile-action="jet"]');text(flightButton,p.form==='hero'?'Volar':'Jetpack');flightButton.setAttribute('aria-label',p.form==='hero'?'Activar o apagar vuelo libre':'Activar o apagar jetpack');if(p.form==='hero')text(nodes.fuel,p.heroFlight?'Volando':'Vuelo disponible');
    if(p.inSeaMission){if(p.swimming)text(nodes.jumps,'Nadando');text(nodes.fuel,p.swimming?'Buceo · activo':'Interior');text(nodes.form,(p.submersible?'Submarino':p.form==='tank'?'Mini tanque':p.form==='fighter'?'Luchador':name)+(p.formCooldown>0?' '+Math.ceil(p.formCooldown)+'s':''));text(controls.querySelector('.mobile-stick-area>small'),p.swimming?'NADAR · BORDE: IMPULSO':'MOVER · BORDE: CORRER');}if(p.form==='tank'){text(nodes.weapon,'Súper cañón · ∞');text(nodes.kick,'Cañón');}if(p.form==='fighter')text(nodes.weapon,'Luchador · combos');if(p.onMotorcycle){text(nodes.fuel,p.roadBoost?'Turbo activo':'Moto · motor');if(wolf)text(nodes.weapon,'Lobo · Embestida');text(controls.querySelector('.mobile-stick-area>small'),'AL BORDE: TURBO');}
+   // Un vehículo trae sus propios botones (p.cockpit) y una misión puede cambiar el gancho por otra cosa (p.gadget).
+   const cabin=p.cockpit,hook=controls.querySelector('[data-mobile-action="hook"]');
+   if(cabin){dressed=true;for(const b of buttons){const label=cabin[b.dataset.mobileAction];b.hidden=!label;if(label)text(b,label);}
+    text(nodes.weapon,cabin.weapon);text(nodes.power,cabin.status);text(nodes.jumps,cabin.gauge);text(nodes.fuel,cabin.aux);text(nodes.health,cabin.hull+'/100');if(nodes.life.value!==cabin.hull)nodes.life.value=cabin.hull;text(controls.querySelector('.mobile-stick-area>small'),cabin.stick);
+   }else if(dressed){dressed=false;for(const b of buttons)if(['fire','kick','form','power'].includes(b.dataset.mobileAction))b.hidden=false;text(controls.querySelector('[data-mobile-action="fire"]'),'Atacar');text(hook,'Gancho');text(controls.querySelector('.mobile-stick-area>small'),'AL BORDE: CORRER');}
+   if(p.gadget&&!cabin){text(hook,p.gadget);hook.setAttribute('aria-label',p.gadget);hook.hidden=false;}
   }
   return{update,release,get active(){return active;}};
  }

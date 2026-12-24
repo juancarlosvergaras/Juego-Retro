@@ -102,3 +102,15 @@ canvas.pixel-icon{display:inline-block!important;width:auto!important;height:aut
 #radio.see-through:not(.leaving){opacity:.22}
 /* Contra un jefe su barra ocupa el centro de la cabecera: el saldo cede sitio. */
 .game-card:has(>.boss-hud:not([hidden])) .score-hud .pixel-icon{display:none}
+
+/* Vehículos (vehicle-hud.js): las armas del vehículo ocupan el sitio de las del cazador. */
+.in-vehicle #weapon-slots,.in-vehicle #power-wheel,.in-vehicle #characters-two,.in-vehicle #robot-second-weapon{display:none!important}
+.vehicle-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:1;min-width:0;height:100%}
+.vehicle-slots[hidden]{display:none}
+.vehicle-slots button{position:relative;display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;align-items:center;gap:0 12px;min-width:0;min-height:54px;padding:4px 6px 8px;background:#202e3b;border:1px solid #526274;border-radius:4px;color:#e8edf2;overflow:hidden}
+.vehicle-slots button.selected{border-color:#ffce6c;background:#4d4029}
+.vehicle-slots button.waiting{color:#9fb0bc}.vehicle-slots button.waiting canvas{opacity:.55}
+.vehicle-slots canvas{grid-row:1/3}.vehicle-slots .slot-name,.vehicle-slots .slot-ammo{justify-self:start}
+.vehicle-slots .slot-name{font-size:12px;font-weight:700}
+@media(max-width:620px){.vehicle-slots button{gap:0 6px}.vehicle-slots .slot-name{font-size:10px}}
+.vehicle-slots .slot-bar{position:absolute;left:0;bottom:0;height:4px;width:var(--ready,100%);background:#f7b64c}

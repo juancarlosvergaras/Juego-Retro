@@ -11,12 +11,17 @@
   const powerSystem=node?require('./powers'):root.ArcadePowers;
   const soldiers=node?require('./enemies'):root.ArcadeEnemies;
   const encounter=node?require('./encounter'):root.ArcadeEncounter;
+  // El fusil y su munición con los que se sube a la torre.
+  function reinforce(inv,retry){
+    if(!inv.owned.includes(5))inv.owned.push(5);
+    inv.ammo[5]=retry?Math.max(60,inv.ammo[5]||0):Math.max(inv.ammo[5]||0,Math.min((inv.ammo[5]||0)+300,600));
+  }
   function equip(s,profile=progression.fresh(),carry={},difficultyId='normal'){
     const r=s.rig,p=r.p;if(r.gear)return r.gear;
     const retry=r.respawnKit;
     if(retry)carry={...carry,...retry};
     const saved=r.loadout,inv=campaign.inventory(saved?.inventory||carry.inventory);
-    if(!saved){if(!inv.owned.includes(5))inv.owned.push(5);inv.ammo[5]=retry?Math.max(60,inv.ammo[5]||0):Math.max(inv.ammo[5]||0,Math.min((inv.ammo[5]||0)+300,600));if(!carry.inventory)inv.selected=5;}
+    if(!saved){reinforce(inv,retry);if(!carry.inventory)inv.selected=5;}
     const e=combat.create(inv),powers=powerSystem.create();
     const resting={fuel:p.fuel,shield:p.shield,form:p.form,formCooldown:p.formCooldown};
     progression.apply(profile,p,e,true);
@@ -51,14 +56,19 @@
       beams:powers.beams.map(b=>({...b,hits:Array.from(b.hits,n=>n.id??'contramaestre')})),
       drones:powers.drones.map(d=>({...d,target:d.target?.id??'contramaestre'}))},cooldowns:powers.cooldowns};
   }
+  // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
+  const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
+  const Stage=node?require('./delta-stage'):root.ArcadeDeltaStage,ARRIVAL=Stage.BOARD;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const floors=[805,670,541,412,296];
   function camera(r){return {x:Math.round(clamp(r.p.x-320,0,89)),y:Math.round(r.cam)};}
   const platforms=floors.map((y,i)=>({id:i,x:[0,48,34,61,14][i],y,w:[729,635,660,612,701][i],kind:i?'deck':'ground',thickness:12}));
   const ladders=[165,559,207,464].map((x,i)=>({id:i,x,top:floors[i+1],bottom:floors[i],rungSpacing:9}));
   const steps={barrel:{label:'Barril rodante',wind:.79,act:.63},wrench:{label:'Llave búmeran',wind:.63,act:.68},
-    rush:{label:'Embestida',wind:.8,act:.92},stomp:{label:'Pisotón sísmico',wind:.56,act:.92},crane:{label:'Gancho de grúa',wind:.98,act:.78}};
-  const names=Object.keys(steps);
+    rush:{label:'Embestida',wind:.8,act:.92},stomp:{label:'Pisotón sísmico',wind:.56,act:.92},crane:{label:'Gancho de grúa',wind:.98,act:.78},
+    // Solo con media vida: abre tres válvulas de la cubierta y hay que ponerse entre los chorros.
+    steam:{label:'Válvulas de vapor',wind:1.15,act:1.35}};
+  const names=['barrel','wrench','rush','stomp','crane'],furious=['steam',...names],VENT=112,STEAM=118;
   const posts=[[0,396,'rifle'],[1,400,'knife'],[1,620,'rifle'],[2,356,'rifle'],[2,135,'knife'],[3,542,'rifle'],[3,292,'rifle']];
   function guard(post,index,difficulty){
     const [deck,x,kind]=post,hp=Math.ceil(3*difficulty);
@@ -85,14 +95,18 @@
       return n;
     }).filter(Boolean);
   }
-  function create(checkpoint,difficulty){
+  function rescaleBoss(r,scale){
+    const b=r.boss,max=Math.ceil(140*scale),part=b.max?b.hp/b.max:1;
+    b.hp=part>0?Math.max(1,Math.ceil(max*part)):0;b.max=b.maxHp=max;
+  }
+  function create(checkpoint,difficulty,bossScale=difficulty){
     const deck=checkpoint>=5?4:checkpoint===4?2:0;
     const p=Object.assign(physics.createPlayer(),{form:'soldier',x:deck?ladders[deck-1].x:70,y:floors[deck],ground:platforms[deck],facing:1,fallPeak:floors[deck]});
     const guards=posts.map((post,i)=>guard(post,i,difficulty)).filter(n=>n.deck>=deck);
-    const max=Math.ceil(140*difficulty);
+    const max=Math.ceil(140*bossScale);
     return {p,deck,guards,shots:[],hazards:[],effects:[],gun:0,grenade:0,trigger:false,throwHeld:false,crouch:false,
-      cam:clamp(p.y-220,16,535),arrival:checkpoint===3?1.35:0,
-      boss:{id:'contramaestre',x:615,y:floors[4],face:-1,hp:max,max,active:deck===4,move:null,age:0,rest:1.15,available:[],count:0,flash:0,defeat:0}};
+      cam:clamp(p.y-220,16,535),arrival:checkpoint===3?ARRIVAL:0,
+      boss:{id:'contramaestre',x:615,y:floors[4],face:-1,hp:max,max,maxHp:max,active:deck===4,move:null,age:0,rest:1.15,available:[],count:0,flash:0,defeat:0}};
   }
   function effects(r,x,y,color,count){
     for(let j=0;j<count;j++){
@@ -101,10 +115,12 @@
   }
   function start(r,s){
     const b=r.boss,p=r.p,dx=p.x-b.x,dist=Math.abs(dx);
-    if(!b.available.length)b.available=names.slice();
-    const priority=b.count===0?'barrel':p.y<floors[4]-44?'crane':dist<95?'stomp':dist>350?'wrench':'rush';
+    if(!b.available.length)b.available=(b.rage?furious:names).slice();
+    const priority=b.count===0?'barrel':b.rage&&b.available.includes('steam')?'steam':p.y<floors[4]-44?'crane':dist<95?'stomp':dist>350?'wrench':'rush';
     const attack=b.available.includes(priority)?priority:b.available[0];
     b.available.splice(b.available.indexOf(attack),1);
+    // Los tres chorros salen alrededor de donde está el cazador, siempre con paso entre ellos.
+    if(attack==='steam')b.vents=[-1,0,1].map(k=>clamp(p.x,34+VENT,695-VENT)+k*VENT);
     Object.assign(b,{move:attack,age:0,fired:false,face:dx<0?-1:1,targetX:p.x,count:b.count+1});
     s.events.push({type:'foremanTell',attack});
   }
@@ -125,6 +141,7 @@
   function foreman(s,r,dt,helpers){
     const b=r.boss,p=r.p,roof=floors[4];b.hit=Math.max(0,(b.hit||0)-dt);b.flash=Math.max(0,b.flash-dt);
     if(!b.active)return;
+    if(b.hp>0&&b.hp<=b.max/2&&!b.rage){b.rage=true;b.available=[];b.rest=Math.min(b.rest,.5);s.events.push({type:'rage'});}
     if(b.hp<=0){
       b.defeat+=dt;
       if(b.y<roof){
@@ -153,10 +170,11 @@
         case 'barrel':hazard(r,'barrel',b.x+b.face*32,roof-45,b.face*145,-42,6.4,{bounces:1});break;
         case 'wrench':hazard(r,'wrench',b.x+b.face*32,roof-49,b.face*220,0,3.35,{startX:b.x+b.face*32,sign:b.face});break;
         case 'crane':hazard(r,'hook',b.targetX,roof-210,0,370,1.7);break;
+        case 'steam':for(const x of b.vents)hazard(r,'steam',x,roof,0,0,cfg.act);break;
       }
     }
     if(b.move==='rush'){
-      b.x=clamp(b.x+b.face*282*dt,54,675);
+      b.x=clamp(b.x+b.face*282*tune('bosses.speed')*dt,54,675);
       if(Math.abs(p.x-b.x)<41&&p.y>roof-65&&p.y<=roof+4)helpers.hurt(s,17);
     }
     if(b.move==='stomp'){
@@ -166,7 +184,7 @@
         effects(r,b.x,roof,'#efb169',14);s.events.push({type:'slam'});
       }
     }
-    if(t>=1){b.y=roof;b.move=null;b.rest=b.hp<b.max/2?.63:.91;}
+    if(t>=1){b.y=roof;b.move=null;b.rest=(b.rage?.63:.91)*tune('bosses.reload');}
   }
   function strikeBoss(s,r,amount,helpers){
     const b=r.boss;if(!b.active||b.hp<=0)return;
@@ -215,6 +233,11 @@
       }else if(h.kind==='hook'){
         if(h.age<.9)h.y=Math.min(floors[4]-12,h.y);else h.vy=-225;
       }
+      if(h.kind==='steam'){
+        // El chorro tarda un instante en subir y otro en apagarse: ahí ya no quema.
+        if(h.age>.12&&h.life>.22&&Math.abs(h.x-p.x)<21&&p.y>floors[4]-STEAM&&p.y<=floors[4]+4)helpers.hurt(s,14,h.x);
+        continue;
+      }
       if(Math.abs(h.x-p.x)<(h.kind==='wave'?21:24)&&h.y>=p.y-(r.crouch?24:42)&&h.y<=p.y+2){
         helpers.hurt(s,h.kind==='wave'?11:16);if(h.kind!=='hook')h.life=0;
       }
@@ -229,9 +252,13 @@
     for(const key of ['transform','claw','kick','healGlow'])p[key]=Math.max(0,(p[key]||0)-dt);
     const move={left:i.x<-.2,right:i.x>.2,up:i.y<-.3,down:i.y>.3,run:!!i.run,jumpPressed:!!i.jump&&!r.trigger,jumpHeld:!!i.jump,
       diagonalUp:i.diagonalUp,diagonalDown:i.diagonalDown,
-      fire:!!i.fire,kick:!!i.kick,power:!!i.power,jetpackPressed:!!i.jet};
-    arsenal.playerAim(p,move,{turn:false});
-    const pose=physics.step(p,move,dt,platforms,{ladders});
+      fire:!!i.fire,kick:!!i.kick,power:!!i.power,jetpackPressed:!!i.jet,
+      // Con las órdenes completas de los mandos comunes (mouse, stick derecho, diagonales) mandan ellas.
+      ...i.orders};
+    arsenal.playerAim(p,move,{queuedAim:i.queuedAim,turn:false});
+    const pose=physics.step(p,i.orders?arsenal.movementInput(p,move):move,dt,platforms,{ladders});
+    if(i.orders&&p.aim.x&&p.form!=='wolf'&&!p.rope)p.facing=Math.sign(p.aim.x);
+    p.aimHeight=p.crouching?20:28;
     p.crouching=!!pose.crouching;
     helpers={...helpers,hurt:(state,amount,x=r.boss.x,projectile=false)=>{
       if(!state.grace&&!state.god)encounter.hurtPlayer(e,p,x,projectile,Math.max(1,Math.round(amount/9)));
@@ -241,9 +268,9 @@
     // Once the fight starts the upper maintenance hatch closes behind Cap.
     if(r.boss.active&&p.y>floors[4]){p.x=clamp(p.x,30,696);p.y=floors[4];p.vy=0;p.grounded=true;p.ladder=null;p.ground=platforms[4];}
     if(p.grounded&&p.ground)r.deck=Math.max(r.deck,p.ground.id);
-    if(r.deck>=2&&s.checkpoint<4)helpers.checkpoint(s,4,'Vega · Bombas aseguradas. La escalera amarilla lleva a control.');
+    if(r.deck>=2&&s.checkpoint<4)helpers.checkpoint(s,4,'Punto de control · Las bombas');
     if(r.deck===4&&!r.boss.active){
-      r.boss.active=true;helpers.checkpoint(s,5,'Cap · Contacto en la cima. ¡El contramaestre!');s.events.push({type:'boss'});}
+      r.boss.active=true;helpers.checkpoint(s,5,'Punto de control · Control de compuertas');s.events.push({type:'boss'});}
     r.gun-=dt;r.grenade-=dt;
     const before=e.hp,shield=p.shield,falling=p.fallDamage>0;
     e.developerInvulnerable=!!s.god;
@@ -260,8 +287,8 @@
     e.streetTargets=r.hazards.filter(h=>h.kind==='barrel'&&h.life>0).map(h=>({x:h.x-13,y:h.y-13,w:26,thickness:26,
       impact(){h.hp-=3;if(h.hp<=0)h.life=0;}}));
     const message=combat.update(e,p,move,dt,platforms,powers,profile,{left:0,right:729,top:r.cam,bottom:r.cam+360},
-      (_,sound)=>s.events.push({type:'weaponSound',sound}));
-    if(message)s.events.push({type:'radio',text:message});
+      (source,sound)=>s.events.push({type:'weaponSound',sound,source}));
+    if(message)s.events.push({type:'notice',text:message});
     for(const n of r.guards)if(n.hp<=0)helpers.award(s,n.id,165);
     if(r.boss.active&&r.boss.hp<=0&&!r.boss.defeat)beginDefeat(s,r,helpers);
     if(i.special&&!r.throwHeld&&r.grenade<=0){
@@ -292,6 +319,6 @@
     const p=r.p,h=hand(r),a=p.aim||{x:p.facing,y:0};
     return {x:p.x+h.x*p.facing+a.x*15+a.y*p.facing*5,y:p.y+h.y+a.y*15-a.x*p.facing*5};
   }
-  const api={equip,saveLoadout,hand,muzzle,camera,create,restoreGuards,update,floors,platforms,ladders,steps,collapseFrame};
+  const api={reinforce,ARRIVAL,VENT,STEAM,rescaleBoss,equip,saveLoadout,hand,muzzle,camera,create,restoreGuards,update,floors,platforms,ladders,steps,collapseFrame};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeOilRig=api;
 })(typeof window!=='undefined'?window:globalThis);

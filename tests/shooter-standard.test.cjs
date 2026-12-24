@@ -43,7 +43,7 @@ test('todas las páginas de misión cargan el balance antes que las reglas y tra
   assert.ok(at('balance.js')>=0&&at('balance-panel.js')>at('developer-mode.js')&&html.includes('combat-hud.css'),page);
   for(const rule of ['physics.js','arsenal.js','encounter.js','progression.js'])if(at(rule)>=0)assert.ok(at('balance.js')<at(rule),page+' '+rule);
  }
- for(const file of ['game.js','level-two-game.js','level-three-game.js','level-four-game.js','level-five-game.js','level-six-game.js','level-seven-game.js','level-eight-game.js','horizon-game.js','quimera-game.js','fuga-game.js'])assert.match(read(file),/ArcadeBalance\?\.pace\(\)/,file);
+ for(const file of ['game.js','level-two-game.js','level-three-game.js','level-four-game.js','level-five-game.js','level-six-game.js','level-seven-game.js','level-eight-game.js','level-nine-game.js','horizon-game.js','quimera-game.js','fuga-game.js'])assert.match(read(file),/ArcadeBalance\?\.pace\(\)/,file);
 });
 test('tocar un indicador abre el ajuste que lo gobierna',()=>{
  const node=(...matches)=>({dataset:{slot:'7'},closest(selector){return selector.split(',').some(s=>matches.includes(s))?this:null;}});
@@ -67,7 +67,7 @@ test('la bala cruza el punto señalado con el mouse en todas las direcciones',()
 test('la mira cede ante el mando, la escalera y la carrera del lobo',()=>{
  const p={x:0,y:0,facing:1,form:'soldier'},target={x:100,y:-20};
  const pad={aimVector:{x:0,y:-1}};assert.equal(Aim.apply(pad,p,target),pad);
- const idle={};assert.equal(Aim.apply(idle,{...p,ladder:{}},target),idle);assert.equal(Aim.apply(idle,{...p,form:'wolf'},target),idle);
+ const idle={};assert.deepEqual(Aim.apply(idle,{...p,ladder:{}},target),{mouseAim:true});assert.equal(Aim.apply(idle,{...p,form:'wolf'},target),idle);
  assert.ok(Aim.apply({fire:true},{...p,form:'wolf'},target).aimVector);assert.equal(Aim.apply(idle,p,null),idle);
 });
 test('los botones y la rueda llegan al juego, y soltar fuera del lienzo deja de disparar',()=>{
@@ -117,13 +117,13 @@ test('la historia no usa láminas con personas ajenas al reparto',()=>{
  for(const plate of ['six-intro','eight-intro','eight-outro','nine-intro','nine-outro','quimera-intro','quimera-outro','ten-home','fuga-intro','cine-ines','cine-radio'])assert.ok(!code.includes(plate),plate);
 });
 test('las misiones 1 a 8 usan la misma interfaz, el mismo mouse y los mismos indicadores',()=>{
- for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js'],['level-three.html','level-three-game.js'],['level-four.html','level-four-game.js'],['level-five.html','level-five-game.js'],['level-six.html','level-six-game.js'],['level-seven.html','level-seven-game.js'],['level-eight.html','level-eight-game.js']]){
+ for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js'],['level-three.html','level-three-game.js'],['level-four.html','level-four-game.js'],['level-five.html','level-five-game.js'],['level-six.html','level-six-game.js'],['level-seven.html','level-seven-game.js'],['level-eight.html','level-eight-game.js'],['level-nine.html','level-nine-game.js']]){
   const html=read(page),code=read(game),at=f=>html.indexOf('src="'+f+'"');
   for(const file of ['mouse-aim.js','combat-hud.js'])assert.ok(at('controls.js')>=0&&at(file)>at('controls.js')&&at(file)<at(game),page+' '+file);
   for(const wire of ['ArcadeMouseAim','ArcadeCombatHud','ArcadeBalance'])assert.ok(code.includes(wire),game+' '+wire);
  }
  const section=page=>read(page).match(/<h3[^>]*>Mouse<\/h3>[\s\S]*?(?=<h3|<\/section>)/)?.[0];
- assert.ok(section('index.html'),'la ayuda explica el mouse');for(const page of ['level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html'])assert.equal(section(page),section('index.html'),'la ayuda del mouse es la misma en '+page);
+ assert.ok(section('index.html'),'la ayuda explica el mouse');for(const page of ['level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html','level-nine.html'])assert.equal(section(page),section('index.html'),'la ayuda del mouse es la misma en '+page);
 });
 test('un jefe que también está en la lista de enemigos cuenta un solo golpe',()=>{
  const tracker=Hud.createTracker(),unit={kind:'storm',hp:42,x:0,y:0,h:80},encounter={hp:6,maxHp:6},player={};
@@ -200,4 +200,10 @@ test('cada voz de la misión 3 tiene su retrato y la nave conoce al jugador por 
  for(const face of ['vega','cap','centinela'])assert.ok(faces.includes(face),face);
  const ids=new Set(Story.beats.map(b=>b.id));for(const b of Story.beats)if(b.after)assert.ok(ids.has(b.after),b.after);
  assert.ok(Story.beats.some(b=>b.text.includes('El 09'))&&Story.config.outro.some(p=>p.text.includes('caja 09')));
+});
+
+test('disparar con el mouse no frena la subida por una escalera',()=>{
+ const Mouse=require('../mouse-aim'),P=require('../physics'),A=require('../arsenal'),ladder={id:0,x:100,top:200,bottom:400};
+ const climb=target=>{const p=P.createPlayer();Object.assign(p,{x:100,y:380,ladder,grounded:false});for(let i=0;i<60;i++){const input=Mouse.apply({up:true,fire:true},p,target,5);P.step(p,A.movementInput(p,input),1/60,[],{ladders:[ladder]});}return p.y;};
+ assert.ok(climb({x:300,y:100})<300,'con el mouse sigue subiendo');assert.equal(climb(null),380,'sin mouse, arriba apunta mientras se dispara');
 });

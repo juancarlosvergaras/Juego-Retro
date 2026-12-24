@@ -73,9 +73,9 @@
   // Lo que separa dos barrios: el metro elevado y el pilono de la plaza tapan la junta.
   function seams(c,floor,camera,time){
    const put=(kind,x)=>{
-    if(kind){if(x+210>camera&&x-210<camera+960)c.drawImage(images.viaduct,420*(Math.floor(time*8)%4),0,420,540,x-210,0,420,540);return;}
+    if(kind){if(x+210>camera&&x-210<camera+960)c.drawImage(images.viaduct,420*(Math.floor(time*8)%4),0,420,644,x-210,-104,420,644);return;}
     if(x+75<camera||x-75>camera+960)return;
-    for(const up of [104,52])c.drawImage(images.pylon,0,0,150,52,x-75,-up,150,52);c.drawImage(images.pylon,x-75,0,150,540);
+    c.drawImage(images.pylon,x-75,-104,150,644);
    };
    if(floor===0)put(true,World.widths[0]);if(floor===1){put(true,0);put(false,World.widths[1]);}if(floor===2)put(false,0);
   }

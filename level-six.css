@@ -41,3 +41,5 @@
 .mission-city #context-two{background:#13202cd9;border-color:#ffb45c66}
 .mission-city .game-card{border-color:#6b5330}
 :root.mobile-play :is(.mission-mall,.mission-space,.mission-city) .mall-interact{bottom:auto;top:96px;right:50%;transform:translateX(50%)}
+.mission-delta #context-two{background:#0f2a2cd9;border-color:#ffb45c66}
+.mission-delta .game-card{border-color:#2f6a68}

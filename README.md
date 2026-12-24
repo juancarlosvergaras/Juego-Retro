@@ -70,9 +70,10 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 | Módulo | Qué aporta | Dónde está conectado |
 | --- | --- | --- |
-| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 8 |
-| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 8 (los estilos, en todas) |
+| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 9 |
+| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 9 (los estilos, en todas) |
 | `balance.js` | Tabla única de valores: jugador, armas, enemigos, jefes, juego e indicadores | Todas las misiones |
+| `vehicle-hud.js` | El mismo marcador y la misma mira cuando el cazador va al volante | Misión 9 |
 | `balance-panel.js` | Panel de desarrollador para mover esos valores | Todas las misiones |
 | `pixel-kit.js` | Iconos y retratos de la radio en una sola paleta | Todas las misiones |
 
@@ -96,11 +97,17 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 **Poses del Centinela.** `air-mecha.js` registra las ocho poses pintadas por la cadera y la suela, de modo que el cuerpo no se desplaza al cambiar de una a otra. `stance` decide pose, retroceso y carga del arma según el instante del ataque. Las escenas usan el mismo registro.
 
-**Escenas del centro comercial (misión 6).** `mall-stage.js` es un guion puro para la entrada y la salida: a cada instante le corresponde una cámara, un paso del cazador, un cuadro de la antena y una posición del helicóptero. `mall-world.js` lo aplica en la entrada y `level-six-game.js` en la salida. `assets/sprites/build-centro-comercial.py` dibuja la antena, el arco de seguridad y la vitrina del lote 09. `build-coloso-agrietado.py` calca las grietas sobre la hoja del Coloso y tarda más de un minuto. `build-nave-nodriza.py` genera la nave del cliente, vista desde fuera, para cualquier escena de órbita.
+**Escenas del centro comercial (misión 6).** `mall-stage.js` es un guion puro para la entrada y la salida: a cada instante le corresponde una cámara, un paso del cazador, un cuadro de la antena y una posición del helicóptero. `mall-world.js` lo aplica en la entrada y `level-six-game.js` en la salida. `assets/sprites/build-centro-comercial.py` dibuja la antena; `build-estructuras.py`, el arco de seguridad y la vitrina del lote 09. `build-coloso-agrietado.py` calca las grietas sobre la hoja del Coloso y tarda más de un minuto. `build-nave-nodriza.py` genera la nave del cliente, vista desde fuera, para cualquier escena de órbita.
 
 **Escenas de la nave nodriza (misión 7).** `space-stage.js` es un guion puro para la llegada, las esclusas y la salida. Las salas se cruzan con un paneo a lo largo del mamparo, sin fundido, y la tripulación de la sala siguiente ya está en su sitio mientras se ve. En la salida, Cap recibe el pulso del Soberano, sube por el haz a través de la escotilla y embarca en el helicóptero. `assets/sprites/build-nave-soberano.py` dibuja los tanques del lote 09 a partir del soldado jugable, el mamparo y la escotilla.
 
 **Escenas de Nueva York (misión 8).** `new-york-stage.js` es un guion puro para la llegada, los cruces de distrito y el arresto del Comandante. Los distritos se cruzan con un paneo bajo el metro elevado o junto al pilono de la plaza, sin fundido. `assets/sprites/build-nueva-york.py` genera la marcha de ocho pasos de policías y soldados, el Comandante rendido, la patrulla con ruedas que giran, el metro, el pilono y los letreros.
+
+**Escenas del delta y la torre (misión 9).** `delta-stage.js` es un guion puro para la salida del muelle, el abordaje y la apertura de las compuertas. La cámara de la salida termina en la de la partida. En el abordaje, el río y la torre comparten la misma pintura y el encuadre se acerca a un punto fijo, sin fundido. `level-nine-game.js` lleva un solo cazador durante toda la misión: `step` lo pasa de la cabina a la cubierta. `delta-patrol.js` guarda las lanchas y la patrullera insignia, y `oil-rig.js`, el ascenso y el Contramaestre. `assets/sprites/build-marea-de-hierro.py` dibuja las minas, la patrullera insignia con la caja 13, los peligros y el vapor de la torre. `build-convoy-delta.py` hace los barcos del convoy, la compuerta y el mando.
+
+**Vehículos y estructuras en 3D.** `assets/sprites/modelo_pixel.py` modela piezas con volumen, material pintado (chapa con remaches y óxido, tablones, sillería), luz de atardecer y contorno de tinta, y las convierte en píxeles. Sirve para cualquier barco, avión o edificio que deba convivir con los fondos ilustrados sin parecer un recorte plano. `build-estructuras.py` lo usa para el metro elevado, el pilono y los letreros de Nueva York, el arco y la vitrina del centro comercial, y las minas, las boyas y las texturas del muelle del delta. Norma del proyecto: ningún objeto se dibuja como una caja lisa.
+
+**Misiones al volante.** `vehicle-hud.js` traduce los enemigos en perspectiva a la pantalla para que `combat-hud.js` ponga mira, daño, barras y flechas. También cambia los paneles de salud, arma y saltos por casco, cañones y torpedo. El grupo `vehicles` de `balance.js` ajusta velocidad, maniobra, casco, daño, cadencia, torpedo y turbo. En el teléfono, `p.cockpit` da nombre a los botones del vehículo y `p.gadget` cambia el gancho por otra acción.
 
 **Vehículos que se rompen poco a poco (misiones 2 y 8).** `wrecked-cars.js` guarda la regla: diez puntos de vida, uno por disparo del jugador. Cada impacto deja marca, hunde la chapa, aumenta el humo y, al final, prende fuego. Una bala enemiga quita `ENEMY` (0,35) y una explosión enemiga, `ENEMY_BLAST` (0,7). Los fusileros disparan contra el carro que cubre al jugador. `assets/sprites/build-carros-dano.py` iguala el color de los carros dañados al del intacto.
 

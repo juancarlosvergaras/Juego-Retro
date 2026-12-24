@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T034602Z
+
+La misión 1 estrena el estándar de shooter: mouse, indicadores comunes, panel de balance, historia nueva y personajes con un solo estilo. Pasaron las 1.102 pruebas y se verificaron los 504 archivos públicos. [Cambios y verificación](releases/20261224T034602Z.md)
+
 ## Publicado en Mac mini · 20261223T043226Z
 
 Fuga del Sol incorpora cinco escenarios, cuatro metas y reflejos dinámicos. La campaña suma requisitos de equipo, cinemáticas en pixel art, mejoras en el yate y la torre y controles de mira unificados. Pasaron las 1.086 pruebas y se verificaron los 509 archivos públicos. [Informe de publicación y registro de pruebas](releases/20261223T043226Z.md)

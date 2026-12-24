@@ -1,5 +1,5 @@
 /* Misión 01 · ajustes de presentación. Se carga después de styles.css.
-   Las misiones 06 a 08 (body.mission-six) comparten de aquí
+   La misión 08 (body.mission-six) solo toma de aquí
    el encuadre, la radio, el informe y el parte de misión; las reglas de rueda de
    poderes y tienda llevan un :where(...) que las deja fuera sin cambiar la
    especificidad que tenían en las misiones 01 a 05. */

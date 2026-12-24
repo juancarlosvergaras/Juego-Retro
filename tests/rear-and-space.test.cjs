@@ -47,9 +47,9 @@ test('airlocks change sectors behind the closed shutter and resume on the correc
   p.x=Space.widths[floor]-330;assert.equal(Space.interact(s,p),null);
   p.x+=160;assert.equal(Space.interact(s,p),'airlock');assert.equal(Space.interact(s,p),null);
   let saves=0;
-  for(let i=0;i<245;i++){
+  for(let i=0;i<Math.ceil(Space.TRAVEL/dt)+3;i++){
    for(const ev of Space.update(s,p,e,{},dt))if(ev.type==='checkpoint')saves++;
-   if(i===50||i===150){
+   if(i===50||i===200){
     const restored=Space.create(Space.snapshot(s,p));assert.equal(restored.floor,i===50?floor:floor+1);
     const player=P.createPlayer();Space.configure(restored,player,encounter());
     if(i===50)assert.ok(Space.atAirlock(restored,player));else assert.equal(player.x,140);

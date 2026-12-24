@@ -216,6 +216,10 @@ def portraits():
     rows.append(('capitan', [card(skipper), card(nod(skipper))]))
     # La megafonía del centro comercial (misión 6): su cámara de seguridad; el piloto se enciende al hablar.
     rows.append(('megafonia', [card(watcher(on)) for on in (False, True)]))
+    # El Soberano del Vacío (misión 7): la cabeza de su propia hoja; al hablar abre las fauces.
+    void = sheet('soberano-horror-v2.png')
+    mask = lambda box: head(void.crop(box), (0, 0, box[2] - box[0], box[3] - box[1])).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    rows.append(('soberano', [card(mask(box)) for box in ((74, 134, 214, 274), (70, 590, 200, 720))]))
     return rows
 
 

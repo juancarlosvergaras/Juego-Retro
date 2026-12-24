@@ -70,8 +70,8 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 | Módulo | Qué aporta | Dónde está conectado |
 | --- | --- | --- |
-| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 6 |
-| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 6 (los estilos, en todas) |
+| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 7 |
+| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 7 (los estilos, en todas) |
 | `balance.js` | Tabla única de valores: jugador, armas, enemigos, jefes, juego e indicadores | Todas las misiones |
 | `balance-panel.js` | Panel de desarrollador para mover esos valores | Todas las misiones |
 | `pixel-kit.js` | Iconos y retratos de la radio en una sola paleta | Todas las misiones |
@@ -97,6 +97,8 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 **Poses del Centinela.** `air-mecha.js` registra las ocho poses pintadas por la cadera y la suela, de modo que el cuerpo no se desplaza al cambiar de una a otra. `stance` decide pose, retroceso y carga del arma según el instante del ataque. Las escenas usan el mismo registro.
 
 **Escenas del centro comercial (misión 6).** `mall-stage.js` es un guion puro para la entrada y la salida: a cada instante le corresponde una cámara, un paso del cazador, un cuadro de la antena y una posición del helicóptero. `mall-world.js` lo aplica en la entrada y `level-six-game.js` en la salida. `assets/sprites/build-centro-comercial.py` dibuja la antena, el arco de seguridad y la vitrina del lote 09. `build-coloso-agrietado.py` calca las grietas sobre la hoja del Coloso y tarda más de un minuto. `build-nave-nodriza.py` genera la nave del cliente, vista desde fuera, para cualquier escena de órbita.
+
+**Escenas de la nave nodriza (misión 7).** `space-stage.js` es un guion puro para la llegada, las esclusas y la salida. Las salas se cruzan con un paneo a lo largo del mamparo, sin fundido, y la tripulación de la sala siguiente ya está en su sitio mientras se ve. En la salida, Cap recibe el pulso del Soberano, sube por el haz a través de la escotilla y embarca en el helicóptero. `assets/sprites/build-nave-soberano.py` dibuja los tanques del lote 09 a partir del soldado jugable, el mamparo y la escotilla.
 
 **Cajas numeradas.** `assets/sprites/build-cajas-consorcio.py` genera `cajas-consorcio-v1.webp`, con la 08 cerrada, la 08 abierta, la 09 abierta con su asiento, la 10, la 11 y la 12 cerradas y abiertas.
 

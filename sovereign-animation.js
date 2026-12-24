@@ -2,7 +2,7 @@
  'use strict';
  const attacks={lash:0,wave:1,laser:2,pods:3},durations={lash:1,wave:2.4,laser:1.5,pods:2.5},warnings={lash:1.1,wave:1.1,laser:1.3,pods:1.3};
  function pose(b,ending=-1){
-  if(ending>=0)return{sheet:'base',index:12+Math.min(3,Math.floor(ending/2))};
+  if(ending>=0)return{sheet:'base',index:12+Math.min(3,Math.floor(ending/.7))};
   if(b.phase==='arrival')return{sheet:'base',index:Math.min(3,Math.floor(b.age/3*4))};
   const warning=b.phase.endsWith('Warn'),attack=warning?b.phase.slice(0,-4):b.phase;
   if(Object.hasOwn(attacks,attack)){const frame=warning?Math.min(2,Math.floor(b.age/warnings[attack]*3)):b.age<(attack==='laser'?1.2:durations[attack]*.65)?3:b.age<durations[attack]*.85?4:5;return{sheet:'attack',index:attacks[attack]*6+frame};}
@@ -21,5 +21,13 @@
    parts.sort((a,b)=>b.area-a.area);const bodies=parts.slice(0,cols).sort((a,b)=>(a[0]+a[2]/2)-(b[0]+b[2]/2));if(bodies.length!==cols)throw Error('Soberano: fila incompleta '+row);frames.push(...bodies);
   }return frames;
  }
- const api={pose,prepare,attacks,durations,warnings};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeSovereignAnimation=api;
+ // Las luces del Soberano (ojos, ventosas y núcleo) en otro color, sobre la misma hoja:
+ // 'fury' las enciende a media vida y 'spent' las apaga cuando el núcleo ya está vacío.
+ const lamps={fury:v=>[Math.min(255,120+v*150),v*v*190,v*70],spent:v=>[24+v*36,18+v*24,34+v*46]};
+ function recolour(frames,kind){return frames.map(f=>{
+  const copy=f.slice();copy.area=f.area;const canvas=document.createElement('canvas');canvas.width=f.image.width;canvas.height=f.image.height;
+  const g=canvas.getContext('2d');g.drawImage(f.image,0,0);const pixels=g.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
+  for(let i=0;i<d.length;i+=4)if(d[i+3]&&(d[i+1]>d[i]*1.25&&d[i+2]>d[i]*1.1||kind==='spent'&&d[i+1]>140&&d[i+2]>=d[i]-4)){const c=lamps[kind](Math.max(d[i+1],d[i+2])/255);d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];}
+  g.putImageData(pixels,0,0);copy.image=canvas;return copy;});}
+ const api={pose,prepare,recolour,attacks,durations,warnings};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeSovereignAnimation=api;
 })(typeof window!=='undefined'?window:globalThis);

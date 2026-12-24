@@ -134,7 +134,7 @@ test('review fixes in the mission 6 to 8 renderers: warnings match the real hit 
  const space=read('space-renderer.js'),mall=read('mall-stage-art.js'),ny=read('new-york-renderer.js');
  assert.match(space,/n\.shot<=\.42&&!n\.flash&&!\(n\.frozen>0\)/,'aliens that were never frozen still show the charge glow');
  assert.match(space,/half=b\.phase==='lashWarn'\?65:40/,'the tentacle mark covers its 65 px reach');
- assert.match(space,/globalAlpha=Math\.max\(0,Math\.min\(1,\(1-Math\.abs\(s\.travel-1\)\)\*1\.25\)\)/);
+ assert.match(space,/images\.bulkhead,150\*/,'the airlock crossing pans past a bulkhead instead of fading to black');
  assert.match(mall,/h\.type==='fist'\?63:35/,'the landing fist keeps its wide mark');
  assert.match(mall,/sh-4-y\*5/,'the horse reflection stays inside its sheet');
  assert.match(ny,/strokeRect\(x-75,463,150,8\)/,'the Titan missile mark covers its 75 px blast');

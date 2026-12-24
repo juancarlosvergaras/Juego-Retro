@@ -253,17 +253,17 @@
   });
 
   // ═════════════════════ MISIÓN 07 · EL SOBERANO DEL VACÍO ═════════════════════
-  Scenes.register('seven',{m7city:'assets/worlds/mission-06/ciudad.webp',m7ship:'assets/worlds/mission-07/nave-alienigena-v1.png',m7boss:'assets/sprites/soberano-horror-v2.png',m7crew:'assets/sprites/aliens-tripulacion-v1.png',m7ny:'assets/worlds/mission-08/manhattan-v1.png'},{
+  Scenes.register('seven',{ship:'assets/sprites/nave-nodriza-4.webp',m7tanks:'assets/sprites/tanques-lote-09.webp',m7city:'assets/worlds/mission-06/ciudad.webp',m7ship:'assets/worlds/mission-07/nave-alienigena-v1.png',m7boss:'assets/sprites/soberano-horror-v2.png',m7crew:'assets/sprites/aliens-tripulacion-v1.png',m7ny:'assets/worlds/mission-08/manhattan-v1.png'},{
     intro:[
       // 1 · La respuesta: la señal vuelve del cielo y la nave aparece sobre la ciudad.
       {id:'respuesta',dur:8,draw(c,t,v){
         const climb=drift(t,v.dur);fill(c,v,'#05071a','#3a2a6a');
         plate(c,images.m7city,v,{band:[0,0,1152,560],u:.5,vy:1-climb*.9});
         shade(c,v,'rgba(4,6,22,'+(.25+.45*climb).toFixed(3)+')');c.save();c.globalAlpha=climb;stars(c,v,t,60,v.h*.6);c.restore();
-        const receiverY=147+Math.sin(t*.8)*5;
-        shaft(c,v.cx,receiverY-42,v.h,24,t,'120,230,255');
-        root.ArcadeStorySprites?.draw(c,'orbita',t,v.cx,receiverY,96);
-        const pulse=(t*.6)%1;c.strokeStyle='rgba(150,240,255,'+(.8*(1-pulse)).toFixed(3)+')';c.lineWidth=3;c.beginPath();c.ellipse(v.cx,receiverY-42,40+pulse*280,10+pulse*60,0,0,TAU);c.stroke();
+        // La nave baja al encuadre y dicta: cada pulso del haz es una palabra.
+        const y=lerp(96,176,climb)+Math.sin(t*.8)*4,w=Math.min(v.w*.62,620);
+        shaft(c,v.cx,y+w*.06,v.h,24,t,'120,230,255');mothership(c,v.cx,y,w,t);
+        const pulse=(t*.6)%1;c.strokeStyle='rgba(150,240,255,'+(.8*(1-pulse)).toFixed(3)+')';c.lineWidth=3;c.beginPath();c.ellipse(v.cx,y+w*.1,40+pulse*280,8+pulse*40,0,0,TAU);c.stroke();
         vignette(c,v,.7);
       }},
       // 2 · Lo que bajó de ahí arriba: tanques con cosas dentro, en el vientre de la nave.
@@ -298,7 +298,19 @@
         flash(c,v,t>5.6&&t<6.2?(1-(t-5.6)/.6)*.6:0,'200,160,255');
         vignette(c,v,.75);
       }},
-      // 2 · El rumbo: Nueva York de noche y una torre que no apaga sus luces.
+      // 2 · El traje: Cap, cara a cara con la última copia, hasta que su luz también se apaga.
+      {id:'traje',dur:8.5,draw(c,t,v){
+        fill(c,v,'#140f26','#07060f');plate(c,images.m7ship,v,{band:[0,516,1536,508],ground:[860,FLOOR],u:lerp(.5,.62,drift(t,v.dur)),zoom:1.15});
+        const off=ease(ramp(t,5,6.2)),flick=off>0&&off<1&&Math.floor(t*14)%2?.5:0;shade(c,v,'rgba(4,3,12,'+(.5+.3*off).toFixed(3)+')');
+        const sheet=atlas('m7tanks',4,4),tank=(kind,x,h,dark)=>{if(!sheet)return;c.save();c.globalAlpha=1-dark;put(c,sheet,kind*4+Math.floor(t*5)%4,x,FLOOR+4,h);c.restore();};
+        const main=v.cx+118;tank(0,main+250,250,.45+.35*off);tank(3,main-430,250,.45+.35*off);
+        glow(c,main,FLOOR-170,230,'90,240,255',(.34+.08*Math.sin(t*2))*(1-off)+flick*.2);tank(2,main,330,.72*off-flick*.4);
+        // Las luces dejan el perfil de Cap recortado contra el cristal.
+        shadow(c,v.cx-96,FLOOR+4,70);hunter(c,v.cx-96,FLOOR+6,196,t);
+        c.save();c.globalCompositeOperation='screen';c.fillStyle='rgba(90,240,255,'+(.1*(1-off)).toFixed(3)+')';c.fillRect(v.cx-60,FLOOR-190,120,196);c.restore();
+        vignette(c,v,.8);
+      }},
+      // 3 · El rumbo: Nueva York de noche y una torre que no apaga sus luces.
       {id:'rumbo',dur:8,draw(c,t,v){
         fill(c,v,'#0a1028','#1a1a2a');plate(c,images.m7ny,v,{u:.5,vy:lerp(.1,.45,drift(t,v.dur)),zoom:1.15});
         shade(c,v,'rgba(6,10,34,.62)');

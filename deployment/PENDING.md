@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T135912Z
+
+La misión 7 adopta el estándar de shooter, con el final de la historia del lote 09, un Soberano que se enciende a media vida y escenas continuas de llegada, esclusas y salida por el haz. Pasaron las 1.153 pruebas y se verificaron los 520 archivos públicos. [Cambios y verificación](releases/20261224T135912Z.md)
+
 ## Publicado en Mac mini · 20261224T133404Z
 
 La misión 6 adopta el estándar de shooter, con la historia del lote 09 contada por la megafonía, un Coloso que se agrieta a media vida y una salida continua en la que Cap apaga la antena y sube al helicóptero. Pasaron las 1.143 pruebas y se verificaron los 516 archivos públicos. [Cambios y verificación](releases/20261224T133404Z.md)

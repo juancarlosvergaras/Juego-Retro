@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T044219Z
+
+El superhéroe flota, todas las formas trepan con su propia animación y las misiones comparten un único helicóptero, sin franja amarilla. Pasaron las 1.118 pruebas y se verificaron los 507 archivos públicos. [Cambios y verificación](releases/20261224T044219Z.md)
+
 ## Publicado en Mac mini · 20261224T042120Z
 
 La misión 2 adopta el estándar de shooter, con historia nueva y rejas en pixel art que se abren al caer el Heraldo. La radio deja libre el centro y el superhéroe vuelve a verse en el modo desarrollador. Pasaron las 1.113 pruebas y se verificaron los 507 archivos públicos. [Cambios y verificación](releases/20261224T042120Z.md)

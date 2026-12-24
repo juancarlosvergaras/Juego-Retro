@@ -3,9 +3,11 @@
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
  const A=typeof module!=='undefined'&&module.exports?require('./arsenal'):root.ArcadeArsenal;
  const turn=(typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics).jumpTurn;
+ // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
+ const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
  const LENGTH=9600,LANES=[366,414,462],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  // Dos puestos de control por misión, como en el resto de la campaña.
- const CHECKPOINTS=[3200,7800],WAVES=35,INTRO=5,ENDING=14,CRUISE=360;
+ const CHECKPOINTS=[3200,7800],WAVES=35,INTRO=5,ENDING=15,CRUISE=360;
  // En la carretera las personas se dibujan más grandes que a pie: el soldado que
  // vuela crece con ellas para no parecer un muñeco al lado de los motoristas.
  const JET_SCALE=1.64;
@@ -44,21 +46,25 @@
  const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);};
  // Final: el convoy y la moto frenan juntos, el cazador se queda ante los restos y
  // arranca de nuevo con el mini tanque. Velocidad de la calzada en cada momento.
+ // Parte del frenazo ya recorrida: con ella la moto y el camión se colocan sin deslizarse.
+ function brakeShare(age){let sum=0;const end=clamp(age,0,4);for(let i=0;i<24;i++)sum+=1-ease((i+.5)*end/24/4);return sum*end/24/2;}
  function endingSpeed(age){return age<4?CRUISE*(1-ease(age/4)):age<10.5?0:CRUISE*.85*ease((age-10.5)/2);}
  const finite=(v,f)=>Number.isFinite(v)?v:f;
- function create(saved={},difficulty=1){
+ function create(saved={},difficulty=1,bossDifficulty=difficulty){
   // Las cajas del jefe se numeran con el reloj del intento, que vuelve a cero: no se recuerdan entre intentos.
   const distance=clamp(finite(saved.distance,0),0,LENGTH),checkpoint=clamp(finite(saved.checkpoint,0),0,7800);
   return{time:0,elapsed:Math.max(0,finite(saved.elapsed,0)),distance,checkpoint,scroll:distance*5,intro:distance||saved.ending||saved.complete?INTRO:0,ending:saved.complete?ENDING:saved.ending?0:-1,complete:!!saved.complete,
-   wave:Math.floor(distance/260),difficulty,grenades:[],bullets:[],effects:[],parts:[],mines:[],pools:[],pickups:[],events:[],enemies:[],
+   wave:Math.floor(distance/260),difficulty,bossDifficulty,grenades:[],bullets:[],effects:[],parts:[],mines:[],pools:[],pickups:[],events:[],enemies:[],
    awarded:new Set(saved.awarded||[]),collected:new Set(saved.collected||[]),taken:new Set((saved.taken||[]).filter(id=>!String(id).startsWith('boss-ammo-'))),supplyAge:0,shootWait:0,plasmaWait:0,
-   boss:{id:'road-rig',kind:'road',type:'rig',x:saved.ending?740:1180,y:425,w:410,h:190,hp:saved.complete||saved.ending?0:180*difficulty,maxHp:180*difficulty,active:!!saved.ending||!!saved.complete,stage:0,phase:'entry',age:0,shot:.6,cycle:0,hit:0,frozen:0,slow:0,flash:0,death:0},
+   boss:{id:'road-rig',kind:'road',type:'rig',x:saved.ending?740:1180,y:425,w:410,h:190,hp:saved.complete||saved.ending?0:180*bossDifficulty,maxHp:180*bossDifficulty,active:!!saved.ending||!!saved.complete,stage:0,phase:'entry',age:0,shot:.6,cycle:0,hit:0,frozen:0,slow:0,flash:0,death:0},
    obstacles:Array.from({length:16},(_,i)=>({id:i,distance:440+i*510,lane:LANES[i%3],type:i%3===1?'pothole':'ramp',used:false})),crash:0,crashAge:0,crashLift:0,fatalCrash:false,jump:0,jumpV:0,boost:0,ramWait:0,ram:0,hitWait:2,shotFlash:0};
  }
  function spawn(s,i){const type=i%6===3?'jetSoldier':i%5===4?'jeep':i%3===1?'sidecar':'bike',hp=(type==='jeep'?10:type==='sidecar'?6:3)*s.difficulty;const rear=i%5===2&&(type==='bike'||type==='sidecar');return{id:'road-'+i,kind:'road',type,rear,x:rear?-vehicleSize[type].w/2-12:972+vehicleSize[type].w/2+(i%2)*100,y:type==='jetSoldier'?235:LANES[i%3],...vehicleSize[type],hp,maxHp:hp,age:0,shot:1.8+(i%3)*.3,hit:0,frozen:0,slow:0,flash:0,death:0,targetX:520+((i*2+Math.floor(i/3))%3)*150};}
  function event(s,type,data={}){s.events.push({type,...data});}
  function damage(n,amount){if(n.hp<=0||!(amount>0))return;n.hp=Math.max(0,n.hp-amount);n.hit=.14;}
- function hurt(s,p,e,amount=1){if(p.respawnProtection>0||s.hitWait>0||e.developerInvulnerable||e.invincible>0||e.dead||s.ram>0||p.transform>0)return false;if(p.shield>0)p.shield--;else e.hp=Math.max(0,e.hp-amount*(e.combatDamage||1)/(p.form==='zombie'||p.form==='tank'?2:1));e.hp=Math.round(e.hp*4)/4;s.hitWait=e.hitProtection??1.2;p.hurt=.3;event(s,'hurt');if(e.hp<=0)e.dead=true;return true;}
+ function hurt(s,p,e,amount=1,sourceX=null){if(p.respawnProtection>0||s.hitWait>0||e.developerInvulnerable||e.invincible>0||e.dead||s.ram>0||p.transform>0)return false;if(p.shield>0)p.shield--;else e.hp=Math.max(0,e.hp-amount*(e.combatDamage||1)/(p.form==='zombie'||p.form==='tank'?2:1));e.hp=Math.round(e.hp*4)/4;s.hitWait=e.hitProtection??1.2;p.hurt=.3;
+  // De qué lado vino, para el indicador de golpe; un bache viene de abajo.
+  p.hitDirection=sourceX===null?0:p.x<sourceX?-1:1;event(s,'hurt');if(e.hp<=0)e.dead=true;return true;}
  function burst(s,x,y,size=50,color='fire'){s.effects.push({x,y,life:.65,max:.65,size,color});}
  function parts(s,n,count=6){for(let i=0;i<count;i++)s.parts.push({x:n.x+(i/count-.5)*n.w,y:n.y-n.h*.45,vx:-70-i*22,vy:-110-(i%3)*45,life:2.8,age:0,rotation:i*.7,part:i%4,rig:n.type==='rig'});}
  function swept(b,n,oldX,oldY){const pad=b.slot===6?6:3,x=n.x-n.w/2-pad,y=n.y-n.h-pad,w=n.w+pad*2,h=n.h+pad*2;let lo=0,hi=1;for(const [start,end,min,max]of [[oldX,b.x,x,x+w],[oldY,b.y,y,y+h]]){const d=end-start;if(Math.abs(d)<.000001){if(start<min||start>max)return false;continue;}let a=(min-start)/d,z=(max-start)/d;if(a>z)[a,z]=[z,a];lo=Math.max(lo,a);hi=Math.min(hi,z);if(lo>hi)return false;}return true;}
@@ -67,7 +73,7 @@
   const [dx,dy]=n.type==='jeep'?[-.41,-.62]:n.type==='sidecar'?[-.49,-.45]:[-.41,-.57];
   return {x:n.x+n.w*dx,y:n.y+n.w*dy};
  }
- function fireEnemy(s,n,p){const origin=enemyMuzzle(n),dx=p.x-origin.x,dy=p.y-45-origin.y,len=Math.hypot(dx,dy)||1;const speed=n.type==='jeep'?290:240;s.bullets.push({...origin,vx:dx/len*speed,vy:dy/len*speed,enemy:true,life:4,damage:1});n.flash=.12;}
+ function fireEnemy(s,n,p){const origin=enemyMuzzle(n),dx=p.x-origin.x,dy=p.y-45-origin.y,len=Math.hypot(dx,dy)||1;const speed=(n.type==='jeep'?290:240)*tune('enemies.bullet',1);s.bullets.push({...origin,vx:dx/len*speed,vy:dy/len*speed,enemy:true,life:4,damage:1});n.flash=.12;}
  function blast(s,b){burst(s,b.x,b.y,b.slot===6?76:60,b.plasma?'plasma':'fire');if(b.plasma)s.pools.push({x:b.x,y:clamp(b.y+35,366,480),life:3.6});for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.x-b.x)<n.w/2+60&&Math.abs(n.y-35-b.y)<n.h/2+65){damage(n,b.damage||3);if(b.plasma){n.slow=4;n.poison=4;}}}
  function fighterAttack(s,p,input){
   const forms=typeof module!=='undefined'&&module.exports?require('./advanced-forms'):root.ArcadeAdvancedForms;
@@ -92,6 +98,8 @@
  function fighterMount(s,p){
   return {x:p.x,y:p.y+Math.sin(s.time*23)*.6,angle:s.jump?clamp(-s.jumpV*.0005,-.16,.13):0};
  }
+ // Lo que leen la retícula y su barra de recarga (combat-hud.js).
+ function reload(e,seconds){e.shotSerial=(e.shotSerial||0)+1;e.weaponAction={slot:e.inventory?.selected,age:0,duration:seconds,road:true};}
  function attack(s,p,e,input){
   if(p.form!=='fighter'||p.transform>0||s.crash>0||p.hurt>0)s.fighterContact=null;
   if(p.transform>0||s.crash>0||p.form==='fighter'&&p.hurt>0)return;
@@ -102,7 +110,7 @@
   const aimVector=input.pointer?{x:input.pointer.x-pivot.x,y:input.pointer.y-pivot.y}:input.aimVector;
   const aim=A.aimDirection({...input,up:false,down:false,aimVector},1);p.aim=aim;
   if(p.form==='wolf'){
-   if((down||input.kick)&&s.ramWait<=0){s.ram=.42;s.ramWait=.85;burst(s,p.x+45,p.y-44,50,'claw');for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<75&&n.x+n.w/2>p.x-50&&n.x-n.w/2<p.x+220)damage(n,4*(p.damageBonus||1));event(s,'attack',{sound:'claw'});}return;
+   if((down||input.kick)&&s.ramWait<=0){s.ram=.42;s.ramWait=.85;reload(e,.85);burst(s,p.x+45,p.y-44,50,'claw');for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<75&&n.x+n.w/2>p.x-50&&n.x-n.w/2<p.x+220)damage(n,4*(p.damageBonus||1));event(s,'attack',{sound:'claw'});}return;
   }
   if(p.form==='zombie'){
    if(down&&s.shootWait<=0){
@@ -110,7 +118,7 @@
     const targets=[...s.enemies,...(s.boss.active?[s.boss]:[])].filter(n=>n.hp>0&&
       (input.pointer?swept({x:x+aim.x*470,y:y+aim.y*470},n,x,y):n.x>x&&n.x-n.w/2<x+470&&Math.abs(n.y-p.y)<65))
       .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
-    const target=targets[0];s.shootWait=.72;s.shotFlash=duration;
+    const target=targets[0];s.shootWait=.72;reload(e,.72);s.shotFlash=duration;
     s.effects.push({target,aim:input.pointer?aim:null,life:duration,max:duration,color:'ray'});
     if(target){damage(target,2*(p.damageBonus||1));target.shock=.4;}
     event(s,'attack',{sound:'plasma'});
@@ -120,7 +128,7 @@
   if(input.kick&&p.form==='soldier'&&s.ramWait<=0){s.ramWait=.6;burst(s,p.x+50,p.y-36,28,'claw');for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<65&&n.x-n.w/2<p.x+120&&n.x+n.w/2>p.x-30)damage(n,2*(p.damageBonus||1));event(s,'attack',{sound:'kick'});}
   if(!down||s.shootWait>0)return;
   const q={...p,y:p.form==='robot'?p.y:p.y-10,facing:1};const shot=p.form==='robot'?A.fireRobot(e,q):A.fire(e.inventory,q);if(!shot)return;
-  s.shootWait=shot.weapon.rate/(p.rateBonus||1);s.shotFlash=p.form==='tank'?.65:.12;event(s,'attack',{sound:p.form==='tank'?'rocket':SOUNDS[shot.weapon.slot||e.inventory.selected]||'pistol'});
+  s.shootWait=shot.weapon.rate/(p.rateBonus||1);reload(e,s.shootWait);s.shotFlash=p.form==='tank'?.65:.12;event(s,'attack',{sound:p.form==='tank'?'rocket':SOUNDS[shot.weapon.slot||e.inventory.selected]||'pistol'});
   if(shot.weapon.range){for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<65&&n.x-n.w/2<p.x+115&&n.x+n.w/2>p.x)damage(n,shot.weapon.damage*(p.damageBonus||1));burst(s,p.x+65,p.y-40,35,'claw');}
   for(const b of shot.bullets){if(origin)Object.assign(b,origin);if(b.slot===9)b.groundLane=p.lane;s.bullets.push(b);}
  }
@@ -128,12 +136,12 @@
   b.x+=(740-b.x)*dt*(b.slow>0?.5:1.2);
   if(b.phase==='entry'){if(b.x<800){b.phase='volley';b.age=0;}return;}
   if(b.frozen>0)return;
-  if(b.phase==='volley'){b.shot-=dt;if(b.age>.85&&b.shot<=0){b.shot=.7;for(let gun=b.stage;gun<3;gun++){const x=b.x-145+gun*100,y=b.y-150-(gun===1?20:0),dx=p.x-x,dy=p.y-45-y,len=Math.hypot(dx,dy)||1;s.bullets.push({x,y,vx:dx/len*265,vy:dy/len*265,enemy:true,damage:1,life:4});}b.flash=.16;}if(b.age>3.6){b.phase='mines';b.age=0;b.shot=0;}}
+  if(b.phase==='volley'){b.shot-=dt;if(b.age>.85&&b.shot<=0){b.shot=.7*tune('bosses.reload',1);for(let gun=b.stage;gun<3;gun++){const x=b.x-145+gun*100,y=b.y-150-(gun===1?20:0),dx=p.x-x,dy=p.y-45-y,len=Math.hypot(dx,dy)||1;s.bullets.push({x,y,vx:dx/len*265,vy:dy/len*265,enemy:true,damage:1,life:4});}b.flash=.16;}if(b.age>3.6){b.phase='mines';b.age=0;b.shot=0;}}
   else if(b.phase==='mines'){b.shot-=dt;if(b.shot<=0&&b.age<2.5){b.shot=.7;s.mines.push({x:b.x-b.w/2,y:LANES[Math.floor(b.age/.7)%3],age:0,life:6});event(s,'mine');}if(b.age>3.5){b.phase='ramWarn';b.age=0;b.targetY=p.lane;event(s,'warning',{text:'¡EMBESTIDA! Cambia de carril o salta'});}}
   else if(b.phase==='ramWarn'){b.y+=(b.targetY-b.y)*Math.min(1,dt*3);if(b.age>1.25){b.phase='ram';b.age=0;event(s,'ram');}}
-  else if(b.phase==='ram'){b.x-=(b.slow>0?350:560)*dt;if(b.age>.85){b.phase='recover';b.age=0;}}
+  else if(b.phase==='ram'){b.x-=(b.slow>0?350:560)*tune('bosses.speed',1)*dt;if(b.age>.85){b.phase='recover';b.age=0;}}
   else if(b.phase==='recover'&&b.age>2.4){b.phase='volley';b.age=0;}
-  if(Math.abs(p.x-b.x)<b.w/2+40&&Math.abs(p.lane-b.y)<36&&s.jump<95)hurt(s,p,e,2);
+  if(Math.abs(p.x-b.x)<b.w/2+40&&Math.abs(p.lane-b.y)<36&&s.jump<95)hurt(s,p,e,2,b.x);
  }
  function collect(s,p,e){for(const item of s.pickups){if(item.taken||Math.abs(item.x-p.x)>65||Math.abs(item.y-p.lane)>36||s.jump>80)continue;item.taken=true;s.taken.add(item.id);if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+3);event(s,'pickup',{text:'Botiquín · +3 salud'});}else if(item.type==='star'){s.collected.add(item.id);event(s,'points',{id:item.id,amount:250,text:'Estrella'});}else{const slot=item.slot||3;if(!e.inventory.owned.includes(slot))e.inventory.owned.push(slot);e.inventory.ammo[slot]=(e.inventory.ammo[slot]||0)+(A.weapons[slot].ammo||36);event(s,'pickup',{text:A.weapons[slot].name+' · Munición recogida'});}}}
  function supply(s,type,slot,id,x=1060,y=414){if(s.taken.has(id))return;s.pickups.push({id,type,slot,x,y,taken:false});}
@@ -193,23 +201,23 @@
    if(n.fighterStagger>0){const step=Math.min(dt,n.fighterStagger);n.fighterStagger-=step;n.x+=n.fighterPush*step;continue;}
    // When the rig arrives the escort clears the road for it instead of piling up on top.
    if(s.boss.active&&!n.guard){if(n.type==='jetSoldier')n.y-=150*dt;else n.x+=(120+n.age*8)*dt;if(n.x-n.w/2>960||n.y<0)n.leftRoad=true;continue;}
-   if(n.kind==='road'&&n.type==='jetSoldier')n.y=240+Math.sin(n.age*2.2)*35;if(n.frozen>0||p.cloak>0)continue;const factor=n.slow>0?.35:1;if(n.age>16&&!n.guard)n.targetX=-220;else if(n.rear&&n.x<p.x+100)n.targetX=Math.max(n.targetX,Math.min(900,p.x+160));
-   n.x+=clamp((n.targetX-n.x)*.65,-780,n.rear?255:780)*dt*factor;n.x+=Math.sin(n.age*1.7)*dt*15;n.shot-=dt*factor;if(n.x<940&&n.x>80&&n.shot<=0&&(!n.rear||enemyMuzzle(n).x>p.x+32)){
+   if(n.kind==='road'&&n.type==='jetSoldier')n.y=240+Math.sin(n.age*2.2)*35;if(n.frozen>0||p.cloak>0)continue;const factor=(n.slow>0?.35:1)*tune('enemies.speed',1);if(n.age>16&&!n.guard)n.targetX=-220;else if(n.rear&&n.x<p.x+100)n.targetX=Math.max(n.targetX,Math.min(900,p.x+160));
+   n.x+=clamp((n.targetX-n.x)*.65,-780,n.rear?255:780)*dt*factor;n.x+=Math.sin(n.age*1.7)*dt*15;n.shot-=dt*(n.slow>0?.35:1);if(n.x<940&&n.x>80&&n.shot<=0&&(!n.rear||enemyMuzzle(n).x>p.x+32)){
       if((n.type==='jetSoldier'||n.type==='sidecar'&&!n.rear)&&!s.grenades.some(g=>!g.friendlyDamage)&&!n.justLobbed){
         const hand=enemyMuzzle(n),flight=.78,fuse=.78,roadSpeed=dt>0?travel*5/dt:0;
         const lane=n.type==='jetSoldier'?p.lane:n.y;
         s.grenades.push(Grenades.lob(s.scroll+hand.x,lane,lane-hand.y,
           s.scroll+p.x+roadSpeed*(flight+fuse),p.lane,62,{flight,fuse,depth:.52,rise:62}));
         n.justLobbed=true;n.shot=2.4;event(s,'warning',{text:'¡Granada en la calzada!'});
-      }else{fireEnemy(s,n,p);n.justLobbed=false;n.shot=n.type==='jeep'?.7:n.type==='sidecar'?1:1.8;}
+      }else{fireEnemy(s,n,p);n.justLobbed=false;n.shot=(n.type==='jeep'?.7:n.type==='sidecar'?1:1.8)*tune('enemies.reload',1);}
     }
    // Riders can reach across a gap when riding abreast. Overlapping wheel tracks still collide.
    const track=p.form==='fighter'?13:28;
-   if((!n.rear||n.age>1.25)&&Math.abs(p.x-n.x)<n.w/2+35&&Math.abs(p.y-n.y)<track&&s.jump<55)hurt(s,p,e);
+   if((!n.rear||n.age>1.25)&&Math.abs(p.x-n.x)<n.w/2+35&&Math.abs(p.y-n.y)<track&&s.jump<55)hurt(s,p,e,1,n.x);
   }
   s.enemies=s.enemies.filter(n=>n.x>-180&&n.death<2.8&&!n.leftRoad);
-  for(const m of s.mines){m.age+=dt;m.life-=dt;m.x-=travel*5;if(m.age>.65&&Math.abs(m.x-p.x)<32&&Math.abs(m.y-p.lane)<25&&s.jump<38){hurt(s,p,e,2);m.life=0;burst(s,m.x,m.y-5,55);}}s.mines=s.mines.filter(m=>m.life>0&&m.x>-80);
-  for(const b of s.bullets){const ox=b.x,oy=b.y;b.life-=dt;b.vy+=(b.gravity||0)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.enemy){if(swept(b,{x:p.x,y:p.y,w:70,h:80},ox,oy)){if(p.cloak>0||A.reflect(p,b))continue;hurt(s,p,e,b.damage||1);b.life=0;burst(s,b.x,b.y,18);}}else{const victims=[...s.enemies,...(s.boss.active&&s.boss.phase!=='entry'?[s.boss]:[])];for(const n of victims)if(n.hp>0&&swept(b,n,ox,oy)){if(b.slot===6||b.slot===9)blast(s,b);else{damage(n,b.damage||1);burst(s,b.x,b.y,17);}b.life=0;break;}if(b.life>0&&b.slot===9&&!b.plasma&&b.y>=(b.groundLane??490)&&b.vy>=0){
+  for(const m of s.mines){m.age+=dt;m.life-=dt;m.x-=travel*5;if(m.age>.65&&Math.abs(m.x-p.x)<32&&Math.abs(m.y-p.lane)<25&&s.jump<38){hurt(s,p,e,2,m.x);m.life=0;burst(s,m.x,m.y-5,55);}}s.mines=s.mines.filter(m=>m.life>0&&m.x>-80);
+  for(const b of s.bullets){const ox=b.x,oy=b.y;b.life-=dt;b.vy+=(b.gravity||0)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.enemy){if(swept(b,{x:p.x,y:p.y,w:70,h:80},ox,oy)){if(p.cloak>0||A.reflect(p,b))continue;hurt(s,p,e,b.damage||1,b.x-b.vx);b.life=0;burst(s,b.x,b.y,18);}}else{const victims=[...s.enemies,...(s.boss.active&&s.boss.phase!=='entry'?[s.boss]:[])];for(const n of victims)if(n.hp>0&&swept(b,n,ox,oy)){if(b.slot===6||b.slot===9)blast(s,b);else{damage(n,b.damage||1);burst(s,b.x,b.y,17);}b.life=0;break;}if(b.life>0&&b.slot===9&&!b.plasma&&b.y>=(b.groundLane??490)&&b.vy>=0){
        s.grenades.push(Grenades.landed(s.scroll+b.x,b.groundLane??490,62,.52,b.damage));b.life=0;
      }else if(b.life>0&&b.plasma&&b.y>490){blast(s,b);b.life=0;}}
   }
@@ -221,12 +229,12 @@
         const x=clamp(g.tx-s.scroll,n.x-n.w/2,n.x+n.w/2);
         if(n.hp>0&&Grenades.inside(g,s.scroll+x,n.y))damage(n,g.friendlyDamage);
       }
-    }else if(Grenades.inside(g,s.scroll+p.x,p.lane,s.jump))hurt(s,p,e,2);
+    }else if(Grenades.inside(g,s.scroll+p.x,p.lane,s.jump))hurt(s,p,e,2,g.tx-s.scroll);
   }
   s.grenades=s.grenades.filter(g=>!Grenades.spent(g));
   for(const pool of s.pools){pool.life-=dt;pool.x-=travel*5;for(const n of s.enemies)if(n.hp>0&&Math.abs(n.x-pool.x)<n.w/2+45&&Math.abs(n.y-pool.y)<32){n.slow=Math.max(n.slow,.4);damage(n,dt*.75);}}s.pools=s.pools.filter(f=>f.life>0&&f.x>-100).slice(-12);
   for(const item of s.pickups)item.x-=travel*5;collect(s,p,e);s.pickups=s.pickups.filter(i=>!i.taken&&i.x>-60);
-  if(s.boss.active&&s.boss.hp<=0){turn.reset(p);e.dead=false;e.hp=Math.max(1,e.hp);e.invincible=15;s.ending=0;s.bullets=[];s.grenades=[];s.mines=[];s.enemies=[];parts(s,s.boss,18);burst(s,s.boss.x,s.boss.y-90,180);if(!s.awarded.has('road-rig')){s.awarded.add('road-rig');event(s,'points',{id:'road-rig',amount:6000,text:'El convoy ha caído'});}p.tankUnlocked=true;event(s,'unlock',{form:'tank'});event(s,'ending');}
+  if(s.boss.active&&s.boss.hp<=0){turn.reset(p);e.dead=false;e.hp=Math.max(1,e.hp);e.invincible=15;e.weaponAction=null;s.ending=0;s.bullets=[];s.grenades=[];s.mines=[];s.enemies=[];parts(s,s.boss,18);burst(s,s.boss.x,s.boss.y-90,180);if(!s.awarded.has('road-rig')){s.awarded.add('road-rig');event(s,'points',{id:'road-rig',amount:6000,text:'El convoy ha caído'});}p.tankUnlocked=true;event(s,'unlock',{form:'tank'});event(s,'ending');}
   updateEffects(s,p,dt);return s.events;
  }
  function updateEffects(s,p,dt){
@@ -241,10 +249,17 @@
   }
   s.effects=s.effects.filter(f=>f.life>0).slice(-90);for(const part of s.parts){part.age+=dt;part.life-=dt;part.x+=part.vx*dt;part.vy+=380*dt;part.y+=part.vy*dt;part.rotation+=dt*3;if(part.y>480){part.y=480;part.vy=-Math.abs(part.vy)*.35;}}s.parts=s.parts.filter(p=>p.life>0).slice(-60);}
  function snapshot(s){return{elapsed:s.elapsed,distance:s.distance,checkpoint:s.checkpoint,awarded:[...s.awarded],collected:[...s.collected],taken:[...s.taken],complete:s.complete,ending:s.ending>=0};}
- function retry(s){const result=create({...snapshot(s),distance:s.checkpoint,complete:false,ending:false},s.difficulty);result.intro=INTRO;return result;}
+ function retry(s){const result=create({...snapshot(s),distance:s.checkpoint,complete:false,ending:false},s.difficulty,s.bossDifficulty);result.intro=INTRO;return result;}
+ // Cambio de dificultad o de balance con la persecución en marcha: cada uno conserva su
+ // fracción de vida, así que nadie se cura ni cae por mover un control.
+ function rescale(s,health,bossHealth=health){
+  const fit=(n,ratio)=>{n.hp*=ratio;n.maxHp*=ratio;};
+  for(const n of s.enemies)fit(n,health/s.difficulty);
+  fit(s.boss,bossHealth/s.bossDifficulty);s.difficulty=health;s.bossDifficulty=bossHealth;return s;
+ }
  // Saltar la presentación deja la carretera lista para jugar.
  function skipIntro(s){if(s.intro<INTRO)s.intro=INTRO;return s;}
  // Cifras del parte final. Los vehículos cuentan por identidad, no por los que hay en pantalla.
  function tally(s){const fallen=[...s.awarded].filter(id=>/^road-\d+$/.test(id)).length;return{fallen,total:WAVES,stars:s.collected.size,starTotal:STARS,seconds:s.elapsed};}
- const api={vehicleSize,create,update,snapshot,retry,skipIntro,tally,endingSpeed,spawn,enemyMuzzle,hurt,damage,swept,riderPose,fighterMount,soldierMuzzle,zombiePalm,mountedEyes,RIDER_WIDTH,CRASH_TIME,LENGTH,LANES,CHECKPOINTS,STARS,WAVES,INTRO,ENDING,CRUISE,JET_SCALE,GUARDS,guard};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeRoadWar=api;
+ const api={vehicleSize,create,update,snapshot,retry,skipIntro,tally,rescale,endingSpeed,brakeShare,spawn,enemyMuzzle,hurt,damage,swept,riderPose,fighterMount,soldierMuzzle,zombiePalm,mountedEyes,RIDER_WIDTH,CRASH_TIME,LENGTH,LANES,CHECKPOINTS,STARS,WAVES,INTRO,ENDING,CRUISE,JET_SCALE,GUARDS,guard};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeRoadWar=api;
 })(typeof window!=='undefined'?window:globalThis);

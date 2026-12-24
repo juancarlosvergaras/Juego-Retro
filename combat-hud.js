@@ -10,7 +10,10 @@
   //   hud.update(dt,{player,encounter,enemies,bosses:[{unit,name}],camera});  // por paso o por cuadro
   //   hud.draw(ctx,{player,encounter,enemies,bosses,camera,pointer});         // tras dibujar la escena
   //   hud.progress({value:.4,label:'PISO 8 / 20',objective:'Sube a la azotea',marks:[…]});
-  const NAMES={rifle:'Soldado',knife:'Cuchillero',turret:'Torreta',bat:'Murciélago',zombie:'Zombi',swimmer:'Buzo',jetSoldier:'Soldado volador'};
+  const NAMES={rifle:'Soldado',knife:'Cuchillero',turret:'Torreta',bat:'Murciélago',zombie:'Zombi',swimmer:'Buzo',jetSoldier:'Soldado volador',
+    bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno'};
+  // Los vehículos comparten `kind` y se distinguen por `type`.
+  const nameOf=unit=>NAMES[unit.kind]||NAMES[unit.type]||'Enemigo';
   const STREAK=3.2,STREAKS=['','','DOBLE','TRIPLE','CUÁDRUPLE'];
   const kit=()=>typeof module!=='undefined'&&module.exports?require('./pixel-kit.js'):root.ArcadePixelKit;
   const setting=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
@@ -32,7 +35,7 @@
           events.push({type:killed?'kill':'hit',unit,name,boss,amount,x:unit.x,y:unit.y-(unit.h||46)*.7});
         };
         // Algunos jefes también figuran en la lista de enemigos: cuentan una sola vez.
-        for(const unit of enemies)if(!bosses.some(b=>b.unit===unit))look(unit,NAMES[unit.kind]||'Enemigo',false);
+        for(const unit of enemies)if(!bosses.some(b=>b.unit===unit))look(unit,nameOf(unit),false);
         for(const {unit,name} of bosses)look(unit,name||'Jefe',true);
         const hp=encounter.hp,max=encounter.maxHp;
         if(health&&health.owner===encounter&&health.max===max&&hp<health.hp)events.push({type:'hurt',amount:health.hp-hp,direction:-(player.hitDirection||0)});
@@ -100,16 +103,17 @@
     function update(dt,state){
       clock+=dt;recoil=Math.max(0,recoil-dt*5);streak.age=Math.max(0,streak.age-dt);
       if(mark&&(mark.age+=dt)>mark.life)mark=null;
-      for(const n of numbers){n.age+=dt;n.y-=dt*(30-n.age*18);n.x+=n.drift*dt;}numbers=numbers.filter(n=>n.age<.75);
+      for(const n of numbers){n.age+=dt;n.span+=dt;n.y-=dt*(30-n.age*18);n.x+=n.drift*dt;}numbers=numbers.filter(n=>n.age<.75);
       for(const w of wounds)w.age+=dt;wounds=wounds.filter(w=>w.age<.9);
       if(feedAge>0&&(feedAge-=dt)<=0){feed.lastElementChild?.remove();if(feed.children.length)feedAge=.6;}
       for(const event of tracker.read(state)){
         if(event.type==='shot'){recoil=Math.min(1,recoil+(event.slot===4||event.slot===6?1:.45));continue;}
         if(event.type==='hurt'){wounds.push({age:0,angle:sourceAngle(state.player,event.direction,[...(state.enemies||[]),...(state.bosses||[]).map(b=>b.unit)])});continue;}
-        // Los impactos seguidos de una ráfaga se suman en el mismo número.
-        const recent=numbers.find(n=>n.unit===event.unit&&n.age<.16);
+        // Los impactos seguidos de una ráfaga se suman en el mismo número, pero solo durante medio
+        // segundo: con fuego continuo cada tanda deja el suyo en vez de un total que no para.
+        const recent=numbers.find(n=>n.unit===event.unit&&n.age<.16&&n.span<.5);
         if(recent){recent.amount+=event.amount;recent.kill=recent.kill||event.type==='kill';recent.age=0;}
-        else numbers.push({unit:event.unit,amount:event.amount,x:event.x,y:event.y,age:0,kill:event.type==='kill',drift:(numbers.length%2?1:-1)*9});
+        else numbers.push({unit:event.unit,amount:event.amount,x:event.x,y:event.y,age:0,span:0,kill:event.type==='kill',drift:(numbers.length%2?1:-1)*9});
         mark={age:0,life:event.type==='kill'?.36:.18,kill:event.type==='kill',x:event.x,y:event.y+10};
         if(event.type==='kill')announce(event);
       }
@@ -163,7 +167,7 @@
       }
       if(setting('hud.arrows',1)){
         const away=[];
-        for(const n of enemies)if(n.hp>0&&n.alert&&Math.hypot(n.x-player.x,n.y-player.y)<620){const p=edgePoint(n.x-camera.x,n.y-24-camera.y,width,height,16);if(p)away.push({...p,seen:n.awareness==='sight'});}
+        for(const n of enemies)if(n.hp>0&&(n.alert||n.kind==='road')&&Math.hypot(n.x-player.x,n.y-player.y)<(n.kind==='road'?1000:620)){const p=edgePoint(n.x-camera.x,n.y-24-camera.y,width,height,16);if(p)away.push({...p,seen:n.awareness==='sight'});}
         away.sort((a,b)=>a.distance-b.distance);
         for(const p of away.slice(0,4))K.draw(c,'chevron',p.x,p.y,{rotate:p.angle,scale:p.seen?2:1,tint:p.seen?'#ff6a4d':null,alpha:.9});
         for(const {unit} of bosses)if(unit?.active&&unit.hp>0){const p=edgePoint(unit.x-camera.x,unit.y-34-camera.y,width,height,24);if(p){K.draw(c,'chevron',p.x,p.y,{rotate:p.angle,scale:2,tint:'#ff6a4d'});K.draw(c,'skull',p.x-Math.cos(p.angle)*18,p.y-Math.sin(p.angle)*18,{scale:1});}}

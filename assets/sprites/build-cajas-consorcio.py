@@ -1,11 +1,13 @@
-"""Cajas numeradas del Consorcio, a partir del contenedor de la cubierta (misión 03).
+"""Cajas numeradas del Consorcio, a partir del contenedor de la cubierta (misiones 03 y 04).
 
     python assets/sprites/build-cajas-consorcio.py
 
-Genera cajas-consorcio-v1.webp, tres celdas de 278×199:
+Genera cajas-consorcio-v1.webp, cinco celdas de 278×199:
   0  lote 08 cerrado
   1  lote 08 abierto y vacío, con los anclajes rotos
   2  lote 09 abierto: un asiento de piloto que nadie ha usado
+  3  lote 10 cerrado
+  4  lote 10 abierto y vacío: huellas de orugas y cadenas sueltas
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -13,6 +15,7 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).parent
 W, H = 278, 199
 DIGITS = {'0': ('01110', '11011', '11011', '11011', '11011', '11011', '01110'),
+          '1': ('00110', '01110', '11110', '00110', '00110', '00110', '11111'),
           '8': ('01110', '11011', '11011', '01110', '11011', '11011', '01110'),
           '9': ('01110', '11011', '11011', '01111', '00011', '11011', '01110')}
 
@@ -61,7 +64,22 @@ def opened(text):
     draw.rectangle((x0, y1 - 15, x1, y1 - 13), fill=(63, 73, 72, 255))
     for x in range(x0 + 6, x1 - 8, 24):
         draw.polygon(((x, y1), (x + 8, y1), (x + 14, y1 - 7), (x + 6, y1 - 7)), fill=(178, 130, 34, 255))
-    if text == '08':
+    if text == '10':
+        # Huellas de orugas hacia fuera y las cadenas que sujetaban el casco.
+        for left in (58, 138):
+            for i in range(6):
+                y = y1 - 26 + i * 4
+                draw.rectangle((left - i, y, left + 28 + i, y + 1), fill=(8, 10, 12, 255))
+                draw.rectangle((left - i, y + 2, left + 28 + i, y + 2), fill=(96, 78, 44, 255))
+        for x, length in ((40, 62), (186, 50)):
+            for i in range(0, length, 7):
+                draw.rectangle((x, y0 + i, x + 5, y0 + i + 5), fill=(8, 10, 12, 255))
+                draw.rectangle((x + 1, y0 + i + 1, x + 4, y0 + i + 3), fill=(122, 126, 120, 255))
+        draw.rectangle((96, 92, 134, 120), fill=(8, 10, 12, 255))
+        draw.rectangle((99, 95, 131, 117), fill=(52, 20, 16, 255))
+        for i, w in enumerate((24, 15, 27, 11)):
+            draw.rectangle((102, 99 + i * 4, 102 + w, 100 + i * 4), fill=(255, 106, 70, 255))
+    elif text == '08':
         # Anclajes partidos y cables sueltos: lo que había dentro salió por su pie.
         for x, top, length in ((48, y0, 38), (74, y0, 22), (156, y0, 46), (180, y0, 28)):
             draw.rectangle((x, top, x + 5, top + length), fill=(8, 10, 12, 255))
@@ -93,8 +111,9 @@ def opened(text):
         for i, w in enumerate((14, 9, 16, 6)):
             draw.rectangle((169, 102 + i * 4, 169 + w, 103 + i * 4), fill=(104, 236, 196, 255))
     # Placa del lote, colgada del dintel.
-    draw.rectangle((74, 26, 156, 72) if text == '08' else (30, 40, 82, 72), fill=(9, 12, 14, 255))
-    if text == '08':
+    big = text != '09'
+    draw.rectangle((74, 26, 156, 72) if big else (30, 40, 82, 72), fill=(9, 12, 14, 255))
+    if big:
         draw.rectangle((77, 29, 153, 69), fill=(92, 100, 90, 255))
         draw.rectangle((77, 29, 153, 31), fill=(140, 148, 132, 255))
         number(draw, text, 88, 34, 5, (236, 230, 206, 255))
@@ -106,7 +125,7 @@ def opened(text):
 
 
 if __name__ == '__main__':
-    page = Image.new('RGBA', (W * 3, H))
-    for i, cell in enumerate((closed('08'), opened('08'), opened('09'))):
+    page = Image.new('RGBA', (W * 5, H))
+    for i, cell in enumerate((closed('08'), opened('08'), opened('09'), closed('10'), opened('10'))):
         page.paste(cell, (i * W, 0))
     page.save(HERE / 'cajas-consorcio-v1.webp', lossless=True, quality=100, method=6)

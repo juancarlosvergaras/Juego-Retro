@@ -96,7 +96,7 @@
   const rigCell=Math.floor(images.rig.width/2);
   function rigBox(index,x,y,width){const f=rig[index],k=width/rig[0][2],base=rig[0][0]%rigCell+rig[0][2]/2;return{f,left:x+(f[0]%rigCell-base)*k,top:y-f[3]*k,w:f[2]*k,h:f[3]*k};}
   function rigDraw(c,box,hit=0){c.save();root.ArcadeImpact.hitSprite(c,hit,images.rig,...box.f,Math.round(box.left),Math.round(box.top),Math.round(box.w),Math.round(box.h));c.restore();}
-  function wreck(c,b,s,p){const E=Stage.ending(s.ending,p.x),x=b.x-E.drift+(E.quake>0?Math.round((rnd(Math.floor(s.time*30))-.5)*5*E.quake):0),y=b.y,box=rigBox(E.rigFrame,x,y,b.w),w=box.w,h=box.h,at=([fx,fy])=>[box.left+w*fx,y-h*fy];
+  function wreck(c,b,s,p){const E=Stage.ending(s.ending,p.x,b.x,p.form),x=E.rig+(E.quake>0?Math.round((rnd(Math.floor(s.time*30))-.5)*5*E.quake):0),y=b.y,box=rigBox(E.rigFrame,x,y,b.w),w=box.w,h=box.h,at=([fx,fy])=>[box.left+w*fx,y-h*fy];
    shadow(c,box.left+w/2,y,w*.92);rigDraw(c,box,b.hit);if(!Fire)return;
    if(E.phase!=='wreck'){const rate=2.4+s.ending*1.4,clock=s.ending*rate,cycle=Math.floor(clock);for(let k=0;k<3;k++){const id=cycle-k;if(id<0)continue;Fire.blast(c,x+(rnd(id*5.3)-.5)*w*.8,y-16-rnd(id*9.1)*h*.8,(clock-id)/1.6,id);}Fire.smoke(c,x-20,y-h*.8,s.time,3,.6+s.ending*.2);}
    if(E.fire>0){c.save();c.globalAlpha=E.fire;for(const [i,stack] of STACKS.entries())Fire.smoke(c,...at(stack),s.time,i*5+1,.95);c.globalAlpha=E.fire;for(const [i,spot] of HOT.entries()){const [fx,fy]=at(spot);Fire.flame(c,fx-6,fy+1,spot[2]*.9,s.time,i*17+5);Fire.flame(c,fx+6,fy+1,spot[2]*.85,s.time,i*17+11);Fire.flame(c,fx,fy,spot[2],s.time,i*17);}c.restore();const clock=s.time*.3,cycle=Math.floor(clock);Fire.blast(c,x+(rnd(cycle*3.7)-.5)*w*.5,y-20-rnd(cycle*6.1)*h*.5,(clock-cycle)*3.2,cycle);}
@@ -117,10 +117,10 @@
    for(const item of s.pickups)root.ArcadePickupRenderer.draw(c,{...item,amount:3},s.time,p);
    for(const g of s.grenades||[])root.ArcadeGrenades.draw(c,g,s.scroll);
    for(const m of s.mines)root.ArcadeBossAttackSprites?.draw(c,'mine',m.age,m.x,m.y,29,21,{ground:true});
-   const cut=Stage&&s.intro<Stage.INTRO?Stage.intro(s.intro,p.lane):null,end=Stage&&s.ending>=0?Stage.ending(s.ending,p.x):null;
+   const cut=Stage&&s.intro<Stage.INTRO?Stage.intro(s.intro,p.lane):null,end=Stage&&s.ending>=0?Stage.ending(s.ending,p.x,s.boss.x,p.form):null;
    const things=s.enemies.map(n=>({y:n.y,draw:()=>enemy(c,n,s)}));if(s.boss.active)things.push({y:s.boss.y,draw:()=>boss(c,s.boss,s,p)});
    if(cut){for(const n of cut.convoy)things.push({y:n.y,draw:()=>enemy(c,{...n,...War.vehicleSize[n.type],hp:1,maxHp:1,age:0,hit:0,flash:0,death:0,escort:true},s)});if(cut.rider.visible)things.push({y:p.lane,draw:()=>player(c,p,{...s,jump:0,ram:0,shotFlash:0,wheelie:cut.rider.wheelie,boost:cut.rider.boost?1:0},cut.rider.x,cut.rider.y)});}
-   else if(end)things.push({y:p.lane,draw:()=>hero(c,p,s,end)});
+   else if(end)departure(c,p,s,e,end,things);
    else if(s.ending<4)things.push({y:p.lane,draw:()=>{
     c.save();if(p.respawnProtection>0)c.globalAlpha*=root.ArcadeProgression.respawnAlpha(p);
     if(!p.jumpTurn||s.crash>0){player(c,p,s);c.restore();return;}
@@ -134,7 +134,7 @@
    if(Stage&&root.ArcadeMissionOneFx)root.ArcadeMissionOneFx.lightmap(c,{x:0,y:0},960,540,[{x:480,y:40,r:520,a:.95},{x:120,y:120,r:360,a:.8},{x:840,y:120,r:360,a:.8},...Stage.lights(s,p),...(powers&&!cut&&!end&&root.ArcadePowerFx?root.ArcadePowerFx.lights(powers,p):[])],AMBIENT);
    if(cut||end)root.ArcadePixelCinema?.finish(c);
    if(Stage){if(cut)cinema(c,cut.bars,s.shared?null:['MISIÓN 04','FURIA EN LA CARRETERA','El convoy huye por la autopista'],cut.hint?'Espacio · Saltar la escena':'');
-    else if(end)cinema(c,end.bars,s.shared?null:end.reward?['MISIÓN 04 COMPLETADA','MINI TANQUE DESBLOQUEADO','Súper cañón · Transformación submarina · Próximo destino: el mar']:['CONVOY NEUTRALIZADO','EL DEVORADOR HA CAÍDO','Blindaje roto · Tripulación derrotada'],'');
+    else if(end)cinema(c,end.bars,s.shared?null:end.reward?['MISIÓN 04 COMPLETADA','MINI TANQUE DESBLOQUEADO','Súper cañón · Transformación submarina · Próximo destino: el mar']:['CONVOY NEUTRALIZADO','EL DEVORADOR HA CAÍDO','Blindaje roto · Tripulación derrotada'],end.hint?'Espacio · Saltar la escena':'');
     c.restore();return;}
    if(s.intro<5){letterbox(c,'MISIÓN 04','FURIA EN LA CARRETERA',s.intro<2?'Vega te deja en la Autopista 04':'Flechas: maniobrar · Espacio: saltar · J: atacar · Shift: turbo');}
    if(s.ending>=0){const age=s.ending;if(age<4){c.fillStyle='#ffde9822';c.fillRect(0,0,960,540);letterbox(c,'CONVOY NEUTRALIZADO','EL DEVORADOR HA CAÍDO','Blindaje roto · Tripulación derrotada');}else{const fade=Math.min(1,(age-4)/2);c.fillStyle='#f2bb6922';c.fillRect(0,0,960,540);player(c,p,{...s,jump:0,ram:0,shotFlash:0},p.x+Math.min(800,(age-4)*75),p.lane,1);if(age>=8)root.ArcadeAdvancedForms?.draw(c,{...p,form:'tank',x:480,y:390,anim:s.time,transform:0,hurt:0,cannonPose:0});letterbox(c,'MISIÓN 04 COMPLETADA',age<8?'CARRETERA LIBERADA':'MINI TANQUE DESBLOQUEADO',age<8?'El cazador deja atrás el convoy en llamas.':'Súper cañón · Transformación submarina · Próximo destino: el mar');c.globalAlpha=fade;}}
@@ -143,11 +143,38 @@
   // Bandas de cine; el rótulo solo se pinta aquí cuando no hay tarjeta compartida.
   function cinema(c,k,text,hint){const top=Math.round(46*k),bottom=Math.round(62*k);c.fillStyle='#05080d';c.fillRect(0,0,960,top);c.fillRect(0,540-bottom,960,bottom);if(text&&k>.9){c.textAlign='center';c.fillStyle='#efd29a';c.font='bold 13px monospace';c.fillText(text[0],480,29);c.fillStyle='#f9f2de';c.font='bold 24px monospace';c.fillText(text[1],480,513);c.font='11px monospace';c.fillStyle='#cbd7d3';c.fillText(text[2],480,531);c.textAlign='start';}else if(hint&&k>.9){c.textAlign='center';c.fillStyle='#9fb4c4';c.font='11px monospace';c.fillText(hint,480,540-Math.round(bottom/2)+4);c.textAlign='start';}}
   function helicopter(c,h,time){if(!images.heli)return;shadow(c,h.x,414,250,.35);root.ArcadeHelicopter.draw(c,images.heli,h.x,h.y,Stage?.HELI||.7,time,{tilt:-h.tilt});}
-  // El cazador en el final: en moto ante los restos y luego con el mini tanque.
-  function hero(c,p,s,end){const calm={...s,jump:0,ram:0,shotFlash:0,crash:0,boost:0};if(end.form==='rider')player(c,{...p,hurt:0,transform:0},calm,end.x,p.lane);else{shadow(c,end.x,p.lane,110);root.ArcadeAdvancedForms?.draw(c,{...p,form:'tank',x:end.x,y:p.lane,anim:s.time,transform:0,hurt:0,cannonPose:0,grounded:true,vy:0,landing:0});}
-   if(end.burst>=0){const u=end.burst,x=Math.round(end.x),y=Math.round(p.lane-40);c.save();c.globalAlpha=1-u;c.fillStyle='#e8fbff';c.fillRect(x-3-Math.round(u*4),y-90,6+Math.round(u*8),130);c.fillStyle='#9fe8ff';for(let i=0;i<14;i++){const a=i/14*Math.PI*2,d=16+u*70;c.fillRect(Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d*.6),4,4);}c.restore();}}
+  // El final, pieza a pieza: la moto que se queda, el mini tanque que sale de los restos
+  // y el cazador que va de una a otro. Cada pieza entra en el orden de profundidad.
+  const FOOT=1.32;
+  function miniTank(c,p,s,end){const x=end.tank.x,y=s.boss.y+(p.lane-s.boss.y)*end.tank.rolled;
+   shadow(c,x,y,110);
+   root.ArcadeAdvancedForms?.draw(c,{...p,form:'tank',x,y,facing:1,anim:s.time,vx:end.tank.moving?90:0,walkCycle:x/70,transform:0,hurt:0,cannonPose:0,grounded:true,vy:0,landing:end.aboard&&!end.own?Math.max(0,.2-(s.ending-Stage.CUES.seated)):0});
+   if(end.tank.moving||end.aboard)exhaust(c,x-50,y-20,s.time,end.tank.moving&&end.aboard);
+   if(end.tank.rolled<1&&end.tank.moving){c.save();for(let i=0;i<6;i++){const k=(s.time*2.4+i*.37)%1;c.globalAlpha=(1-k)*.45;c.fillStyle=i%2?'#c9b28a':'#8f8068';c.fillRect(Math.round(x+40+i*7+k*26),Math.round(y-3-k*12),5+Math.round(k*5),4);}c.restore();}
+  }
+  function onFoot(c,p,s,e,end){const h=end.hero,k=(p.form==='wolf'?1.12:FOOT)*(1-.36*h.crouch),walking=h.pose==='walk',air=h.pose==='hop'||h.pose==='dismount';
+   const actor={...p,x:0,y:0,facing:1,vx:walking?120:0,vy:air?-40:0,walkCycle:h.travel/((p.form==='wolf'?110:52)*k),anim:s.time,aim:{x:1,y:0},grounded:!air,onMotorcycle:false,jetpack:false,heroFlight:false,crouching:false,transform:0,hurt:0,respawnProtection:0,cloak:0,landing:0,idleTime:0,claw:0,kick:0,slide:0,jumpTurn:0,rope:null,ladder:null,cannonPose:0,eyeFlash:0,ram:null,wolfAttack:null,fighterPose:0};
+   if(!h.lift)shadow(c,h.x,p.lane+4,46);
+   c.save();c.translate(Math.round(h.x),Math.round(p.lane+4-h.lift));c.scale(k,k);root.ArcadeMissionKit?.drawShooter(c,actor,{},{...e,weaponAction:null,flash:0},images,{},[]);c.restore();
+  }
+  // La primera vez que se pinta una hoja, el navegador la prepara en ese mismo cuadro y la
+  // escena se frena. Aquí se pintan todas durante la carga, también las del cazador a pie.
+  function warm(c,p,s,e,forms){
+   c.save();c.globalAlpha=.004;
+   for(const img of Object.values(images))if(img?.width)c.drawImage(img,0,0,img.width,img.height,0,0,96,96);
+   for(const form of forms)for(const pose of ['walk','hop','hatch'])onFoot(c,{...p,form,lane:400},s,e,{hero:{x:200,lift:0,crouch:0,travel:0,pose}});
+   c.restore();
+  }
+  function departure(c,p,s,e,end,things){
+   const calm={...s,jump:0,ram:0,shotFlash:0,crash:0,fatalCrash:false,boost:0,landing:0},lane=p.lane;
+   if(end.bike)things.push({y:lane,draw:()=>{if(end.mounted){player(c,{...p,hurt:0,transform:0,cloak:0,respawnProtection:0},calm,end.bike.x,lane);return;}
+    if(end.bike.x<-120)return;shadow(c,end.bike.x,lane,104);if(images.stunts)root.ArcadeRoadCrash.parked(c,images.stunts,end.bike.x,lane);}});
+   // Sale de detrás de los restos; ya a bordo, el casco tapa al cazador que se hunde en la escotilla.
+   if(end.tank.visible)things.push({y:end.aboard?lane+.2:end.tank.rolled<1?Math.min(lane,s.boss.y)-.5:lane+.2,draw:()=>miniTank(c,p,s,end)});
+   if(end.hero)things.push({y:end.hero.pose==='hop'||end.hero.pose==='hatch'?lane+.1:lane+.3,draw:()=>onFoot(c,p,s,e,end)});
+  }
   function letterbox(c,small,title,detail){c.fillStyle='#101a22df';c.fillRect(0,0,960,66);c.fillRect(0,454,960,86);c.textAlign='center';c.fillStyle='#efd29a';c.font='bold 14px monospace';c.fillText(small,480,30);c.fillStyle='#f9f2de';c.font='bold 28px monospace';c.fillText(title,480,491);c.font='12px monospace';c.fillStyle='#cbd7d3';c.fillText(detail,480,518);}
-  return{draw,background,player,letterbox,riders,actions,mounted,crashes,rig,wreck,HOT,STACKS};
+  return{draw,warm,background,player,letterbox,riders,actions,mounted,crashes,rig,wreck,HOT,STACKS};
  }
  const api={create,atlas};root.ArcadeRoadRenderer=api;
 })(window);

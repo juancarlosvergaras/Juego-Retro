@@ -51,6 +51,8 @@
           state.queue=state.queue.filter(q=>story?!ambient.test(q.id):!(series.test(q.id)&&series.test(b.id)));b.urgent?state.queue.unshift(b):state.queue.push(b);}
         // `until`: lo que anunciaba ya pasó; el aviso se descarta sin sonar.
         state.queue=state.queue.filter(q=>!q.until?.(c));
+        // Y si ya está sonando, cede el canal en cuanto espera uno urgente.
+        if(state.current?.until?.(c)&&state.queue.some(q=>q.urgent)){state.current=null;state.gap=.2;}
         if(state.current){state.age+=dt;if(state.age>=state.current.duration){state.current=null;state.gap=.6;}}
         else if(state.gap>0)state.gap=Math.max(0,state.gap-dt);
         else if(state.queue.length){const next=state.queue.shift();state.current={...next,duration:Math.max(4,2.2+next.text.length*.055)};state.age=0;}

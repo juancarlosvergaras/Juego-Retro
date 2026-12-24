@@ -203,6 +203,10 @@ def portraits():
     # El Centinela (misión 3): el visor se enciende al hablar.
     sentry = head(cell(sheet('mecha-aereo-v1.png'), 4, 3, 0), (100, 50, 190, 140))
     rows.append(('centinela', [card(visor(sentry, .62)), card(visor(sentry, 1.18))]))
+    # El jefe del convoy (misión 4): el motorista de gafas y pañuelo rojo de la escolta.
+    rider = sheet('enemigos-motorizados-v3.webp').transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    boss = head(rider, (rider.width - 306, 186, rider.width - 178, 314))
+    rows.append(('convoy', [card(boss), card(nod(boss))]))
     return rows
 
 

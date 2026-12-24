@@ -20,3 +20,7 @@
 /* Con cabecera y pie ocultos la escena aprovecha todo el alto disponible. */
 :root:not(.mobile-play) .mission-four .game-card{max-width:calc(var(--scene-height,calc(100dvh - 270px))*16/9)}
 :root:not(.mobile-play) .mission-four .game-footer{display:none}
+/* La radio habla entre los personajes y la salud: a la derecha taparía a los soldados que vuelan. */
+:root:not(.mobile-play) body.mission-four .game-card:has(.combat-feed):has(.power-card) #radio{left:214px;right:auto;top:14px;width:min(370px,36%)}
+@media(max-width:1180px){:root:not(.mobile-play) body.mission-four .game-card:has(.combat-feed):has(.power-card) #radio{top:86px}}
+.mission-four .game-card:has(.power-card):has(#radio:not([hidden])) .combat-feed{top:180px}

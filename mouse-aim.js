@@ -6,7 +6,8 @@
   //   rueda: cambiar de arma    · clic de la rueda: cambiar de poder
   // El último dispositivo usado manda: al apuntar o disparar con el teclado o con
   // el stick derecho la mira se retira, y vuelve en cuanto se mueve el mouse.
-  // El táctil no pasa por aquí. Los vehículos conservan su propia mira (vehicle-sight.js).
+  // El táctil no pasa por aquí. La moto de la misión 4 también la usa; los demás vehículos
+  // conservan su propia mira (vehicle-sight.js) hasta que les llegue el turno.
   const AIM_KEYS=new Set(['KeyJ','KeyX','Numpad0','KeyI','KeyK','KeyQ','KeyC','KeyO','KeyM']);
   const NEAR=30,DEAD=7;
   // Altura del hombro: el eje sobre el que gira el arma.

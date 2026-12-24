@@ -70,7 +70,7 @@ test('the finale brakes to a stop, burns, and only then drives off',()=>{
  const blasts=tick(g,3.6).filter(ev=>ev.type==='blast');assert.ok(blasts.length>=7,'chained detonations: '+blasts.length);assert.equal(blasts.filter(ev=>ev.big).length,1,'one of them is the big one');
  const scroll=g.s.scroll;tick(g,3);assert.ok(g.s.scroll-scroll<40,'the road is still while he looks at the wreck');
  assert.equal(tick(g,.5).filter(ev=>ev.type==='blast').length,0);
- const done=tick(g,8);assert.equal(done.filter(ev=>ev.type==='complete').length,1);assert.equal(g.s.complete,true);
+ const done=tick(g,9);assert.equal(done.filter(ev=>ev.type==='complete').length,1);assert.equal(g.s.complete,true);
 });
 
 test('introduction: the convoy leaves, the helicopter peels away and the hunter rides in to his lane',()=>{
@@ -85,11 +85,37 @@ test('ending script: breaking, blast, wreck, the mini tank and the way out',()=>
  assert.deepEqual([0,1.5,1.7,2.4,2.6,9].map(t=>S.ending(t).phase),['breaking','breaking','blast','blast','wreck','wreck']);
  assert.deepEqual([0,2,3,13].map(t=>S.ending(t).rigFrame),[3,4,5,5]);
  assert.equal(S.ending(2).fire,0);assert.equal(S.ending(4).fire,1);assert.equal(S.ending(3).quake,0);assert.ok(S.ending(1).quake>0);
- assert.equal(S.ending(7.4,300).form,'rider');assert.equal(S.ending(7.5,300).form,'tank');assert.equal(S.ending(6).burst,-1);assert.ok(S.ending(7.3).burst>=0&&S.ending(7.3).burst<1);assert.equal(S.ending(8).burst,-1);
- for(const t of [0,5,10.5])assert.equal(S.ending(t,300).x,300,'he stays put until the tank is his');assert.ok(S.ending(13.5,300).x>1100,'and then leaves the screen');
- assert.equal(S.ending(7).reward,false);assert.equal(S.ending(8).reward,true);assert.equal(S.ending(13.9).done,false);assert.equal(S.ending(14).done,true);
+ assert.deepEqual([0,6,6.3,7,7.6,8,8.2,14].map(t=>S.ending(t).form),['rider','rider','foot','foot','foot','foot','tank','tank']);
+ assert.ok(S.ending(14.6,300).x>1060,'and then leaves the screen');
+ assert.equal(S.ending(7).reward,false);assert.equal(S.ending(8.4).reward,true);assert.equal(S.ending(R.ENDING-.1).done,false);assert.equal(S.ending(R.ENDING).done,true);
  // The wreck slides back exactly as far as the road has moved since everything stopped.
  let moved=0;for(let t=10.5;t<13.5;t+=1/240){moved+=R.endingSpeed(t)/240;}assert.ok(Math.abs(S.ending(13.5).drift-moved)<2,S.ending(13.5).drift+' vs '+moved);assert.equal(S.ending(9).drift,0);
+});
+test('la salida es un solo plano: nada salta, aparece ni desaparece de golpe',()=>{
+ for(const [rest,rig] of [[200,740],[640,740],[90,300],[320,264]]){
+  let prev=S.ending(0,rest,rig);assert.equal(prev.x,rest);assert.equal(prev.rig,rig,'el camión sigue donde cayó');
+  for(let t=1/60;t<R.ENDING;t+=1/60){const now=S.ending(t,rest,rig),road=R.endingSpeed(t)/60;
+   assert.ok(Math.abs(now.x-prev.x)<14,[rest,rig,t.toFixed(2),prev.x,now.x].join(' '));
+   // La moto nunca rueda marcha atrás: pierde terreno, pero la calzada corre más.
+   assert.ok(prev.bike.x-now.bike.x<=road+.6,'la moto avanza '+t.toFixed(2));assert.ok(now.rig-prev.rig<14);
+   if(now.tank.visible&&prev.tank.visible)assert.ok(Math.abs(now.tank.x-prev.tank.x)<8);
+   if(now.hero&&prev.hero){assert.ok(Math.abs(now.hero.lift-prev.hero.lift)<9);assert.equal(now.tank.moving&&now.hero.pose!=='dismount',false,'aborda el tanque parado');}
+   prev=now;}
+  const first=S.ending(S.CUES.roll,rest,rig);assert.ok(Math.abs(first.tank.x-(first.rig-70))<2,'el mini tanque sale de los restos');
+  const boarded=S.ending(S.CUES.seated,rest,rig);assert.equal(boarded.hero,null);assert.ok(boarded.bike.x<boarded.tank.x-120,'la moto se queda atrás');
+ }
+ const own=S.ending(8,200,740,'tank');assert.equal(own.bike,null);assert.equal(own.hero,null);assert.equal(own.form,'tank');
+});
+test('el balance reescala la escolta y al jefe por separado sin curar a nadie',()=>{
+ const s=R.create({distance:300},1,2);assert.equal(s.boss.maxHp,360);const n=R.spawn(s,4);s.enemies=[n];n.hp=n.maxHp/2;s.boss.hp=90;
+ R.rescale(s,2,1);assert.equal(n.hp/n.maxHp,.5);assert.equal(n.maxHp,20);assert.equal(s.boss.maxHp,180);assert.equal(s.boss.hp,45);
+ assert.equal(R.retry(s).boss.maxHp,180);R.rescale(s,2,1);assert.equal(s.boss.hp,45);
+});
+test('cada golpe dice de qué lado vino y cada disparo mueve la retícula',()=>{
+ const g=game(400);g.e.invincible=0;g.s.hitWait=0;R.hurt(g.s,g.p,g.e,1,600);assert.equal(g.p.hitDirection,-1);
+ g.s.hitWait=0;R.hurt(g.s,g.p,g.e,1,-20);assert.equal(g.p.hitDirection,1);g.s.hitWait=0;R.hurt(g.s,g.p,g.e,1);assert.equal(g.p.hitDirection,0);
+ const shot=game(400);shot.e.invincible=99;tick(shot,.05,{fire:true});assert.equal(shot.e.shotSerial,1);assert.ok(shot.e.weaponAction.duration>0);
+ const Hud=require('../combat-hud.js'),t=Hud.createTracker(),foe=R.spawn(shot.s,4),state={player:shot.p,encounter:shot.e,enemies:[foe]};t.read(state);foe.hp=0;assert.equal(t.read(state)[0].name,'Todoterreno');
 });
 test('street lamps are planted on the guardrail and travel with the road',()=>{
  const a=S.lamps(1000),b=S.lamps(1100);assert.ok(a.length>=2);
@@ -158,7 +184,7 @@ test('the dusk lighting follows the bike, the boss, the shots and the fire',()=>
  g.s.enemies=[];g.s.boss.active=true;g.s.boss.x=740;assert.ok(S.lights(g.s,g.p).some(l=>l.glow==='255,150,60'&&Math.abs(l.x-728)<1),'the furnace glows');
  g.s.bullets=Array.from({length:60},(_,i)=>({x:i*10,y:300,enemy:i%2===0}));const many=S.lights(g.s,g.p).length;g.s.bullets=[];assert.equal(many-S.lights(g.s,g.p).length,28,'shots are capped');
  g.s.ending=3;const wreck=S.lights(g.s,g.p);assert.ok(wreck.some(l=>l.r===190),'the wreck burns');assert.ok(!wreck.some(l=>l.glow==='255,150,60'),'the furnace is gone');
- g.s.ending=7.2;assert.ok(S.lights(g.s,g.p).some(l=>l.glow==='190,240,255'),'the tank arrives in a flash');
+ g.s.ending=7.2;assert.equal(S.lights(g.s,g.p).filter(l=>l.glow==='255,236,180').length,4,'los faros de la moto y los del mini tanque');
  const cut=game(0);cut.s.intro=.2;assert.equal(S.lights(cut.s,cut.p).filter(l=>l.glow==='255,236,180').length,0,'no headlight before he rides in');
 });
 
@@ -168,8 +194,9 @@ test('mission 4 has its briefing, objectives and a radio that follows the chase'
  const ids=Story.beats.map(b=>b.id);assert.equal(new Set(ids).size,ids.length);
  const base={riding:false,vehicles:0,jets:0,rampNear:false,crashed:false,hp:8,distance:0,bossActive:false,bossStage:0,reward:false},fired=c=>Story.beats.filter(b=>b.when({...base,...c})).map(b=>b.id);
  assert.deepEqual(fired({}),[]);assert.deepEqual(fired({riding:true}),['start']);assert.deepEqual(fired({vehicles:2}),['escort']);assert.deepEqual(fired({jets:1}),['jets']);
- assert.deepEqual(fired({crashed:true}),['crash']);assert.deepEqual(fired({hp:3}),['hurt']);assert.deepEqual(fired({hp:0}),[]);assert.deepEqual(fired({distance:9000}),['mid','near']);
- assert.deepEqual(fired({bossActive:true,bossStage:2}),['boss','turret','last']);assert.deepEqual(fired({reward:true}),['tank','sea']);
+ assert.deepEqual(fired({crashed:true}),['crash']);assert.deepEqual(fired({hp:3}),['hurt']);assert.deepEqual(fired({hp:0}),[]);assert.deepEqual(fired({distance:9000}),['brasa','brasaCap','gap','gapAsk','mid','cargo','near']);
+ assert.deepEqual(fired({bossActive:true,bossStage:2}),['boss','bossTip','turret','last','lastTip']);assert.deepEqual(fired({bossDown:true,boarding:true,reward:true}),['burn','tank','sea']);
+ const Kit=require('../pixel-kit.js');for(const b of Story.beats)assert.ok(Kit.faceFor(b.who),b.who);assert.equal(Kit.faceFor('BRASA · JEFE DEL CONVOY'),'convoy');
  assert.equal(Story.beats.find(b=>b.id==='sea').after,'tank');
  for(const b of Story.beats)assert.ok(!Story.config.ambient.test(b.id)||!/^(start|boss|turret|last|tank|sea)$/.test(b.id),'key beats are never skipped as ambient: '+b.id);
 });
@@ -203,4 +230,12 @@ test('mission 4 is wired to the shared systems of missions 1 to 3',()=>{
  for(const name of ['flame','smoke','blast'])assert.equal(typeof Mecha[name],'function','one fire for every wreck: '+name);
  assert.ok(read('mission-four-scenes.js').includes("Scenes.register('four'"));assert.ok(read('mission-one-scenes.js').includes('function register(set,files,list)'));
  assert.ok(!renderer.includes('ArcadeExpansionEnemies.sprite(c,images.expansion,s.crashAge'),'the soldier crashes with his own art, not a different style');
+});
+
+test('las hojas quedan preparadas en la carga y no en plena escena',()=>{
+ const fs=require('node:fs'),path=require('node:path'),read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+ const game=read('level-four-game.js'),renderer=read('road-renderer.js');
+ assert.match(renderer,/function warm\(c,p,s,e,forms\)/);assert.match(renderer,/return\{draw,warm,/);
+ const warm=game.indexOf('renderer.warm?.(ctx,p,s,e'),done=game.indexOf('ArcadeLoading.finish()');
+ assert.ok(warm>0&&warm<done,'antes de dar por terminada la carga');
 });

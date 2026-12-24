@@ -116,14 +116,14 @@ test('la historia no usa láminas con personas ajenas al reparto',()=>{
  const code=read('story-illustrations.js')+read('story-sprites.js')+read('horizon-story.js')+read('fuga-renderer.js')+read('quimera-story.js');
  for(const plate of ['six-intro','eight-intro','eight-outro','nine-intro','nine-outro','quimera-intro','quimera-outro','ten-home','fuga-intro','cine-ines','cine-radio'])assert.ok(!code.includes(plate),plate);
 });
-test('las misiones 1, 2 y 3 usan la misma interfaz, el mismo mouse y los mismos indicadores',()=>{
- for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js'],['level-three.html','level-three-game.js']]){
+test('las misiones 1 a 4 usan la misma interfaz, el mismo mouse y los mismos indicadores',()=>{
+ for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js'],['level-three.html','level-three-game.js'],['level-four.html','level-four-game.js']]){
   const html=read(page),code=read(game),at=f=>html.indexOf('src="'+f+'"');
   for(const file of ['mouse-aim.js','combat-hud.js'])assert.ok(at('controls.js')>=0&&at(file)>at('controls.js')&&at(file)<at(game),page+' '+file);
   for(const wire of ['ArcadeMouseAim','ArcadeCombatHud','ArcadeBalance'])assert.ok(code.includes(wire),game+' '+wire);
  }
  const section=page=>read(page).match(/<h3[^>]*>Mouse<\/h3>[\s\S]*?(?=<h3|<\/section>)/)?.[0];
- assert.ok(section('index.html'),'la ayuda explica el mouse');for(const page of ['level-two.html','level-three.html'])assert.equal(section(page),section('index.html'),'la ayuda del mouse es la misma en '+page);
+ assert.ok(section('index.html'),'la ayuda explica el mouse');for(const page of ['level-two.html','level-three.html','level-four.html'])assert.equal(section(page),section('index.html'),'la ayuda del mouse es la misma en '+page);
 });
 test('un jefe que también está en la lista de enemigos cuenta un solo golpe',()=>{
  const tracker=Hud.createTracker(),unit={kind:'storm',hp:42,x:0,y:0,h:80},encounter={hp:6,maxHp:6},player={};
@@ -142,6 +142,10 @@ test('un aviso que ya no viene a cuento se descarta y uno urgente se adelanta',(
  const late=createRadio([{id:'start',who:'A',text:'Hola.',when:()=>true},{id:'tank',who:'A',text:'¡Tanque!',when:c=>c.near,until:c=>c.down}],/^$/,/^$/);
  said.length=0;for(let t=0;t<20;t+=.1){const id=late.update({near:t>.5,down:t>1},.1)?.id;if(id&&said.at(-1)!==id)said.push(id);}
  assert.deepEqual(said,['start']);
+ // Lo que está sonando también cede si ya pasó y espera uno urgente.
+ const cut=createRadio([{id:'start',who:'A',text:'Una explicación larga sobre la última torreta.',when:()=>true,until:c=>c.down},{id:'burn',who:'A',text:'Se acabó.',when:c=>c.down,urgent:true}],/^$/,/^$/);
+ said.length=0;let at=0;for(let t=0;t<5;t+=.1){const id=cut.update({down:t>1},.1)?.id;if(id&&said.at(-1)!==id){said.push(id);at=t;}}
+ assert.deepEqual(said,['start','burn']);assert.ok(at<1.6,'entra enseguida: '+at);
 });
 test('la radio deja libre el centro donde se trepa y no pisa la rueda de poderes ni las bajas',()=>{
  const css=read('combat-hud.css'),rule=css.match(/:has\(\.combat-feed\) #radio\{([^}]*)\}/)?.[1]||'';

@@ -19,16 +19,31 @@
    convoy:[0,1].map(i=>({x:690+i*130+Math.max(0,t-.3-i*.25)**2*85,y:[366,462][i],type:i?'bike':'sidecar'})).filter(n=>n.x<1120),
    title:t>=1.1,bars:t<INTRO-.5?ease(t/.5):ease((INTRO-t)/.5),hint:t<INTRO-1.2,done:t>=INTRO};
  }
- // Salida: el camión estalla por partes mientras todo frena; el cazador se queda
- // ante los restos, recibe el mini tanque y se marcha con él.
- function ending(age,restX=REST){
-  const phase=age<1.6?'breaking':age<2.5?'blast':'wreck',change=clamp((age-7)/.9),left=ease((age-10.5)/3);
+ // Salida: el camión estalla por partes mientras todo frena. De los restos sale rodando
+ // el mini tanque del lote 10; el cazador deja la moto, camina hasta él, sube por la
+ // escotilla y se marcha. Todo es un solo plano: nada aparece ni desaparece de golpe.
+ const CUES={roll:3.2,parked:5.9,off:6.1,walk:6.5,hop:7.35,hatch:7.8,seated:8.15,drive:10.5};
+ const GAP=165,RIG_REST=740,DECK=52;
+ function ending(age,restX=REST,rigX=RIG_REST,form='soldier'){
+  const phase=age<1.6?'breaking':age<2.5?'blast':'wreck',left=ease((age-CUES.drive)/4),share=War.brakeShare(age);
   // Lo que ha avanzado la calzada desde que todo se detuvo (integral de la velocidad de salida).
-  const U=(age-10.5)/2,drift=CRUISE*.85*2*(U<=0?0:U<1?U*U*U-U*U*U*U/2:.5+(U-1));
-  return{phase,rigFrame:phase==='breaking'?3:phase==='blast'?4:5,quake:phase==='wreck'?0:1-age/2.5,
-   fire:clamp((age-2.3)/1.2),burst:age>=7&&age<7.9?(age-7)/.9:-1,
-   form:age<7.45?'rider':'tank',x:restX+left*980,idle:age>=4&&age<10.5,
-   bars:ease(age/.6),reward:age>=7.8,done:age>=14,change,drift};
+  const U=(age-CUES.drive)/2,drift=CRUISE*.85*2*(U<=0?0:U<1?U*U*U-U*U*U*U/2:.5+(U-1));
+  // La moto frena antes que el camión: cada uno termina en su sitio sin ir marcha atrás.
+  const own=form==='tank',bike=restX+(Math.min(restX,REST)-restX)*share,rig=rigX+(RIG_REST-rigX)*share;
+  const stop=Math.min(restX,REST)+GAP,rolled=ease((age-CUES.roll)/(CUES.parked-CUES.roll)),start=rig-70;
+  const tank=own?{x:bike+left*980,rolled:1,visible:true,moving:left>0}:{x:start+(stop-start)*rolled+left*980,rolled,visible:age>=CUES.roll,moving:rolled>0&&rolled<1||left>0};
+  let hero=null;
+  if(!own&&age>=CUES.off&&age<CUES.seated){
+   const foot=bike+14,step=stop-46;
+   if(age<CUES.walk){const u=(age-CUES.off)/(CUES.walk-CUES.off);hero={pose:'dismount',x:bike-4+18*u,lift:34*(1-u)+22*4*u*(1-u),crouch:0,travel:0};}
+   else if(age<CUES.hop){const u=(age-CUES.walk)/(CUES.hop-CUES.walk);hero={pose:'walk',x:foot+(step-foot)*u,lift:0,crouch:0,travel:(step-foot)*u};}
+   else if(age<CUES.hatch){const u=(age-CUES.hop)/(CUES.hatch-CUES.hop);hero={pose:'hop',x:step+(stop-6-step)*u,lift:DECK*u+26*4*u*(1-u),crouch:0,travel:0};}
+   else{const u=ease((age-CUES.hatch)/(CUES.seated-CUES.hatch));hero={pose:'hatch',x:stop-6,lift:DECK*(1-u),crouch:u,travel:0};}
+  }
+  const mounted=!own&&age<CUES.off,aboard=own||age>=CUES.seated;
+  return{phase,rigFrame:phase==='breaking'?3:phase==='blast'?4:5,quake:phase==='wreck'?0:1-age/2.5,fire:clamp((age-2.3)/1.2),
+   form:aboard?'tank':mounted?'rider':'foot',own,mounted,aboard,x:aboard?tank.x:hero?hero.x:bike,bike:own?null:{x:bike-drift},rig:rig-drift,tank,hero,
+   idle:age>=4&&age<CUES.drive,bars:ease(age/.6),hint:age>1&&age<13.4,reward:aboard&&age>=CUES.seated,done:age>=War.ENDING,drift};
  }
  // Farolas plantadas en el guardarraíl: se mueven con la calzada.
  function lamps(scroll,width=960){
@@ -39,13 +54,15 @@
  const rnd=v=>{const q=Math.sin(v*127.1+311.7)*43758.5453;return q-Math.floor(q);};
  // Luces de la escena en coordenadas de pantalla (la cámara no se mueve).
  function lights(s,p){
-  const list=[],cut=s.intro<INTRO?intro(s.intro,p.lane):null,end=s.ending>=0?ending(s.ending,p.x):null;
+  const list=[],cut=s.intro<INTRO?intro(s.intro,p.lane):null,end=s.ending>=0?ending(s.ending,p.x,s.boss.x,p.form):null;
   for(const l of lamps(s.scroll)){const on=l.flicker?(rnd(Math.floor(s.time*11)+l.id)>.3?1:.25):1;list.push({x:l.x-14,y:l.y+6,r:46,a:.5*on,glow:'255,196,120',ga:.3*on},{x:l.x-22,y:392,r:120,a:.42*on,glow:'255,188,112',ga:.07*on});}
   // Faro de la moto: un haz corto por delante.
   const crash=(s.crash>0||s.fatalCrash)&&!end?Crash.motion(s.crashAge,s.crashLift):null;
-  const x=(cut?cut.rider.x:end?end.x:p.x)+(crash?crash.bikeX:0),y=(p.y??p.lane)-(crash?crash.bikeLift:0);
+  const x=(cut?cut.rider.x:end?(end.bike||end.tank).x:p.x)+(crash?crash.bikeX:0),y=(p.y??p.lane)-(crash?crash.bikeLift:0);
   const upright=crash?1-.78*Math.sin(crash.bikeFrame*Math.PI/16):1;
   if(!cut||cut.rider.visible){list.push({x:x+62,y:y-30*upright,r:74,a:.6*upright,glow:'255,236,180',ga:.2*upright},{x:x+88*upright+62,y:y-14*upright,r:96,a:.4*upright,glow:'255,236,180',ga:.08*upright},{x:x-46,y:y-34*upright,r:26,a:.4,glow:'255,70,50',ga:.2});}
+  // Los faros del mini tanque se encienden al salir de los restos y crecen con el cazador a bordo.
+  if(end?.bike&&end.tank.visible){const on=end.aboard?1:.45*end.tank.rolled;list.push({x:end.tank.x+66,y:p.lane-30,r:84,a:.6*on,glow:'255,236,180',ga:.2*on},{x:end.tank.x+150,y:p.lane-12,r:100,a:.4*on,glow:'255,236,180',ga:.08*on});}
   if(s.shotFlash>0&&!s.crash&&p.form!=='wolf'){
    const origin=p.form==='soldier'?War.soldierMuzzle(s,p):p.form==='zombie'?War.zombiePalm(s,p):p.form==='hero'?War.mountedEyes(s,p):{x:p.x+58,y:p.y-44};
    const k=clamp(s.shotFlash/.12);list.push({...origin,r:150,a:k,glow:p.form==='hero'?'110,200,255':p.form==='zombie'?'150,240,255':'255,214,140',ga:.3*k});
@@ -56,14 +73,13 @@
   const b=s.boss;
   if(b.active&&!end){const heat=.75+rnd(Math.floor(s.time*12))*.25;list.push({x:b.x-12,y:b.y-112,r:92,a:.6*heat,glow:'255,150,60',ga:.22*heat});if(b.flash>0)for(let gun=b.stage;gun<3;gun++)list.push({x:b.x-145+gun*100,y:b.y-150-(gun===1?20:0),r:100,a:.9,glow:'255,190,120',ga:.28});
    if(b.phase==='ramWarn'||b.phase==='ram'){const blink=Math.floor(s.time*8)%2?1:.4;list.push({x:b.x-b.w/2,y:b.y-60,r:130,a:.5*blink,glow:'255,80,60',ga:.2*blink});}}
-  if(end){const k=end.phase==='blast'?1:end.phase==='breaking'?.5+rnd(Math.floor(s.ending*9))*.3:.55+rnd(Math.floor(s.time*13))*.25;list.push({x:b.x-20,y:b.y-70,r:end.phase==='wreck'?190:260,a:.85*k,glow:'255,150,70',ga:.3*k});
-   if(end.burst>=0)list.push({x:end.x,y:p.lane-40,r:160,a:1-end.burst,glow:'190,240,255',ga:.4*(1-end.burst)});}
+  if(end){const k=end.phase==='blast'?1:end.phase==='breaking'?.5+rnd(Math.floor(s.ending*9))*.3:.55+rnd(Math.floor(s.time*13))*.25;list.push({x:end.rig-20,y:b.y-70,r:end.phase==='wreck'?190:260,a:.85*k,glow:'255,150,70',ga:.3*k});}
   // El rayo ya ilumina la palma mientras dura la pose de ataque. Solo las explosiones tienen tamaño radial.
   for(const f of s.effects){if(f.color==='dust'||f.color==='claw'||f.color==='ray')continue;const k=clamp(f.life/f.max);list.push({x:f.x,y:f.y,r:f.size*2.2,a:k,glow:f.color==='plasma'?'150,255,120':'255,170,90',ga:.32*k});}
   for(const m of s.mines)if(Math.floor(m.age*5)%2)list.push({x:m.x,y:m.y-8,r:30,a:.6,glow:'255,60,50',ga:.3});
   let shots=0;for(const q of s.bullets){if(shots++>=28)break;list.push({x:q.x,y:q.y,r:q.plasma?44:q.slot===6?46:26,a:.55,glow:q.plasma?'150,255,120':q.enemy?'255,120,90':'255,236,170',ga:q.plasma?.28:.16});}
   return list;
  }
- const api={HELI,INTRO,LAMP_GAP,LAMP_Y,RAIL_Y,REST,intro,ending,lamps,lights};
+ const api={HELI,INTRO,LAMP_GAP,LAMP_Y,RAIL_Y,REST,CUES,intro,ending,lamps,lights};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeRoadStage=api;
 })(typeof window!=='undefined'?window:globalThis);

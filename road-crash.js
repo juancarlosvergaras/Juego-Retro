@@ -12,6 +12,8 @@
  function mountedHero(c,img,pose,index){
   cell(c,img,7,index,pose.x,pose.y,pose.angle);
  }
+ // La moto sola, sobre su caballete: la que deja el cazador al subir al mini tanque.
+ function parked(c,img,x,y){cell(c,img,6,0,x,y);}
  function debris(c,x,y,t,start,span,sparks){
   const u=ramp(t,start,start+span);if(u<=0||u>=1)return;
   c.save();c.globalAlpha*=1-u;
@@ -76,6 +78,6 @@
   cell(c,img,row,frame,0,-bounce,lean,28,0);
   debris(c,24,0,t,.49,.37,true);debris(c,-30,0,t,.64,.48,false);c.restore();
  }
- const api={draw,motion,mountedHero,convoy};
+ const api={draw,motion,mountedHero,parked,convoy};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeRoadCrash=api;
 })(typeof window!=='undefined'?window:globalThis);

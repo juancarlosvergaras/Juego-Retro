@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T223550Z
+
+Sonido y música nuevos en todo el juego, impactos con más fuerza y Puerto Cobalto con su reparto en pixel art, puesto fijo y avance automático. Pasaron las 1.276 pruebas y se verificaron los 685 archivos públicos. [Cambios y verificación](releases/20261224T223550Z.md).
+
 ## Publicado en Mac mini · 20261224T212023Z
 
 Puerto Cobalto, el especial de galería de tiro en un puerto de contenedores, y su premio: la llave de oro, con la tienda abierta y armas nuevas en todo el juego. Pasaron las 1.266 pruebas y se verificaron los 647 archivos públicos. [Cambios y verificación](releases/20261224T212023Z.md).

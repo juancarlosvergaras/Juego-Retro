@@ -29,12 +29,12 @@
 .map-fork small{font-size:8px;font-size:clamp(8px,.7cqw,10px);color:#9fb4c4;white-space:nowrap}
 /* Con el mapa estrecho la señal de bifurcación se reduce para no tapar las paradas vecinas. */
 @container (max-width:1000px){.map-fork small{display:none}.map-fork{padding:4px 7px}.map-fork span{letter-spacing:1px}}
-@container (max-width:760px){.map-fork span{display:none}.map-fork{padding:4px 6px;border-radius:50%}}
+@container (max-width:1240px){.map-fork span{display:none}.map-fork{padding:4px 6px;border-radius:50%}}
 /* El tamaño de cada parada sigue al del mapa (unidades de contenedor). */
 .map-node{--node:58px;--node:clamp(44px,min(7.4cqw,17cqh),112px);position:absolute;z-index:2;transform:translate(-50%,-50%);width:calc(var(--node) + 18px);padding:0;border:0;background:none;color:#e8eef2;cursor:pointer;font:inherit;display:grid;justify-items:center;gap:calc(var(--node)*.08)}
 .map-thumb{width:var(--node);height:var(--node);border-radius:50%;border:3px solid #55687a;background:#18242f center/cover;image-rendering:pixelated;box-shadow:0 4px 12px #000a;transition:transform .15s,border-color .15s}
 .map-node b{position:absolute;top:calc(var(--node)*-.07);left:calc(var(--node)*.04);width:calc(var(--node)*.38);height:calc(var(--node)*.38);min-width:18px;min-height:18px;border-radius:50%;display:grid;place-items:center;font-size:clamp(9px,calc(var(--node)*.19),17px);background:#101a24;border:2px solid #55687a;color:#dfe8ec}
-.map-name{width:max-content;max-width:calc(var(--node)*2.15);max-width:min(calc(var(--node)*2.15),15cqw);padding:2px 8px;border-radius:3px;background:#0b141ccc;font-size:clamp(10px,calc(var(--node)*.185),15px);line-height:1.25;text-align:center;text-wrap:balance}
+.map-name{width:max-content;max-width:calc(var(--node)*2.15);max-width:min(calc(var(--node)*2.15),11.6cqw);padding:2px 8px;border-radius:3px;background:#0b141ccc;font-size:clamp(10px,calc(var(--node)*.185),15px);line-height:1.25;text-align:center;text-wrap:balance}
 .map-node:hover .map-thumb,.map-node:focus-visible .map-thumb{transform:scale(1.08);border-color:#ffe294}
 .map-node:focus-visible{outline:none}
 .map-node.done .map-thumb{border-color:#8fe3cf}

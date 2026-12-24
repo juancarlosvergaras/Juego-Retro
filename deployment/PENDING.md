@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T181344Z
+
+Fuga del Sol adopta el estándar de las demás misiones, con una carretera continua entre escenarios, combate con daño progresivo, la historia del Notario y escenas de llegada y final sin cortes. Pasaron las 1.221 pruebas y se verificaron los 576 archivos públicos. [Cambios y verificación](releases/20261224T181344Z.md).
+
 ## Publicado en Mac mini · 20261224T172616Z
 
 Distrito Quimera adopta el estándar de las misiones 1 a 10, con combate de beat 'em up, mobiliario rompible, cámara más cerca y escenas continuas. Corrige la versión `20261224T172442Z`, que salió sin las hojas nuevas de Quimera. Pasaron las 1.212 pruebas y se verificaron los 564 archivos públicos. [Cambios y verificación](releases/20261224T172616Z.md).

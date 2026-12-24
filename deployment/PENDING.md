@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T133404Z
+
+La misión 6 adopta el estándar de shooter, con la historia del lote 09 contada por la megafonía, un Coloso que se agrieta a media vida y una salida continua en la que Cap apaga la antena y sube al helicóptero. Pasaron las 1.143 pruebas y se verificaron los 516 archivos públicos. [Cambios y verificación](releases/20261224T133404Z.md)
+
 ## Publicado en Mac mini · 20261224T125837Z
 
 La misión 5 adopta el estándar de shooter, con la historia del lote 11, un Capitán que habla por la radio y escenas continuas de zambullida, esclusa y salida a nado. Pasaron las 1.134 pruebas y se verificaron los 510 archivos públicos. [Cambios y verificación](releases/20261224T125837Z.md)

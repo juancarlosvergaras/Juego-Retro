@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T212023Z
+
+Puerto Cobalto, el especial de galería de tiro en un puerto de contenedores, y su premio: la llave de oro, con la tienda abierta y armas nuevas en todo el juego. Pasaron las 1.266 pruebas y se verificaron los 647 archivos públicos. [Cambios y verificación](releases/20261224T212023Z.md).
+
 ## Publicado en Mac mini · 20261224T201445Z
 
 El tren de Expreso 13 va cerrado y se sube y se baja por las puertas del costado, con coches nuevos, lámparas con luz y una lona animada para el artillero. Pasaron las 1.244 pruebas y se verificaron los 614 archivos públicos. [Cambios y verificación](releases/20261224T201445Z.md).

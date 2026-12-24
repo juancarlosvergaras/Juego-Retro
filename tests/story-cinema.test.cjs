@@ -276,8 +276,8 @@ test('mount conserva la API de los motores y llama una sola vez al callback',()=
  // Sin reproductor (página antigua o módulo que no cargó), la partida arranca igual.
  const bare=sandbox();bare.run('mission-one-story.js');const old=bare.win.ArcadeMissionOneStory.mount(bare.doc.createElement('div'));let direct=0;
  old.briefing(()=>direct++);old.outro(()=>direct++);assert.equal(direct,2);assert.equal(old.briefingOpen(),false);
- // Quimera monta la historia con sus viñetas antiguas (c, w, h, t).
- assert.match(read('quimera-story.js'),/ArcadeMissionOneStory\.mount\(host,\{briefing,beats,scenes:'quimera'/);assert.match(read('quimera-game.js'),/\.briefing-next'\)\.click\(\)/);
+ // Quimera monta la historia con sus propios planos animados.
+ assert.match(read('quimera-story.js'),/ArcadeMissionOneStory\.mount\(host,\{briefing,beats,scenes:'quimera'/);assert.match(read('quimera-scenes.js'),/quimera/);assert.match(read('quimera-game.js'),/story\.briefing\(/);
 });
 
 test('Manhattan enlaza con el delta en dos planos sin créditos ni transformaciones',()=>{

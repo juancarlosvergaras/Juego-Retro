@@ -51,9 +51,9 @@
       if(!on){on=true;card?.classList.add('in-vehicle');dock.hidden=false;}
       relabel(healthLabel,v.label);relabel(jumpLabel,v.aux.label);
       const hull=Math.ceil(v.hull);put(el('health'),hull+' / '+v.max);const fill=el('health-fill');if(fill){fill.style.width=100*v.hull/v.max+'%';fill.parentElement.setAttribute('aria-valuenow',hull);fill.parentElement.setAttribute('aria-valuemax',v.max);}
-      put(el('weapon-name'),v.weapon);put(el('ammo-count'),'∞');put(el('ammo-unit'),v.unit);
+      put(el('weapon-name'),v.weapon);put(el('ammo-count'),v.count??'∞');put(el('ammo-unit'),v.unit);
       put(el('fuel-value'),v.gauge.label+' · '+Math.round(v.gauge.value*100)+'%');const meter=el('fuel-meter');if(meter)meter.value=v.gauge.value*100;
-      put(el('jumps'),v.aux.ready?'LISTO':v.aux.left.toFixed(1).replace('.',',')+' s');put(el('power-status'),v.status);slots(v.slots);
+      put(el('jumps'),v.aux.text||(v.aux.ready?'LISTO':v.aux.left.toFixed(1).replace('.',',')+' s'));put(el('power-status'),v.status);slots(v.slots);
     }
     function leave(){if(!on)return;on=false;card?.classList.remove('in-vehicle');dock.hidden=true;relabel(healthLabel,'SALUD');relabel(jumpLabel,'SALTOS');}
     return{update,leave,get active(){return on;}};

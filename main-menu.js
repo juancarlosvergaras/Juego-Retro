@@ -57,7 +57,7 @@
       page=next;layer.hidden=false;surfaces.forEach(el=>el.inert=true);onPause();root.ArcadeProfiles?.refresh();
       menuPages.forEach(el=>el.hidden=el.dataset.menuPage!==next);
       const campaign=readCampaign();
-      back.hidden=next==='home';play.textContent=started||resumeAvailable||campaign?.level>=2?'Continuar':'Jugar';play.disabled=!ready;
+      back.hidden=next==='home';play.textContent=started||resumeAvailable||typeof mission==='number'&&campaign?.level>=2?'Continuar':'Jugar';play.disabled=!ready;
       if(shopButton)shopButton.hidden=!started||!(typeof hasShop==='function'?hasShop():hasShop);
       if(restartButton)restartButton.hidden=!started;
       resetRestart();
@@ -70,7 +70,7 @@
     play.onclick=async()=>{
       if(!ready||busy)return;
       const campaign=readCampaign();
-      if(!started&&campaign?.level!==mission&&pages[campaign?.level]){location.assign(pages[campaign.level]+'?entry=resume');return;}
+      if(!started&&typeof mission==='number'&&campaign?.level!==mission&&pages[campaign?.level]){location.assign(pages[campaign.level]+'?entry=resume');return;}
       if(!await prepare())return;
       // Abierto desde el panel de caída de la misión 1: se vuelve a ese panel.
       if(started&&fromOverlay&&mission===1&&overlay){fromOverlay=false;close();overlay.hidden=false;overlay.querySelector('#resume')?.focus({preventScroll:true});return;}

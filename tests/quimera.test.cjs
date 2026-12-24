@@ -48,7 +48,7 @@ test('a jet settles into its hover continuously across arrival and action change
  assert.ok(landed&&retargeted);
 });
 test('cargo crates take one hit per swing on their lane and drop points that must be collected',()=>{
- const s=Q.create(),p=s.player,box=s.supplies[0];p.x=box.x-48;p.y=box.y-50;
+ const s=Q.create(),p=s.player,box=s.supplies[0];s.fixtures=[];p.x=box.x-48;p.y=box.y-50;
  advance(s,52,{attack:'uppercut'});assert.equal(box.hp,18);
  p.y=box.y;p.face=-1;advance(s,52,{attack:'uppercut'});assert.equal(box.hp,18);
  p.face=1;Q.update(s,{attack:'jab'},1/120);advance(s,45);assert.equal(box.hp,9);
@@ -90,8 +90,10 @@ test('all entrances move continuously from their source and waves wait for stagg
   const s=Q.create();s.wave=index;s.cam=Math.min(Q.maxCam,Math.max(0,wave.x-460));s.player.x=wave.x-79;
   Q.update(s,{},1/120);assert.ok(s.locked);assert.equal(s.enemies.length,0);assert.equal(s.pending.length,wave.cast.length);
   const arrivals=new Map();
-  for(let frame=0;frame<500;frame++){
-   Q.update(s,{},1/120);
+  // Como mucho hay cuatro rivales vivos: al llegar el cuarto, el primero deja su hueco al siguiente.
+  for(let frame=0;frame<1500;frame++){
+   Q.update(s,{},1/120);s.player.hp=100;assert.ok(s.enemies.filter(n=>n.hp>0).length<=Q.crowd);
+   if(s.pending.length&&s.enemies.length===Q.crowd&&s.enemies.every(n=>!n.entry))s.enemies.shift();
    for(const n of s.enemies)if(n.entry&&!arrivals.has(n.id)){
     const e=n.entry;arrivals.set(n.id,frame);seen.add(e.route);assert.ok(e.t<.02);
     if(e.route==='right')assert.ok(e.fromX>s.cam+960);
@@ -125,12 +127,19 @@ test('fighter can clear every wave using normal movement and attacks, including 
  const s=Q.create(),events=new Set(),checkpoints=[];
  for(let i=0;i<120*360&&s.mode==='play';i++){
   const p=s.player,d=n=>Math.abs(n.x-p.x)+2*Math.abs(n.y-p.y);
+  // Juega como una persona: cubre los avisos cercanos, gasta la furia y castiga.
+  const menace=s.enemies.some(o=>o.hp>0&&(o.wind>0&&o.wind<.3||o.dash>0||o.volley>0)&&Math.abs(o.x-p.x)<260&&Math.abs(o.y-p.y)<30)||s.shots.some(b=>Math.abs(b.x-p.x)<150&&Math.abs(b.y-p.y)<24);
   const n=s.enemies.filter(n=>n.hp>0&&!n.entry&&!n.morph).sort((a,b)=>d(a)-d(b))[0],dx=n?n.x-p.x:999,dy=n?n.y-p.y:0;
   const input={right:dx>23,left:dx< -23,up:dy< -5,down:dy>5,attack:n&&Math.abs(dx)<88&&Math.abs(dy)<22?(Math.abs(dx)<56?'uppercut':'kick'):null};
   if(n&&Math.abs(dx)<23&&Math.sign(dx)!==p.face){input.right=dx>0;input.left=dx<0;}
   if(n?.tech&&Q.techPhase(n)!=='recovery'){
    const stepDown=n.tech.toY<367;input.down=stepDown;input.up=!stepDown;input.attack=null;
   }
+  const bike=s.bikes.find(m=>!m.wreck&&Math.abs(m.y-p.y)<26);if(bike){input.up=bike.y>=366;input.down=!input.up;input.attack=null;}
+  const drop=s.crane&&s.crane.phase!=='rest'&&s.crane.phase!=='lift'&&Math.abs(s.crane.x-p.x)<118;if(drop&&s.crane.phase!=='track'){input.right=s.crane.x<=p.x;input.left=!input.right;input.attack=null;}
+  else if(menace&&!p.attack&&!n?.tech){input.guard=true;input.attack=null;input.left=input.right=false;}
+  if(s.enemies.filter(o=>o.hp>0&&Math.abs(o.x-p.x)<110&&Math.abs(o.y-p.y)<40).length>1)input.special=true;
+  const snack=s.food.find(f=>!f.used);if(snack&&p.hp<75&&!s.locked){input.right=snack.x>p.x+6;input.left=snack.x<p.x-6;input.down=snack.y>p.y+5;input.up=snack.y<p.y-5;}
   for(const ev of Q.update(s,input,1/120)){events.add(ev);if(ev==='checkpoint')checkpoints.push(Q.checkpoint(s));}
  }
  assert.equal(s.player.kind,'fighter');assert.equal(s.mode,'won',JSON.stringify({wave:s.wave,hp:s.player.hp}));assert.equal(s.clears,18);
@@ -155,7 +164,7 @@ test('matones, fusileros y aerosoldados sueltan exactamente un arma al caer',()=
   Q.update(s,{attack:'uppercut'},1/120);advance(s,185);
   assert.equal(s.drops.length,1);const d=s.drops[0];s.player.x=d.x;s.player.y=d.y;advance(s,8);assert.equal(s.player.weapon,null);
   Q.update(s,{attack:'jab'},1/120);assert.equal(s.player.act,'pickup');advance(s,60);
-  assert.deepEqual(s.player.weapon,{kind:item,uses:3});assert.equal(s.drops.length,0);
+  assert.deepEqual(s.player.weapon,{kind:item,uses:Q.weapons[item].uses});assert.equal(s.drops.length,0);
  }
 });
 test('cada arma se agota después de tres ataques, incluso si se falla',()=>{

@@ -23,7 +23,7 @@
     return m.n===1?'<button class="secondary mission-card" data-start-level="1">'+body+'</button>':'<a class="secondary mission-card" href="'+m.href+'?entry=select">'+body+'</a>';
   }
   function markup(mission){
-    const here=mission==='fuga'?{n:2,title:'Fuga del Sol',help:'Cruza cuatro metas e intercepta al fugitivo antes del peaje.'}:missions.find(m=>m.n===mission)||missions[0];
+    const here=mission==='quimera'?{n:1,title:'Distrito Quimera',help:'Cruza el muelle a golpes, vence al Lobo Negro y al artillero, y saca al turno de noche del laboratorio de Varela.'}:mission==='fuga'?{n:2,title:'Fuga del Sol',help:'Cruza cuatro metas e intercepta al fugitivo antes del peaje.'}:missions.find(m=>m.n===mission)||missions[0];
     return '<div class="menu-art" aria-hidden="true"></div>'
       +'<div class="menu-content">'
       +'<div class="menu-brand"><span class="eyebrow">UNA CACERÍA. DIEZ MISIONES.</span><h1>CAP <span>DOLLAR</span></h1><p>THE HUNTER</p></div>'
@@ -44,7 +44,7 @@
       +'<fieldset class="difficulty-settings"><legend>Dificultad</legend><div id="difficulty-choices"></div><p id="difficulty-description" class="menu-tip"></p><p class="menu-tip">Se aplica al continuar y se conserva para las próximas partidas.</p></fieldset>'
       +'<fieldset class="tutorial-settings"><legend>Tutorial</legend><label><input id="tutorial-enabled" type="checkbox" checked> Ayudas durante la misión</label><p class="menu-tip">Aprende los controles a medida que avanzas. Las acciones especiales se explican cuando las necesitas.</p><button id="tutorial-reset" class="secondary" type="button">Repetir ayudas del tutorial</button></fieldset>'
       +'<div id="menu-sound"></div><small class="menu-tip">Disparos grabados por <a href="https://opengameart.org/content/gunshot-sounds" target="_blank" rel="noopener">Vincent Sevedge</a> · fragmentos editados bajo <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.</small><button id="menu-fullscreen" class="secondary">Alternar pantalla completa</button><p id="settings-message" class="menu-tip" role="status"></p></section>'
-      +'<section data-menu-page="help" hidden><h2>Ayuda y controles</h2><p class="menu-tagline">'+(mission==='fuga'?'Especial ':'Misión ')+two(here.n)+' · '+here.title+'. '+here.help+'</p><div id="menu-help" class="menu-help"></div></section>'
+      +'<section data-menu-page="help" hidden><h2>Ayuda y controles</h2><p class="menu-tagline">'+(typeof mission==='string'?'Especial ':'Misión ')+two(here.n)+' · '+here.title+'. '+here.help+'</p><div id="menu-help" class="menu-help"></div></section>'
       +'<section data-menu-page="exit" hidden><h2>Hasta la próxima, cazador.</h2><p class="menu-tagline">El juego está detenido y tu partida queda guardada en este navegador. Puedes cerrar la pestaña o volver al menú.</p><button id="menu-return" class="primary">Volver al menú</button></section>'
       +'<button id="menu-back" class="menu-back" hidden>← Volver</button><p class="menu-signature">CAP DOLLAR, THE HUNTER</p>'
       +'</div>';
@@ -53,7 +53,7 @@
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
   const layer=root.document.getElementById('main-menu');
   if(layer&&!layer.querySelector('[data-menu-page]')){
-    layer.innerHTML=markup(layer.dataset.mission==='fuga'?'fuga':Number(layer.dataset.mission)||1);
+    layer.innerHTML=markup(['fuga','quimera'].includes(layer.dataset.mission)?layer.dataset.mission:Number(layer.dataset.mission)||1);
     layer.setAttribute('aria-label','Menú');
   }
   root.ArcadeMenuShell=api;

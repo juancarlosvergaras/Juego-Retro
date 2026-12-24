@@ -38,6 +38,10 @@
   define('grenade',['..kkkk..','.kddkook','..kkkkok','.kNNNkok','kNnNkNk.','kNNNNkk.','kNkNkNk.','kNNNNNk.','.kNNNk..','..kkk...'],'munición');
   define('blade',['.......kk','......kwk','.....kwgk','....kwgk.','...kwgk..','kk.kgk...','kokkk....','.kook....','ktkok....','ktk.k....','.k.......'],'munición');
   define('claw',['k..k..k..','kwkkwkkwk','kwkkwkkwk','.kwkkwkkw','.kwkkwkkw','..kwkkwkk','..kwkkwk.','...kk.kk.'],'munición');
+  define('fist',['..kkkkkkk.','.krrkrrkrk','krprrprrrk','krrkkkkkkk','krrkpprrrk','krrrkkkkkk','kRrrrrrrRk','.kRRRRRRk.','.kwwwwwgk.','.kkkkkkkk.']);
+  define('boot',['...kkkkk..','..kOooook.','..kOoooOk.','..kOoooOk.','.kOooooOk.','kOooooookk','koyooooook','kOOOOOOOOk','kdkdkdkddk','kkkkkkkkkk']);
+  define('sweep',['.........k','.......kkk','kkk...kyyk','kyyk.kyyok','kyyykyyok.','.kyyyyok..','..kyyook..','...kkkk...','.kwwwwwwk.','kkkkkkkkkk']);
+  define('spin',['...kkkk...','.kkyyyykk.','kyykkkkyyk','kyk.kkkkyk','kkkkyyykkk','kkkyykkkkk','kykkkk.kyk','kyykkkkyyk','.kkyyyykk.','...kkkk...']);
   define('bolt',['....kkkk','...kyyk.','..kyyk..','.kyyokk.','kyyyyyk.','kkkyok..','..kyok..','..kok...','.kok....','.kk.....'],'munición');
   define('infinite',['.kkk..kkk.','kyyokkyyok','kykkoyokok','kykkyoykok','kyyokkyyok','.kkk..kkk.'],'munición');
   // ── Combate y misión ──

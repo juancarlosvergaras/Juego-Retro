@@ -5,6 +5,8 @@
   // Con la herramienta encendida también se puede tocar un indicador de la pantalla
   // (salud, saltos, munición, jefe, saldo…) para abrir los ajustes que lo gobiernan.
   const TOUCH=[
+    // En el beat 'em up del Distrito Quimera las casillas son golpes, no piezas de un vehículo.
+    ['.mission-quimera .health-hud','player','player.health'],['.mission-quimera [data-vehicle],.mission-quimera .ammo-hud,.mission-quimera .jump-hud','weapons','weapons.damage'],['.mission-quimera #rival-card','enemies','enemies.health'],
     // Al volante (misiones 9 y 10) los mismos paneles hablan del vehículo.
     ['.in-vehicle .health-hud','vehicles','vehicles.armor'],['.in-vehicle .jump-hud,[data-vehicle="missile"],[data-vehicle="torpedo"]','vehicles','vehicles.torpedo'],
     ['.in-vehicle #fuel-value,.in-vehicle #fuel-meter,[data-vehicle="turbo"]','vehicles','vehicles.turbo'],['.in-vehicle .ammo-hud,[data-vehicle]','vehicles','vehicles.damage'],

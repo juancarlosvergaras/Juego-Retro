@@ -12,7 +12,8 @@
   //   hud.progress({value:.4,label:'PISO 8 / 20',objective:'Sube a la azotea',marks:[…]});
   const NAMES={rifle:'Soldado',knife:'Cuchillero',turret:'Torreta',bat:'Murciélago',zombie:'Zombi',swimmer:'Buzo',jetSoldier:'Soldado volador',
     bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno',diver:'Buzo',sub:'Minisubmarino',shark:'Tiburón',squid:'Calamar',warden:'Antidisturbios',
-    patrol:'Patrullera',gunboat:'Cañonera',drone:'Dron',sentinel:'Centinela aéreo'};
+    patrol:'Patrullera',gunboat:'Cañonera',drone:'Dron',sentinel:'Centinela aéreo',
+    batter:'Matón',foreman:'Capataz',jet:'Aerosoldado',infected:'Infectado',robot:'Autómata',blackWolf:'Lobo Negro',gunner:'Artillero',scientist:'Doctor Varela',lizard:'Quimera'};
   // Los vehículos y lo que nada comparten `kind` y se distinguen por `type`.
   const nameOf=unit=>NAMES[unit.kind]||NAMES[unit.type]||'Enemigo';
   const STREAK=3.2,STREAKS=['','','DOBLE','TRIPLE','CUÁDRUPLE'];

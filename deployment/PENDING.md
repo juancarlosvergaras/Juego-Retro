@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T042120Z
+
+La misión 2 adopta el estándar de shooter, con historia nueva y rejas en pixel art que se abren al caer el Heraldo. La radio deja libre el centro y el superhéroe vuelve a verse en el modo desarrollador. Pasaron las 1.113 pruebas y se verificaron los 507 archivos públicos. [Cambios y verificación](releases/20261224T042120Z.md)
+
 ## Publicado en Mac mini · 20261224T034602Z
 
 La misión 1 estrena el estándar de shooter: mouse, indicadores comunes, panel de balance, historia nueva y personajes con un solo estilo. Pasaron las 1.102 pruebas y se verificaron los 504 archivos públicos. [Cambios y verificación](releases/20261224T034602Z.md)

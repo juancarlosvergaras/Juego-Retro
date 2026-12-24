@@ -27,6 +27,8 @@ CACHE = Path(__file__).resolve().parent / 'cache'
 ENTRY = 'index.html'
 HTML_REF = re.compile(r'''(?:src|href)=["']([^"'?#]+\.(?:js|css|html|png|webp|jpg|webmanifest))(?:[?#][^"']*)?["']''')
 ASSET_REF = re.compile(r'''["'](assets/[^"']+\.(?:png|webp|jpg|ogg|mp3|wav))["']''')
+# Nombre de recurso suelto ('hoja.webp'): su ruta se arma al vuelo y el paquete no la encontraría.
+LOOSE_REF = re.compile(r'''["'`]((?!\.?/?(?:assets|icons)/)[\w./-]*\w\.(?:png|webp|jpg|ogg|mp3|wav))["'`]''')
 PAGE_REF = re.compile(r'''["']([a-z0-9-]+\.html)(?:[?#][^"']*)?["']''')
 # Rutas que quimera.js construye en tiempo de ejecución (characterSprites).
 DYNAMIC = ['assets/sprites/quimera-*.png', 'assets/sprites/quimera-pasos-*.webp']
@@ -170,7 +172,11 @@ def build(check=False):
     for name in files:
         if not name.endswith(('.js', '.css')):
             continue
-        text = rewrite_assets((ROOT / name).read_text(encoding='utf-8'))
+        source = (ROOT / name).read_text(encoding='utf-8')
+        loose = sorted(set(LOOSE_REF.findall(source)))
+        if loose:
+            raise SystemExit(name + ': escribe entera la ruta de ' + ', '.join(loose))
+        text = rewrite_assets(source)
         if name == 'mausoleum-king.js':
             text = 'window.ArcadeKingStrips=%s;\n%s' % (json.dumps(king_frames, separators=(',', ':')), text)
         if name == 'quimera.js':

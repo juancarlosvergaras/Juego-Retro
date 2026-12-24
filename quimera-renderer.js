@@ -8,11 +8,11 @@
   const labels={batter:'MATÓN DEL MUELLE',foreman:'CAPATAZ',rifle:'FUSILERO',knife:'CUCHILLERO',warden:'GUARDIÁN',jet:'AEROSOLDADO',infected:'INFECTADO',robot:'AUTÓMATA',blackWolf:'LOBO NEGRO',gunner:'ARTILLERO DEL DIQUE',scientist:'DR. VARELA',lizard:'QUIMERA'};
   const stance={batter:73,foreman:76,fighter:74,knife:65,rifle:73,warden:74,jet:55,infected:73,robot:73,gunner:69,blackWolf:74,scientist:73,lizard:74};
   const fallenRows={infected:1,lizard:2,batter:8,foreman:9,jet:10,robot:11};
-  const S='assets/sprites/';
+  // Rutas completas: el empaquetador solo publica las que encuentra escritas enteras.
   const paths=()=>({...Q.characterSprites(),city:'assets/worlds/distrito-quimera.png',waterfront:'assets/worlds/quimera-vista-del-muelle.webp',facades:'assets/worlds/quimera-fachadas.webp',
-    tug:S+'quimera-remolcador.webp',access:S+'quimera-accesos.webp',pillars:S+'quimera-pilares.webp',hull:S+'quimera-casco.webp',front:S+'quimera-frente.webp',objects:S+'quimera-objetos.webp',chamber:S+'quimera-camara.webp',fixtures:S+'quimera-mobiliario.webp',fauna:S+'quimera-fauna.webp',
-    supplies:S+'quimera-suministros.png',actions:S+'quimera-acciones.webp',armed:S+'quimera-armados-claves.webp',loot:S+'quimera-armas-suelo.webp',
-    blast:S+'explosion-cenit-8.webp',smoke:S+'humo-cenit-8.webp',steam:S+'vapor-torre-8.webp',bike:S+'motos-carretera-v3.webp',heli:S+'helicoptero-piezas-v1.webp',workers:S+'trabajadores-carrera-v4.png'});
+    tug:'assets/sprites/quimera-remolcador.webp',access:'assets/sprites/quimera-accesos.webp',pillars:'assets/sprites/quimera-pilares.webp',hull:'assets/sprites/quimera-casco.webp',front:'assets/sprites/quimera-frente.webp',objects:'assets/sprites/quimera-objetos.webp',chamber:'assets/sprites/quimera-camara.webp',fixtures:'assets/sprites/quimera-mobiliario.webp',fauna:'assets/sprites/quimera-fauna.webp',
+    supplies:'assets/sprites/quimera-suministros.png',actions:'assets/sprites/quimera-acciones.webp',armed:'assets/sprites/quimera-armados-claves.webp',loot:'assets/sprites/quimera-armas-suelo.webp',
+    blast:'assets/sprites/explosion-cenit-8.webp',smoke:'assets/sprites/humo-cenit-8.webp',steam:'assets/sprites/vapor-torre-8.webp',bike:'assets/sprites/motos-carretera-v3.webp',heli:'assets/sprites/helicoptero-piezas-v1.webp',workers:'assets/sprites/trabajadores-carrera-v4.png'});
   // Tramos del distrito, de izquierda a derecha, en unidades del mundo.
   const sections=[{id:'lonja',left:0,width:2520},{id:'varadero',left:2474,width:1640},{id:'dique',left:4068,width:2520},{id:'laboratorio',left:6542,width:1388}];
   const LAB_SCALE=.639,STRIP=2520/2172,INDOORS=7440;

@@ -29,3 +29,8 @@ test('every page declares its icons and the manifest lists installable ones',()=
  assert.equal(manifest.name,'Cap Dollar, The Hunter');assert.ok(manifest.icons.length>=2);
  for(const icon of manifest.icons)assert.ok(fs.statSync(icon.src).size>500,icon.src);
 });
+test('ningún módulo arma a trozos la ruta de una imagen o un sonido: el paquete solo publica las rutas enteras',()=>{
+ for(const file of fs.readdirSync('.').filter(name=>name.endsWith('.js'))){const text=fs.readFileSync(file,'utf8');
+  assert.deepEqual([...text.matchAll(/["'`]((?!\.?\/?(?:assets|icons)\/)[\w./-]*\w\.(?:png|webp|jpg|ogg|mp3|wav))["'`]/g)].map(m=>m[1]),[],file);
+  for(const [,path] of text.matchAll(/["'](assets\/[^"'$]+\.(?:png|webp|jpg|ogg|mp3|wav))["']/g))assert.ok(fs.existsSync(path),file+': '+path);}
+});

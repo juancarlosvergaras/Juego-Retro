@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T162436Z
+
+La misión 10 adopta el estándar de shooter y cierra la campaña, con tres antenas que debilitan al Cénit, un interceptor nuevo y escenas continuas de despegue y vuelta a casa. Pasaron las 1.192 pruebas y se verificaron los 550 archivos públicos. [Cambios y verificación](releases/20261224T162436Z.md)
+
 ## Publicado en Mac mini · 20261224T155116Z
 
 La misión 9 adopta el estándar de shooter, con la historia de la Orden de cierre, una patrullera insignia que huye con la caja 13 y escenas continuas de salida, abordaje y apertura de las compuertas. Los barcos, el muelle y las piezas planas de las misiones 6 y 8 se rehicieron con volumen. Pasaron las 1.180 pruebas y se verificaron los 541 archivos públicos. [Cambios y verificación](releases/20261224T155116Z.md)

@@ -112,7 +112,7 @@
     s.vx+=(wheel*(4+s.speed*.067)*tune('vehicles.steer')-s.vx)*(1-Math.exp(-grip*dt));
     const slide=s.vx-curvature(s.z)*s.speed*s.speed*(.46+.11*slip);
     // El coche se queda del lado de la calzada: ni monta la valla ni atraviesa las farolas. Contra la valla, roza y saca chispas.
-    const side=Math.sign(s.x)||1,edge=5.95,out=Math.abs(s.x)>edge;
+    const side=Math.sign(s.x)||1,edge=5.7,out=Math.abs(s.x)>edge;
     s.x=out?s.x-side*Math.min(Math.abs(s.x)-edge,6*dt):clamp(s.x+slide*dt,-edge,edge);s.z+=s.speed*dt;
     const touching=Math.abs(s.x)>=edge-.001&&slide*s.x>0;
     if(touching&&s.x*s.vx>0)s.vx=0;

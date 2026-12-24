@@ -88,7 +88,7 @@
       const stride=root.FugaLight.stride;
       for(let z=Math.ceil((here-3)/stride)*stride;z<here+360;z+=stride){
         if(z>blind||T.tunnelAt(z,9))continue;const side=z/stride%2?-1:1;
-        put(z,()=>structure(3,project(z,side*6.89),5.1,side));
+        put(z,()=>structure(3,project(z,side*8.2),5.8,side));
       }
       for(const z of T.towers)if(z>here-3&&z<here+470)put(z,()=>structure(0,project(z),37,1,ghost(z)));
       for(let z=Math.ceil((here-3)/21)*21;z<Math.min(here+470,blind-6);z+=21){
@@ -120,7 +120,7 @@
       // Paneles de curva en el lado de fuera, girando con la carretera.
       for(let z=Math.ceil((here+2)/38)*38;z<Math.min(here+300,blind-10);z+=38){
         const bend=R.curvature(z);if(Math.abs(bend)<.00092||T.tunnelAt(z,12)||R.gates.some(g=>Math.abs(g-z)<9))continue;
-        const side=bend>0?-1:1;put(z,()=>{const p=project(z,side*7.5),w=p.k*2.1,h=w*104/120;if(w>2)c.drawImage(art.edge,side<0?0:124,48,120,104,p.x-w/2,p.y-h,w,h);});
+        const side=bend>0?-1:1;put(z,()=>{const p=project(z,side*8.15),w=p.k*2.1,h=w*104/120;if(w>2)c.drawImage(art.edge,side<0?0:124,48,120,104,p.x-w/2,p.y-h,w,h);});
       }
 
       // ── Paredes, techo y barandillas: columnas de textura entre dos cortes de la carretera ──

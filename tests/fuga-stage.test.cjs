@@ -32,7 +32,7 @@ test('la conversación del muelle cabe entera antes del fundido',()=>{
  const spent=talk.reduce((sum,b)=>sum+.6+Math.max(4,2.2+b.text.length*.055),0);assert.ok(.9+spent<c.end-c.halt,'faltan '+(spent-(c.end-c.halt)));
 });
 test('el coche roza la valla con chispas, no la monta ni atraviesa las farolas',()=>{
- const s=race(4);s.z=19400;s.boss.z=s.z+200;let sparks=0;for(let i=0;i<360;i++){R.update(s,{gas:true,right:true},dt);s.hp=100;sparks+=s.events.includes('scrape');assert.ok(s.x<=5.951);}
+ const s=race(4);s.z=19400;s.boss.z=s.z+200;let sparks=0;for(let i=0;i<360;i++){R.update(s,{gas:true,right:true},dt);s.hp=100;sparks+=s.events.includes('scrape');assert.ok(s.x<=5.701);}
  assert.ok(Route.rail(19500,1));assert.ok(sparks>0);R.update(s,{gas:true},dt);for(let i=0;i<120;i++)R.update(s,{left:true},dt);assert.ok(s.x<5);
 });
 test('cada coche pasa por todos los estados de daño antes de romperse',()=>{

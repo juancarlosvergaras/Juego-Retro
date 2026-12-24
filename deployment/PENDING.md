@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T125837Z
+
+La misión 5 adopta el estándar de shooter, con la historia del lote 11, un Capitán que habla por la radio y escenas continuas de zambullida, esclusa y salida a nado. Pasaron las 1.134 pruebas y se verificaron los 510 archivos públicos. [Cambios y verificación](releases/20261224T125837Z.md)
+
 ## Publicado en Mac mini · 20261224T053024Z
 
 La misión 4 adopta el estándar de shooter, con la historia del lote 10 y una salida continua en la que Cap cambia la moto por el mini tanque. Las hojas se preparan en la carga para que la escena no se frene. Pasaron las 1.126 pruebas y se verificaron los 508 archivos públicos. [Cambios y verificación](releases/20261224T053024Z.md)

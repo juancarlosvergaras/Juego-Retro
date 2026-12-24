@@ -106,15 +106,6 @@
       c.fillStyle='#4d4f49';c.fillRect(left-8,base-4,w+16,4);c.fillStyle='#74766c';c.fillRect(left-8,base-4,w+16,1);
       c.save();c.globalCompositeOperation='screen';const spill=c.createLinearGradient(left,0,left+w+170,0);spill.addColorStop(0,'rgba(130,150,200,.3)');spill.addColorStop(1,'rgba(130,150,200,0)');c.fillStyle=spill;c.beginPath();c.moveTo(opening[0][0],base);c.lineTo(opening[6][0],base);c.lineTo(left+w+170,base+18);c.lineTo(left-34,base+18);c.closePath();c.fill();c.restore();
     }
-    // While the Herald lives, his charge seals the mausoleum's outer door.
-    function heraldSeal(c,x,base,time,power){
-      if(power<=0)return;const w=74,h=112,left=x-w/2,top=base-h;
-      c.save();c.globalAlpha=power;c.fillStyle='rgba(60,120,220,.22)';c.fillRect(left,top,w,h);
-      c.globalCompositeOperation='screen';const glow=c.createRadialGradient(x,base-h/2,6,x,base-h/2,96);glow.addColorStop(0,'rgba(150,215,255,'+(.42+.12*Math.sin(time*9))+')');glow.addColorStop(1,'rgba(90,150,255,0)');c.fillStyle=glow;c.fillRect(x-100,base-h/2-100,200,200);
-      c.strokeStyle='rgba(215,240,255,.9)';c.lineWidth=1.5;const tick=Math.floor(time*14);
-      for(let k=0;k<4;k++){c.beginPath();let px=left+(k+.5)*w/4,py=top;c.moveTo(px,py);for(let j=1;j<=8;j++){const n=Math.sin((tick*7+k*13+j)*91.7)*43758.5;px=left+(k+.5)*w/4+((n-Math.floor(n))-.5)*22;py=top+h*j/8;c.lineTo(Math.round(px),Math.round(py));}c.stroke();}
-      c.strokeStyle='rgba(150,215,255,.8)';c.lineWidth=2;c.strokeRect(Math.round(left)+.5,Math.round(top)+.5,w,h);c.restore();
-    }
     function draw(c,s,cam,w,h,drawPlayer){
       const env=ArcadeLevelTwo.atmosphere(s.player.x,s.inside),base=620-cam.y;c.imageSmoothingEnabled=false;
       c.fillStyle=s.inside?'#1b252b':env.dusk>.5?'#677282':'#98b4c8';c.fillRect(0,0,w,h);
@@ -202,7 +193,7 @@
           art(c,4,x+45,623,160+(i%3)*24,90+(i%4)*14,i%2===0);
         }
         art(c,6,ArcadeLevelTwo.ENTRANCE,620,520,505);
-        if(s.storm&&ArcadeLevelTwo.ENTRANCE>cam.x-120&&ArcadeLevelTwo.ENTRANCE<cam.x+w+120)heraldSeal(c,ArcadeLevelTwo.ENTRANCE,620,s.time,s.storm.hp>0?1:Math.min(1,(s.storm.death||0)/1.2));
+        if(s.gate)root.ArcadeMausoleumGate?.draw(c,images.mausoleumGate,ArcadeLevelTwo.ENTRANCE,620,s.gate.age,s.time);
       }else{
         if(cam.x<260)vaultDoor(c,96,620,s.time);
         const f=frames[7],basePart=.29,base=ArcadeLevelTwo.PEDESTAL;c.drawImage(source,f[0],f[1]+f[3]*(1-basePart),f[2],f[3]*basePart,base.x,base.y,base.w,base.h);

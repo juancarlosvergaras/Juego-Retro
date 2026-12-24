@@ -69,7 +69,7 @@
 
   function create({canvas,host=canvas?.parentElement}={}){
     const doc=root.document,K=kit(),tracker=createTracker();
-    let numbers=[],mark=null,wounds=[],streak={count:0,age:0},recoil=0,clock=0,vignette=null,feedAge=0,ghost=false,shownAmmo='',shownProgress='',kills=0;
+    let numbers=[],mark=null,wounds=[],streak={count:0,age:0},recoil=0,clock=0,vignette=null,feedAge=0,ghost=false,radioCheck=0,shownAmmo='',shownProgress='',kills=0;
     // ── Interfaz: iconos en los paneles que ya existen ──
     const el=(tag,cls,text)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(text!=null)node.textContent=text;return node;};
     const add=(parent,node,first=true)=>{if(parent&&node)first?parent.prepend(node):parent.append(node);};
@@ -145,6 +145,14 @@
       const px=player.x-camera.x,py=player.y-camera.y;
       // El cazador nunca queda tapado por los paneles de la esquina.
       const covered=px>width*.8&&py>height*.7;if(covered!==ghost){ghost=covered;doc.querySelector('.combat-hud')?.classList.toggle('see-through',covered);}
+      // La radio se aclara si el cazador pasa por detrás.
+      if(--radioCheck<=0){
+        radioCheck=8;const radio=doc.getElementById?.('radio');
+        if(radio&&!radio.hidden&&radio.getBoundingClientRect){
+          const box=radio.getBoundingClientRect(),view=canvas.getBoundingClientRect(),kx=view.width/width,ky=view.height/height,x=view.left+px*kx,y=view.top+py*ky,near=radio.classList.contains('see-through')?34:22;
+          radio.classList.toggle('see-through',x+near*kx>box.left&&x-near*kx<box.right&&y>box.top&&y-62*ky<box.bottom);
+        }
+      }
       c.save();c.imageSmoothingEnabled=false;
       const ratio=encounter.maxHp?encounter.hp/encounter.maxHp:1;
       if(setting('hud.danger',1)&&ratio>0&&ratio<=.34){c.save();c.globalAlpha=(.24+.13*Math.sin(clock*(ratio<.18?9:5.5)))*(ratio<.18?1.35:1);c.drawImage(dangerFrame(width,height),0,0);c.restore();}

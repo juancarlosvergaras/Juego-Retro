@@ -92,6 +92,13 @@ canvas.pixel-icon{display:inline-block!important;width:auto!important;height:aut
 }
 :root.mobile-play :is(.mission-progress .progress-track,.mission-progress .progress-objective,.mission-progress .progress-label){display:none}
 @media(prefers-reduced-motion:reduce){.health-low,.ammo-empty,.combat-feed p,.mission-progress .fresh{animation:none!important}}
-/* Contra un jefe el combate ocupa lo alto del cuadro: la radio baja y el saldo cede sitio. */
-:root:not(.mobile-play) body:not(.mission-five):not(.mission-six) .boss-battle #radio{top:auto;bottom:128px}
+/* Donde está el estándar de shooter (hay .combat-feed), la radio vive en la esquina superior
+   derecha, sobre las bajas: el centro queda libre para trepar, volar y ver el rescate. */
+:root:not(.mobile-play) body .game-card:has(.combat-feed) #radio{left:auto;right:16px;top:14px;width:min(330px,44%);transform:none}
+:root:not(.mobile-play) body .game-card:has(.combat-feed) #radio.leaving{transform:translateX(12px)}
+/* Con la rueda de poderes en esa esquina, la radio va justo debajo y las bajas, tras ella. */
+:root:not(.mobile-play) body .game-card:has(.combat-feed):has(.power-card) #radio{top:174px}
+.game-card:has(.power-card):has(#radio:not([hidden])) .combat-feed{top:310px}
+#radio.see-through:not(.leaving){opacity:.22}
+/* Contra un jefe su barra ocupa el centro de la cabecera: el saldo cede sitio. */
 .game-card:has(>.boss-hud:not([hidden])) .score-hud .pixel-icon{display:none}

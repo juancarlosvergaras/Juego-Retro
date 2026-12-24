@@ -65,6 +65,11 @@ main{max-width:1440px;padding:18px 20px 0}
 .character-wheel.single .character-card.front{transform:translate(-30px,0)}
 #challenge-status{top:153px}
 @media(max-width:720px){.character-wheel{width:94px}.character-card{left:30px}.character-card.front{transform:translate(-25px,0) rotate(-3deg)}.character-wheel.single .character-card.front{transform:translate(-25px,0)}.character-cycle{width:94px}#challenge-status{top:140px}}
+/* Más de cuatro formas: todas a la vista, sin nombres pequeños ni solapes. */
+.character-wheel.crowded .character-card:not(.front){transform-origin:0 0;display:grid;place-items:center}
+.character-wheel.crowded .character-card:not(.front) span{display:none}
+.character-wheel.crowded .character-card:not(.front) canvas{width:62px;height:60px}
+@media(max-width:720px){.character-wheel.crowded{--character-grid-start:-2px}}
 @media(prefers-reduced-motion:reduce){.character-card{transition:none}}
 
 /* Powers above right; ammunition, fuel and jumps together below right. */

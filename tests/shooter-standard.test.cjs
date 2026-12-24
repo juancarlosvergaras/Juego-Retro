@@ -143,3 +143,24 @@ test('un aviso que ya no viene a cuento se descarta y uno urgente se adelanta',(
  said.length=0;for(let t=0;t<20;t+=.1){const id=late.update({near:t>.5,down:t>1},.1)?.id;if(id&&said.at(-1)!==id)said.push(id);}
  assert.deepEqual(said,['start']);
 });
+test('la radio deja libre el centro donde se trepa y no pisa la rueda de poderes ni las bajas',()=>{
+ const css=read('combat-hud.css'),rule=css.match(/:has\(\.combat-feed\) #radio\{([^}]*)\}/)?.[1]||'';
+ assert.match(rule,/left:auto;right:\d+px/);assert.ok(!css.includes('.boss-battle #radio'),'contra un jefe tampoco vuelve al centro');
+ assert.match(css,/:has\(\.power-card\) #radio\{top:\d{3}px\}/);assert.match(css,/:has\(#radio:not\(\[hidden\]\)\) \.combat-feed\{top:\d{3}px\}/);
+ assert.ok(read('combat-hud.js').includes("radio.classList.toggle('see-through'"),'se aclara si el cazador pasa por detrás');
+});
+test('con todas las formas, cada carta de personaje queda entera a la vista, también el superhéroe',()=>{
+ const element=()=>{const e={style:{},dataset:{},children:[],attributes:{},setAttribute(k,v){e.attributes[k]=v;},getAttribute:k=>e.attributes[k],append(...n){e.children.push(...n);},replaceChildren(...n){e.children=n;},
+  classes:new Set(),getContext:()=>({drawImage(){}})};e.classList={toggle:(n,on)=>on?e.classes.add(n):e.classes.delete(n)};return e;};
+ const icon=()=>({image:{},frame:[0,0,40,48]}),window={ArcadeZombieForm:{icon},ArcadeRobotForm:{icon},ArcadeAdvancedForms:{icon}};
+ require('node:vm').runInNewContext(read('character-wheel.js'),{window,document:{createElement:element}});
+ const host=element(),wheel=window.ArcadeCharacterWheel.create(host,()=>{});wheel.setSprites({},[0,0,40,48],{},[0,0,40,48]);
+ const cards=()=>host.children[1].children;
+ for(const form of ['soldier','hero','tank']){
+  wheel.update(form,true,false,true,0,true,true,true,true);
+  assert.deepEqual(cards().map(c=>c.dataset.form),['soldier','wolf','zombie','robot','tank','fighter','hero']);assert.ok(host.classes.has('crowded'));
+  const spots=cards().filter(c=>c.dataset.form!==form).map(c=>c.style.transform.match(/calc\((\d+)px.*?\),(\d+)px\) scale\((\.\d+)\)/).slice(1).map(Number));
+  for(let i=0;i<spots.length;i++)for(let j=0;j<i;j++){const [x,y,k]=spots[i],[a,b]=spots[j];assert.ok(Math.abs(x-a)>=67*k||Math.abs(y-b)>=40,'sin solapes '+form);}
+ }
+ wheel.update('soldier',true,false);assert.equal(host.classes.has('crowded'),false,'con pocas formas se conserva el abanico');
+});

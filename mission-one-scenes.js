@@ -495,9 +495,9 @@
         const bg=plate(c,images.graves,v,{u:.82,ground:[688,FLOOR]}),floor=bg?bg.py(688):FLOOR;
         shade(c,v,'rgba(8,10,30,.62)');
         const tomb=atlas('atlas02',4,2,6),door=v.cx+200,pulse=.55+Math.sin(t*5)*.2+hash(Math.floor(t*12))*.25;
-        put(c,tomb,6,door,floor+8,380);
-        glow(c,door,floor-90,150,'120,190,255',.5*pulse);
-        c.save();c.globalCompositeOperation='screen';for(let i=0;i<3;i++)bolt(c,door+(i-1)*22,floor-170,150,Math.floor(t*11)*7+i*31,2,'rgba(205,236,255,'+(.7*pulse).toFixed(3)+')');c.restore();
+        put(c,tomb,6,door,floor+8,380,{anchor:'box'});
+        // Las mismas rejas de la partida, cerradas: solo laten los ojos del candado.
+        if(tomb?.frames[6]){const k=380/tomb.ref,[,,tw,th]=tomb.frames[6],ky=th*k/505;root.ArcadeMausoleumGate?.draw(c,images.gate,door,floor+8,0,t,tw*k/520,ky);glow(c,door,floor+8-91*ky,46,'120,210,255',.4*pulse);}
         const walk=ramp(t,.3,3.2),x=v.cx-330+walk*150;
         shadow(c,x,floor,70);cityHunter(c,x,floor,112,t,walk*150,t>.3&&walk<1);
         rain(c,v,t,.26);vignette(c,v,.85);
@@ -675,7 +675,7 @@
 
   const files={
     one:{city:'assets/worlds/ciudad-fondo-v2.png',tower:'assets/worlds/mundo-01-edificio-v1.png',workers:'assets/sprites/trabajadores-carrera-v4.png',wolfWalk:'assets/sprites/lobo-caminata-v2.png',wolf:'assets/sprites/soldado-lobo-v1.png',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp',capSalute:'assets/sprites/cine-cap-saludo-12.webp'},
-    two:{ruins:'assets/worlds/mission-02/city-day-v1.png',graves:'assets/worlds/mission-02/cemetery-dusk-v1.png',chute:'assets/sprites/paracaidas-v1.png',chuteSoldier:'assets/sprites/soldado-escalada-v2.png',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp',zombie:'assets/sprites/zombi-cementerio-v1.png',crypt:'assets/worlds/mission-02/mausoleum-interior-v1.png',kingGuard:'assets/sprites/rey-piedra-guardia.webp',atlas02:'assets/worlds/mission-02/environment-atlas-v1.png'},
+    two:{ruins:'assets/worlds/mission-02/city-day-v1.png',graves:'assets/worlds/mission-02/cemetery-dusk-v1.png',chute:'assets/sprites/paracaidas-v1.png',chuteSoldier:'assets/sprites/soldado-escalada-v2.png',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp',zombie:'assets/sprites/zombi-cementerio-v1.png',crypt:'assets/worlds/mission-02/mausoleum-interior-v1.png',kingGuard:'assets/sprites/rey-piedra-guardia.webp',gate:'assets/sprites/reja-mausoleo-16.webp',atlas02:'assets/worlds/mission-02/environment-atlas-v1.png'},
     three:{carrier:'assets/worlds/mission-03/portaaviones-v1.png',air:'assets/worlds/mission-03/cubierta-atlas-v1.png',mecha:'assets/sprites/mecha-aereo-v1.png',mechaWalk:'assets/sprites/centinela-marcha-16.webp',patrolHeli:'assets/sprites/suceso-helicoptero-8.webp'}
   };
 

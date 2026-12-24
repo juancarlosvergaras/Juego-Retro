@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T172616Z
+
+Distrito Quimera adopta el estándar de las misiones 1 a 10, con combate de beat 'em up, mobiliario rompible, cámara más cerca y escenas continuas. Corrige la versión `20261224T172442Z`, que salió sin las hojas nuevas de Quimera. Pasaron las 1.212 pruebas y se verificaron los 564 archivos públicos. [Cambios y verificación](releases/20261224T172616Z.md).
+
 ## Publicado en Mac mini · 20261224T162436Z
 
 La misión 10 adopta el estándar de shooter y cierra la campaña, con tres antenas que debilitan al Cénit, un interceptor nuevo y escenas continuas de despegue y vuelta a casa. Pasaron las 1.192 pruebas y se verificaron los 550 archivos públicos. [Cambios y verificación](releases/20261224T162436Z.md)

@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T190538Z
+
+Expreso 13, el especial que sale de Nueva York, y su premio: lanzamisiles guiado y granadas adhesivas en todo el juego. Pasaron las 1.243 pruebas y se verificaron los 610 archivos públicos. [Cambios y verificación](releases/20261224T190538Z.md).
+
 ## Publicado en Mac mini · 20261224T181344Z
 
 Fuga del Sol adopta el estándar de las demás misiones, con una carretera continua entre escenarios, combate con daño progresivo, la historia del Notario y escenas de llegada y final sin cortes. Pasaron las 1.221 pruebas y se verificaron los 576 archivos públicos. [Cambios y verificación](releases/20261224T181344Z.md).

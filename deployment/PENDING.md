@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261224T224003Z
+
+Los rótulos del mapa ya no se pisan. Pasaron las 1.276 pruebas y se verificaron los 685 archivos públicos. [Cambios y verificación](releases/20261224T224003Z.md).
+
 ## Publicado en Mac mini · 20261224T223550Z
 
 Sonido y música nuevos en todo el juego, impactos con más fuerza y Puerto Cobalto con su reparto en pixel art, puesto fijo y avance automático. Pasaron las 1.276 pruebas y se verificaron los 685 archivos públicos. [Cambios y verificación](releases/20261224T223550Z.md).

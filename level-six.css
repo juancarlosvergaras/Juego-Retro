@@ -43,3 +43,5 @@
 :root.mobile-play :is(.mission-mall,.mission-space,.mission-city) .mall-interact{bottom:auto;top:96px;right:50%;transform:translateX(50%)}
 .mission-delta #context-two{background:#0f2a2cd9;border-color:#ffb45c66}
 .mission-delta .game-card{border-color:#2f6a68}
+.mission-cenit #context-two{background:#1b1838d9;border-color:#b578ff66}
+.mission-cenit .game-card{border-color:#4d3f7e}

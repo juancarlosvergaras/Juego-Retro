@@ -70,10 +70,10 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 | Módulo | Qué aporta | Dónde está conectado |
 | --- | --- | --- |
-| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 9 |
-| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 9 (los estilos, en todas) |
+| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 10 |
+| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 10 (los estilos, en todas) |
 | `balance.js` | Tabla única de valores: jugador, armas, enemigos, jefes, juego e indicadores | Todas las misiones |
-| `vehicle-hud.js` | El mismo marcador y la misma mira cuando el cazador va al volante | Misión 9 |
+| `vehicle-hud.js` | El mismo marcador y la misma mira cuando el cazador va al volante | Misiones 9 y 10 |
 | `balance-panel.js` | Panel de desarrollador para mover esos valores | Todas las misiones |
 | `pixel-kit.js` | Iconos y retratos de la radio en una sola paleta | Todas las misiones |
 
@@ -104,6 +104,12 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 **Escenas de Nueva York (misión 8).** `new-york-stage.js` es un guion puro para la llegada, los cruces de distrito y el arresto del Comandante. Los distritos se cruzan con un paneo bajo el metro elevado o junto al pilono de la plaza, sin fundido. `assets/sprites/build-nueva-york.py` genera la marcha de ocho pasos de policías y soldados, el Comandante rendido, la patrulla con ruedas que giran, el metro, el pilono y los letreros.
 
 **Escenas del delta y la torre (misión 9).** `delta-stage.js` es un guion puro para la salida del muelle, el abordaje y la apertura de las compuertas. La cámara de la salida termina en la de la partida. En el abordaje, el río y la torre comparten la misma pintura y el encuadre se acerca a un punto fijo, sin fundido. `level-nine-game.js` lleva un solo cazador durante toda la misión: `step` lo pasa de la cabina a la cubierta. `delta-patrol.js` guarda las lanchas y la patrullera insignia, y `oil-rig.js`, el ascenso y el Contramaestre. `assets/sprites/build-marea-de-hierro.py` dibuja las minas, la patrullera insignia con la caja 13, los peligros y el vapor de la torre. `build-convoy-delta.py` hace los barcos del convoy, la compuerta y el mando.
+
+**Escenas del archipiélago y el Cénit (misión 10).** `cenit-stage.js` es un guion puro para el despegue y la vuelta a casa. Cap camina hasta el avión, salta a la cabina y despega, y la cámara sube hasta la vista cenital de la partida sin un solo corte. Al caer el Cénit, la cámara sigue la fractura, el choque contra el mar y el paso sobre el convoy. `level-ten-game.js` lleva la partida y guarda en `cap-dollar.mission-ten.v1`. `cenit-art.js` elige el cuadro del avión según la cámara, el rumbo y la inclinación, y dibuja la pista, las antenas, el humo, las explosiones y las columnas de agua. `mission-ten-story.js` y `mission-ten-scenes.js` cuentan la historia.
+
+**Antenas y turbo (misión 10).** El archipiélago tiene tres antenas y seis baterías. Cada antena derribada cura 12 puntos, llena el turbo y retrasa la fijación de la lanza del Cénit. El turbo gasta su reserva y, si se agota, hay que soltar el botón para volver a usarlo. Durante el jefe el combate no se mueve de sitio: es el mar el que avanza, con `s.scroll`.
+
+**Hojas del interceptor y la base.** `assets/sprites/build-interceptor.py` modela el avión en 3D y genera sus vistas de vuelo y de giro. `assets/sprites/build-cenit.py` genera la pista, el hangar y la torre, las antenas, las baterías, el humo, las explosiones, la llama y la columna de agua. Las dos usan `modelo_pixel.py`.
 
 **Vehículos y estructuras en 3D.** `assets/sprites/modelo_pixel.py` modela piezas con volumen, material pintado (chapa con remaches y óxido, tablones, sillería), luz de atardecer y contorno de tinta, y las convierte en píxeles. Sirve para cualquier barco, avión o edificio que deba convivir con los fondos ilustrados sin parecer un recorte plano. `build-estructuras.py` lo usa para el metro elevado, el pilono y los letreros de Nueva York, el arco y la vitrina del centro comercial, y las minas, las boyas y las texturas del muelle del delta. Norma del proyecto: ningún objeto se dibuja como una caja lisa.
 

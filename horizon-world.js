@@ -3,7 +3,7 @@
   const node=typeof module!=='undefined'&&module.exports;
   const Rig=node?require('./oil-rig'):root.ArcadeOilRig,Patrol=node?require('./delta-patrol'):root.ArcadeDeltaPatrol;
   const Cenit=node?require('./cenit-combat'):root.ArcadeCenit;
-  const Stage=node?require('./delta-stage'):root.ArcadeDeltaStage;
+  const Stage=node?require('./delta-stage'):root.ArcadeDeltaStage,Sky=node?require('./cenit-stage'):root.ArcadeCenitStage;
   // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
   const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
   const TAU=2*Math.PI,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
@@ -28,8 +28,10 @@
       speed:level===9?53:70,lane:0,slide:0,air:0,vy:0,boost:1,boosting:false,usingBoost:false,
       rivals:[],wave:0,rig:null,
       blend:0,lead:0,nextWave:0,enemies:[],shots:[],nextId:1,gun:0,missile:0,locked:null,lockTime:0,
-      flightTime:0,carrier:false,kills:0,bonusMessage:0,shieldFlash:0};
+      flightTime:0,carrier:false,kills:0,bonusMessage:0,shieldFlash:0,sites:level===10?surface(difficulty):[],blind:0};
   }
+  // Antenas y baterías del archipiélago: los blancos de superficie de la vista cenital.
+  function surface(difficulty){return Sky.SITES.map(n=>{const hp=Math.ceil(n.hp*difficulty);return{...n,y:2,hp,maxHp:hp,flash:0,fire:1.2,turn:0};});}
   function award(s,id,points){
     if(s.awards.has(id))return;s.awards.add(id);s.score+=points;s.events.push({type:'points',points,id});
   }
@@ -43,7 +45,7 @@
     if(s.grace>0||s.god||s.phase!=='play')return;
     const before=s.hp;
     s.hp=Math.max(0,s.hp-dmg*(s.harm??s.difficulty)/(s.kit?.armor||1)/tune('vehicles.armor'));s.grace=1.35*tune('player.grace');s.shieldFlash=.35;
-    if(s.level===9)s.impact={source,side:Math.sign(side),loss:before-s.hp,until:s.t+1.2};
+    s.impact={source,side:Math.sign(side),loss:before-s.hp,until:s.t+1.2};
     s.events.push({type:'hurt'});
     if(!s.hp){s.reason=s.rig?'Cap ha caído en la plataforma.':s.level===9?'El casco no resistió el impacto.':'El interceptor perdió el blindaje.';s.phase='lost';s.events.push({type:'lost'});}
   }
@@ -67,7 +69,21 @@
     if(s.speed>6)waterTrail(p,s.t,p.yaw);
     if(t>=Stage.INTRO){delete s.opening;s.events.push({type:'departed'});}
   }
-  function skipDeparture(s){if(s.opening==null)return;s.opening=Stage.INTRO-1e-6;depart(s,1e-3);}
+  function skipDeparture(s){if(s.opening==null)return;const sky=s.level===10;s.opening=(sky?Sky:Stage).INTRO-1e-6;(sky?takeOff:depart)(s,1e-3);}
+  // Misión 10: el guion lleva el avión desde la pista hasta la altura y la velocidad de la partida.
+  function takeOff(s,dt){
+    const t=s.opening=Math.min(Sky.INTRO,s.opening+dt),scene=Sky.intro(t),p=s.player;
+    s.route=scene.z;s.speed=scene.speed;Object.assign(p,{x:scene.x,y:scene.y,z:scene.z,yaw:0,pitch:scene.pitch,roll:scene.roll});
+    if(t>=Sky.INTRO){delete s.opening;Object.assign(p,{x:0,y:34,z:0,pitch:0,roll:0});s.route=0;s.speed=70;s.events.push({type:'departed'});}
+  }
+  // Y la vuelta a casa: el avión vuela solo mientras la fortaleza cae al mar.
+  function homeward(s,dt,wet){
+    if(!s.exit)s.exit=Sky.plan(s.player,wet);
+    s.t+=dt;s.ending=Math.min(Sky.ENDING,(s.ending||0)+dt);s.speed=Sky.fly(s.player,s.exit,s.ending,dt);s.route+=s.speed*dt;s.shots=[];
+    for(const n of s.enemies)if(n.defeat!=null)n.defeat+=dt;
+    s.enemies=s.enemies.filter(n=>n.defeat!=null);
+    fade(s,dt);
+  }
   function boat(s,i,dt){
     const p=s.player,old=s.route,steer=i.x||0;
     const docking=approachRig(old);
@@ -162,9 +178,10 @@
     function wing(mission,slot,side,dist){
       const j=ordinal++,model=Cenit.fleet[(mission==='pass'?wave+2:wave*2+j)%Cenit.fleet.length];
       const x=top?side:p.x+dir.x*dist+dir.z*side,z=top?s.route+dist:p.z+dir.z*dist-dir.x*side;
+      const hp=Math.ceil(model.hp*s.difficulty);
       s.enemies.push({id:'wing'+wave+'-'+j,kind:model.hp>=6?'hunter':'escort',model:model.id,mission,slot,fromRear:true,side,entryDepth:dist,
         x,y:top?34:p.y+Math.sin(wave+j)*6,z,yaw:p.yaw,
-        phase:j+wave,age:0,fire:1.6+j*.53,hp:Math.ceil(model.hp*s.difficulty),flash:0,settled:false});
+        phase:j+wave,age:0,fire:1.6+j*.53,hp,maxHp:hp,flash:0,settled:false});
     }
     if(top){
       for(let slot=0;slot<stations.length;slot++){
@@ -177,6 +194,7 @@
       const side=wave%2?-1:1;
       wing('overtake',null,side*24,-94);
       wing('overtake',null,-side*39,-147);
+      wing('overtake',null,side*7,-206);
     }
     if(ordinal)s.events.push({type:'rearWing'});
   }
@@ -221,41 +239,53 @@
   function spawnCarrier(s){
     s.carrier=true;const p=s.player,f=direction(p.yaw,0);
     s.enemies.push({id:'cenit',kind:'carrier',anchored:true,x:p.x+f.x*240,y:clamp(p.y+9,43,100),z:p.z+f.z*240,yaw:p.yaw,
-      age:0,fire:2.1,phase:0,combatRevision:2,hp:Cenit.armor(s.difficulty),maxHp:Cenit.armor(s.difficulty),salvo:0,attack:null,flash:0});
-    cue(s,'Vega · El Cénit mantiene posición. Esquiva la descarga. El núcleo pierde blindaje al enfriarse.');s.events.push({type:'boss'});
+      age:0,fire:2.1,phase:0,combatRevision:2,hp:Cenit.armor(s.bossScale??s.difficulty),maxHp:Cenit.armor(s.bossScale??s.difficulty),salvo:0,attack:null,flash:0});
+    s.events.push({type:'boss'});
   }
   function fire(s,from,dir,speed,kind,enemy=false,target=null){
     s.shots.push({x:from.x,y:from.y,z:from.z,vx:dir.x*speed,vy:dir.y*speed,vz:dir.z*speed,
-      kind,enemy,target,life:kind==='missile'?4:enemy?4:2,damage:enemy?1:(kind==='missile'?8:1)*(s.kit?.damage||1)});
+      kind,enemy,target,life:kind==='missile'?4:enemy?4:2,damage:enemy?1:(kind==='missile'?8:1)*(s.kit?.damage||1)*tune('vehicles.damage')});
+    if(enemy)Object.assign(s.shots[s.shots.length-1],{ox:from.x,oz:from.z});
+  }
+  // Turbo: gasta la reserva y, si se agota, hay que soltar el botón para volver a usarlo.
+  function turbo(s,wanted,dt){
+    if(!wanted)s.usingBoost=false;
+    s.boosting=!!wanted&&!s.usingBoost&&s.boost>0;
+    s.boost=clamp(s.boost+(s.boosting?-.2:.11*tune('vehicles.turbo'))*dt,0,1);if(!s.boost)s.usingBoost=true;
+    s.speed=approach(s.speed,(s.boosting?108*(s.kit?.engine||1):72)*tune('vehicles.speed'),2,dt);
+    return s.boosting;
   }
   function moveJet(s,i,dt){
     const p=s.player,b=s.blend;
-    s.lead=clamp(s.lead-(i.y||0)*45*(1-b)*dt,-32,34);
-    const yawRate=(i.x||0)*1.12*b;p.yaw=angle(p.yaw+yawRate*dt);
+    const nimble=tune('vehicles.steer');turbo(s,i.boost,dt);
+    s.lead=clamp(s.lead-(i.y||0)*45*nimble*(1-b)*dt,-32,34);
+    const yawRate=(i.x||0)*1.12*nimble*b;p.yaw=angle(p.yaw+yawRate*dt);
     const requestedPitch=-(i.y||0)*.53*b;
     p.pitch=approach(p.pitch,requestedPitch,3.5,dt);p.roll=approach(p.roll,-(i.x||0)*mix(.48,.98,b),4.6,dt);
-    s.speed=approach(s.speed,i.boost?108*(s.kit?.engine||1):72,2,dt);const f=direction(p.yaw,p.pitch);
-    p.x+=((i.x||0)*62*(1-b)+f.x*s.speed*b)*dt;
+    const f=direction(p.yaw,p.pitch);
+    p.x+=((i.x||0)*62*nimble*(1-b)+f.x*s.speed*b)*dt;
     if(b<.01)p.x=clamp(p.x,-91,91);
     p.y=clamp(p.y+f.y*s.speed*b*dt,14,120);
-    s.route+=s.speed*dt;p.z+=f.z*s.speed*dt-(i.y||0)*45*(1-b)*dt;
+    s.route+=s.speed*dt;p.z+=f.z*s.speed*dt-(i.y||0)*45*nimble*(1-b)*dt;
     if(b===0)p.z=s.route+s.lead;
   }
   function approachCarrier(s,b,i,dt){
     const p=s.player,f=direction(b.yaw,0),dx=p.x-b.x,dz=p.z-b.z;
-    const range=-(dx*f.x+dz*f.z),lateral=dx*f.z-dz*f.x;
-    const side=clamp(lateral+(i.x||0)*59*dt,-67,67);
-    const distance=approach(range,i.boost?105:154,1.05,dt);
+    const range=-(dx*f.x+dz*f.z),lateral=dx*f.z-dz*f.x,nimble=tune('vehicles.steer'),pushing=turbo(s,i.boost,dt);
+    const side=clamp(lateral+(i.x||0)*59*nimble*dt,-67,67);
+    const distance=approach(range,pushing?105:154,1.05,dt);
     p.x=b.x-f.x*distance+f.z*side;p.z=b.z-f.z*distance-f.x*side;
     const bearing=Math.atan2(b.x-p.x,b.z-p.z);
     p.yaw=angle(p.yaw+angle(bearing+(i.x||0)*.065-p.yaw)*(1-Math.exp(-4*dt)));
     p.pitch=approach(p.pitch,-(i.y||0)*.43,3.5,dt);
-    p.y=clamp(p.y+Math.sin(p.pitch)*63*dt,Math.max(14,b.y-41),Math.min(120,b.y+38));
+    p.y=clamp(p.y+Math.sin(p.pitch)*63*nimble*dt,Math.max(14,b.y-27),Math.min(120,b.y+27));
     p.roll=approach(p.roll,-(i.x||0)*.62,4.6,dt);
-    s.speed=approach(s.speed,i.boost?108*(s.kit?.engine||1):72,2,dt);s.route+=s.speed*dt;
+    s.route+=s.speed*dt;glide(s,b,s.speed*.72*dt);
   }
+  // El Cénit y el avión avanzan juntos: el combate queda en el mismo sitio y es el mar el que pasa.
+  function glide(s,b,step){s.scroll={x:(s.scroll?.x||0)+Math.sin(b.yaw)*step,z:(s.scroll?.z||0)+Math.cos(b.yaw)*step};}
   function vehicleAim(s){
-    return s.level===9?!s.rig&&s.opening==null:s.level===10&&s.blend===1;
+    return s.level===9?!s.rig&&s.opening==null:s.level===10&&s.opening==null&&s.ending==null&&s.phase==='play'&&!s.enemies.some(n=>n.defeat!=null);
   }
   function weapons(s,i,dt){
     const p=s.player,f=direction(p.yaw,p.pitch);
@@ -263,7 +293,7 @@
     for(const n of s.enemies){if(n.hp<=0)continue;const {d,dot}=targetInfo(p,n);
       if(d<510&&dot>(n.kind==='carrier'?.981:s.blend>.5?.935:.96)&&dot-d/15000>rank){rank=dot-d/15000;best=n;}}
     const cursor=vehicleAim(s)&&i.aim;
-    const pointed=cursor?.id&&s.enemies.find(n=>n.id===cursor.id&&n.hp>0);
+    const pointed=cursor?.id&&(s.enemies.find(n=>n.id===cursor.id&&n.hp>0)||s.sites.find(n=>n.id===cursor.id&&n.hp>0));
     if(pointed&&targetInfo(p,pointed).d<510)best=pointed;
     if(s.locked!==best?.id)s.lockTime=0;s.locked=best?.id||null;s.lockTime=best?Math.min(1,s.lockTime+dt*1.6):0;
     s.gun-=dt;s.missile-=dt;
@@ -276,7 +306,8 @@
           const aim=pointed||cursor;
           const dx=aim.x-from.x,dy=aim.y-from.y,dz=aim.z-from.z;
           // Estimar el cruce con el blanco a partir de su último movimiento.
-          const velocity=pointed?.motion||{x:0,y:0,z:0};
+          // Desde arriba, un punto de la pantalla avanza con el mapa.
+          const velocity=pointed?pointed.motion||{x:0,y:0,z:0}:{x:0,y:0,z:s.speed*(1-s.blend)};
           let time=Math.hypot(dx,dy,dz)/speed;
           for(let k=0;k<3;k++){
             const x=dx+velocity.x*time,y=dy+velocity.y*time,z=dz+velocity.z*time;
@@ -286,25 +317,60 @@
           }
         }
         fire(s,from,dir,speed,'tracer');
-      }s.gun=.14/(s.kit?.rate||1);s.events.push({type:'gun'});
+      }s.gun=.14/(s.kit?.rate||1)/tune('vehicles.rate');s.shotSerial=(s.shotSerial||0)+1;s.events.push({type:'gun'});
     }
-    if(i.special&&s.missile<=0&&s.lockTime>=1&&best){fire(s,p,f,195,'missile',false,best.id);s.missile=2.2;s.events.push({type:'missile'});}
+    if(i.special&&s.missile<=0&&s.lockTime>=1&&best){fire(s,p,f,195,'missile',false,best.id);s.missile=2.2*tune('vehicles.torpedo');s.shotSerial=(s.shotSerial||0)+1;s.events.push({type:'missile'});}
+  }
+  // Un disparo que pasa por delante de un blanco de superficie, visto desde la cámara cenital, le da.
+  function overSite(s,b,n){
+    if(Math.hypot(b.x-n.x,b.y-n.y,b.z-n.z)<9.5)return true;
+    if(s.blend>.3||b.y<12)return false;
+    const p=s.player,eye={x:0,y:p.y+107,z:p.z+14-s.lead},k=(eye.y-n.y)/(eye.y-b.y);
+    return Math.hypot(eye.x+(b.x-eye.x)*k-n.x,eye.z+(b.z-eye.z)*k-n.z)<10;
+  }
+  function ground(s,dt){
+    if(s.blend>.5)return;
+    const p=s.player;
+    for(const n of s.sites){
+      n.flash=Math.max(0,n.flash-dt);const ahead=n.z-s.route;
+      if(n.hp<=0||ahead>150||ahead<-60)continue;
+      if(n.kind!=='battery'){n.turn+=dt;continue;}
+      // Rumbo 0 mira hacia abajo en la pantalla y crece hacia la derecha.
+      n.turn=Math.atan2(p.x-n.x,n.z-p.z);n.fire-=dt;
+      if(n.fire>0||ahead>104||ahead<-8||s.blend>.2)continue;
+      n.fire=2.7/Math.sqrt(s.difficulty);
+      const from={x:n.x,y:6,z:n.z},reach=Math.hypot(p.x-n.x,p.y-6,p.z-n.z),time=reach/74;
+      const dx=p.x-n.x,dy=p.y-6,dz=p.z-n.z,d=Math.hypot(dx,dy,dz)||1;
+      fire(s,from,{x:dx/d,y:dy/d,z:dz/d},d/time,'plasma',true);
+      const b=s.shots[s.shots.length-1];b.vz+=s.speed;b.source='Batería';s.events.push({type:'battery'});
+    }
+  }
+  function struck(s,n,b){
+    n.hp-=b.damage;n.flash=.16;b.life=0;if(n.hp>0)return;
+    n.hp=0;s.kills++;s.events.push({type:'blast'});s.fx.push({x:n.x,y:8,z:n.z,vx:0,vy:0,vz:0,max:.9,life:.9,explosion:true,big:true});
+    if(n.kind==='relay'){s.blind++;s.boost=1;s.hp=Math.min(100,s.hp+12);s.events.push({type:'relay',left:s.sites.filter(v=>v.kind==='relay'&&v.hp>0).length});award(s,n.id,600);}
+    else award(s,n.id,350);
+  }
+  const names={battery:'Batería',carrier:'Cénit'};
+  // Los restos siguen el rumbo del derribado mientras caen.
+  function wreckage(s,n){
+    return [0,1,2,3].map(k=>{const a=k*1.9+n.phase;return{x:n.x,y:n.y,z:n.z,vx:Math.sin(n.yaw)*22+Math.cos(a)*17,vy:9+k*3,vz:Math.cos(n.yaw)*22+Math.sin(a)*17+s.speed*(1-s.blend),max:1.3,life:1.3,piece:k,model:n.model,spin:a};});
   }
   function flight(s,i,dt){
     const p=s.player;s.blend=ease((s.route-turnAt)/orbitLength);
     const carrier=s.carrier&&s.enemies.find(n=>n.kind==='carrier');
     if(carrier&&carrier.defeat!=null){
-      const before=carrier.defeat;carrier.defeat+=dt;
+      const before=carrier.defeat;carrier.defeat+=dt;glide(s,carrier,s.speed*.72*(1-ease(before/Cenit.collapseLength))*dt);
       if(before<1.53&&carrier.defeat>=1.53)s.events.push({type:'hullBreak'});
       if(carrier.defeat>=Cenit.collapseLength)win(s);
       return;
     }
     if(carrier)approachCarrier(s,carrier,i,dt);else moveJet(s,i,dt);
-    if(s.route>=turnAt&&s.checkpoint===0)checkpoint(s,1,'Vega · Rompe formación. ← → para virar, ↑ ↓ para cambiar de altura.');
+    if(s.route>=turnAt&&s.checkpoint===0)checkpoint(s,1,'Punto de control · Vuelo libre: vira y cambia de altura');
     if(s.blend>=1)s.flightTime+=dt;
-    if(s.flightTime>32&&!s.carrier){checkpoint(s,2,'Cap · Contacto sobre la caldera. Ahí está la antena.');spawnCarrier(s);}
+    if(s.flightTime>32&&!s.carrier){checkpoint(s,2,'Punto de control · El Cénit está delante');spawnCarrier(s);}
     if(!s.carrier&&s.nextWave<Math.min(13,1+Math.floor(s.route/555)))spawnWave(s);
-    weapons(s,i,dt);
+    weapons(s,i,dt);ground(s,dt);
     for(const n of s.enemies){
       n.age+=dt;n.flash=Math.max(0,n.flash-dt);n.fire-=dt;
       if(n.kind==='carrier'){Cenit.updateBoss(s,n,dt,fire);continue;}
@@ -316,22 +382,26 @@
       }
     }
     for(const b of s.shots){
-      const aim=b.target&&s.enemies.find(n=>n.id===b.target&&n.hp>0);
+      const aim=b.target&&(s.enemies.find(n=>n.id===b.target&&n.hp>0)||s.sites.find(n=>n.id===b.target&&n.hp>0));
       if(aim){const dx=aim.x-b.x,dy=aim.y-b.y,dz=aim.z-b.z,d=Math.hypot(dx,dy,dz)||1;
         b.vx=approach(b.vx,dx/d*225,6,dt);b.vy=approach(b.vy,dy/d*225,6,dt);b.vz=approach(b.vz,dz/d*225,6,dt);}
       b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.life-=dt;
       if(b.enemy){
-        if(Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)<(b.kind==='plasma'?5.1:4.1)){hurt(s,b.kind==='plasma'?17:12);b.life=0;}continue;
+        if(Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)<(b.kind==='plasma'?5.1:4.1)){
+          const side=((b.ox??b.x)-p.x)*Math.cos(p.yaw)-((b.oz??b.z)-p.z)*Math.sin(p.yaw);
+          hurt(s,b.kind==='plasma'?17:12,b.source||(s.carrier?names.carrier:'Escolta'),side);b.life=0;}continue;
       }
+      const site=s.blend<.5&&s.sites.find(n=>n.hp>0&&Math.abs(n.z-b.z)<90&&overSite(s,b,n));
+      if(site){struck(s,site,b);continue;}
       for(const n of s.enemies){
         if(n.hp<=0)continue;
         const damage=n.kind==='carrier'?carrierImpact(b,n,dt):Math.hypot(b.x-n.x,b.y-n.y,b.z-n.z)<5.5?b.damage:0;
         if(!damage)continue;
-        n.hp-=n.kind==='carrier'&&n.attack?damage*.32:damage;n.flash=.16;b.life=0;
+        n.hp-=n.kind==='carrier'&&n.attack?damage*(n.stage===3?.6:.32):damage;n.flash=.16;b.life=0;
         if(n.hp<=0){
           n.hp=0;s.kills++;s.events.push({type:'blast'});award(s,n.id,n.kind==='carrier'?2400:250);
           if(n.kind==='carrier'){n.defeat=0;n.attack=null;s.events.push({type:'cenitDown'});}
-          else s.fx.push({x:n.x,y:n.y,z:n.z,vx:0,vy:0,vz:s.speed*(1-s.blend),max:.76,life:.76,explosion:true});
+          else s.fx.push({x:n.x,y:n.y,z:n.z,vx:0,vy:0,vz:s.speed*(1-s.blend),max:.76,life:.76,explosion:true},...wreckage(s,n));
         }
         break;
       }
@@ -346,18 +416,18 @@
   }
   function update(s,input,dt){
     s.events=[];if(s.phase!=='play')return s.events;dt=clamp(dt,0,.05);s.t+=dt;s.grace=Math.max(0,s.grace-dt);s.shieldFlash=Math.max(0,s.shieldFlash-dt);
-    if(s.opening!=null)depart(s,dt);else if(s.rig)Rig.update(s,input,dt,{hurt,award,win,checkpoint});else if(s.level===9)boat(s,input,dt);else flight(s,input,dt);
-    for(const f of s.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vy-=9*dt;f.life-=dt;}s.fx=s.fx.filter(f=>f.life>0);
-    return s.events;
+    if(s.opening!=null)(s.level===10?takeOff:depart)(s,dt);else if(s.rig)Rig.update(s,input,dt,{hurt,award,win,checkpoint});else if(s.level===9)boat(s,input,dt);else flight(s,input,dt);
+    fade(s,dt);return s.events;
   }
+  function fade(s,dt){for(const f of s.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vy-=(f.piece!=null?26:9)*dt;f.life-=dt;}s.fx=s.fx.filter(f=>f.life>0);}
   function snapshot(s){
     const {events,fx,god,impact,aim,kit,harm,bossScale,...save}=s;
-    return {...save,rig:s.rig?JSON.parse(JSON.stringify({...s.rig,loadout:Rig.saveLoadout(s.rig)},(k,v)=>k==='ram'?null:v)):null,version:1,awards:[...s.awards],player:{...s.player},rivals:s.rivals.map(r=>({...r})),enemies:s.enemies.map(n=>({...n})),shots:s.shots.map(b=>({...b}))};
+    return {...save,rig:s.rig?JSON.parse(JSON.stringify({...s.rig,loadout:Rig.saveLoadout(s.rig)},(k,v)=>k==='ram'?null:v)):null,version:1,awards:[...s.awards],player:{...s.player},rivals:s.rivals.map(r=>({...r})),sites:s.sites.map(n=>({...n})),enemies:s.enemies.map(n=>({...n})),shots:s.shots.map(b=>({...b}))};
   }
   function restore(level,save,difficulty=1,bossScale=difficulty){
     const fresh=create(level,difficulty);if(save?.level!==level||save.version!==1||!Number.isFinite(save.route))return fresh;
     const restored=Object.assign(fresh,save,{difficulty,events:[],fx:[],awards:new Set(save.awards||[]),player:{...fresh.player,...save.player},
-      rivals:(save.rivals||fresh.rivals).map(r=>({...r})),enemies:(save.enemies||[]).map(n=>({...n})),shots:(save.shots||[]).map(b=>({...b}))});
+      rivals:(save.rivals||fresh.rivals).map(r=>({...r})),enemies:(save.enemies||[]).map(n=>({...n})),shots:(save.shots||[]).map(b=>({...b})),sites:(save.sites?.length?save.sites:fresh.sites).map(n=>({...n}))});
     if(level===9){
       restored.rivals=restored.rivals.filter(n=>n.id);
       restored.wave=save.wave??Math.max(0,Math.ceil((save.route-50)/485));
@@ -370,10 +440,13 @@
       }
     }
     if(level===10){
+      // Una partida terminada antes de que existiera el vuelo de regreso ya lo da por visto.
+      if(restored.phase==='won'&&restored.ending==null)restored.ending=Sky.ENDING;
+      for(const n of restored.enemies)n.maxHp??=Math.max(n.hp,1);
       const carrier=restored.enemies.find(n=>n.kind==='carrier');
       if(carrier&&!carrier.combatRevision){
         const fraction=carrier.hp/carrier.maxHp;
-        carrier.maxHp=Cenit.armor(difficulty);carrier.hp=Math.ceil(carrier.maxHp*fraction);
+        carrier.maxHp=Cenit.armor(bossScale);carrier.hp=Math.ceil(carrier.maxHp*fraction);
         carrier.attack=null;carrier.fire=1.1;carrier.salvo=0;carrier.combatRevision=2;
       }
       if(carrier&&!carrier.anchored){
@@ -391,16 +464,19 @@
         if(s.rig){const kit=Rig.saveLoadout(s.rig);if(kit)next.rig.respawnKit={form:s.rig.p.form,inventory:kit.inventory,cooldowns:kit.cooldowns};}
       }next.player.z=next.route;next.player.x=center(next.route);next.rivals.forEach(r=>r.z+=next.route);}
     else if(cp){next.route=cp===1?turnAt:turnAt+orbitLength+2400;next.nextWave=Math.floor(next.route/555);
-      next.player.z=next.route;if(cp===2){next.blend=1;next.flightTime=32;spawnCarrier(next);}}
+      next.player.z=next.route;next.lead=0;for(const n of next.sites)if(s.awards.has(n.id)){n.hp=0;if(n.kind==='relay')next.blind++;}
+      if(cp===2){next.blend=1;next.flightTime=32;spawnCarrier(next);}}
     return next;
   }
   // Cambiar la dificultad o el balance a media partida conserva la proporción de vida.
   function rescale(s,difficulty,bossScale=difficulty){
     const scale=(n,max)=>{const part=n.maxHp?n.hp/n.maxHp:1;n.maxHp=max;n.hp=part>0?Math.max(1,Math.ceil(max*part)):0;};
     for(const n of s.rivals)scale(n,Patrol.strength(n,n.boss?bossScale:difficulty));
+    for(const n of s.enemies)scale(n,n.kind==='carrier'?Cenit.armor(bossScale):Math.ceil(Cenit.model(n).hp*difficulty));
+    for(const n of s.sites)scale(n,Math.ceil(Sky.SITES.find(v=>v.id===n.id).hp*difficulty));
     if(s.rig){for(const n of s.rig.guards)scale(n,Math.max(1,Math.ceil(3*difficulty)));Rig.rescaleBoss(s.rig,bossScale);}
     s.difficulty=difficulty;s.bossScale=bossScale;
   }
-  const api={create,update,skipDeparture,rescale,vehicleAim,snapshot,restore,retry,position,center,breadth,canal,swell,items,riverLength,approachRig,turnAt,orbitLength,direction,targetInfo,angle,ease,clamp,mix};
+  const api={create,update,homeward,skipDeparture,rescale,vehicleAim,snapshot,restore,retry,position,center,breadth,canal,swell,items,riverLength,approachRig,turnAt,orbitLength,direction,targetInfo,angle,ease,clamp,mix};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeHorizon=api;
 })(typeof window!=='undefined'?window:globalThis);

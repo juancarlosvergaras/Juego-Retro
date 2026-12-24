@@ -6,8 +6,8 @@
   //   rueda: cambiar de arma    · clic de la rueda: cambiar de poder
   // El último dispositivo usado manda: al apuntar o disparar con el teclado o con
   // el stick derecho la mira se retira, y vuelve en cuanto se mueve el mouse.
-  // El táctil no pasa por aquí. La moto de la misión 4, el buceo de la 5 y el hidroplano de la 9
-  // también la usan; el avión de la 10 conserva su mira (vehicle-sight.js) hasta que le llegue el turno.
+  // El táctil no pasa por aquí. La moto de la misión 4, el buceo de la 5, el hidroplano de la 9
+  // y el avión de la 10 también la usan.
   const AIM_KEYS=new Set(['KeyJ','KeyX','Numpad0','KeyI','KeyK','KeyQ','KeyC','KeyO','KeyM']);
   const NEAR=30,DEAD=7;
   const swimmer=()=>typeof module!=='undefined'&&module.exports?require('./sea-sprites.js'):root.ArcadeSeaSprites;

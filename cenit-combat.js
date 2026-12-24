@@ -28,13 +28,14 @@
       dz=target.z-Math.sin(b.yaw)*side-from.z,d=Math.hypot(dx,dy,dz)||1;
     fire(s,from,{x:dx/d,y:dy/d,z:dz/d},speed,kind,true);
   }
+  // Cada antena derribada (s.blind) retrasa la fijación de la lanza.
   function updateBoss(s,b,dt,fire){
     const stage=b.hp>b.maxHp*.68?1:b.hp>b.maxHp*.34?2:3;
     const p=s.player,side=(p.x-b.x)*Math.cos(b.yaw)-(p.z-b.z)*Math.sin(b.yaw);
     const range=Math.hypot(p.x-b.x,p.z-b.z),target={x:p.x,y:p.y,z:p.z};
     if(b.stage!==stage){
       b.stage=stage;b.coreOpen=stage>1;
-      if(stage>1)s.events.push({type:'radio',text:stage===2?'Vega · Cénit cambia de batería. Mira qué motor carga.':'Vega · Cénit al límite. Cambia de altura cuando cargue el núcleo.'});
+      if(stage>1)s.events.push({type:'cenitStage',stage});
     }
     // An exposed pilot can break this independent lock by changing lane or altitude.
     if(stage>=2){
@@ -48,7 +49,7 @@
           shotAt(s,b,fire,0,0,b.lockAim,0,0,139,'plasma');b.tracking=-1.1;
           s.events.push({type:'cenitVolley',attack:'lance'});
         }
-      }else if(b.tracking>1.05){
+      }else if(b.tracking>1.05+.3*(s.blind||0)){
         b.lockAim=target;b.lockPulse=.9;s.events.push({type:'cenitCharge',attack:'lance'});
       }
     }

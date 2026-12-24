@@ -5,6 +5,9 @@
   // Con la herramienta encendida también se puede tocar un indicador de la pantalla
   // (salud, saltos, munición, jefe, saldo…) para abrir los ajustes que lo gobiernan.
   const TOUCH=[
+    // Al volante (misiones 9 y 10) los mismos paneles hablan del vehículo.
+    ['.in-vehicle .health-hud','vehicles','vehicles.armor'],['.in-vehicle .jump-hud,[data-vehicle="missile"],[data-vehicle="torpedo"]','vehicles','vehicles.torpedo'],
+    ['.in-vehicle #fuel-value,.in-vehicle #fuel-meter,[data-vehicle="turbo"]','vehicles','vehicles.turbo'],['.in-vehicle .ammo-hud,[data-vehicle]','vehicles','vehicles.damage'],
     ['.health-hud','player','player.health'],['.jump-hud','player','player.jump'],['#fuel-value,#fuel-meter','player','player.jet'],
     ['.ammo-hud','weapons',null],['.weapon-dock','weapons',null],['.boss-hud','bosses','bosses.health'],
     ['.score-hud','game','game.points'],['.mission-progress,.combat-feed','hud','hud.progress'],['#challenge-status','game','game.speed']
@@ -93,7 +96,7 @@
       else if(!panel.hidden&&panel.contains(e.target)){if(e.code==='Escape'){e.preventDefault();toggle(false);}e.stopPropagation();}
     },true);
     // Tocar un indicador: solo con la herramienta encendida y sin estorbar al juego normal.
-    doc.addEventListener('click',e=>{if(!B.enabled||panel.contains(e.target)||e.target.closest?.('[data-slot]')&&!e.shiftKey)return;const target=targetFor(e.target,root.__arcadeSlot?.()||3);if(target){e.preventDefault();e.stopPropagation();toggle(true,target);}},true);
+    doc.addEventListener('click',e=>{if(!B.enabled||panel.contains(e.target)||e.target.closest?.('[data-slot],[data-vehicle]')&&!e.shiftKey)return;const target=targetFor(e.target,root.__arcadeSlot?.()||3);if(target){e.preventDefault();e.stopPropagation();toggle(true,target);}},true);
     // Acceso desde Ajustes y desde la pausa.
     const host=doc.querySelector('.developer-settings')||doc.querySelector('[data-menu-page="settings"]');
     if(host){

@@ -225,6 +225,13 @@ def portraits():
     worker = sheet('delta-contramaestre.webp')
     foreman = head(worker, FOREMAN).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     rows.append(('contramaestre', [card(foreman), card(nod(foreman))]))
+    # Misión 10: el núcleo de la fortaleza, que se enciende al hablar, y una testigo del convoy.
+    core = head(sheet('vehiculos-horizonte.webp'), (708, 512, 804, 608))
+    rows.append(('cenit', [card(iris(core, .62)), card(iris(core, 1.3))]))
+    witness = alone(cell(sheet('civiles-huyendo-v2.png'), 6, 4, 18)).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    left, top, right, _ = witness.getbbox()
+    talk = head(witness, (left + 34, top - 6, left + 164, top + 124))
+    rows.append(('testigo', [card(hush(talk, (43, 40, 49, 46), (196, 130, 88, 255), (92, 44, 32, 255))), card(talk)]))
     return rows
 
 
@@ -242,6 +249,19 @@ def watcher(on):
     d.rectangle((28, 55, 35, 58), fill=(255, 72, 54, 255) if on else (84, 26, 22, 255))
     if on:
         d.rectangle((29, 55, 31, 56), fill=(255, 214, 200, 255))
+    return out
+
+
+def iris(face, light):
+    """El ojo violeta del Cénit: solo cambia la luz del núcleo."""
+    out, px = face.copy(), face.load()
+    dst = out.load()
+    for y in range(face.height):
+        for x in range(face.width):
+            r, g, b, a = px[x, y]
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if a and 235 < h * 360 < 335 and v > .3:
+                dst[x, y] = tuple(min(255, round(n * light)) for n in (r, g, b)) + (a,)
     return out
 
 

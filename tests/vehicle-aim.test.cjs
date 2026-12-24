@@ -98,15 +98,18 @@ test('los guardias mantienen su cubierta bajo fuego y al reanudar una partida an
   const restored=W.restore(9,save).rig.guards.find(n=>n.id===guard.id);
   assert.equal(restored.ground,Rig.platforms[2]);assert.equal(restored.y,Rig.platforms[2].y);
 });
-test('la mira se desactiva en cubierta y hasta completar el paso de 2D a vuelo 3D',()=>{
+test('la mira se desactiva en cubierta y en las escenas, y apunta en todas las vistas del vuelo',()=>{
   const s=rig(),jet=W.create(10);
   assert.equal(R.aim(s,430,75),null);
   W.update(s,{aim:{x:430,y:70},fire:true},dt);
   assert.ok(s.rig.gear.e.bullets.some(b=>b.vx>0&&b.vy===0));
   for(const blend of [0,.5,.999]){
-    jet.blend=blend;assert.equal(R.aim(jet,100,180),null);
+    jet.blend=blend;assert.ok(R.aim(jet,100,180));
   }
+  // Desde arriba, el puntero se traduce a un punto a la altura del avión.
+  jet.blend=0;assert.ok(Math.abs(R.aim(jet,430,75).y-jet.player.y)<.01);
   jet.blend=1;assert.ok(R.aim(jet,100,180));
+  assert.equal(R.aim({...jet,opening:3},100,180),null);assert.equal(R.aim({...jet,ending:2,phase:'won'},100,180),null);
   const boat=delta(W.riverLength-.1);
   assert.ok(W.vehicleAim(boat));W.update(boat,{},dt);
   assert.ok(!W.vehicleAim(boat));

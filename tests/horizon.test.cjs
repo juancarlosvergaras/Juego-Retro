@@ -310,6 +310,6 @@ test('el refuerzo de fusil al abordar no se acumula al reiniciar la misión una 
 test('reintentar en la misión 10 conserva los derribos del parte',()=>{
   const s=W.create(10);s.kills=24;s.checkpoint=2;const next=W.retry(s);
   assert.equal(next.kills,24);
-  const src=require('fs').readFileSync(require('path').join(__dirname,'..','horizon-game.js'),'utf8');
-  assert.match(src,/state\.kills===1\?' aeronave derribada':' aeronaves derribadas'/);
+  const src=require('fs').readFileSync(require('path').join(__dirname,'..','level-ten-game.js'),'utf8');
+  assert.match(src,/\['Aeronaves derribadas',String\(count\('wing'\)\)\]/);
 });

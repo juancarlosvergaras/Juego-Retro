@@ -127,7 +127,7 @@ test('review fixes: debrief counts the whole pit, difficulty rescales built room
  assert.match(read('level-two-game.js'),/enemies:\[\.\.\.tallyCity\(\),\.\.\.interiorEnemies\]/,'mission 2 counts La Fosa from its saved kills');
  assert.match(read('level-two-game.js'),/cemetery\.pit\.kills\.has\(pit\.ids\+i\)/);
  assert.match(read('level-six-game.js'),/ArcadeMallWorld\.rescale|Mall\.rescale\(s,/);assert.match(read('mall-world.js'),/s\.rooms\.values\(\)\]\.flatMap\(r=>r\.enemies/,'mission 6 rescales rooms already built');
- assert.match(read('horizon-game.js'),/state\.t<1&&!state\.checkpoint&&tutorial\.state\.enabled/,'the tutorial radio does not cover the checkpoint notice');
+ assert.match(read('level-ten-game.js'),/if\(noticeAge>0\)return notice;/,'mission 10 shows the checkpoint notice before the flight hints');
  assert.match(read('level-four-game.js'),/play\.onclick=\(\)=>\{if\(!loaded\|\|story\?\.briefingOpen\(\)\)return;/,'mission 4 ignores play while its briefing is open');
 });
 test('review fixes in the mission 6 to 8 renderers: warnings match the real hit areas and the ending text is reachable',()=>{

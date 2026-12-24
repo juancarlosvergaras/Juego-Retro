@@ -15,7 +15,6 @@
     'nine-scramble':'assets/sprites/historia-nine-scramble-8.webp',
     'ten-intro':'assets/sprites/historia-ten-intro-8.webp',
     'ten-outro':'assets/sprites/historia-ten-outro-8.webp',
-    'fuga-outro':'assets/sprites/historia-fuga-outro-8.webp',
     'nine-gate':'assets/sprites/historia-nine-release-8.webp',
     'nine-interlock':'assets/sprites/historia-nine-interlock-8.webp',
     'nine-passage':'assets/sprites/historia-nine-passage-8.webp',

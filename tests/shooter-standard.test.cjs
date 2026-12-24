@@ -115,10 +115,10 @@ test('la biblioteca de pixel art cubre armas, formas y todas las voces de la rad
 });
 test('la historia no usa láminas con personas ajenas al reparto',()=>{
  const code=read('story-illustrations.js')+read('story-sprites.js')+read('horizon-story.js')+read('fuga-renderer.js')+read('quimera-story.js');
- for(const plate of ['six-intro','eight-intro','eight-outro','nine-intro','nine-outro','quimera-intro','quimera-outro','ten-home','fuga-intro','cine-ines','cine-radio'])assert.ok(!code.includes(plate),plate);
+ for(const plate of ['six-intro','eight-intro','eight-outro','nine-intro','nine-outro','quimera-intro','quimera-outro','ten-home','fuga-intro','fuga-outro','cine-ines','cine-radio'])assert.ok(!code.includes(plate),plate);
 });
-test('las misiones 1 a 10 usan la misma interfaz, el mismo mouse y los mismos indicadores',()=>{
- for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js'],['level-three.html','level-three-game.js'],['level-four.html','level-four-game.js'],['level-five.html','level-five-game.js'],['level-six.html','level-six-game.js'],['level-seven.html','level-seven-game.js'],['level-eight.html','level-eight-game.js'],['level-nine.html','level-nine-game.js'],['level-ten.html','level-ten-game.js']]){
+test('las misiones 1 a 10 y los dos especiales usan la misma interfaz, el mismo mouse y los mismos indicadores',()=>{
+ for(const [page,game] of [['index.html','game.js'],['level-two.html','level-two-game.js'],['level-three.html','level-three-game.js'],['level-four.html','level-four-game.js'],['level-five.html','level-five-game.js'],['level-six.html','level-six-game.js'],['level-seven.html','level-seven-game.js'],['level-eight.html','level-eight-game.js'],['level-nine.html','level-nine-game.js'],['level-ten.html','level-ten-game.js'],['quimera.html','quimera-game.js'],['fuga.html','fuga-game.js']]){
   const html=read(page),code=read(game),at=f=>html.indexOf('src="'+f+'"');
   for(const file of ['mouse-aim.js','combat-hud.js'])assert.ok(at('controls.js')>=0&&at(file)>at('controls.js')&&at(file)<at(game),page+' '+file);
   for(const wire of ['ArcadeMouseAim','ArcadeCombatHud','ArcadeBalance'])assert.ok(code.includes(wire),game+' '+wire);

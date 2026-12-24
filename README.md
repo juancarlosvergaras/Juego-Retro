@@ -70,8 +70,8 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 | Módulo | Qué aporta | Dónde está conectado |
 | --- | --- | --- |
-| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 10 y Distrito Quimera |
-| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 10 y Distrito Quimera (los estilos, en todas) |
+| `mouse-aim.js` | Puntero, disparo, clic derecho y rueda | Misiones 1 a 10, Distrito Quimera y Fuga del Sol |
+| `combat-hud.js` y `combat-hud.css` | Mira por arma, impactos, bajas, daño recibido, munición, saltos, flechas a enemigos y recorrido | Misiones 1 a 10, Distrito Quimera y Fuga del Sol (los estilos, en todas) |
 | `balance.js` | Tabla única de valores: jugador, armas, enemigos, jefes, juego e indicadores | Todas las misiones |
 | `vehicle-hud.js` | El mismo marcador y la misma mira cuando el cazador va al volante | Misiones 9 y 10 |
 | `balance-panel.js` | Panel de desarrollador para mover esos valores | Todas las misiones |
@@ -112,6 +112,10 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 **Distrito Quimera (especial 01).** Es un beat 'em up de 18 encuentros. Se abre al desbloquear al luchador y se juega solo con él. `quimera.js` lleva las reglas: combos, agarres, lanzamientos, desvío, rodada, furia, armas del suelo, bidones, respiraderos, motos, grúa y las dos fases de cada jefe. `quimera-renderer.js` pinta la calle por capas, con lluvia, reflejos, relámpagos y luces. `quimera-stage.js` es el guion puro de la llegada y del final, y `quimera-game.js` lleva la partida y guarda en `cap-dollar.quimera.v1`. El encuadre de la partida es `PLAY` (1,32) en `quimera-stage.js`: la llegada termina en él y el final arranca desde él.
 
 **Mobiliario rompible.** `fixtures` y `fixtureSpots`, en `quimera.js`, definen barricas, cajones de pescado, hidrantes, expendedoras, generadores, tanques y furgones. Cada uno pasa por entero, dañado y roto, y tiene su consecuencia: la barrica patada rueda y arrolla, el hidrante lanza a quien pisa el chorro, el generador aturde, el tanque estalla en vidrio y los de comida curan. El mobiliario va contra las fachadas (`BACK`) y se golpea desde el carril alto, para dejar libre el centro de la calle; una prueba lo comprueba. `quimera-life.js` dibuja esas roturas, las gaviotas, las ratas, los trabajadores que huyen y las salpicaduras de los pasos. Las hojas salen de `build-quimera-mobiliario.py`, `build-quimera-escenario.py` y `build-quimera-capas.py`.
+
+**Fuga del Sol (especial 02).** Es una persecución en coche de 24 km con cinco escenarios y cuatro metas. `fuga-route.js` describe la ruta como un continuo: luz, bruma, costa, suelo y cielo cambian poco a poco con los metros, y los dos túneles tapan los relevos de paisaje. No hay fronteras entre escenarios; una prueba recorre la ruta entera y falla si algún tono salta. `fuga.js` lleva la conducción, el tráfico y las metas, y `fuga-combat.js`, los cañones, el misil guiado, los escoltas, la cisterna y las tres fases del coupé (minas, camuflaje y fuego). Los coches de la escolta, la cisterna, el coupé y el propio coche pasan por varios estados de daño antes de romperse. `fuga-renderer.js`, `fuga-art.js` y `fuga-light.js` pintan la carretera.
+
+**Escenas de Fuga del Sol.** `fuga-stage.js` es el guion puro de la llegada y del final, dentro del mismo motor de carretera: la llegada termina en la cámara de la partida y el final frena los dos coches desde la velocidad que lleven. `fuga-story.js` y `fuga-scenes.js` cuentan la historia del Notario, y `fuga-game.js` lleva la partida y guarda en `cap-dollar.fuga.retry.v1`. Las hojas salen de `build-fuga-ruta.py` (túneles, portales, sierra y borde), `build-fuga-dano.py` (daño de los coches, cisterna, objetos y llamas) y `build-fuga-notario.py`.
 
 **Hojas del interceptor y la base.** `assets/sprites/build-interceptor.py` modela el avión en 3D y genera sus vistas de vuelo y de giro. `assets/sprites/build-cenit.py` genera la pista, el hangar y la torre, las antenas, las baterías, el humo, las explosiones, la llama y la columna de agua. Las dos usan `modelo_pixel.py`.
 

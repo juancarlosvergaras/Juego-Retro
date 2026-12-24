@@ -232,6 +232,9 @@ def portraits():
     left, top, right, _ = witness.getbbox()
     talk = head(witness, (left + 34, top - 6, left + 164, top + 124))
     rows.append(('testigo', [card(hush(talk, (43, 40, 49, 46), (196, 130, 88, 255), (92, 44, 32, 255))), card(talk)]))
+    # Fuga del Sol: el Notario, con la cabeza de su propia hoja.
+    clerk = sheet('fuga-notario-8.webp')
+    rows.append(('notario', [card(head(clerk, box)) for box in ((21, 7, 53, 39), (101, 86, 133, 118))]))
     return rows
 
 

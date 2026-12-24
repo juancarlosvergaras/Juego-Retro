@@ -62,7 +62,7 @@
     for(const fork of forks){const sign=doc.createElement('div');sign.className='map-fork';sign.style.left=fork.x+'%';sign.style.setProperty('--x',fork.x+'%');sign.innerHTML='<i aria-hidden="true">◆</i><span>BIFURCACIÓN</span><small>elige una ruta</small>';map.append(sign);}
     const cards=nodes.map(node=>{
       if(node.id==='fuga'){
-        const card=doc.createElement('a');card.className='secondary mission-card';card.href='fuga.html';card.innerHTML='<img src="assets/thumbs/especial-fuga.webp" alt="Carretera costera al atardecer"><div><small>ESPECIAL 02 · PERSECUCIÓN</small><strong>Fuga del Sol</strong><span>24 km, cinco escenarios y cuatro metas. Intercepta al coupé antes del peaje.</span><em>Premio · Invisibilidad</em></div>';return card;
+        const card=doc.createElement('a');card.className='secondary mission-card';card.href='fuga.html';card.innerHTML='<img src="assets/thumbs/especial-fuga.webp" alt="Carretera costera al atardecer"><div><small>ESPECIAL 02 · PERSECUCIÓN</small><strong>Fuga del Sol</strong><span>24 km, cinco escenarios y cuatro metas. Detén el coupé negro en Puerto Medianoche.</span><em>Premio · Invisibilidad</em></div>';return card;
       }
       if(node.special){
         const card=doc.createElement('a');card.className='secondary mission-card';card.href='quimera.html';

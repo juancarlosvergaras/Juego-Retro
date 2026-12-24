@@ -23,7 +23,7 @@
     return m.n===1?'<button class="secondary mission-card" data-start-level="1">'+body+'</button>':'<a class="secondary mission-card" href="'+m.href+'?entry=select">'+body+'</a>';
   }
   function markup(mission){
-    const here=mission==='quimera'?{n:1,title:'Distrito Quimera',help:'Cruza el muelle a golpes, vence al Lobo Negro y al artillero, y saca al turno de noche del laboratorio de Varela.'}:mission==='fuga'?{n:2,title:'Fuga del Sol',help:'Cruza cuatro metas e intercepta al fugitivo antes del peaje.'}:missions.find(m=>m.n===mission)||missions[0];
+    const here=mission==='quimera'?{n:1,title:'Distrito Quimera',help:'Cruza el muelle a golpes, vence al Lobo Negro y al artillero, y saca al turno de noche del laboratorio de Varela.'}:mission==='fuga'?{n:2,title:'Fuga del Sol',help:'Conduce y dispara por la costa, destruye la cisterna y detén al Notario en Puerto Medianoche.'}:missions.find(m=>m.n===mission)||missions[0];
     return '<div class="menu-art" aria-hidden="true"></div>'
       +'<div class="menu-content">'
       +'<div class="menu-brand"><span class="eyebrow">UNA CACERÍA. DIEZ MISIONES.</span><h1>CAP <span>DOLLAR</span></h1><p>THE HUNTER</p></div>'

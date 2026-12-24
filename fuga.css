@@ -1,13 +1,15 @@
-:root:not(.mobile-play) main{max-width:min(1280px,calc((100dvh - 124px)*1.778 + 32px));margin:auto;padding:12px 14px}
-.highway{position:relative;background:#202332 url(assets/worlds/fuga-costa.webp) center/cover}.highway canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
-#panel{position:absolute;inset:0;display:flex;align-items:center;background:linear-gradient(95deg,#101a29fa 1%,#192637ed 25%,#18283a88 48%,transparent 72%);overflow-y:auto}
-#panel[hidden]{display:none}.brief{padding:24px 5%;width:min(510px,80%);margin-block:auto}.brief .eyebrow{color:#ffd18a;letter-spacing:.23em}.brief h1{margin:.2em 0 .15em;font:bold italic clamp(40px,6.5vw,94px)/.91 Impact,'Arial Black',sans-serif;text-transform:uppercase;letter-spacing:-.045em;color:#fff2d6}.brief h1 em{display:block;color:#ffa468}.brief p{font:15px/1.5 system-ui;color:#efe5d4}.brief a{display:inline-block;margin-left:12px;color:#d7e2df;font-size:12px}.keys{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;color:#d3d5d3;font-size:12px}.keys span{color:#9ca9b1}
-.drive-touch{display:none}.drive-touch button{touch-action:none;user-select:none;background:#253342;color:#fff;border:1px solid #536473;border-radius:4px;padding:11px;font-weight:bold}
-@media(pointer:coarse){#steer-drift{display:none}.drive-touch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px}.drive-touch button{padding:11px 2px;font-size:clamp(10px,2.8vw,14px)}.keys{display:none}}
-@media(max-width:600px){:root:not(.mobile-play) main{max-width:100%;padding:4px}.highway:has(#panel:not([hidden])) #panel{position:relative;background:#1b2633}.brief{width:100%;padding:15px}.brief h1 em{display:inline}.brief p{font-size:13px;margin:7px 0}.game-footer{font-size:9px}}
-
-
-:root.touch-special body.special-drive main .game-card{display:flex;max-width:none;height:100%}
-:root.touch-special body.special-drive main .game-footer{display:none}
-:root.touch-special body.special-drive main .highway{grid-template-rows:minmax(0,1fr)}
-:root.touch-special body.special-drive main .highway #road{min-width:0;max-height:100%}
+/* Fuga del Sol usa el mismo marco que las misiones 1 a 10; aquí solo va lo propio de la persecución. */
+.mission-fuga #level-two{background:#1b1533}
+.mission-fuga .vehicle-slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mission-fuga .vehicle-slots .slot-ammo{white-space:nowrap}
+.mission-fuga .touch-two button{overflow-wrap:normal;hyphens:none;letter-spacing:-.02em}
+@media(min-width:721px) and (min-aspect-ratio:2/1){:root:not(.mobile-play) .mission-fuga .weapon-dock .vehicle-slots{grid-template-columns:1fr}
+ :root:not(.mobile-play) .mission-fuga .vehicle-slots button{grid-template-columns:1fr;justify-items:center;gap:2px}
+ :root:not(.mobile-play) .mission-fuga .vehicle-slots canvas{grid-row:auto}
+ :root:not(.mobile-play) .mission-fuga .vehicle-slots .slot-name{justify-self:center;font-size:11px}
+ :root:not(.mobile-play) .mission-fuga .vehicle-slots .slot-ammo{display:none}}
+/* Los enemigos salen del horizonte y el coche ocupa el centro: la radio va en la esquina y los avisos, en el cielo. */
+@media(min-width:721px){
+ :root:root:root:root:root:not(.mobile-play) body.mission-fuga .game-card #radio{left:14px;right:auto;top:14px;width:min(400px,40%);transform:none}
+ :root:root:root:root:root:not(.mobile-play) body.mission-fuga .game-card .road-cinematic #radio{left:auto;right:14px;top:52px}
+ :root:not(.mobile-play) .mission-fuga #context-two{top:96px;bottom:auto}}

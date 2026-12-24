@@ -22,3 +22,7 @@ TOP LEFT: unobstructed worn asphalt road surface with delicate cracks, finely di
 TOP RIGHT: beautiful richly textured open seawater surface, dark petrol blue, indigo and teal with small subtle horizontal sunlit ripples, scattered peach and golden flecks reflected from a sunset, some dark waves and bright cyan white glints. Entire tile water, no land or horizon.
 BOTTOM LEFT: compact dusty copper tan canyon dirt, texture of pebbles, horizontal wind-blown streaks, a few small jagged reddish stones and loose gravel. Only ground, no plants or cliffs.
 BOTTOM RIGHT: close flat view of distressed dark grey highway concrete with chips and thin expansion joints, inset steel bolts, warm edge highlights. Ground material only. No symbols, no text, no numbers, no labels. Exact square 2 by 2 grid, seams at 50 percent.
+
+## Hojas generadas por código
+
+`fuga-tunel.webp`, `fuga-portales.webp`, `fuga-sierra.webp` y `fuga-borde.webp` salen de `assets/sprites/build-fuga-ruta.py`. `fuga-coches-dano.webp`, `fuga-cisterna.webp`, `fuga-objetos.webp` y `fuga-llamas-8.webp` salen de `assets/sprites/build-fuga-dano.py`, que parte de `fuga-coches.png`. `fuga-notario-8.webp` sale de `assets/sprites/build-fuga-notario.py`, con el reparto del juego.

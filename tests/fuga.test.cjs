@@ -88,8 +88,11 @@ test('se completa la persecución con el coche básico recogiendo reparaciones y
  const s=R.create(),visited=[];let repairs=0;
  for(let i=0;i<420*120&&['launch','race'].includes(s.mode);i++){
    const pack=R.repairs.find(p=>p.z>s.z&&p.z-s.z<90);
-   const dx=(pack?.x||0)-s.x-s.vx*.11;
-   R.update(s,{gas:true,left:dx<-.18,right:dx>.18},1/120);
+   // Un piloto normal: busca la reparación, cambia de carril ante lo que hay en la calzada y dispara.
+   let want=pack?.x||0;const threat=x=>s.hazards.some(h=>h.z>s.z&&h.z-s.z<60&&Math.abs(h.x-x)<2.2);
+   if(threat(want))want=[-3.4,0,3.4].sort((a,b)=>Math.abs(a-s.x)-Math.abs(b-s.x)).find(x=>!threat(x))??want;
+   const dx=want-s.x-s.vx*.11;
+   R.update(s,{gas:true,left:dx<-.18,right:dx>.18,fire:true,special:true},1/120);
    if(s.events.includes('repair'))repairs++;
    if(s.events.includes('checkpoint')){
      visited.push(s.stage);assert.equal(s.hp,100);assert.equal(s.nitro,1);
@@ -124,7 +127,7 @@ test('los dos caminos de la campaña exigen la misma inversión y respetan compr
  p.levels.speed=5;assert.equal(Progress.equipment(p,10).missing,0);
 });
 test('el freno y el daño cambian la luz reflejada a cada lado y la reparación la restaura',()=>{
- const window={FugaRoad:R};
+ const window={FugaRoad:R,FugaRoute:require('../fuga-route')};
  for(const file of ['fuga-art','fuga-light']){
    const code=require('node:fs').readFileSync(require.resolve('../'+file),'utf8');
    require('node:vm').runInNewContext(code,{window});
@@ -139,9 +142,9 @@ test('el freno y el daño cambian la luz reflejada a cada lado y la reparación 
  };
  const ownerDocument={createElement:()=>({getContext:()=>tile})};
  const light=window.FugaLight.create({canvas:{ownerDocument},drawImage(){}},{});
- const s=R.create();s.stage=4;s.cars=[];
+ const s=R.create();s.stage=4;s.z=21000;s.cars=[];
  function road(){
-   light.ground(s,200,()=>({x:480,k:100}),0);
+   light.ground(s,{z:s.z,horizon:200,lift:2470,project:()=>({x:480,k:100})},0);
    return [pixels[4*(160*480+203)],pixels[4*(160*480+276)]];
  }
  const normal=road();s.braking=true;const brake=road();

@@ -1,10 +1,6 @@
 (function(root){
   'use strict';
-  const R=root.FugaRoad;
   const paint=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h));};
-  function text(c,str,x,y,size,color,align='center'){
-    c.fillStyle=color;c.font='bold '+size+'px Consolas,monospace';c.textAlign=align;c.fillText(str,Math.round(x),Math.round(y));
-  }
   // Coordenadas de la zaga en cada una de las trece poses del derrape.
   const rear=[0,-3,-6,-9,-13,-17,-21,-24,-28,-32,-37,-44,-55];
   // Cada piloto trasero tiene dos bombillas. La exterior se rompe primero.
@@ -88,49 +84,5 @@
     paint(c,'#e5ffdf',1,-20,4,6);paint(c,'#e5ffdf',2,-17,5,3);
     paint(c,'#126459',4,-20,3,3);c.restore();
   }
-  function dashboard(c,s){
-    const zone=s.stage,gate=R.gates[zone]||R.finish,distance=gate-s.z;
-    c.save();
-    paint(c,'#101c2bf0',18,17,235,72);paint(c,'#ffa95b',18,17,4,72);
-    text(c,'TRAMO 0'+(zone+1)+' / 05',32,36,13,'#ffc589','left');
-    text(c,R.sectors[zone].name.toUpperCase(),32,57,18,'#fff3d9','left');
-    text(c,(zone===4?'PEAJE':'META 0'+(zone+1))+'  '+Math.ceil(distance)+' m',32,77,14,'#78ebdc','left');
-    paint(c,'#101c2bf0',708,17,234,57);
-    text(c,'DISTANCIA AL FUGITIVO',825,37,14,'#f8c68e');
-    text(c,Math.ceil(Math.max(0,s.boss.z-s.z))+' m',825,63,23,'#fff1ce');
-    // Mapa del próximo kilómetro, orientado hacia el sentido de la marcha.
-    const x=858,y=87,w=84,h=155;
-    paint(c,'#101c2bdc',x-w,y,w*2,h);paint(c,'#6394a3',x-w,y,2,h);
-    c.save();c.beginPath();c.rect(x-w+3,y,w*2-6,h);c.clip();
-    const start=s.z-145,at=(z,lane=0)=>[x+R.center(z)*.45+lane*1.7,y+h-(z-start)*.135];
-    for(let j=0;j<2;j++){
-      c.beginPath();
-      for(let i=0;i<=116;i++){const a=at(start+i*10);if(i)c.lineTo(...a);else c.moveTo(...a);}
-      c.strokeStyle=j?'#56707a':'#b8c0ad';c.lineWidth=j?17:21;c.stroke();
-    }
-    for(const post of R.gates){
-      const [u,v]=at(post);paint(c,'#ffb753',u-17,v-2,34,4);
-    }
-    for(const n of R.repairs){const [u,v]=at(n.z,n.x);paint(c,'#63ffb0',u-2,v-2,5,5);}
-    for(const n of s.cars){if(n.crash)continue;const [u,v]=at(n.z,n.x);paint(c,'#ffd4b7',u-1,v-2,3,4);}
-    for(const [n,col] of [[s.boss,'#ffb04a'],[s,'#69f8ff']]){
-      const [u,v]=at(n.z,n.x);
-      c.fillStyle=col;c.strokeStyle='#112335';c.lineWidth=2;c.beginPath();c.moveTo(u,v-9);c.lineTo(u+7,v+6);c.lineTo(u,v+3);c.lineTo(u-7,v+6);c.closePath();c.stroke();c.fill();
-    }
-    c.restore();
-    paint(c,'#101c2bed',276,17,408,45);
-    const pct=Math.min(1,s.z/R.finish);
-    text(c,(s.z/1000).toFixed(2).replace('.',',')+' / 24 KM',480,35,14,'#f9e8c5');
-    paint(c,'#435364',292,46,376,5);paint(c,'#69e6cf',292,46,376*pct,5);
-    for(const z of R.gates)paint(c,z>s.z?'#edac59':'#a4fce1',290+376*z/R.finish,43,5,11);
-    paint(c,'#fff4cc',290+376*pct,42,4,13);
-    const last=s.impacts.at(-1);
-    if(s.banner>0||last&&s.time-last.at<1.25||distance<380){
-      const title=s.banner>0?'META 0'+zone+'   ·   COCHE REPARADO':last&&s.time-last.at<1.25?
-        last.kind.toUpperCase()+'   −'+Math.round(last.loss)+' %':zone===4?'¡ALCANZA AL FUGITIVO!':'META A '+Math.ceil(distance)+' m';
-      paint(c,'#101c2bea',333,72,294,31);text(c,title,480,93,16,s.banner>0?'#89ffcf':'#ffc282');
-    }
-    c.restore();
-  }
-  root.FugaArt={damage,tailPower,rear,repair,dashboard};
+  root.FugaArt={damage,tailPower,rear,repair};
 })(window);

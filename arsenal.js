@@ -2,6 +2,7 @@
   'use strict';
   const turn=(typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics).jumpTurn;
   const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize.js'):root.ArcadeArsenalPrize;
+  const Gold=typeof module!=='undefined'&&module.exports?require('./arsenal-key.js'):root.ArcadeGoldenKey;
   // noise: radio en el que el disparo alerta a los enemigos (sin dato, GUN_NOISE).
   // impact: daño al blanco que recibe el misil de lleno; damage es su onda expansiva.
   const GUN_NOISE=430,QUIET_NOISE=100;
@@ -125,7 +126,7 @@
     const a=p.aim||{x:p.facing||1,y:0},k=p.onMotorcycle?.8:1;return{x:p.x+(p.onMotorcycle?(p.facing||1)*12:0)+a.x*(54+arm*8)*k,y:p.y-(p.onMotorcycle?64:p.swimming?22:p.crouching?23:35)+arm*8*k+a.y*(54+arm*8)*k};}
   function muzzle(p,slot=3){
     const A=typeof module!=='undefined'&&module.exports?require('./soldier-animation.js'):root.ArcadeSoldierAnimation;
-    const a=p.aim||{x:p.facing,y:0},hand=A.grip(p,{}, {inventory:{selected:slot},weaponAction:{slot,age:0}}),grip=A.weaponGrip(slot),angle=Math.atan2(a.y,a.x*p.facing),dx=(slot===7?32:26)+(slot===6&&p.arsenalUnlocked?Prize.REACH:0)-grip.x,dy=-grip.y;
+    const a=p.aim||{x:p.facing,y:0},hand=A.grip(p,{}, {inventory:{selected:slot},weaponAction:{slot,age:0}}),grip=A.weaponGrip(slot),angle=Math.atan2(a.y,a.x*p.facing),dx=(slot===7?32:26)+(slot===6&&p.arsenalUnlocked?Prize.REACH:slot===5&&p.goldenKey?Gold.REACH:0)-grip.x,dy=-grip.y;
     return turn.point(p,{x:p.x+p.facing*(hand.x+Math.cos(angle)*dx-Math.sin(angle)*dy),y:p.y+hand.y+Math.sin(angle)*dx+Math.cos(angle)*dy});
   }
   function reflect(p,b){
@@ -135,8 +136,8 @@
   function fire(inv,p){
       if(p.form==='tank'||p.form==='fighter'||p.form==='hero')return (typeof module!=='undefined'&&module.exports?require('./advanced-forms'):root.ArcadeAdvancedForms).shot(p);
       if(p.form==='robot'&&!p.singleArm){const guns=inv.owned.filter(n=>n>=3),primary=guns.includes(inv.selected)?inv.selected:guns[0];if(!primary)return null;const secondary=guns.includes(inv.secondary)?inv.secondary:primary;const a=fire({...inv,selected:primary},{...p,singleArm:true,robotArm:0}),b=fire({...inv,selected:secondary},{...p,singleArm:true,robotArm:1});if(!a&&!b)return null;return{weapon:{...(a||b).weapon,rate:Math.max(a?.weapon.rate||0,b?.weapon.rate||0)},bullets:[...(a?.bullets||[]),...(b?.bullets||[])]};}
-      const w=weapons[inv.selected];if(w.ammo!==null&&!(inv.ammo[inv.selected]>0))return null;if(w.ammo!==null)inv.ammo[inv.selected]--;const bullets=[],a=p.aim||{x:p.facing,y:0},origin=p.form==='robot'?robotMuzzle(p,p.robotArm||0,inv.selected):muzzle(p,inv.selected);
-    if(!w.range)for(let i=0;i<(w.pellets||1);i++){const angle=Math.atan2(a.y,a.x)+(i-((w.pellets||1)-1)/2)*.08;bullets.push({x:origin.x,y:origin.y,vx:Math.cos(angle)*w.speed,vy:Math.sin(angle)*w.speed-(inv.selected===9&&a.y===0?150:0),gravity:w.gravity||0,life:w.life||1.8,damage:w.damage*(p.damageBonus||1),slot:inv.selected,robotArm:p.robotArm,enemy:false});Prize?.upgrade(bullets[bullets.length-1],p);}
+      const gold=!!p.goldenKey&&!!Gold.GUNS[inv.selected],w=gold?Gold.tuned(weapons[inv.selected],inv.selected):weapons[inv.selected];if(gold){if(!Gold.spend(inv,inv.selected))return null;}else if(w.ammo!==null){if(!(inv.ammo[inv.selected]>0))return null;inv.ammo[inv.selected]--;}const bullets=[],a=p.aim||{x:p.facing,y:0},origin=p.form==='robot'?robotMuzzle(p,p.robotArm||0,inv.selected):muzzle(p,inv.selected);
+    if(!w.range)for(let i=0;i<(w.pellets||1);i++){const angle=Math.atan2(a.y,a.x)+(i-((w.pellets||1)-1)/2)*.08;bullets.push({x:origin.x,y:origin.y,vx:Math.cos(angle)*w.speed,vy:Math.sin(angle)*w.speed-(inv.selected===9&&a.y===0?150:0),gravity:w.gravity||0,life:w.life||1.8,damage:w.damage*(p.damageBonus||1),slot:inv.selected,robotArm:p.robotArm,enemy:false});Prize?.upgrade(bullets[bullets.length-1],p);Gold?.upgrade(bullets[bullets.length-1],p);}
     return{weapon:w,bullets};
   }
   function tickRobot(e,dt){if(e.robotWait)e.robotWait=e.robotWait.map(n=>Math.max(0,n-dt));}

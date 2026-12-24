@@ -8,9 +8,9 @@
   // CC0 firework recording by rubberduck: https://opengameart.org/content/25-cc0-bang-firework-sfx
   const recordings={pistol:'assets/audio/pistola.wav',rifle:'assets/audio/fusil.wav',shotgun:'assets/audio/escopeta.wav',
     step:'assets/audio/paso-1.ogg',otherStep:'assets/audio/paso-2.ogg',explosion:'assets/audio/detonacion.ogg'};
-  const names=['knife','axe','pistol','shotgun','rifle','rocket','bow','crossbow','grenade','explosion','debris','whiteRoar','blackRoar','zombieRoar','wolfHurt','wolfDeath','claw','kick','punch','fistSwing','scream','brake','carHorn','door','pickup','heal','cryo','wave','drone','turret','orbital','shield','hurt','jump','land','step','grip','splash','plasma','bat','thunder','distant','coverHit','coverBreak','steelTear','titanBlast','trainWhistle','railBrake','anvil'];
+  const names=['knife','axe','pistol','shotgun','rifle','rocket','bow','crossbow','grenade','explosion','debris','whiteRoar','blackRoar','zombieRoar','wolfHurt','wolfDeath','claw','kick','punch','fistSwing','scream','brake','carHorn','door','pickup','heal','cryo','wave','drone','turret','orbital','shield','hurt','jump','land','step','grip','splash','plasma','bat','thunder','distant','coverHit','coverBreak','steelTear','titanBlast','trainWhistle','railBrake','anvil','laser','minigun','reload','shipHorn','leviathan'];
   // How much of each effect is sent to the shared room reverb.
-  const space={trainWhistle:.7,railBrake:.35,anvil:.3,coverHit:.12,coverBreak:.2,steelTear:.28,titanBlast:.44,pistol:.3,rifle:.28,shotgun:.4,rocket:.4,explosion:.65,orbital:.6,grenade:.2,whiteRoar:.45,blackRoar:.5,zombieRoar:.5,wolfDeath:.45,wolfHurt:.25,scream:.35,thunder:.8,distant:.9,wave:.4,land:.12,debris:.25,door:.2,plasma:.25,splash:.2,turret:.25,kick:.1,claw:.1,axe:.1};
+  const space={shipHorn:.8,leviathan:.7,laser:.3,minigun:.2,trainWhistle:.7,railBrake:.35,anvil:.3,coverHit:.12,coverBreak:.2,steelTear:.28,titanBlast:.44,pistol:.3,rifle:.28,shotgun:.4,rocket:.4,explosion:.65,orbital:.6,grenade:.2,whiteRoar:.45,blackRoar:.5,zombieRoar:.5,wolfDeath:.45,wolfHurt:.25,scream:.35,thunder:.8,distant:.9,wave:.4,land:.12,debris:.25,door:.2,plasma:.25,splash:.2,turret:.25,kick:.1,claw:.1,axe:.1};
   function create(options={}){
     let context=options.context||null,master,gate,compressor,send=null,noiseBuffer,unlocked=!!context,running=true,muted=false,volume=.55;
     const voices=new Set(),loops=new Map(),limits=new Map();
@@ -125,6 +125,17 @@
         for(const hz of [2140,2690,3180])tone(drift(hz,.02),hz*.72,1.05,.032,'sawtooth');noise(1.1,.1,3600);body(.9,.2,310,.7);
       }else if(name==='anvil'){
         for(const [hz,gain]of [[1180,.16],[1770,.1],[2660,.06]])tone(drift(hz,.03),hz*.99,.42,gain,'sine');noise(.04,.16,5200);body(.08,.3,420,.8);
+      }else if(name==='laser'){
+        tone(drift(1900,.05),260,.15,.2,'sawtooth');tone(drift(980,.05),150,.2,.16,'triangle');layer({duration:.1,gain:.12,filter:'highpass',cut:4200,attack:.001});
+      }else if(name==='minigun'){
+        crack(.4,.008);body(.06,.4,drift(1700,.1),1);tone(drift(188),52,.09,.36);noise(.1,.09,3000,.015);
+      }else if(name==='reload'){
+        noise(.05,.2,3200);tone(310,170,.05,.1,'triangle');noise(.05,.26,2300,.24);tone(520,240,.06,.12,'triangle',.24);noise(.07,.22,1500,.46);tone(190,95,.07,.16,'triangle',.47);
+      }else if(name==='shipHorn'){
+        for(const hz of [87,130,174])tone(drift(hz,.008),hz*.985,1.9,.12,'sawtooth');noise(1.9,.07,620);
+      }else if(name==='leviathan'){
+        // Casco que gime bajo el agua y ruge al salir.
+        layer({type:'sawtooth',freq:58,end:33,duration:2.1,gain:.3,cut:760,vibrato:6,flutter:17,attack:.12});layer({type:'triangle',freq:172,end:88,duration:1.8,gain:.14,cut:1500,vibrato:9,attack:.1});body(1.6,.42,420,.7);tone(41,24,2.2,.4,'sine',.05);
       }else if(name==='titanBlast'){
         boom(1.45);body(.68,.66,530,.65);tone(174,64,.51,.47,'triangle',.015);
         body(.64,.32,730,.8,.22);tone(116,39,.83,.35,'sine',.28);

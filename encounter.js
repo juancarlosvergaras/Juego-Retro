@@ -2,6 +2,7 @@
   'use strict';
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
   const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize.js'):root.ArcadeArsenalPrize;
+  const Gold=typeof module!=='undefined'&&module.exports?require('./arsenal-key.js'):root.ArcadeGoldenKey;
   const Arsenal=typeof module!=='undefined'&&module.exports?require('./arsenal.js'):root.ArcadeArsenal;
   const Enemies=typeof module!=='undefined'&&module.exports?require('./enemies.js'):root.ArcadeEnemies;
   const Final=typeof module!=='undefined'&&module.exports?require('./final-boss.js'):root.ArcadeFinalBoss;
@@ -252,7 +253,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     const prey=[...e.enemies,...(b.hp>0?[b]:[]),...(e.finalBoss?.active?[e.finalBoss]:[])];
     const preyBox=n=>n===b?{x:b.x-30,y:b.y-75,w:60,h:75}:n===e.finalBoss?Final.box(n):{x:n.x-14,y:n.y-46,w:28,h:46};
     for(const bullet of e.bullets){
-      if(bullet.life<=0)continue;
+      if(bullet.life<=0||Gold.flame(bullet,e.bullets,prey,dt,preyBox))continue;
       if(bullet.slot===6&&!bullet.enemy){
         if(bullet.guided)Prize.steer(bullet,prey,dt,{box:preyBox,clear:(x0,y0,x1,y1)=>!platforms.some(s=>segmentHit(x0,y0,x1-x0,y1-y0,{x:s.x,y:s.y,w:s.w,h:s.thickness||12})!==null)});
         if(stepMissile(bullet,dt,platforms,b,e.enemies,e.finalBoss)){

@@ -4,6 +4,7 @@
   const common=typeof module!=='undefined'&&module.exports,A=common?require('./arsenal.js'):root.ArcadeArsenal,E=common?require('./encounter.js'):root.ArcadeEncounter,V=common?require('./powers.js'):root.ArcadePowers,N=common?require('./enemies.js'):root.ArcadeEnemies,T=common?require('./city-tank.js'):root.ArcadeCityTank;
   function create(inventory){return{inventory,won:true,hp:8,maxHp:8,invincible:0,dead:false,cooldown:0,flash:0,bullets:[],explosions:[],debris:[],enemies:[],boss:{active:false,hp:0},finalBoss:{active:false,hp:0}};}
   const Prize=common?require('./arsenal-prize'):root.ArcadeArsenalPrize;
+  const Gold=common?require('./arsenal-key'):root.ArcadeGoldenKey;
   const Cars=common?require('./wrecked-cars'):root.ArcadeWreckedCars;
   const K=common?require('./mausoleum-king'):root.ArcadeMausoleumKing;
   const Impact=common?require('./impact-effects.js'):root.ArcadeImpact;
@@ -85,15 +86,15 @@
         if(previous&&b.x===previous.x&&b.y===previous.y&&b.slot===previous.slot)continue;
         previous=b;
         const sound=b.eyeRay||b.zombiePlasma||b.stormRay?'plasma':b.slot===6?'rocket':b.slot===4?'shotgun':b.slot===3?'pistol':'rifle';
-        onShot(b,sound);
+        onShot(b,Gold.sound(sound,p));
       }
     }
     // Blancos del Sabueso y de la Lapa: los mismos que admiten daño de bala, con la misma caja.
-    const prey=e.bullets.some(b=>b.guided||b.limpet)?[...e.enemies.filter(n=>!untouchable(n)),...(e.tank?.hp>0?[e.tank]:[]),...(K.targetable(e.king)?[e.king]:[])]:[];
+    const prey=e.bullets.some(b=>b.guided||b.limpet||b.fire||b.flame)?[...e.enemies.filter(n=>!untouchable(n)),...(e.tank?.hp>0?[e.tank]:[]),...(K.targetable(e.king)?[e.king]:[])]:[];
     const preyBox=n=>n===e.tank?T.box(n):n===e.king?K.box(n):E.bodyBox(n);
     const clear=(x0,y0,x1,y1)=>!platforms.some(pl=>N.blocksShot({x:x0,y:y0,vx:x1-x0,vy:y1-y0},pl)&&hit(x0,y0,x1-x0,y1-y0,pl)!==null);
     for(const b of e.bullets){
-      if(b.life<=0)continue;
+      if(b.life<=0||Gold.flame(b,e.bullets,prey,dt,preyBox))continue;
       T.steer(b,dt);if(b.guided)Prize.steer(b,prey,dt,{box:preyBox,clear});
       if(b.slot===9&&b.limpet)E.stepGrenade(b,dt,platforms,prey,preyBox);
       else if(b.slot===9)E.stepGrenade(b,dt,b.enemy?platforms:[...platforms,...(e.tank?.hp>0?[T.box(e.tank)]:[]),...(K.targetable(e.king)?[K.box(e.king)]:[])]);

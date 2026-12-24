@@ -2,6 +2,7 @@
  'use strict';
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
  const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize'):root.ArcadeArsenalPrize;
+ const Gold=typeof module!=='undefined'&&module.exports?require('./arsenal-key'):root.ArcadeGoldenKey;
  const common=typeof module!=='undefined'&&module.exports,A=common?require('./arsenal'):root.ArcadeArsenal,R=common?require('./road-war'):root.ArcadeRoadWar;
  const turn=(common?require('./physics'):root.ArcadePhysics).jumpTurn;
  const WIDTH=11600,HEIGHT=3200,FLOOR=436,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=(v,f)=>Number.isFinite(v)?v:f;
@@ -273,7 +274,7 @@
   }
   s.grenades=s.grenades.filter(g=>!Grenades.spent(g));
   const prey=targets(s).filter(n=>n.hp>0);
-  for(const b of s.bullets){if(b.life<=0)continue;if(b.guided)Prize.steer(b,prey,dt,s.inside?{}:{clear:(x0,y0,x1,y1)=>[.25,.5,.75].every(t=>{const x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;return reef.freeY(x,y)===y;})});
+  for(const b of s.bullets){if(b.life<=0||Gold.flame(b,s.bullets,prey,dt))continue;if(b.guided)Prize.steer(b,prey,dt,s.inside?{}:{clear:(x0,y0,x1,y1)=>[.25,.5,.75].every(t=>{const x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;return reef.freeY(x,y)===y;})});
    if(Prize.ride(b,dt)){if(b.life<=0)blast(s,b);continue;}if(b.limpet)b.age=(b.age||0)+dt;
    const ox=b.x,oy=b.y;b.life-=dt;b.vy+=(b.gravity||0)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(Prize.cling(b,prey,ox,oy))continue;
    if(!s.inside&&!b.enemy&&b.slot===9&&!b.plasma&&b.vy>=0){

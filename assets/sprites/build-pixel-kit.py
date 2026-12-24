@@ -270,7 +270,32 @@ def portraits():
     left, top, right, _ = signal.getbbox()
     call = head(signal, (left + 56, top - 8, left + 186, top + 122))
     rows.append(('nadia', [card(hush(call, (33, 39, 40, 46), (246, 166, 108, 255), (120, 58, 40, 255))), card(call)]))
+    # Puerto Cobalto: el Leviatán, con el visor apagado y encendido.
+    rows.append(('comprador', [card(leviathan(on)) for on in (False, True)]))
     return rows
+
+
+def leviathan(on):
+    """La cabeza del Leviatán, con el mismo casco y visor que su modelo de puerto-jefe.js."""
+    from modelo_pixel import Scene, flat, glow, paint
+    steel, orange = paint((122, 132, 156), 15, rust=.25, seed=5), paint((226, 122, 48), 13, rust=.2, seed=8)
+    dark = flat((44, 48, 62))
+    sc = Scene(SIZE, SIZE, (31, 60), yaw=-26, pitch=6, scale=.92)
+    sc.tube((0, -4, 0), (0, 8, 0), 13, dark, sides=16)
+    sc.box((-23, 23), (4, 38), (-20, 20), steel, taper=5)
+    sc.box((-18, 18), (4, 13), (18, 24), dark, taper=2)
+    for x in (-13, -6, 1, 8):
+        sc.box((x, x + 4), (5, 11), (24, 25), steel)
+    sc.box((-6, 6), (36, 47), (-16, 18), orange, taper=3)
+    for s in (-1, 1):
+        sc.tube((s * 21, 20, -4), (s * 29, 20, -4), 7, dark, sides=14)
+        sc.tube((s * 27, 24, -4), (s * 31, 50, -8), 3.4, orange, r2=1.2, sides=9)
+    sc.box((-21, 21), (27, 31), (17, 25), orange)
+    sc.box((-21, 21), (13, 16), (17, 25), orange)
+    sc.box((-18, 18), (16, 27), (17, 23), glow((255, 176, 92)) if on else flat((112, 40, 30)))
+    if on:
+        sc.box((-15, 15), (20, 24), (23, 24), glow((255, 246, 214)))
+    return sc.finish(56)
 
 
 def watcher(on):

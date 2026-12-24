@@ -7,24 +7,28 @@
   function write(store,data){try{store.setItem(key,JSON.stringify({version:1,...data}));return true;}catch{return false;}}
   const missionKeys=['one','two','three','four','five','six','seven','eight','nine','ten'];
   // Los especiales son desvíos opcionales y nunca abren una misión principal.
-  const previous={m1:[],m2:[1],m3:[2],m4:[2],m5:[3,4],m6:[5],m7:[5],m8:[6,7],m9:[8],m10:[9],fuga:[4],quimera:[5],tren:[8]};
-  function available(id,current,completed,fighterUnlocked,developer=false){
+  const previous={m1:[],m2:[1],m3:[2],m4:[2],m5:[3,4],m6:[5],m7:[5],m8:[6,7],m9:[8],m10:[9],fuga:[4],quimera:[5],tren:[8],puerto:[10]};
+  // Puerto Cobalto cierra el juego: pide las diez misiones y los premios de los otros tres especiales.
+  const everything=(completed,profile)=>missionKeys.every((_,i)=>completed.includes(i+1))&&!!profile?.heroUnlocked&&!!profile.arsenalUnlocked&&!!profile.owned?.includes('cloak');
+  function available(id,current,completed,fighterUnlocked,developer=false,all=false){
     if(developer)return true;
     if(id==='quimera')return !!fighterUnlocked;
     if(id==='fuga')return completed.includes(4);
     if(id==='tren')return !!fighterUnlocked&&completed.includes(8);
+    if(id==='puerto')return !!all;
     const level=Number(id.slice(1));
     return level===1||level===current||completed.includes(level)||!!previous[id]?.some(n=>completed.includes(n));
   }
   function profileAccess(store){
-    return {current:read(store)?.level||1,completed:completedMissions(store),fighter:!!root.ArcadeProgression?.load(store)?.fighterUnlocked,
+    const profile=root.ArcadeProgression?.load(store),completed=completedMissions(store);
+    return {current:read(store)?.level||1,completed,fighter:!!profile?.fighterUnlocked,all:everything(completed,profile),
       developer:!!root.ArcadeDeveloperMode?.active?.()};
   }
   function guardEntry(id){
     if(!root.document)return true;
     const store=root.ArcadeDeveloperMode?.storage(root.localStorage)||root.localStorage;
-    const {current,completed,fighter,developer}=profileAccess(store);
-    if(available(id,current,completed,fighter,developer)){
+    const {current,completed,fighter,developer,all}=profileAccess(store);
+    if(available(id,current,completed,fighter,developer,all)){
       const level=Number(id.slice(1));
       if(developer||!level||completed.includes(level)||!root.ArcadeShopUI?.prepareMission)return true;
       // Respetar puntos de control creados antes de introducir los requisitos.
@@ -76,5 +80,5 @@
   function transferSix(store,p,e,score,powers){return write(store,{level:6,arrival:true,...snapshot(p,e,score,powers)});}
   function transferSeven(store,p,e,score,powers){return write(store,{level:7,arrival:true,...snapshot(p,e,score,powers)});}
   function transferEight(store,p,e,score,powers){return write(store,{level:8,arrival:true,...snapshot(p,e,score,powers)});}
-  const api={previous,available,profileAccess,guardEntry,completedMissions,markCompleted,enterRoute,transferEight,transferSeven,transferSix,snapshot,read,write,transferFive,transferFour,transferThree,transfer,remember,first,inventory,loadout};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeCampaign=api;
+  const api={previous,everything,available,profileAccess,guardEntry,completedMissions,markCompleted,enterRoute,transferEight,transferSeven,transferSix,snapshot,read,write,transferFive,transferFour,transferThree,transfer,remember,first,inventory,loadout};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeCampaign=api;
 })(typeof window!=='undefined'?window:globalThis);

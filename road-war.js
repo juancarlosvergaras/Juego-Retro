@@ -2,6 +2,7 @@
  'use strict';
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
  const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize'):root.ArcadeArsenalPrize;
+ const Gold=typeof module!=='undefined'&&module.exports?require('./arsenal-key'):root.ArcadeGoldenKey;
  const A=typeof module!=='undefined'&&module.exports?require('./arsenal'):root.ArcadeArsenal;
  const turn=(typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics).jumpTurn;
  // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
@@ -129,7 +130,7 @@
   if(input.kick&&p.form==='soldier'&&s.ramWait<=0){s.ramWait=.6;burst(s,p.x+50,p.y-36,28,'claw');for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<65&&n.x-n.w/2<p.x+120&&n.x+n.w/2>p.x-30)damage(n,2*(p.damageBonus||1));event(s,'attack',{sound:'kick'});}
   if(!down||s.shootWait>0)return;
   const q={...p,y:p.form==='robot'?p.y:p.y-10,facing:1};const shot=p.form==='robot'?A.fireRobot(e,q):A.fire(e.inventory,q);if(!shot)return;
-  s.shootWait=shot.weapon.rate/(p.rateBonus||1);reload(e,s.shootWait);s.shotFlash=p.form==='tank'?.65:.12;event(s,'attack',{sound:p.form==='tank'?'rocket':SOUNDS[shot.weapon.slot||e.inventory.selected]||'pistol'});
+  s.shootWait=shot.weapon.rate/(p.rateBonus||1);reload(e,s.shootWait);s.shotFlash=p.form==='tank'?.65:.12;event(s,'attack',{sound:p.form==='tank'?'rocket':Gold.sound(SOUNDS[shot.weapon.slot||e.inventory.selected]||'pistol',p)});
   if(shot.weapon.range){for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<65&&n.x-n.w/2<p.x+115&&n.x+n.w/2>p.x)damage(n,shot.weapon.damage*(p.damageBonus||1));burst(s,p.x+65,p.y-40,35,'claw');}
   for(const b of shot.bullets){if(origin)Object.assign(b,origin);if(b.slot===9)b.groundLane=p.lane;s.bullets.push(b);}
  }
@@ -220,6 +221,7 @@
   for(const m of s.mines){m.age+=dt;m.life-=dt;m.x-=travel*5;if(m.age>.65&&Math.abs(m.x-p.x)<32&&Math.abs(m.y-p.lane)<25&&s.jump<38){hurt(s,p,e,2,m.x);m.life=0;burst(s,m.x,m.y-5,55);}}s.mines=s.mines.filter(m=>m.life>0&&m.x>-80);
   const prey=[...s.enemies,...(s.boss.active&&s.boss.phase!=='entry'?[s.boss]:[])];
   for(const b of s.bullets){
+   if(Gold.flame(b,s.bullets,prey,dt))continue;
    if(b.guided)Prize.steer(b,prey,dt);
    if(Prize.ride(b,dt)){if(b.life<=0)blast(s,b);continue;}
    if(b.limpet)b.age=(b.age||0)+dt;

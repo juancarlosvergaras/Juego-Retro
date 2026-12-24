@@ -196,7 +196,7 @@ test('la tarjeta bloqueada dice qué completar y no inicia la misión',()=>{
   assert.equal(Map.requirement('m5',nodes),'Completa una de las misiones 3 o 4 para abrir este mundo.');
   for(const id of ['m6','m7'])assert.equal(Map.requirement(id,nodes),'Completa la misión 5 para abrir este mundo.');
   assert.match(Map.requirement('quimera',nodes),/traje de luchador/);
-  assert.match(Map.requirement('fuga',nodes),/Furia en la Carretera/);assert.match(Map.requirement('tren',nodes),/Nueva York/);
+  assert.match(Map.requirement('fuga',nodes),/Furia en la Carretera/);assert.match(Map.requirement('tren',nodes),/Nueva York/);assert.match(Map.requirement('puerto',nodes),/diez misiones y los otros tres especiales/);
   assert.equal(Map.requirement('m8',nodes),'Completa una de las misiones 6 o 7 para abrir este mundo.');
   const source=read('mission-map.js'),css=read('mission-map.css');
   assert.match(source,/aria-disabled/);assert.match(source,/preventDefault\(\);e\.stopImmediatePropagation\(\)/);assert.match(source,/removeAttribute\('href'\)/);

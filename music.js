@@ -367,7 +367,25 @@
     drums:{kick:['x..x....x.x.....'],snare:['....X.......X.o.'],hat:['x.x.o.x.x.x.o.x.']},
     boss:{tempo:1.08,drums:{kick:['x..x..x.x.xx..xx'],snare:['....X.oo....X.oo'],hat:['xoxoxoxoxoxoxoXo']},layer:{voice:'stab',bars:['A3+E4 . A3+E4 . . E4+A4 . .','F3+C4 . . F3+C4 . G3+D4 . .']}}
   };
-  const themes=[obra,umbral,aire,carretera,abismo,centro,vacio,nuevaYork,quimera,fuga,expreso,marea,cenit];
+  const cobalto={
+    id:'cobalto',page:'puerto',title:'Lote trece',character:'Marcha de muelle sobre cadenas, bajo a contratiempo',
+    key:'C#',scale:'minor',tempo:132,bars:8, // C#m C#m A F#m | C#m B A G#m
+    tracks:{
+      bass:{voice:'bass',bars:[
+        'C#2 . C#3 C#2 - C#3 B2 .','C#2 . C#3 C#2 E2 - G#2 .','A2 . E3 A2 - E3 C#3 .','F#2 . C#3 F#2 A2 - B2 .',
+        'C#2 . C#3 C#2 - G#2 C#3 .','B2 . F#3 B2 - F#3 D#3 .','A2 . E3 A2 C#3 - E3 .','G#2 . D#3 G#2 B2 - D#3 .']},
+      lead:{voice:'lead',bars:[
+        'C#5 - . G#4 C#5 D#5 E5 -','D#5 C#5 B4 - G#4 - . .','A4 - C#5 E5 - D#5 C#5 .','F#4 A4 C#5 - B4 A4 G#4 -',
+        'C#5 - . G#4 C#5 E5 G#5 -','F#5 - D#5 B4 - D#5 F#5 .','E5 - C#5 A4 C#5 - E5 -','D#5 - B4 - G#4 - - .']},
+      comp:{voice:'stab',bars:['. . C#4+E4 . . C#4+E4 . .','. . C#4+E4 . . C#4+E4 . .','. . C#4+E4 . . A3+E4 . .','. . A3+C#4 . . A3+C#4 . .','. . C#4+E4 . . C#4+E4 . .','. . B3+F#4 . . B3+F#4 . .','. . A3+E4 . . A3+E4 . .','. . B3+D#4 . . B3+D#4 . .']}
+    },
+    // El platillo doble es el gancho de la grúa que golpea el riel.
+    drums:{kick:['x...x...x..xx...'],snare:['....X.......X..o'],hat:['..x...x...x...xX']},
+    boss:{tempo:1.1,
+      drums:{kick:['x..xx..xx..xx.xx'],snare:['....X..o....X.oo'],hat:['x.xox.xox.xox.xX']},
+      layer:{voice:'arp',level:1.1,bars:[x4('C#4 G#3 E4 G#3'),x4('C#4 G#3 E4 G#3'),x4('C#4 A3 E4 A3'),x4('C#4 A3 F#4 A3'),x4('C#4 G#3 E4 G#3'),x4('D#4 B3 F#4 B3'),x4('C#4 A3 E4 A3'),x4('D#4 B3 G#4 B3')]}}
+  };
+  const themes=[obra,umbral,aire,carretera,abismo,centro,vacio,nuevaYork,quimera,fuga,expreso,cobalto,marea,cenit];
   // Compás de acción, respuesta instrumental y cadencia de llegada escrita para cada misión.
   // Los espacios separan los cuatro tiempos del patrón de bombo.
   const arrangements={
@@ -383,7 +401,8 @@
     cenit:{voice:'stab',pulse:'X..x ..x. x.x. ..x.',answer:[0,5,10,14],fill:[9,12,14,15],cadence:['E5 A5 G5 E5 C5 D5 E5 G5','A5 - E5 - A4 - - -']},
     quimera:{voice:'pluck',pulse:'X..x ..o. ..x. x..o',answer:[3,6,9,14],fill:[9,12,15],cadence:['E4 G4 . A4 C5 B4 . G4','A4 . E4 G4 A4 - - -']},
     fuga:{voice:'arp',pulse:'X... x..x x... x.x.',answer:[2,7,11,14],fill:[10,13,14,15],cadence:['C#5 - F#5 A5 G#5 F#5 E5 C#5','F#5 - A5 - F#5 - - -']},
-    expreso:{voice:'stab',pulse:'X.x. x.x. X.x. x.xo',answer:[2,6,10,13],fill:[9,11,13,15],cadence:['F5 E5 D5 A4 Bb4 A4 G4 E4','D5 - A4 F4 D4 - - -']}
+    expreso:{voice:'stab',pulse:'X.x. x.x. X.x. x.xo',answer:[2,6,10,13],fill:[9,11,13,15],cadence:['F5 E5 D5 A4 Bb4 A4 G4 E4','D5 - A4 F4 D4 - - -']},
+    cobalto:{voice:'stab',pulse:'X... xo.. x..x x...',answer:[3,6,11,14],fill:[9,12,14,15],cadence:['E5 G#5 F#5 E5 D#5 E5 C#5 B4','C#5 - G#4 - C#5 - - -']}
   };
   function arrangementFor(theme){
     const root=theme.key+'4';
@@ -595,7 +614,7 @@
     let mission=0;try{mission=Number(doc?.getElementById('main-menu')?.dataset?.mission)||0;}catch{}
     if(mission>=1&&mission<=10)return themeFor(mission);
     const path=String(location?.pathname||'');
-    return /quimera/i.test(path)?quimera:/fuga/i.test(path)?fuga:/tren(\.|$)/i.test(path)?expreso:null;
+    return /quimera/i.test(path)?quimera:/fuga/i.test(path)?fuga:/tren(\.|$)/i.test(path)?expreso:/puerto(\.|$)/i.test(path)?cobalto:null;
   }
   // Deslizador «Volumen de música»: hermano del bloque de efectos en #menu-sound.
   // Solo se inserta cuando el bloque de efectos ya está ahí: antes de eso los

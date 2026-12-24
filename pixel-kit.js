@@ -98,7 +98,7 @@
   }
 
   // ── Retratos de la radio ──
-  const FACE=64,faces={vega:0,cap:1,capataz:2,negro:3,comandante:4,ines:5,policia:6,obrero:7,rey:8,reyvivo:9,voz:10,heraldo:11,centinela:12,convoy:13,capitan:14,megafonia:15,soberano:16,contramaestre:17,cenit:18,testigo:19,notario:20,hollin:21,nadia:22};
+  const FACE=64,faces={vega:0,cap:1,capataz:2,negro:3,comandante:4,ines:5,policia:6,obrero:7,rey:8,reyvivo:9,voz:10,heraldo:11,centinela:12,convoy:13,capitan:14,megafonia:15,soberano:16,contramaestre:17,cenit:18,testigo:19,notario:20,hollin:21,nadia:22,comprador:23};
   let sheet=null;
   function portraitSheet(){if(!sheet&&root.Image){sheet=new root.Image();sheet.src='assets/sprites/retratos-radio-v2.webp';}return sheet;}
   // «VEGA · PILOTO», «EL CAPATAZ», «EL COMANDANTE»… → retrato. Sin retrato, null.
@@ -106,7 +106,7 @@
     const name=speaker.toLowerCase();
     if(name.includes('vega'))return 'vega';if(name.includes('notario'))return 'notario';if(name.includes('hollín'))return 'hollin';if(name.includes('nadia'))return 'nadia';if(name.includes('cénit'))return 'cenit';if(name.includes('canal abierto'))return 'testigo';if(name.includes('cap dollar'))return 'cap';if(name.includes('contramaestre'))return 'contramaestre';if(name.includes('capataz')||name.includes('lobo blanco'))return 'capataz';
     if(name.includes('lobo negro'))return 'negro';if(name.includes('comandante'))return 'comandante';if(name.includes('policía'))return 'policia';if(/in[eé]s/.test(name))return 'ines';
-    if(name.includes('voz bajo la tierra'))return 'voz';if(name.includes('heraldo'))return 'heraldo';if(name.includes('centinela'))return 'centinela';if(name.includes('jefe del convoy'))return 'convoy';if(name.includes('capitán del abismo'))return 'capitan';if(name.includes('megafonía del centro'))return 'megafonia';if(name.includes('voz del vacío'))return 'soberano';
+    if(name.includes('voz bajo la tierra'))return 'voz';if(name.includes('heraldo'))return 'heraldo';if(name.includes('centinela'))return 'centinela';if(name.includes('jefe del convoy'))return 'convoy';if(name.includes('capitán del abismo'))return 'capitan';if(name.includes('megafonía del centro')||name.includes('la subasta'))return 'megafonia';if(name.includes('el comprador'))return 'comprador';if(name.includes('voz del vacío'))return 'soberano';
     if(/\brey\b/.test(name))return name.includes('putrefacto')?'reyvivo':'rey';return null;
   }
   function portrait(c,id,x,y,size=FACE,frame=0){

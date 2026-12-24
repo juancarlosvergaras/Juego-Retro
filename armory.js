@@ -9,9 +9,9 @@
   function ammoCost(slot){return slot===3?prices[3]:Math.max(50,Math.round(prices[slot]*.4/50)*50);}
   function offer(inv,slot){
     const w=Arsenal.weapons[slot];if(!w||!prices[slot])return null;
-    const owned=inv.owned.includes(slot),have=inv.ammo[slot]||0,limit=w.ammo===null?null:w.ammo*AMMO_PACKS;
+    const free=!!root.ArcadeGoldenKey?.active?.(),owned=inv.owned.includes(slot),have=inv.ammo[slot]||0,limit=w.ammo===null?null:w.ammo*AMMO_PACKS;
     const full=owned&&(w.ammo===null||have>=limit);
-    return{slot,name:w.name,note:root.ArcadeArsenalPrize?.active?.()&&root.ArcadeArsenalPrize.NOTES[slot]||notes[slot],owned,full,kind:owned?'ammo':'weapon',cost:owned?ammoCost(slot):prices[slot],pack:w.ammo,have,limit,
+    return{slot,name:w.name,note:root.ArcadeArsenalPrize?.active?.()&&root.ArcadeArsenalPrize.NOTES[slot]||free&&root.ArcadeGoldenKey.NOTES[slot]||notes[slot],owned,full,kind:owned?'ammo':'weapon',cost:free?0:owned?ammoCost(slot):prices[slot],pack:w.ammo,have,limit,
       stats:{damage:w.impact||w.damage*(w.pellets||1),rate:1/w.rate,reach:w.range?w.range/8:w.speed*(w.life||1.8)/60}};
   }
   function offers(inv){return [2,3,4,5,6,7,8,9].map(slot=>offer(inv,slot));}

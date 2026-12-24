@@ -85,7 +85,9 @@
   function part(c,name,x,y,k=1){if(!ready()){load();return false;}const [sx,sy,w,h,ox,oy]=rects[name];c.drawImage(sheet,sx,sy,w,h,x-ox*k,y-oy*k,w*k,h*k);return true;}
   function icon(c,slot,x,y){const name={6:'launcher_icon',9:'idle_icon'}[slot];if(!on||!name||!ready())return false;const [sx,sy,w,h]=rects[name];c.drawImage(sheet,sx,sy,w,h,Math.round(x)-22,Math.round(y)-17,w,h);return true;}
   function held(c,slot,recoil=0){return slot===6?part(c,'launcher_game',POSE[0]+5-recoil,POSE[1]+4,.9):slot===9?part(c,'idle_game',16,0):false;}
+  const Gold=()=>root.ArcadeGoldenKey;
   function projectile(c,b,size=1){
+    if(Gold()?.projectile(c,b,size))return true;
     if(b.enemy||!b.guided&&!b.limpet||!ready())return false;
     c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(b.x),Math.round(b.y));
     if(b.guided){

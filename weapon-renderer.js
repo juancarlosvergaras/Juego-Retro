@@ -149,13 +149,14 @@
       const draw=age<.16?Math.max(0,1-age/.16):Math.min(1,(age-.16)/.44);
       ctx.strokeStyle='#442d23';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(20,-15);ctx.lineTo(25,-8);ctx.lineTo(26,0);ctx.lineTo(25,8);ctx.lineTo(20,15);ctx.stroke();
       ctx.strokeStyle='#be8d4b';ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle='#dfd9b2';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(20,-15);ctx.lineTo(20-draw*10,0);ctx.lineTo(20,15);ctx.stroke();
-      if(age>.2){const nock=20-draw*10;rect(nock,0,32-nock,1,'#d5c18a');rect(30,-1,3,3,'#d5ddd4');rect(nock,-2,3,1,'#9da991');rect(nock,2,3,1,'#9da991');}
+      if(age>.2){const nock=20-draw*10;rect(nock,0,32-nock,1,'#d5c18a');rect(30,-1,3,3,'#d5ddd4');rect(nock,-2,3,1,'#9da991');rect(nock,2,3,1,'#9da991');if(p.goldenKey)root.ArcadeGoldenKey?.tip(ctx,32,2,(root.performance?.now?.()??0)/1000);}
       if(!e.pickup){const nock=20-draw*10;rect(nock-2,-2,4,4,'#303421');rect(nock-1,-1,3,2,'#77794a');}
-    }else if(slot===8){rect(4,0,14,5,'#7f5531');rect(12,-3,14,5,'#3a454c');rect(14,-2,11,1,'#a4b6bd');rect(20,-9,3,18,'#172329');rect(21,-8,1,16,'#af8654');rect(22,-7,2,14,'#34434a');if(age>.22)rect(11,-1,16,1,'#e2ca94');}
+    }else if(slot===8){rect(4,0,14,5,'#7f5531');rect(12,-3,14,5,'#3a454c');rect(14,-2,11,1,'#a4b6bd');rect(20,-9,3,18,'#172329');rect(21,-8,1,16,'#af8654');rect(22,-7,2,14,'#34434a');if(age>.22){rect(11,-1,16,1,'#e2ca94');if(p.goldenKey)root.ArcadeGoldenKey?.tip(ctx,27,1,(root.performance?.now?.()??0)/1000);}}
     else if(slot===9){if(age>.3&&!(p.arsenalUnlocked&&root.ArcadeArsenalPrize?.held(ctx,9))){rect(13,-4,7,8,'#233425');rect(14,-3,5,6,'#8a9654');rect(15,-6,3,2,'#b5bba3');}}
     else{
       const ink='#121c20',steel='#506369',light='#9daea7',wood='#795335';
-      if(slot===3){
+      if((slot===3||slot===5)&&p.goldenKey&&root.ArcadeGoldenKey?.held(ctx,slot,recoil,age)){
+      }else if(slot===3){
         rect(15,-3,11,4,ink);rect(16,-2,9,2,steel);rect(17-recoil,-3,8,1,light);
         rect(16,1,4,5,ink);rect(17,1,2,4,wood);rect(20,1,3,3,ink);rect(21,1,1,1,'#a5a28a');rect(24,-4,1,1,ink);
       }else if(slot===4){
@@ -174,9 +175,9 @@
         rect(-4,-3,3,5,ink);rect(23,-4,3,7,ink);rect(23,-3,2,5,'#929b76');rect(7,-4,2,7,'#242c26');rect(19,-4,2,7,'#242c26');
         rect(10,2,4,4,ink);rect(11,2,2,3,'#796044');rect(12,-6,5,2,ink);rect(13,-6,3,1,light);
       }
-      if(age<.1){
+      if(age<.1&&!(p.goldenKey&&root.ArcadeGoldenKey?.flash(ctx,slot,age))){
         const burst=slot===4||slot===6?1.35:1;
-        ctx.save();const long=slot===6&&p.arsenalUnlocked;ctx.translate(long?43:27,long?5:0);ctx.scale(burst,burst);
+        ctx.save();const long=slot===6&&p.arsenalUnlocked,heavy=slot===5&&p.goldenKey;ctx.translate(long?43:heavy?41:27,long?5:heavy?2:0);ctx.scale(burst,burst);
         rect(0,-4,10,8,'#f07120');rect(4,-6,5,12,'#ffb631');rect(8,-2,7,4,'#ffb631');
         rect(0,-2,10,4,'#fff4b2');rect(2,-3,4,6,'#fffbe3');
         if(slot===6){const back=long?-50:-33;rect(back,-3,7,6,'#ffb631');rect(back-3,-1,6,2,'#fff0a0');}
@@ -192,8 +193,8 @@
     ctx.restore();
     return h+24;
   }
-  function icon(canvas,slot,x=22,y=17){const paint=()=>{const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);pickup(c,slot,x,y);};paint();if(slot===6||slot===9)root.ArcadeArsenalPrize?.watch(canvas,paint);}
-  function pickup(ctx,slot,x,y){if(root.ArcadeArsenalPrize?.icon(ctx,slot,x,y))return;ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(itemSprite(slot),Math.round(x)-22,Math.round(y)-17);ctx.restore();}
+  function icon(canvas,slot,x=22,y=17){const paint=()=>{const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);pickup(c,slot,x,y);};paint();if(slot===6||slot===9)root.ArcadeArsenalPrize?.watch(canvas,paint);else if(root.ArcadeGoldenKey?.NAMES[slot])root.ArcadeGoldenKey.watch(canvas,paint);}
+  function pickup(ctx,slot,x,y){if(root.ArcadeArsenalPrize?.icon(ctx,slot,x,y)||root.ArcadeGoldenKey?.icon(ctx,slot,x,y,itemSprite(slot)))return;ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(itemSprite(slot),Math.round(x)-22,Math.round(y)-17);ctx.restore();}
   // A melee pose already includes its blade. Traversal, falling and the
   // slide also have their own hand drawings.
   function drawEquipped(ctx,p,e,mode){

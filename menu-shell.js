@@ -23,7 +23,7 @@
     return m.n===1?'<button class="secondary mission-card" data-start-level="1">'+body+'</button>':'<a class="secondary mission-card" href="'+m.href+'?entry=select">'+body+'</a>';
   }
   function markup(mission){
-    const here=mission==='quimera'?{n:1,title:'Distrito Quimera',help:'Cruza el muelle a golpes, vence al Lobo Negro y al artillero, y saca al turno de noche del laboratorio de Varela.'}:mission==='fuga'?{n:2,title:'Fuga del Sol',help:'Conduce y dispara por la costa, destruye la cisterna y detén al Notario en Puerto Medianoche.'}:mission==='tren'?{n:3,title:'Expreso 13',help:'Cruza la estación, sube al tren antes de que cierre, pelea coche por coche y vence a Hollín en su taller.'}:missions.find(m=>m.n===mission)||missions[0];
+    const here=mission==='quimera'?{n:1,title:'Distrito Quimera',help:'Cruza el muelle a golpes, vence al Lobo Negro y al artillero, y saca al turno de noche del laboratorio de Varela.'}:mission==='fuga'?{n:2,title:'Fuga del Sol',help:'Conduce y dispara por la costa, destruye la cisterna y detén al Notario en Puerto Medianoche.'}:mission==='tren'?{n:3,title:'Expreso 13',help:'Cruza la estación, sube al tren antes de que cierre, pelea coche por coche y vence a Hollín en su taller.'}:mission==='puerto'?{n:4,title:'Puerto Cobalto',help:'Apunta y dispara desde quince posiciones del puerto, no hieras a los inocentes, derriba al Coloso y desmonta a Leviatán pieza a pieza.'}:missions.find(m=>m.n===mission)||missions[0];
     return '<div class="menu-art" aria-hidden="true"></div>'
       +'<div class="menu-content">'
       +'<div class="menu-brand"><span class="eyebrow">UNA CACERÍA. DIEZ MISIONES.</span><h1>CAP <span>DOLLAR</span></h1><p>THE HUNTER</p></div>'
@@ -53,7 +53,7 @@
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
   const layer=root.document.getElementById('main-menu');
   if(layer&&!layer.querySelector('[data-menu-page]')){
-    layer.innerHTML=markup(['fuga','quimera','tren'].includes(layer.dataset.mission)?layer.dataset.mission:Number(layer.dataset.mission)||1);
+    layer.innerHTML=markup(['fuga','quimera','tren','puerto'].includes(layer.dataset.mission)?layer.dataset.mission:Number(layer.dataset.mission)||1);
     layer.setAttribute('aria-label','Menú');
   }
   root.ArcadeMenuShell=api;

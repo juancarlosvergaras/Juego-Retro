@@ -14,7 +14,8 @@
     bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno',diver:'Buzo',sub:'Minisubmarino',shark:'Tiburón',squid:'Calamar',warden:'Antidisturbios',
     patrol:'Patrullera',gunboat:'Cañonera',drone:'Dron',sentinel:'Centinela aéreo',
     batter:'Matón',foreman:'Capataz',jet:'Aerosoldado',infected:'Infectado',robot:'Autómata',blackWolf:'Lobo Negro',gunner:'Artillero',scientist:'Doctor Varela',lizard:'Quimera',
-    sedan:'Escolta',gunCar:'Coche con torreta',truck:'Camión del Consorcio',tanker:'Cisterna'};
+    sedan:'Escolta',gunCar:'Coche con torreta',truck:'Camión del Consorcio',tanker:'Cisterna',
+    soldado:'Soldado',granadero:'Granadero',guardia:'Antidisturbios',alien:'Alienígena',capitan:'Capitán alienígena',zombi:'Zombi soldado',obrero:'Estibador zombi',electrico:'Zombi eléctrico',centinela:'Centinela'};
   // Los vehículos y lo que nada comparten `kind` y se distinguen por `type`.
   const nameOf=unit=>NAMES[unit.kind]||NAMES[unit.type]||'Enemigo';
   const STREAK=3.2,STREAKS=['','','DOBLE','TRIPLE','CUÁDRUPLE'];

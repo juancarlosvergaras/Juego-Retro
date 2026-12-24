@@ -37,7 +37,7 @@
       const node=el('article','shop-card '+tone+(state.flash===(item.slot?'w'+item.slot:item.id)?' bought':'')),info=el('div','shop-info'),button=el('button','shop-buy');
       info.append(el('strong','',title));if(meta)info.append(meta);info.append(el('p','',body),el('small','shop-availability',status));
       button.type='button';button.disabled=disabled;if(item.id)button.dataset.upgrade=item.id;if(item.slot)button.dataset.weapon=item.slot;
-      if(price!==null)button.append(el('span','shop-price','◈ '+money(price)));button.append(el('small','',label));button.onclick=onClick;
+      if(price!==null)button.append(el('span','shop-price',price?'◈ '+money(price):'Llave de oro'));button.append(el('small','',label));button.onclick=onClick;
       node.append(art(item),info,button);grid.append(node);};
     if(!state.permanent&&active==='armory'){
       const list=root.ArcadeArmory.offers(inventory),top={damage:Math.max(...list.map(o=>o.stats.damage)),rate:Math.max(...list.map(o=>o.stats.rate)),reach:Math.max(...list.map(o=>o.stats.reach))};
@@ -48,10 +48,10 @@
       return;
     }
     for(const c of catalog.filter(c=>state.permanent?c.kind==='upgrade':active==='powers'?c.kind==='power':c.kind!=='power')){
-      const level=profile.levels[c.id]||0,owned=profile.owned.includes(c.id),equipped=profile.equipped===c.id,full=c.kind==='upgrade'?level>=c.max:c.kind==='shield'?profile.shield>=10:owned,can=wallet>=c.cost,reward=c.rewardOnly&&!owned;
+      const level=profile.levels[c.id]||0,owned=profile.owned.includes(c.id),equipped=profile.equipped===c.id,full=c.kind==='upgrade'?level>=c.max:c.kind==='shield'?profile.shield>=10:owned,cost=root.ArcadeProgression.price(profile,c.cost),can=wallet>=cost,reward=c.rewardOnly&&!owned;
       const meta=c.kind==='upgrade'?pips(level,c.max):c.kind==='shield'?pips(profile.shield,10):null;
-      card(c,{title:c.name,meta,body:c.text,price:owned||full||reward?null:c.cost,label:reward?(c.rewardLabel||'Recompensa · Misión 7'):owned?(equipped?'Equipado':'Equipar'):full?'Al máximo':'Comprar',disabled:reward||(owned?equipped:full||!can),
-        status:reward?(c.rewardHint||'Derrota al Soberano'):owned?'Poder adquirido':full?'Mejora completa':can?'Puedes comprarlo':'Te faltan '+money(c.cost-wallet)+' puntos',tone:equipped?'equipped':owned?'owned':full?'maxed':reward?'locked':can?'affordable':'locked',onClick:()=>owned?state.onEquip(c.id):state.onBuy(c.id)});
+      card(c,{title:c.name,meta,body:c.text,price:owned||full||reward?null:cost,label:reward?(c.rewardLabel||'Recompensa · Misión 7'):owned?(equipped?'Equipado':'Equipar'):full?'Al máximo':'Comprar',disabled:reward||(owned?equipped:full||!can),
+        status:reward?(c.rewardHint||'Derrota al Soberano'):owned?'Poder adquirido':full?'Mejora completa':can?'Puedes comprarlo':'Te faltan '+money(cost-wallet)+' puntos',tone:equipped?'equipped':owned?'owned':full?'maxed':reward?'locked':can?'affordable':'locked',onClick:()=>owned?state.onEquip(c.id):state.onBuy(c.id)});
     }
   }
   function permanent(host,profile,store,level,onChange){

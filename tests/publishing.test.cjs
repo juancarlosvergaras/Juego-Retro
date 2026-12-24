@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
-const pages=['index.html','level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html','quimera.html','fuga.html','tren.html'];
+const pages=['index.html','level-two.html','level-three.html','level-four.html','level-five.html','level-six.html','level-seven.html','level-eight.html','quimera.html','fuga.html','tren.html','puerto.html'];
 test('hashed files are served as immutable and the documents are always revalidated',()=>{
  const install=fs.readFileSync('deployment/install.py','utf8');
  assert.match(install,/location ~\* "\\\\\.\[0-9a-f\]\{16\}\\\\\.\(\?:js\|css\|png\|webp\|jpg\|ogg\|mp3\|wav\)\$"/,'one rule covers every content-addressed file');
@@ -18,7 +18,7 @@ test('both packagers follow the missions linked from the shared menu',()=>{
  assert.ok(node.includes(".html)(?:[?#][^\"']*)?[\"']/g"),'build.cjs follows page links found in scripts');
  const shell=fs.readFileSync('menu-shell.js','utf8');
  for(const page of pages.slice(1,8))assert.ok(shell.includes("'"+page+"'"),page+' is reachable from the menu');
- const map=fs.readFileSync('mission-map.js','utf8');assert.ok(map.includes("'quimera.html'")&&map.includes("'fuga.html'")&&map.includes("'tren.html'"));
+ const map=fs.readFileSync('mission-map.js','utf8');assert.ok(map.includes("'quimera.html'")&&map.includes("'fuga.html'")&&map.includes("'tren.html'")&&map.includes("'puerto.html'"));
 });
 test('every page declares its icons and the manifest lists installable ones',()=>{
  for(const page of pages){const html=fs.readFileSync(page,'utf8');

@@ -1,0 +1,18 @@
+/* Puerto Cobalto usa el mismo marco que las demás misiones; aquí solo va lo propio del tiro en primera persona. */
+.mission-puerto #level-two{background:#1a1230}
+.mission-puerto .port-play #level-two{cursor:none}
+.port-cinematic>.hud,.port-cinematic>#power-wheel,.port-cinematic>.combat-hud,.port-cinematic>#challenge-status,.port-cinematic>#context-two,.port-cinematic>.touch-two{visibility:hidden}
+.mission-puerto .vehicle-slots{grid-template-columns:repeat(6,minmax(0,1fr))}
+.mission-puerto .vehicle-slots .slot-ammo{white-space:nowrap}
+.mission-puerto .touch-two button{overflow-wrap:normal;hyphens:none;letter-spacing:-.02em}
+@media(max-width:720px){.mission-puerto .vehicle-slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:721px) and (min-aspect-ratio:2/1){:root:not(.mobile-play) .mission-puerto .weapon-dock .vehicle-slots{grid-template-columns:1fr}
+ :root:not(.mobile-play) .mission-puerto .vehicle-slots button{grid-template-columns:1fr;justify-items:center;gap:2px}
+ :root:not(.mobile-play) .mission-puerto .vehicle-slots canvas{grid-row:auto}
+ :root:not(.mobile-play) .mission-puerto .vehicle-slots .slot-name{justify-self:center;font-size:11px}
+ :root:not(.mobile-play) .mission-puerto .vehicle-slots .slot-ammo{display:none}}
+/* Los enemigos ocupan el centro: la radio va en la esquina y los avisos, bajo el objetivo. */
+@media(min-width:721px){
+ :root:root:root:root:root:not(.mobile-play) body.mission-puerto .game-card #radio{left:14px;right:auto;top:14px;width:min(400px,40%);transform:none}
+ :root:root:root:root:root:not(.mobile-play) body.mission-puerto .game-card .port-cinematic #radio{left:auto;right:14px;top:52px}
+ :root:not(.mobile-play) .mission-puerto #context-two{top:96px;bottom:auto}}

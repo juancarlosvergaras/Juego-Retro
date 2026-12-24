@@ -89,7 +89,7 @@
 .overlay-panel:has(#shop:not([hidden])){width:min(900px,96%);max-width:none;max-height:94%;overflow:auto}
 #shop .shop-summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 16px;background:linear-gradient(120deg,#1b2c3a,#22313b);border-color:#d9a94e}
 #shop .shop-summary h3{grid-column:1;font-size:15px;letter-spacing:1px}
-#shop .shop-summary #shop-balance{grid-column:2;grid-row:1/3;font:700 22px Consolas,monospace;color:#ffd98a;text-align:right;white-space:nowrap}
+#shop .shop-summary #shop-balance{grid-column:2;grid-row:1/3;font:700 22px Consolas,monospace;color:#ffd98a;text-align:right;text-wrap:balance;max-width:26ch}
 #shop .shop-summary #shop-balance::before{content:'◈ ';color:#f7b64c}
 #shop .shop-summary p{grid-column:1;margin:0}
 #shop .shop-summary #shop-message{grid-column:1/3;padding-top:4px}

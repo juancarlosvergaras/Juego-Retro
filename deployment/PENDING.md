@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261225T185945Z
+
+Puerto Cobalto con los enemigos de las misiones, voladores bajo techo, contenedores completos y el recorrido corregido. Pasaron las 1.280 pruebas y se verificaron los 685 archivos públicos. [Cambios y verificación](releases/20261225T185945Z.md).
+
 ## Publicado en Mac mini · 20261224T224003Z
 
 Los rótulos del mapa ya no se pisan. Pasaron las 1.276 pruebas y se verificaron los 685 archivos públicos. [Cambios y verificación](releases/20261224T224003Z.md).

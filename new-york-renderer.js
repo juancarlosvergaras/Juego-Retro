@@ -240,6 +240,7 @@
   function closing(c,s,powers){
    const t=s.ending,from=s.exit||player,cut=Stage.ending(t,from,s.boss.x),C=Stage.CUES,quake=t<C.fall+.8?1:0;
    c.save();c.translate(quake?Math.round(Math.sin(t*41)*1.6):0,-Math.round(cut.camera.y));
+   if(cut.zoom>1){c.translate(cut.pan,518*(1-cut.zoom));c.scale(cut.zoom,cut.zoom);}
    district(c,s,0,true);
    for(const [at,x,y,r]of RUIN)if(t>at&&t<at+.95)root.ArcadeImpact.draw(c,{x:s.boss.x+x,y:FLOOR-y,radius:r,life:.95-(t-at),duration:.95});
    if(cut.settle>0){for(const [i,x]of [-62,8,70].entries()){root.ArcadeImpact.smoke(c,s.boss.x+x,FLOOR-34-i%2*16,s.time+i*.7,.8*cut.settle);Cars.flame(c,s.boss.x+x,FLOOR-22-i%2*10,2,Math.floor(s.time*9+i*1.7));}}

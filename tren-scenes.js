@@ -14,7 +14,7 @@
   function rails(c,v,t,speed,y,k,swept=true){const img=images.tTrack;if(!img)return;const w=1200*k;for(let x=-((t*speed)%w);x<v.w;x+=w)c.drawImage(img,0,swept?96:0,1200,96,Math.round(x),y,Math.ceil(w),96*k);}
   const load={tHall:'assets/worlds/tren-vestibulo.webp',tPlatform:'assets/worlds/tren-anden.webp',tYard:'assets/worlds/tren-patio.webp',tShop:'assets/worlds/tren-taller.webp',tLand:'assets/worlds/tren-paisaje.webp',tTrack:'assets/sprites/tren-via.webp',tSide:'assets/sprites/tren-fachada.webp',
     tCoach:'assets/sprites/tren-pasajeros.webp',tDiner:'assets/sprites/tren-restaurante.webp',tFront:'assets/sprites/tren-frente.webp',tDriver:'assets/sprites/tren-maquinista.webp',tThings:'assets/sprites/tren-objetos.webp',tPrize:'assets/sprites/armas-premio.webp',tInspector:'assets/sprites/tren-revisor.webp',tVehicles:'assets/sprites/tren-vehiculos.webp',
-    tCivil:'assets/sprites/civiles-huyendo-v2.png',tCap:'assets/sprites/quimera-fighter.png',tBatter:'assets/sprites/quimera-pasos-batter.webp',tForeman:'assets/sprites/quimera-pasos-foreman.webp'};
+    tCivil:'assets/sprites/puerto-civiles.webp',tCap:'assets/sprites/quimera-fighter.png',tBatter:'assets/sprites/quimera-pasos-batter.webp',tForeman:'assets/sprites/quimera-pasos-foreman.webp'};
   Scenes.register('tren',load,[
     // 1 · El tablero vacío; al fondo, el andén 13 carga una caja que late.
     {id:'anden',dur:7,draw(c,t,v){
@@ -36,7 +36,8 @@
       // Marco de la ventana y consola con las palancas, delante.
       c.fillStyle='#0c0e18';c.fillRect(0,0,v.w,v.h*.10);c.fillRect(0,v.h*.80,v.w,v.h*.2);for(const at of [.02,.5,.97]){c.fillStyle='#0c0e18';c.fillRect(v.w*at-13,0,26,v.h);c.fillStyle='#2b3042';c.fillRect(v.w*at-13,0,4,v.h);}c.fillStyle='#343a50';c.fillRect(0,v.h*.80,v.w,5);
       const pull=ease(clamp((t-3.2)/.5));for(let i=0;i<7;i++){const lx=v.w*(.50+i*.07),lean=(i===2?-.5+pull:.34)*.7,ly=v.h*.84;c.strokeStyle='#0a0c14';c.lineWidth=13;c.lineCap='round';c.beginPath();c.moveTo(lx,ly);c.lineTo(lx+Math.sin(lean)*104,ly-Math.cos(lean)*104);c.stroke();c.strokeStyle=i===2?'#d8a24c':'#7d8498';c.lineWidth=6;c.stroke();c.fillStyle=i===2?'#e2543c':'#3c4258';c.beginPath();c.arc(lx+Math.sin(lean)*108,ly-Math.cos(lean)*108,10,0,7);c.fill();}
-      root.ArcadeStorySprites?.draw(c,'nadia',1/11+.01,v.w*.37+pull*10,floor+96,v.h*.74);
+      // Nadia respira, se inclina sobre la palanca y tira de ella con todo el cuerpo.
+      const lean=Math.sin(Math.PI*ease(clamp((t-2.5)/1.3)));c.save();c.translate(v.w*.37+pull*14,floor+96);c.rotate(.07*lean-.03*pull);c.scale(1,1+.008*Math.sin(t*2.6)-.02*lean);root.ArcadeStorySprites?.draw(c,'nadia',1/11+.01,0,0,v.h*.74);c.restore();
       glow(c,v.w*.64,v.h*.66,120,pull>.5?'120,255,150':'255,80,60',.7);vignette(c,v,.95);}},
     // 3 · El coche en marcha: pasajeros sentados y la caja en el pasillo.
     {id:'coche',dur:7.2,draw(c,t,v){
@@ -44,7 +45,9 @@
       const flick=Math.sin(t*23)>.94?.5:1;if(images.tCoach){const w=1200*k,x=-(w-v.w)*(.2+t*.03);c.drawImage(images.tCoach,Math.round(x),Math.round(top+Math.sin(t*9)*1.2),Math.round(w),Math.round(540*k));for(const l of [146,438,730,1022])glow(c,x+l*k,top+100*k,170*k,'255,214,140',.44*flick);}
       const floor=v.h*.86,sway=Math.sin(t*2.1)*4;
       // Civiles del reparto, a contraluz, mirando la caja.
-      if(images.tCivil)for(let i=0;i<4;i++){const cw=256,ch=256,row=[0,2,3,0][i],px=v.w*[.13,.27,.76,.90][i]+sway,size=212;c.save();c.translate(px,floor+8);if(i<2)c.scale(-1,1);floorShade(c,0,0,60);c.drawImage(images.tCivil,cw+1,row*ch,cw-2,ch,-size/2,-size*.98,size,size);c.restore();}
+      if(images.tCivil)for(const [i,[base,fx]] of [[0,.13],[176,.28],[88,.75],[264,.90]].entries()){
+        // Agachados junto a la caja; cuando entra el revisor, uno tras otro levantan las manos.
+        const up=t>4.6+i*.22,n=base+(up?20:36)+Math.floor(t*(up?15:9)+i*5)%16,px=v.w*fx+sway,size=296;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(px),Math.round(floor+8));if(i>1)c.scale(-1,1);floorShade(c,0,0,60);c.drawImage(images.tCivil,n%16*128,Math.floor(n/16)*128,128,128,-size/2,-size*.92,size,size);c.restore();}
       floorShade(c,v.w*.52,floor+16,140);prize(c,'chest_shut',v.w*.52+sway*.4,floor-76,270);const beat=.55+.45*Math.max(0,Math.sin(t*4.2));glow(c,v.w*.52,floor-110,170*beat+40,'116,236,255',.8*beat);
       const near=ease(clamp((t-3.6)/2.6));if(near>0)person(c,'tInspector',2,2+Math.sin(t*2)*1.2+1.2,v.w*(1.2-.30*near),floor+70,380,-1);
       vignette(c,v,1);}},
@@ -56,7 +59,7 @@
         glow(c,v.w*.76,v.h*.62,300,'255,130,60',.55+.1*Math.sin(t*9));cut(c,images.tThings,[264,0,72,52],v.w*.68,floor-64,190);floorShade(c,v.w*.42,floor,120);driver(c,0,swing<.45?0:pose,v.w*.42,floor,v.h*.62);
         if(hit){const u=(swing-.62)/.18;for(let i=0;i<22;i++){const a=-Math.PI*hash(i+Math.floor(t/1.5)*30),r=u*(60+hash(i+7)*170);glow(c,v.w*.62+Math.cos(a)*r,floor-110+Math.sin(a)*r+u*u*50,7,'255,206,120',1-u*.6);}flash(c,v,(1-u)*.22,'255,190,120');}
         smoke(c,v.w*.9,floor-60,t,5,1.2,'#3a2c30');vignette(c,v,1);return;}
-      const a=t-cutAt;plate(c,images.tHall,v,{band:[0,40,960,500],u:.1+a*.03,vy:.75,zoom:1.06});const floor=v.h*.94,x=v.w*(.18+.07*a);floorShade(c,x,floor,90);person(c,'tCap',a<2.2?1:2,a<2.2?a*11:2+Math.sin(a*3)*1.4+1.4,x,floor,310,1);
+      const a=t-cutAt;plate(c,images.tHall,v,{band:[0,40,960,500],u:.1+a*.03,vy:.75,zoom:1.06});const floor=v.h*.94,go=Math.min(a,4.8),x=v.w*(.10+.085*go);floorShade(c,x,floor,90);person(c,'tCap',go<4.8?1:0,go<4.8?(a*11)%12:(a*8)%12,x,floor,300,1);
       glow(c,0,v.h*.5,360,'255,214,150',.4);vignette(c,v,.95);}}
   ]);
 })(window);

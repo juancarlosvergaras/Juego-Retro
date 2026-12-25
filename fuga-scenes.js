@@ -60,7 +60,7 @@
       shoot(c,v,s,1.08,.75);flash(c,v,clamp(1-Math.abs(t-2.9)*4)*.28,'150,250,240');vignette(c,v,.9);}},
     // 4 · El mirador: el mismo cuadro con el que empieza la llegada.
     {id:'mirador',dur:7,draw(c,t,v){
-      const s=state('mirador',()=>Road.create());if(film){s.age=t;const pose=Stage.intro(0);Stage.applyIntro(s,0,0);film.cast.intro(s,pose);}
+      const s=state('mirador',()=>Road.create());if(film){s.age=t;const pose=Stage.intro(0);Stage.applyIntro(s,0,0);Object.assign(pose.hero,{time:t,look:t>.9&&t<6.2});film.cast.intro(s,pose);}
       shoot(c,v,s,1+.10*(1-ease(clamp(t/6.4))),.7);}}
   ]);
   root.ArcadeFugaScenes={prepare};

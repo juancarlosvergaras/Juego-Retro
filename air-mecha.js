@@ -39,14 +39,21 @@
   // Embers break away and climb.
   for(let i=0;i<3;i++){const u=(time*(.9+i*.2)+rnd(seed+i))%1;c.fillStyle=u<.5?'#ffd27a':'#ff7a2a';c.fillRect(Math.round(x+(rnd(seed*3+i+Math.floor(time*(.9+i*.2)))-.5)*18*size+Math.sin(u*9+i)*3),Math.round(y-10*size-u*46),2,2);}
  }
+ // Humo y estallidos pintados de las escenas (ambiente-animado y explosion-impacto), si ya están
+ // cargados; los bloques de abajo quedan solo de respaldo.
+ const painted=id=>{const S=root.ArcadeStoryScenes;return S?.images?.[id]&&S.tools?.puff?S.tools:null;};
  function smoke(c,x,y,time,seed,strength=1){
+  const art=painted('fx');
+  if(art){for(let i=0;i<8;i++){const u=(time*.26+i/8+rnd(seed))%1;art.puff(c,i%3?'#2b2a31':'#4a4b54',u,x+Math.sin(u*5+i+seed)*8+u*24,y+6-u*128,(17+u*42)*strength,Math.sin(Math.PI*Math.pow(u,.55))*.8,i%2>0);}return;}
   for(let i=0;i<7;i++){const u=(time*.3+i/7+rnd(seed))%1,size=Math.round((5+u*15)*strength),px=Math.round(x+Math.sin(u*5+i+seed)*9+u*22),py=Math.round(y-u*130);
    c.globalAlpha=(1-u)*.62;c.fillStyle=i%2?'#3a3d44':'#4d5058';c.fillRect(px-size,py-Math.round(size*.6),size*2,Math.round(size*1.2));c.fillRect(px-Math.round(size*.6),py-size,Math.round(size*1.2),size*2);
    c.fillStyle='#62666e';c.fillRect(px-Math.round(size*.5),py-Math.round(size*.7),Math.round(size*.7),Math.round(size*.5));}
   c.globalAlpha=1;
  }
  function blast(c,x,y,phase,seed){
-  if(phase>=1)return;const grow=6+phase*30;
+  if(phase>=1||phase<0)return;const grow=6+phase*30;
+  const art=painted('boom');
+  if(art){art.boom(c,x,y,70+rnd(seed)*30,phase);return;}
   if(phase<.12){c.fillStyle='#fffbe8';c.fillRect(Math.round(x-grow),Math.round(y-grow*.7),Math.round(grow*2),Math.round(grow*1.4));}
   for(let i=0;i<16;i++){const a=rnd(seed*3+i)*Math.PI*2,d=grow*(.3+rnd(seed+i*7)*.8);c.fillStyle=phase<.2?'#fff1c2':phase<.45?(i%2?'#ffb23f':'#ff7a2a'):(i%2?'#5b5f66':'#3a3d44');const size=phase<.4?4:rnd(seed+i)>.5?7:5;c.fillRect(Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d*.8),size,size);}
  }

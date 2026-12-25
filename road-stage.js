@@ -43,7 +43,7 @@
   const mounted=!own&&age<CUES.off,aboard=own||age>=CUES.seated;
   return{phase,rigFrame:phase==='breaking'?3:phase==='blast'?4:5,quake:phase==='wreck'?0:1-age/2.5,fire:clamp((age-2.3)/1.2),
    form:aboard?'tank':mounted?'rider':'foot',own,mounted,aboard,x:aboard?tank.x:hero?hero.x:bike,bike:own?null:{x:bike-drift},rig:rig-drift,tank,hero,
-   idle:age>=4&&age<CUES.drive,bars:ease(age/.6),hint:age>1&&age<13.4,reward:aboard&&age>=CUES.seated,done:age>=War.ENDING,drift};
+   idle:age>=4&&age<CUES.drive,bars:ease(age/.6),hint:age>1&&age<12.2,reward:aboard&&age>=CUES.seated,done:age>=War.ENDING,drift};
  }
  // Farolas plantadas en el guardarraíl: se mueven con la calzada.
  function lamps(scroll,width=960){

@@ -8,12 +8,11 @@
   function person(c,key,row,frame,x,floor,size,face=1,alpha=1){const img=images[key];if(!img)return;const k=size/76;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(floor));c.scale(face*k,k);c.globalAlpha*=alpha;c.drawImage(img,Math.floor(frame)%12*120,row*98,120,98,-53,-91,120,98);c.restore();}
   function gait(c,key,phase,x,floor,size,face=1){const img=images[key];if(!img)return;const k=size/76;c.save();c.translate(Math.round(x),Math.round(floor));c.scale(face*k,k);c.drawImage(img,Math.floor(phase*32)%32*96,8*90,96,90,-47,-86,96,90);c.restore();}
   function shade2(c,x,y,w){c.fillStyle='rgba(6,8,16,.6)';c.beginPath();c.ellipse(x,y,w,w*.16,0,0,7);c.fill();}
-  function worker(c,t,x,floor,size,phase=0){const f=root.WORKER_RUN_FRAMES?.[Math.floor(t*9+phase*3)%8],img=images.qWorkers;if(!f||!img)return;const [sx,sy,sw,sh,pivot,dir]=f,k=size/250;c.save();c.translate(x,floor);c.scale(dir,1);c.drawImage(img,sx,sy,sw,sh,-pivot*k,-sh*k,sw*k,sh*k);c.restore();}
   function facade(c,v,row,u,zoom=1){const img=images.qPort;return plate(c,img,v,{band:[0,row*362,2172,362],u,vy:.55,zoom});}
   function water(c,v,t,level,tone='22,74,92'){c.fillStyle='rgba('+tone+',.76)';c.beginPath();c.moveTo(0,v.h);c.lineTo(0,level);for(let x=0;x<=v.w;x+=16)c.lineTo(x,level+Math.sin(x*.021+t*2.6)*4+Math.sin(x*.052-t*3.4)*2);c.lineTo(v.w,v.h);c.fill();
     c.lineWidth=2;for(let i=0;i<40;i++){const x=(hash(i)*v.w*1.1+t*(18+hash(i+3)*30))%(v.w+80)-40,y=level+8+hash(i+20)*(v.h-level),w=14+hash(i+9)*36;c.globalAlpha=.24+.4*Math.abs(Math.sin(t*1.7+i));c.strokeStyle=i%5?'#8fd0d6':'#e6fbf6';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+w/2,y-3,x+w,y);c.stroke();}c.globalAlpha=1;}
   const load={qPort:'assets/worlds/quimera-puerto-dique.webp',qLab:'assets/worlds/distrito-quimera.png',qFront:'assets/sprites/quimera-frente.webp',qChamber:'assets/sprites/quimera-camara.webp',qObjects:'assets/sprites/quimera-objetos.webp',
-    qWorkers:'assets/sprites/trabajadores-carrera-v4.png',qVarela:'assets/sprites/quimera-scientist.png',qLizard:'assets/sprites/quimera-lizard.png',qWolf:'assets/sprites/quimera-blackWolf.png',qGunner:'assets/sprites/quimera-gunner.png',qCap:'assets/sprites/quimera-fighter.png',qSteps:'assets/sprites/quimera-pasos-fighter.webp',qActions:'assets/sprites/quimera-acciones.webp'};
+    qShift:'assets/sprites/trabajadores-descanso-huida-v3.png',qVarela:'assets/sprites/quimera-scientist.png',qLizard:'assets/sprites/quimera-lizard.png',qWolf:'assets/sprites/quimera-blackWolf.png',qGunner:'assets/sprites/quimera-gunner.png',qCap:'assets/sprites/quimera-fighter.png',qSteps:'assets/sprites/quimera-pasos-fighter.webp',qActions:'assets/sprites/quimera-acciones.webp'};
   Scenes.register('quimera',load,[
     // 1 · La lonja vacía; la tubería tiembla con cada tanda de tres golpes.
     {id:'golpes',dur:6.4,draw(c,t,v){
@@ -28,7 +27,9 @@
       const floor=v.h*.88,gate=v.w*.84,k=v.h*.62/190;
       // Las dos hojas de la compuerta, cerradas, con el golpe de Inés en la chapa.
       const jolt=Math.sin(t*5.4)>.96?Math.round(Math.sin(t*80)*2):0;if(images.qChamber)for(const x of [422,844])c.drawImage(images.qChamber,x+114,122,192,190,Math.round(gate-96*k)+jolt,Math.round(floor+6-190*k),Math.round(192*k),Math.round(190*k));
-      worker(c,t*.4,v.w*.20,floor,170,0);worker(c,t*.36,v.w*.33,floor+8,176,2);
+      // El turno, con el agua a las rodillas: uno pide auxilio con los brazos y otro señala la compuerta.
+      const crew=(row,cells,x,y,size,phase)=>{const img=images.qShift;if(!img)return;const w=img.width/4,h=img.height/4,k=size/h,n=cells[Math.floor((t*.9+phase)%cells.length)],breath=1+.012*Math.sin(t*3.1+phase*4);c.save();c.translate(Math.round(x+Math.sin(t*1.3+phase*3)*3),Math.round(y));c.scale(1,breath);c.drawImage(img,n%4*w+1,(row+Math.floor(n/4))*h+1,w-2,h-2,-w*k/2,-h*k*.96,w*k,h*k);c.restore();};
+      crew(1,[4,5,4,0],v.w*.17,floor,196,0);crew(1,[3,0,3,2],v.w*.32,floor+8,202,1.6);
       const hit=Math.max(0,Math.sin(t*5.4));root.ArcadeStorySprites?.draw(c,'ines',t*.35,gate-96*k-26+hit*7,floor+6,186);
       water(c,v,t,floor-34-t*3);const red=.5+.5*Math.sin(t*3.6);glow(c,v.w*.66,v.h*.08,v.w*.5,'255,58,38',.34*red);
       vignette(c,v,1);}},
@@ -45,8 +46,17 @@
     {id:'bajada',dur:7.4,draw(c,t,v){
       const cutAt=3.2;
       if(t<cutAt){facade(c,v,1,.52+t*.02,1.1);const floor=v.h*.88;shade2(c,v.w*.30,floor,70);person(c,'qWolf',10,2+Math.sin(t*3)*2+2,v.w*.30,floor,250,1);shade2(c,v.w*.72,floor-12,70);person(c,'qGunner',0,t*7,v.w*.72,floor-12,214,-1);rain(c,v,t,.3);flash(c,v,clamp(1-Math.abs(t-1.5)*8)*.6,'200,214,255');vignette(c,v,1);return;}
-      const a=t-cutAt;facade(c,v,0,.52-a*.01,1.05);heli(c,v.w*(.60-.03*a),v.h*(.34+.02*Math.sin(a*2)),v.w*.62,t,{flip:true});
-      const floor=v.h*.94;c.save();c.globalAlpha=.98;shade2(c,v.w*.26,floor,74);person(c,'qCap',2,2+Math.sin(a*3.2)*1.6+1.6,v.w*.26,floor,290,1);c.restore();rain(c,v,t,.34);vignette(c,v,.9);}}
+      // Vega se queda a dos metros del muelle; Cap salta, cae agachado, se aprieta las vendas y echa a andar.
+      const a=t-cutAt,floor=v.h*.94,size=250,come=ease(clamp(a/1.5)),leave=ease(clamp((a-3.4)/3)),hx=v.w*(1.1-.44*come+.5*leave),hy=v.h*(.20+.10*come-.24*leave)+Math.sin(a*2.1)*5;
+      facade(c,v,0,.52-a*.008,1.05);heli(c,hx,hy,v.w*.40,t,{flip:true,tilt:-.05*(1-come)+.08*leave});
+      const jump=clamp((a-1.7)/.62),x0=v.w*.58,x1=v.w*.34;
+      if(a>1.7){
+        if(jump<1){const x=x0+(x1-x0)*jump,y=v.h*.34+(floor-v.h*.34)*jump*jump-Math.sin(jump*Math.PI)*36;person(c,'qCap',3,5+jump*2,x,y,size,-1);}
+        else if(a<2.75){const u=(a-2.32)/.43;shade2(c,x1,floor,74);person(c,'qCap',3,u<.6?0:1,x1,floor,size,1);for(let i=0;i<12;i++){const s=clamp(u);c.globalAlpha=(1-s)*.7;c.strokeStyle='#bfe2ec';c.lineWidth=2;c.beginPath();c.ellipse(x1,floor+2,40+s*(70+i*8),8+s*(12+i),0,i*.52,i*.52+.3);c.stroke();}c.globalAlpha=1;}
+        else if(a<4.6){shade2(c,x1,floor,70);person(c,'qCap',12,2+(Math.sin((a-2.75)*5)*.5+.5)*3.4,x1,floor,size,1);}
+        else{const go=Math.min(a-4.6,3.2),x=x1+go*64;shade2(c,x,floor,70);if(go<3.2)gait(c,'qSteps',(go*64)/(52*size/46)*1.02,x,floor,size,1);else person(c,'qCap',0,(a*8)%12,x,floor,size,1);}
+      }
+      rain(c,v,t,.34);vignette(c,v,.9);}}
   ]);
   root.ArcadeQuimeraScenes={person,gait,water};
 })(window);

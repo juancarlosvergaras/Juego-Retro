@@ -4,7 +4,7 @@
   // completa). Cada plano encuadra un fondo que la misión ya usa y le añade luz,
   // movimiento y los sprites del juego. Reglas del escenario en mission-one-scenes.js.
   const Scenes=root.ArcadeStoryScenes;if(!Scenes)return;
-  const {TOP,FLOOR,TAU,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,plate,cut,put,glow,beam,smoke,stars,shadow,boom,flash,vignette,hunter,heli,seal}=Scenes.tools,images=Scenes.images;
+  const {TOP,FLOOR,TAU,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,plate,cut,put,glow,beam,smoke,stars,shadow,boom,flash,vignette,hunter,heli,seal,calm}=Scenes.tools,images=Scenes.images;
 
   function bubbles(c,v,t,count=40){
     c.fillStyle='#bfefff';
@@ -59,7 +59,10 @@
     const x=v.cx,y=258,w=660,h=330;
     c.save();c.translate(x,y);c.rotate(.02);
     c.fillStyle='#3a1f18';c.fillRect(-w/2-14,-h/2-12,w+28,h+24);
-    for(const side of [-1,1]){c.fillStyle='#e6dcc0';c.fillRect(side<0?-w/2:4,-h/2,w/2-4,h);c.fillStyle='#b9ad8e';for(let i=0;i<12;i++)c.fillRect(side<0?-w/2+20:24,-h/2+30+i*24,w/2-48,1);}
+    for(const side of [-1,1]){c.fillStyle='#e6dcc0';c.fillRect(side<0?-w/2:4,-h/2,w/2-4,h);c.fillStyle='#b9ad8e';for(let i=0;i<12;i++)c.fillRect(side<0?-w/2+20:24,-h/2+30+i*24,w/2-48,1);
+      // Grano del papel y sombra hacia el lomo.
+      const left=side<0?-w/2:4;for(let i=0;i<130;i++){c.fillStyle=i%3?'rgba(120,92,60,.13)':'rgba(255,250,230,.3)';c.fillRect(left+hash(i+side*7)*(w/2-20),-h/2+hash(i+40)*(h-4),3+hash(i+3)*13,2);}
+      const fold=c.createLinearGradient(left,0,left+w/2-4,0);fold.addColorStop(side<0?0:1,'rgba(70,44,26,.22)');fold.addColorStop(side<0?.2:.8,'rgba(70,44,26,0)');fold.addColorStop(side<0?.86:.14,'rgba(50,30,18,.05)');fold.addColorStop(side<0?1:0,'rgba(50,30,18,.55)');c.fillStyle=fold;c.fillRect(left,-h/2,w/2-4,h);}
     c.fillStyle='#4a3a2a';c.font='bold 17px Consolas, monospace';
     const rows=[['07','UN REY','2 M'],['08','CENTINELA','9 M'],['09','','82 KG'],['10','TANQUE','4 M'],['11','SUERO','1 U']];
     rows.forEach((row,i)=>{if(t>.3+i*.35){const at=-h/2+48+i*48;c.fillText(row[0],-w/2+26,at);c.fillText(row[1],-w/2+74,at);c.fillText(row[2],-w/2+226,at);}});
@@ -83,13 +86,17 @@
   }
 
   // ═════════════════════ MISIÓN 05 · BAJO EL ABISMO ═════════════════════
-  Scenes.register('five',{m5trench:'assets/worlds/mission-05/fosa-panoramica.webp',m5sub:'assets/worlds/mission-05/abismo-submarino-v1.png',m5captain:'assets/sprites/capitan-abismo-combate.webp',m5boats:'assets/sprites/submarinos-abismo-8.webp',m5divers:'assets/sprites/personajes-buceo-v1.png',m5roof:'assets/worlds/mission-06/centro-comercial-v1.png',m5lots:'assets/sprites/cajas-consorcio-v1.webp'},{
+  Scenes.register('five',{m5trench:'assets/worlds/mission-05/fosa-panoramica.webp',m5sub:'assets/worlds/mission-05/abismo-submarino-v1.png',m5captain:'assets/sprites/capitan-abismo-combate.webp',m5boats:'assets/sprites/submarinos-abismo-8.webp',m5divers:'assets/sprites/personajes-buceo-v1.png',m5roof:'assets/worlds/mission-06/centro-comercial-v1.png',m5lots:'assets/sprites/cajas-consorcio-v1.webp',m6mast:'assets/sprites/antena-consorcio-8.webp',ship:'assets/sprites/nave-nodriza-4.webp'},{
     intro:[
       // 1 · El mercado: de la luz de la superficie al fondo de la fosa.
       {id:'fosa',dur:8,draw(c,t,v){
         const depth=drift(t,v.dur);fill(c,v,'#0b5a78','#04101e');
         plate(c,images.m5trench,v,{u:.5+.06*Math.sin(t*.1),vy:depth*.9,zoom:1.05});
         sunRays(c,v,t,1-depth);shade(c,v,'rgba(3,10,24,'+(.1+.4*depth).toFixed(3)+')');
+        // Al llegar al fondo, el casco del submarino sale de la oscuridad y enciende sus focos.
+        const near=ramp(t,3.4,7),lamp=ramp(t,5.2,5.6)*(t>5.3&&t<5.4?.2:1),sx=v.cx+lerp(420,110,ease(near)),sy=lerp(500,372,ease(near))+Math.sin(t*.8)*5;
+        if(near>0){const boats=atlas('m5boats',8,3);c.save();c.globalAlpha=.25+.75*near;put(c,boats,16+Math.floor(t*6)%8,sx,sy,210);c.restore();shade(c,v,'rgba(3,12,28,'+(.34*(1-lamp)).toFixed(3)+')');
+          if(lamp>0){beam(c,sx-160,sy-92,-Math.PI/2-.12,520,86,'255,236,170',.34*lamp);glow(c,sx-160,sy-92,70,'255,230,150',.7*lamp);}}
         bubbles(c,v,t,46);vignette(c,v,.75);
       }},
       // 2 · El submarino: la bodega del Consorcio cruza entre los restos de la flota.
@@ -97,9 +104,9 @@
         fill(c,v,'#0a4d7a','#05142a');plate(c,images.m5sub,v,{band:[0,0,1536,504],u:lerp(.2,.7,drift(t,v.dur)),vy:.5});
         sunRays(c,v,t,.5);shade(c,v,'rgba(3,10,24,.38)');
         const boats=atlas('m5boats',8,3),x=v.cx+lerp(380,-80,ease(t/v.dur)),y=300+Math.sin(t*.8)*6;
-        put(c,boats,16+Math.floor(t*6)%8,x,y,180,{flip:true});
+        beam(c,x-150,y-90,-Math.PI/2-.1,430,60,'255,236,170',.24);put(c,boats,16+Math.floor(t*6)%8,x,y,180);
         glow(c,x-150,y-90,70,'255,220,140',.5);ping(c,x,y-90,t,'120,255,214',200);
-        for(let i=0;i<3;i++)put(c,boats,Math.floor(t*8+i)%8,x+180+i*90,y-170+i*40,34,{flip:true});
+        for(let i=0;i<3;i++)put(c,boats,Math.floor(t*8+i)%8,x+180+i*90,y-170+i*40,34);
         bubbles(c,v,t,30);vignette(c,v,.75);
       }},
       // 3 · El Capitán del Abismo, en su cámara, con la alarma encendida.
@@ -115,7 +122,9 @@
       {id:'inmersion',dur:7,draw(c,t,v){
         fill(c,v,'#06304a','#020812');plate(c,images.m5trench,v,{vy:.95,zoom:1.3,u:.4});shade(c,v,'rgba(2,8,20,.55)');
         const x=v.cx-60+Math.sin(t*.6)*30,y=lerp(200,300,drift(t,v.dur))+Math.sin(t*1.4)*6;
-        beam(c,x+85,y-56,Math.PI/2+.09,535,78,'180,235,250',.28);
+        // Debajo pasa una sombra enorme con las luces de los ojos de buey encendidas.
+        const boats=atlas('m5boats',8,3),bx=v.cx+lerp(560,40,drift(t,v.dur+3)),by=418+Math.sin(t*.5)*4;c.save();c.globalAlpha=.62;put(c,boats,16+Math.floor(t*6)%8,bx,by,190);c.restore();shade(c,v,'rgba(2,10,24,.3)');for(let i=0;i<4;i++)glow(c,bx-70+i*34,by-76,14,'255,222,140',.5+.15*Math.sin(t*3+i));
+        beam(c,x+85,y-56,Math.PI/2+.09+.22*Math.sin(t*.7),535,78,'180,235,250',.3);
         if(!root.ArcadeStorySprites?.draw(c,'buzo',t,x,y,112))put(c,atlas('m5divers',4,4),Math.floor(t*6)%4,x,y,96);
         for(let i=0;i<6;i++){const u=(t*.5+i/6)%1;c.fillStyle='rgba(200,240,255,'+(.6*(1-u)).toFixed(3)+')';c.fillRect(Math.round(x+30+Math.sin(u*9+i)*6),Math.round(y-90-u*170),3,3);}
         bubbles(c,v,t,22);vignette(c,v,.85);
@@ -132,12 +141,24 @@
         shadow(c,v.cx+20,floor,w*.9,.6);
         if(images.m5lots){c.save();c.imageSmoothingEnabled=false;c.drawImage(images.m5lots,6*278,0,278,199,x,floor-h+sway*.3,w,h);c.restore();}
         glow(c,x+w*.415,floor-h*.55,150,'255,150,60',.45+.12*Math.sin(t*2.6));
+        // La báscula del armario repite el peso que decía el libro.
+        const read=ramp(t,1.6,3.8),kilos=Math.round(82*ease(read)),bx=v.cx+232,by=170;if(t>1){const on=ramp(t,1,1.3);c.globalAlpha=on;c.fillStyle='#070b10';c.fillRect(bx-86,by-46,172,104);c.fillStyle='#5a6b70';c.fillRect(bx-82,by-42,164,96);c.fillStyle='#93a5a4';c.fillRect(bx-82,by-42,164,3);c.fillStyle='#1c0d08';c.fillRect(bx-74,by-34,148,56);c.textAlign='center';c.font='bold 44px Consolas,monospace';c.fillStyle='rgba(255,120,50,.18)';c.fillText('88',bx-18,by+10);c.fillStyle=read>=1&&Math.sin(t*9)>-.3?'#ffd08a':'#ff8f4a';c.fillText(String(kilos).padStart(2,'0'),bx-18,by+10);c.font='bold 18px Consolas,monospace';c.fillText('KG',bx+48,by+10);c.font='bold 13px Consolas,monospace';c.fillStyle='#e8e0c8';c.fillText(read>=1?'DOSIS · LOTE 09':'DOSIS',bx,by+42);c.globalAlpha=1;glow(c,bx,by,110,'255,140,60',.2*on);}
+        // Cap, reflejado en la vitrina: la dosis siempre fue para él.
+        const me=ramp(t,4.2,6);if(me>0){c.save();c.globalAlpha=.9*me;shadow(c,v.cx-300,FLOOR+4,80,.5);calm(c,v.cx-300,FLOOR+4,176,t,v.data,{look:t<6});c.restore();}
         sunRays(c,v,t,.25);bubbles(c,v,t,40);vignette(c,v,.85);
       }},
       // 3 · La antena: la azotea del último centro comercial, con su baliza.
       {id:'antena',dur:8,draw(c,t,v){
-        roof(c,v,t,'m5roof',{u:lerp(.3,.6,drift(t,v.dur))});shade(c,v,'rgba(26,16,46,.3)');
-        const x=v.cx+120;mast(c,x,FLOOR-20,TOP+60,t);shaft(c,x,0,TOP+30,18,t,'120,230,255');
+        // La cámara sube por el haz: arriba, sobre la curva del planeta, está quien dicta.
+        const rise=ease(ramp(t,3.6,6.4)),lift=rise*660,x=v.cx+120;
+        fill(c,v,'#02030a','#141034');
+        if(rise>0){c.save();c.translate(0,lift-660);stars(c,v,t,80);c.restore();stars(c,v,t,70);}
+        if(rise<1){c.save();c.translate(0,lift);roof(c,v,t,'m5roof',{u:lerp(.3,.6,drift(t,v.dur))});shade(c,v,'rgba(26,16,46,.3)');
+          if(rise>0){const veil=c.createLinearGradient(0,0,0,190);veil.addColorStop(0,'#141034');veil.addColorStop(1,'rgba(20,16,52,0)');c.fillStyle=veil;c.fillRect(0,-2,v.w,192);}
+          tower(c,x,FLOOR-20,.86,t);c.restore();}
+        if(rise>.35)planet(c,v,t,FLOOR+110-90*ramp(rise,.35,1),.6);
+        shaft(c,x,rise*170-20,TOP+30+lift,18,t,'120,230,255');
+        if(rise>.25){const w=Math.min(v.w*.6,580),y=lerp(-170,190,ease(ramp(t,4.4,6.6)))+Math.sin(t*.8)*4;mothership(c,x,y,w,t);glow(c,x,y+w*.1,150,'120,230,255',.4+.15*Math.sin(t*3));}
         vignette(c,v,.7);
       }}
     ]
@@ -198,8 +219,10 @@
         const edge=FLOOR-10,rise=ease(ramp(t,1.5,5.5)),gx=v.cx+170;
         put(c,atlas('m6giant',8,5),Math.floor(t*6)%8,gx,edge+90+(1-rise)*260,300,{flip:true});
         shade(c,v,'rgba(26,16,46,.36)');
-        c.fillStyle='#0c1018';c.fillRect(0,edge,v.w,v.h-edge);c.fillStyle='#232b3a';c.fillRect(0,edge,v.w,4);
-        for(let x=30;x<v.w;x+=120){c.fillStyle='#0c1018';c.fillRect(x,edge-14,7,14);}
+        c.fillStyle='#0c1018';c.fillRect(0,edge,v.w,v.h-edge);
+        // Losas mojadas de la azotea, con el reflejo del atardecer.
+        if(images.m6roof)c.drawImage(images.m6roof,0,1096,1254,150,0,edge,v.w,v.h-edge);shade(c,v,'rgba(10,8,24,.12)');c.fillStyle='#4a4458';c.fillRect(0,edge,v.w,4);c.fillStyle='#0c1018';c.fillRect(0,edge+4,v.w,5);
+        for(let x=30;x<v.w;x+=120){c.fillStyle='#161a26';c.fillRect(x,edge-14,9,16);c.fillStyle='#4a4458';c.fillRect(x,edge-14,3,16);}
         const mx=v.cx-220;tower(c,mx,edge+8,1.05,t);shaft(c,mx,0,edge+8-370*1.05,16,t,'120,230,255');
         vignette(c,v,.7);
       }}
@@ -339,8 +362,7 @@
         shade(c,v,'rgba(8,12,30,.5)');
         const troops=atlas('m8troops',4,4),x=v.cx-190;
         for(const [dx,f] of [[-120,8],[-215,12]]){shadow(c,x+dx,FLOOR,70);put(c,troops,f,x+dx,FLOOR,112);}
-        shadow(c,x,FLOOR,110,.6);if(!root.ArcadeStorySprites?.draw(c,'commander',t,x,FLOOR,143,false))put(c,atlas('m8boss',4,4),Math.floor(t*1.2)%4===3?3:0,x,FLOOR,lerp(132,142,drift(t,v.dur)));
-        glow(c,x+6,FLOOR-140,30,'255,60,50',.4+.2*Math.sin(t*3));
+        glow(c,x+20,FLOOR-80,150,'255,190,130',.5);shadow(c,x,FLOOR,110,.6);if(!root.ArcadeStorySprites?.draw(c,'commander',t,x,FLOOR,158,false))put(c,atlas('m8boss',4,4),Math.floor(t*1.2)%4===3?3:0,x,FLOOR,lerp(132,142,drift(t,v.dur)));
         for(const [n,face] of ['capataz','rey',null,'cap'].entries()){
           const at=.5+n*.75,u=ease(ramp(t,at,at+.35));if(!u)continue;
           const w=104,h=146,px=Math.round(v.cx-70+n*114),py=Math.round(lerp(-160,TOP+70+(n%2)*16,u));
@@ -372,8 +394,8 @@
         fill(c,v,'#5a3a78','#e0703a');plate(c,images.m8plaza,v,{ground:STREET,u:.5,zoom:1.15});
         for(const [x,phase] of [[v.cx-v.w*.42,0],[v.cx+v.w*.44,2.1]])beam(c,x,v.h,Math.sin(t*.5+phase)*.45,v.h*1.4,60,'210,225,255',.28);
         const x=v.cx+90;shadow(c,x,FLOOR,360,.6);put(c,atlas('m8titan',4,4),0,x,FLOOR+4,lerp(330,360,drift(t,v.dur)));
-        shade(c,v,'rgba(24,10,30,.32)');glow(c,x+60,FLOOR-250,24,'255,60,50',.25*(1+Math.sin(t*2)));
-        const man=x-250;shadow(c,man,FLOOR,80,.6);if(!root.ArcadeStorySprites?.draw(c,'commander',t,man,FLOOR,112,false))put(c,atlas('m8boss',4,4),0,man,FLOOR,112);
+        shade(c,v,'rgba(24,10,30,.14)');glow(c,x+60,FLOOR-250,24,'255,60,50',.25*(1+Math.sin(t*2)));
+        const man=x-262;glow(c,man,FLOOR-70,130,'255,200,140',.55);shadow(c,man,FLOOR+4,90,.6);if(!root.ArcadeStorySprites?.draw(c,'commander',t,man,FLOOR+4,150,false))put(c,atlas('m8boss',4,4),0,man,FLOOR,112);
         vignette(c,v,.7);
       }}
     ]

@@ -4,7 +4,7 @@
   // arte de la carretera: el convoy que huye, la moto del cazador y el Devorador.
   // Escenario: 540 de alto y v.w de ancho; ver las reglas en mission-one-scenes.js.
   const Scenes=root.ArcadeStoryScenes;if(!Scenes)return;
-  const {FLOOR,TOP,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,strip,put,fx,glow,beam,smoke,dust,shadow,boom,vignette,cityHunter,heli,stars,cut}=Scenes.tools,images=Scenes.images;
+  const {FLOOR,TOP,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,strip,put,fx,glow,beam,smoke,dust,shadow,boom,vignette,cityHunter,calm,heli,stars,cut}=Scenes.tools,images=Scenes.images;
   // Autopista al atardecer: la franja del cielo corre despacio y la calzada deprisa.
   // La línea del horizonte queda en HORIZON; los carriles, en LANE[0] (lejos) y LANE[1] (cerca).
   const HORIZON=250,LANE=[352,414],SKY=[0,0,2172,345],ROAD=[0,345,2172,379];
@@ -97,10 +97,10 @@
         put(c,rig(),5,wx,y,250);for(let i=0;i<4;i++){fx(c,3,t*9+i,wx-170+i*110,y-60-(i%2)*30,52,72,.9);smoke(c,wx-150+i*100,y-90,t,i*5+1,1.2);}
         shadow(c,v.cx-40,y+8,250);lot(c,4,v.cx-40,y+14,250);
         // Se acerca despacio al casco; los faros se encienden cuando llega.
-        const near=ease(ramp(t,.6,3.6)),x=lerp(v.cx-470,v.cx-340,near),lit=ease(ramp(t,3.7,4.3)),tx=v.cx-200,floor=y+22;
+        const near=ease(ramp(t,.6,3.6)),x=lerp(v.cx-470,v.cx-322,near),lit=ease(ramp(t,3.7,4.3)),tx=v.cx-200,floor=y+22;
         shadow(c,tx,floor,190);put(c,atlas('tank',4,3),0,tx,floor+Math.sin(t*19)*lit*.8,150);
         if(lit)beam(c,tx+66,floor-52,Math.PI/2-.05,330,60,'255,236,180',.34*lit);
-        shadow(c,x,floor,64);cityHunter(c,x,floor,92,t,x-v.cx+470,near>0&&near<1,v.data);
+        shadow(c,x,floor,64);calm(c,x,floor,104,t,v.data,near>0&&near<1?{walk:x-v.cx+470}:{look:t>4.4});
         vignette(c,v,.65);
       }},
       // 2 · Los papeles: la hoja de ruta con el renglón que falta y el puerto en el mapa.

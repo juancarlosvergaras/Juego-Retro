@@ -37,12 +37,12 @@ test('el final no corta: palanca, compuertas, convoy y Vega, desde cualquier sit
    const now=Stage.ending(t,from),label=from.x+' '+t.toFixed(2);
    assert.ok(Math.hypot(now.hero.x-last.hero.x,now.hero.y-last.hero.y)<17,'cazador '+label);
    if(last.heli.visible&&now.heli.visible)assert.ok(Math.hypot(now.heli.x-last.heli.x,now.heli.y-last.heli.y)<18,'helicóptero '+label);
-   now.boats.forEach((b,i)=>{if(b.visible&&last.boats[i].visible)assert.ok(Math.abs(b.x-last.boats[i].x)<8,'barco '+label);});
+   now.boats.forEach((b,i)=>{if(b.visible){assert.ok(b.y>Stage.RIVER.horizon,'bajo el horizonte '+label);near(b.width,Stage.afloat(b.y),1e-6,'el tamaño sale de su distancia '+label);if(last.boats[i].visible){assert.ok(Math.abs(b.x-last.boats[i].x)<9,'barco '+label);assert.ok(b.width>=last.boats[i].width-1e-6,'crece al acercarse '+label);}}});
    assert.ok(now.gate>=last.gate&&now.lever>=last.lever,'nada retrocede '+label);assert.ok(Math.abs(now.camera.wide-last.camera.wide)<.02&&Math.abs(now.camera.rise-last.camera.rise)<.02,'cámara '+label);last=now;
   }
   const pull=Stage.ending(C.lever,from).hero;near(pull.x,Stage.DESK-30,.01,'junto a la palanca');assert.equal(pull.facing,1);
   assert.equal(Stage.ending(C.lever,from).gate,0,'la compuerta espera a la palanca');assert.ok(Stage.ending(C.boats+.6,from).gate>.5);
-  const mid=Stage.ending(10.2,from);assert.ok(mid.boats.every(b=>b.visible),'los tres barcos se ven a la vez');assert.equal(mid.camera.wide,1);
+  const mid=Stage.ending(9,from);assert.ok(mid.boats.every(b=>b.visible),'los tres barcos se ven a la vez');near(mid.river.alpha,1,.01,'a pantalla completa sobre el río');
   assert.ok(Stage.ending(C.away,from).hero.aboard);assert.ok(Stage.ending(Stage.ENDING,from).done);
  }
 });

@@ -20,7 +20,7 @@
   const hash=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};
 
   // ───────────────────────── Imágenes ─────────────────────────
-  const shared={soldier:'assets/sprites/soldado-v2.png',heli:'assets/sprites/helicoptero-piezas-v1.webp',fx:'assets/sprites/ambiente-animado-v1.png',boom:'assets/sprites/explosion-impacto-v1.png'};
+  const shared={soldier:'assets/sprites/soldado-v2.png',heli:'assets/sprites/helicoptero-piezas-v1.webp',fx:'assets/sprites/ambiente-animado-v1.png',boom:'assets/sprites/explosion-impacto-v1.png',lotes:'assets/sprites/cajas-lotes-v1.webp',faces:'assets/sprites/retratos-radio-v2.webp',capSalute:'assets/sprites/cine-cap-saludo-12.webp'};
   const sources={},scenes={},images={},pending={};
   // Cada imagen se pide una sola vez; si falla o tarda, el plano dibuja lo que haya.
   function fetchImage(id,src){
@@ -29,7 +29,7 @@
   }
   function load(set){
     const assets=Object.entries(sources[set]||{}).map(([id,src])=>fetchImage(id,src));
-    if(set==='one'||set==='two'||set==='three')assets.push(root.ArcadeSoldierAnimation?.loadBase?.('soldier')?.catch(()=>{}));
+    assets.push(root.ArcadeSoldierAnimation?.loadBase?.('soldier')?.catch(()=>{}));
     return Promise.all(assets);
   }
   // Hoja de sprites en rejilla: limpia el alfa (como hace el juego) y mide la caja
@@ -122,7 +122,7 @@
     }catch{}
   }
   // Cap Dollar con la hoja del soldado. size: su altura en pantalla. Mira a la derecha salvo flip.
-  const HERO={idle:[0,[0,1,2,1],2.2],walk:[1,[0,1,2,3,4,5],9],run:[2,[0,1,2,3,4,5],12],jump:[3,[2],1],hang:[4,[0],1],salute:[0,[3],1],crouch:[4,[3],1]};
+  const HERO={idle:[0,[0,1,2,1],2.2],walk:[1,[0,1,2,3,4,5],9],run:[2,[0,1,2,3,4,5],12],jump:[3,[2],1],hang:[4,[0],1],salute:[0,[3],1],crouch:[4,[3],1],look:[7,[0,1,2,1],1.4]};
   function hunter(c,x,y,size,t,pose='idle',flip=false,alpha=1){
     const F=root.SOLDIER_V2_FRAMES,sheet=atlas('soldier',6,8);if(!F||!sheet)return;
     const [row,order,rate]=HERO[pose]||HERO.idle;
@@ -183,21 +183,29 @@
     }
     c.restore();
   }
+  // Bocanadas de la hoja de ambiente (fila 4), teñidas una sola vez por color.
+  const tints={};
+  function puff(c,tone,u,x,y,w,alpha,flip=false){
+    const sheet=atlas('fx',4,8);if(!sheet||!(alpha>0))return;
+    let source=sheet.image,top=0;const f=sheet.frames[16+Math.min(3,Math.floor(clamp(u)*4))];
+    if(tone&&doc?.createElement){
+      if(!tints[tone])try{
+        const canvas=doc.createElement('canvas');canvas.width=source.width;canvas.height=Math.ceil(sheet.ch);const g=canvas.getContext('2d');
+        g.drawImage(source,0,4*sheet.ch,source.width,sheet.ch,0,0,source.width,sheet.ch);g.globalCompositeOperation='source-atop';g.globalAlpha=.62;g.fillStyle=tone;g.fillRect(0,0,canvas.width,canvas.height);tints[tone]=canvas;
+      }catch{}
+      if(tints[tone]){source=tints[tone];top=4*sheet.ch;}
+    }
+    frame(c,source,[f[0],f[1]-top,f[2],f[3]],x,y,w/sheet.cw,flip,alpha);
+  }
   // Columna de humo que sube desde (x, y).
   function smoke(c,x,y,t,seed=0,scale=1,tone='#2b2a31'){
-    c.save();
-    for(let i=0;i<12;i++){
-      const u=(t*.13+i/12+hash(seed))%1,k=2*Math.max(1,Math.round((1+u*4)*scale));
-      const px=Math.round(x+(u*60+Math.sin(u*13+seed)*9)*scale),py=Math.round(y-u*240*scale);
-      c.globalAlpha=(1-u)*.53;c.fillStyle=i%2?tone:'#3d3b43';
-      c.fillRect(px-k,py-2*k,3*k,k);c.fillRect(px-3*k,py-k,6*k,2*k);c.fillRect(px-2*k,py+k,4*k,k);
-      c.fillStyle='#877468';c.fillRect(px+k,py+k,2*k,k);
+    for(let i=0;i<9;i++){
+      const u=(t*.15+i/9+hash(seed))%1,w=(46+u*104)*scale;
+      puff(c,tone,u,x+(u*62+Math.sin(u*9+seed+i)*9)*scale,y+(16-u*230)*scale,w,Math.sin(Math.PI*Math.pow(u,.55))*.7,i%2>0);
     }
-    c.restore();
   }
   function dust(c,x,y,t,seed=0,strength=1,dir=-1){
-    for(let i=0;i<7;i++){const u=(t*1.5+i/7+hash(seed))%1,size=Math.round((6+u*16)*strength);c.globalAlpha=(1-u)*.4;c.fillStyle=i%2?'#c9b79a':'#a39077';c.fillRect(Math.round(x+dir*u*110*strength),Math.round(y-size-u*12),size*2,size);}
-    c.globalAlpha=1;
+    for(let i=0;i<9;i++){const u=(t*1.2+i/9+hash(seed))%1;puff(c,'#b9a584',u,x+dir*u*128*strength,y+4-u*13*strength,(30+u*62)*strength,(1-u)*.72*Math.min(1,u*9),i%2>0);}
   }
   function shadow(c,x,y,w,alpha=.5){c.fillStyle='rgba(6,9,14,'+alpha+')';c.fillRect(Math.round(x-w*.4),Math.round(y-2),Math.round(w*.8),4);c.fillStyle='rgba(6,9,14,'+alpha*.55+')';c.fillRect(Math.round(x-w*.5),Math.round(y+1),Math.round(w),4);}
   function bolt(c,x,y,length,seed,width=3,color='rgba(235,242,255,.95)'){
@@ -206,12 +214,13 @@
   function flash(c,v,alpha,rgb='255,255,255'){if(alpha>0){c.save();c.globalCompositeOperation='screen';c.fillStyle='rgba('+rgb+','+Math.min(1,alpha).toFixed(3)+')';c.fillRect(0,0,v.w,v.h);c.restore();}}
   function vignette(c,v,strength=.7){
     // Las franjas de sombra en los bordes dejan libre el cielo en el centro.
-    c.save();c.fillStyle='#05080d';c.globalAlpha=strength*.065;
-    for(let i=1;i<=4;i++){
-      const w=2*Math.round(v.w*.019*i);
-      c.fillRect(0,0,w,v.h);c.fillRect(v.w-w,0,w,v.h);
+    // Van en degradado continuo: por escalones se veían como barras verticales sobre un cielo claro.
+    const w=Math.round(v.w*.16);
+    for(const side of [0,1]){
+      const g=c.createLinearGradient(side?v.w:0,0,side?v.w-w:w,0);
+      g.addColorStop(0,'rgba(5,8,13,'+(strength*.3).toFixed(3)+')');g.addColorStop(.45,'rgba(5,8,13,'+(strength*.1).toFixed(3)+')');g.addColorStop(1,'rgba(5,8,13,0)');
+      c.fillStyle=g;c.fillRect(side?v.w-w:0,0,w,v.h);
     }
-    c.restore();
   }
   // Estallidos lejanos: destellos breves repartidos por una banda del cielo.
   function flak(c,v,t,top,height,rate=.5,rgb='255,170,90'){
@@ -237,13 +246,39 @@
     for(let i=0;i<6;i++){const a=TAU*i/6+TAU/12;c[i?'lineTo':'moveTo'](x+Math.cos(a)*r,y+Math.sin(a)*r);}
     c.closePath();c.stroke();c.beginPath();c.arc(x,y,r*.5,TAU*.12,TAU*.88);c.stroke();c.restore();
   }
-  // Caja de carga con el sello.
-  function crate(c,x,y,w,h,light=1){
-    const tone=n=>'rgb('+Math.round(74*light+n)+','+Math.round(66*light+n)+','+Math.round(48*light+n)+')';
-    c.fillStyle=tone(0);c.fillRect(Math.round(x-w/2),Math.round(y-h),Math.round(w),Math.round(h));
-    c.fillStyle=tone(22);c.fillRect(Math.round(x-w/2),Math.round(y-h),Math.round(w),4);c.fillStyle=tone(-26);c.fillRect(Math.round(x-w/2),Math.round(y-5),Math.round(w),5);
-    c.fillRect(Math.round(x-w/2),Math.round(y-h),5,Math.round(h));c.fillRect(Math.round(x+w/2-5),Math.round(y-h),5,Math.round(h));
-    seal(c,x,y-h/2,Math.min(w,h)*.26,'#e0aa3e',.9*light);
+  // Caja de carga apoyada en y. Celdas: 0 con el sello, 1 lote 06, 2 lote 07, 3 lote 13, 4 lote 13 abierto.
+  function crate(c,x,y,w,cell=0,light=1){
+    const img=images.lotes,h=w*199/278;if(!img)return;
+    cut(c,img,[cell*278,0,278,199],x,y-h/2,w);
+    if(light<1){c.fillStyle='rgba(6,7,16,'+(1-light).toFixed(3)+')';c.fillRect(Math.round(x-w/2)+2,Math.round(y-h)+2,Math.round(w)-4,Math.round(h)-4);}
+  }
+  // Tablones de mesa o muelle con veta.
+  function boards(c,v,y,h,tone='#6b4a33'){c.fillStyle='#1d1713';c.fillRect(0,y,v.w,v.h-y);for(let r=0;r<h/52;r++)for(let i=-1;i<v.w/520+1;i++){const x=Math.round(i*520+hash(r*5)*420),top=Math.round(y+r*52),k=hash(i*7+r*3);c.fillStyle=tone;c.globalAlpha=.74+.26*k;c.fillRect(x,top,517,49);c.globalAlpha=.3;c.fillStyle='#e0ab78';c.fillRect(x,top,517,2);c.fillStyle='#160c08';c.fillRect(x,top+45,517,4);
+    // Veta ondulada, nudos y clavos.
+    for(let g=0;g<9;g++){const gy=top+6+g*4.4;c.globalAlpha=.2+.2*hash(g+r*9);for(let q=0;q<26;q++)c.fillRect(x+q*20,Math.round(gy+Math.sin(q*.55+g*.7+r*2)*1.7),20,1);}
+    c.globalAlpha=.5;const kx=x+60+Math.floor(hash(r*11+i)*380);c.beginPath();c.ellipse(kx,top+24,9,5,0,0,TAU);c.fill();c.globalAlpha=.35;c.strokeStyle='#160c08';c.lineWidth=1;c.beginPath();c.ellipse(kx,top+24,15,9,0,0,TAU);c.stroke();c.globalAlpha=.8;for(const n of [8,506]){c.fillStyle='#160c08';c.fillRect(x+n,top+10,4,4);c.fillStyle='#c9b7a0';c.fillRect(x+n,top+10,2,2);}}c.globalAlpha=1;}
+  // Barco del convoy (hoja de 3 barcos × 8 cuadros de 300×210) a flote en (x, y). Su eslora sale
+  // de lo que baja del horizonte: más abajo, más cerca y más grande; nunca sobre el cielo.
+  function vessel(c,image,horizon,i,x,y,t,flip=false){
+    const w=Math.max(0,y-horizon)*1.95,h=w*.7,d=flip?-1:1,bob=Math.sin(t*2+i*1.9)*w*.01;if(w<8||!image)return;
+    c.fillStyle='rgba(5,28,36,.42)';c.beginPath();c.ellipse(x,y+w*.02,w*.46,w*.05,0,0,TAU);c.fill();
+    c.save();c.translate(x,y+bob);c.rotate(Math.sin(t*1.6+i)*.012);c.scale(d,1);c.drawImage(image,(Math.floor(t*9)+i*3)%8*300,i%3*210,300,210,-w/2,-h*.8,w,h);c.restore();
+    c.fillStyle='#c9efe2';for(let j=0;j<18;j++){const q=(t*.6+j*.618)%1;c.globalAlpha=(1-q)*.6;c.fillRect(Math.round(x-d*(w*.36+q*w*.62)),Math.round(y+(j%5-2)*q*w*.05),Math.round(w*(.05+j%4*.03)),Math.max(1,Math.round(w*.008)));}c.globalAlpha=1;
+  }
+  // El cazador con el arma guardada, para las escenas tranquilas. o.walk: píxeles recorridos;
+  // o.salute: saludo de 0 a 1; o.look: mira hacia abajo. Las otras formas usan su propia hoja.
+  function calm(c,x,floor,size,t,data={},o={}){
+    if((data?.form||'soldier')!=='soldier'){cityHunter(c,x,floor,size,t,o.walk||0,o.walk!=null,data||{});return;}
+    if(o.walk!=null)worksiteSoldier(c,x,floor,size,o.walk/(52*size/46));
+    else if(o.salute>0)worksiteSoldier(c,x,floor,size,null,o.salute);
+    else hunter(c,x,floor,size,t,o.look?'look':'idle');
+  }
+  // Pantalla de radio con un retrato (fila de retratos-radio-v2.webp) que mueve la boca al hablar.
+  function radio(c,face,x,y,size,t,talking,label='',open=1){
+    const img=images.faces;if(!img||open<=0)return;const h=size*clamp(open),s=size/64,row=talking&&Math.sin(t*17)+Math.sin(t*11.3)>-.3?1:0;
+    c.save();c.translate(Math.round(x),Math.round(y));c.fillStyle='#070b10';c.fillRect(-size/2-9,-h/2-9,size+18,h+18+(label?22:0));c.fillStyle='#5a6b70';c.fillRect(-size/2-6,-h/2-6,size+12,h+12);c.fillStyle='#93a5a4';c.fillRect(-size/2-6,-h/2-6,size+12,3);c.fillStyle='#0a1519';c.fillRect(-size/2-2,-h/2-2,size+4,h+4);
+    c.imageSmoothingEnabled=false;c.drawImage(img,row*64,face*64,64,64,-size/2,-h/2,size,h);c.fillStyle='rgba(120,240,220,.1)';for(let i=0;i<h;i+=4*Math.max(1,Math.round(s/2)))c.fillRect(-size/2,-h/2+i,size,1);c.fillStyle='rgba(190,255,240,.12)';c.fillRect(-size/2,-h/2+((t*46)%h),size,5);
+    if(label&&open>=1){c.font='bold 13px Consolas,monospace';c.textAlign='center';c.fillStyle='#ffd37a';c.fillText(label,0,h/2+22);}c.restore();
   }
 
   // ═════════════════════ MISIÓN 01 · LA OBRA ═════════════════════
@@ -351,7 +386,8 @@
         const img=walking?images.wolfWalk:images.wolf;
         const f=walking?root.WOLF_WALK_FRAMES[0][Math.floor(stride/9)%8]:root.ACTION_FRAMES?.wolf?.[0][7];
         const scale=k*(walking?root.WOLF_WALK_SCALE*.57/.48:.57);
-        if(img&&f){frame(c,img,f,x,y,scale,false,rise);silhouette(c,img,f,x,y,scale,'#04060c',.86*rise);}
+        // Quieto, sigue respirando; con el título abre los ojos.
+        if(img&&f){const breath=walking?1:1+.022*Math.sin(t*2.4);c.save();c.translate(x,y);c.scale(1,breath);c.translate(-x,-y);frame(c,img,f,x,y,scale,false,rise);silhouette(c,img,f,x,y,scale,'#04060c',.86*rise);c.restore();}
         rain(c,v,t,.2);vignette(c,v,.8);
       }}
     ],
@@ -391,7 +427,7 @@
         plate(c,images.ruins,v,{u:lerp(.1,.55,drift(t,v.dur)),vy:.2});
         shade(c,v,'rgba(40,30,50,.22)');
         const go=ease(t/v.dur);
-        worksiteHeli(c,lerp(v.cx-235,v.w+88,go),lerp(304,164,go)+Math.sin(t*1.6)*3,lerp(295,122,go),t);
+        worksiteHeli(c,lerp(v.cx-235,v.w-150,go),lerp(304,164,go)+Math.sin(t*1.6)*3,lerp(295,122,go),t);
         vignette(c,v,.6);
       }}
     ]
@@ -495,6 +531,8 @@
         if(tomb?.frames[6]){const k=380/tomb.ref,[,,tw,th]=tomb.frames[6],ky=th*k/505;root.ArcadeMausoleumGate?.draw(c,images.gate,door,floor+8,0,t,tw*k/520,ky);glow(c,door,floor+8-91*ky,46,'120,210,255',.4*pulse);}
         const walk=ramp(t,.3,3.2),x=v.cx-330+walk*150;
         shadow(c,x,floor,70);cityHunter(c,x,floor,112,t,walk*150,t>.3&&walk<1);
+        // Con el rótulo, un relámpago deja ver que las tumbas no están solas.
+        const storm=Math.max(0,1-Math.abs(t-4.6)*5,1-Math.abs(t-8.3)*4);if(storm>0){const zombies=atlas('zombie',6,6,5);c.save();c.globalAlpha=storm;for(const [i,dx] of [-470,-395,40,390,455].entries())put(c,zombies,18+(Math.floor(t*5)+i)%6,v.cx+dx,floor+5,112,{flip:dx>-150});c.restore();flash(c,v,storm*.36,'170,196,255');bolt(c,v.cx-90,0,300,Math.floor(t)*13);}
         rain(c,v,t,.26);vignette(c,v,.85);
       }}
     ],
@@ -509,29 +547,42 @@
           const width=332,height=Math.round(width*king.height/king.width);
           c.drawImage(king,Math.round(v.cx-width/2),Math.round(floor-height),width,height);
         }
-        for(const [dx,w,h,up] of [[250,96,74,0],[338,84,66,0],[292,78,58,70]])crate(c,v.cx+dx,floor-up,w,h,.9);
-        const walk=clamp(t/3.2),distance=walk*92,x=v.cx-270+distance;
-        shadow(c,x,floor,80);cityHunter(c,x,floor,110,t,distance,walk<1,v.data);
+        for(const [dx,w,up,cell] of [[334,112,0,1],[236,118,0,2],[290,104,80,0]]){shadow(c,v.cx+dx,floor-up,w,.45);crate(c,v.cx+dx,floor-up,w,cell,.86);}
+        const walk=clamp(t/3.2),distance=walk*92,x=v.cx-344+distance;
+        shadow(c,x,floor,80);calm(c,x,floor,110,t,v.data,walk<1?{walk:distance}:{look:t<6});
         for(const dx of [-420,-120,180,470])glow(c,v.cx+dx,floor-150,90,'255,170,80',.22+.08*Math.sin(t*7+dx));
         vignette(c,v,.85);
       }},
       // 2 · El sello: la luz de una linterna recorre la tapa de una caja.
       {id:'sello',dur:7.5,draw(c,t,v){
         fill(c,v,'#0d0b0a','#060506');
-        const x=v.cx,y=250,w=560,h=300;
-        c.fillStyle='#3a3426';c.fillRect(x-w/2,y-h/2,w,h);c.fillStyle='#2b261c';for(let i=0;i<5;i++)c.fillRect(x-w/2,y-h/2+i*h/5,w,3);
-        c.fillStyle='#4d4532';c.fillRect(x-w/2,y-h/2,w,8);c.fillRect(x-w/2,y+h/2-8,w,8);c.fillRect(x-w/2,y-h/2,10,h);c.fillRect(x+w/2-10,y-h/2,10,h);
-        seal(c,x,y-26,78,'#e3ad42');
-        c.fillStyle='#e3ad42';c.font='bold 40px Consolas, monospace';c.textAlign='center';c.fillText('CONSORCIO',x,y+112);
-        c.font='bold 13px Consolas, monospace';c.fillStyle='#b98f3c';c.fillText('LOGÍSTICA MILITAR PRIVADA  ·  LOTE 07',x,y+136);c.textAlign='left';
-        // Todo a oscuras salvo donde apunta la linterna.
-        const lx=x+Math.sin(t*.7)*190,ly=y+Math.cos(t*.5)*50,dark=c.createRadialGradient(lx,ly,60,lx,ly,330);
+        const push=1+.05*drift(t,v.dur+3),floor=FLOOR+4,w=392;
+        plate(c,images.crypt,v,{u:.4,ground:[592,FLOOR],zoom:1.15});shade(c,v,'rgba(6,6,14,.55)');
+        c.save();c.translate(v.cx,floor);c.scale(push,push);c.translate(-v.cx,-floor);
+        for(const [side,cell] of [[-1,1],[1,2]]){shadow(c,v.cx+side*206,floor,w,.7);crate(c,v.cx+side*206,floor,w,cell);}
+        // La etiqueta del comprador cuelga entre las dos.
+        const tag=ease(ramp(t,3.9,4.7));if(tag>0){c.save();c.globalAlpha=tag;c.translate(v.cx,lerp(120,150,tag));c.rotate(Math.sin(t*1.6)*.03);c.strokeStyle='#8a7a5c';c.lineWidth=3;c.beginPath();c.moveTo(0,-90);c.lineTo(0,-34);c.stroke();c.fillStyle='rgba(0,0,0,.5)';c.fillRect(-124,-28,260,108);c.fillStyle='#e6d2a0';c.fillRect(-130,-36,260,108);c.fillStyle='#fff0c4';c.fillRect(-130,-36,260,3);c.fillStyle='#b99f68';c.fillRect(-130,68,260,4);
+          for(let i=0;i<60;i++){c.fillStyle=i%2?'rgba(120,92,60,.18)':'rgba(255,250,230,.3)';c.fillRect(-126+hash(i)*240,-32+hash(i+70)*98,3+hash(i+5)*14,2);}seal(c,-92,18,26,'#8c2f2a');c.textAlign='left';c.fillStyle='#75614a';c.font='bold 13px Consolas, monospace';c.fillText('COMPRADOR',-52,-4);c.fillStyle='#33261c';c.font='bold 29px Consolas, monospace';c.fillText('CONSORCIO',-54,26);c.fillStyle='#75614a';c.font='bold 13px Consolas, monospace';c.fillText('PAGADO POR ADELANTADO',-54,50);c.restore();}
+        c.restore();
+        // Todo a oscuras salvo donde apunta la linterna: el 07, el 06 y la etiqueta.
+        const left=ease(ramp(t,1.8,2.8)),home=ease(ramp(t,3.7,4.5)),lx=lerp(lerp(v.cx+190,v.cx-216,left),v.cx,home)+Math.sin(t*1.3)*14,ly=lerp(300,190,home)+Math.cos(t*1.1)*9,dark=c.createRadialGradient(lx,ly,lerp(80,130,home),lx,ly,lerp(300,400,home));
         dark.addColorStop(0,'rgba(4,4,6,0)');dark.addColorStop(1,'rgba(4,4,6,.93)');c.fillStyle=dark;c.fillRect(0,0,v.w,v.h);
         glow(c,lx,ly,180,'255,236,190',.16);
         for(let i=0;i<22;i++){const u=(t*.12+hash(i))%1;c.fillStyle='rgba(255,240,210,'+(.35*(1-u)).toFixed(3)+')';c.fillRect(Math.round(lx+(hash(i+4)-.5)*300),Math.round(ly+120-u*260),2,2);}
       }},
       // 3 · Los dos envíos que se pueden perseguir tras la extracción.
       {id:'rumbos',dur:8,draw(c,t,v){
+        // «La mordida, no»: Cap vuelve por la cripta y la sombra que proyecta la antorcha no es la suya.
+        if(t>4.7){
+          const a=t-4.7,floor=FLOOR+4,walk=Math.min(a,2.3)*46,x=v.cx-150+walk,flame=.82+.1*Math.sin(t*11)+.08*Math.sin(t*17.3);
+          plate(c,images.crypt,v,{u:.16,ground:[592,FLOOR],zoom:1.3});shade(c,v,'rgba(6,6,16,.34)');
+          glow(c,x-150,FLOOR-120,330,'255,140,60',.42*flame);
+          const grow=ease(ramp(a,.2,1.5)),wolf=root.ACTION_FRAMES?.wolf?.[0][7];
+          if(wolf)silhouette(c,images.wolf,wolf,x+150+grow*18+Math.sin(t*9)*2,floor-14,(1.05+.35*grow),'#04050b',.74*grow);
+          shadow(c,x,floor,96,.6);calm(c,x,floor,150,a,v.data,a<2.3?{walk}:{look:true});
+          if(a>2.6)for(const dx of [168,190])glow(c,x+dx+18,floor-258,9,'255,214,90',.8*ramp(a,2.6,2.9));
+          vignette(c,v,.9);return;
+        }
         fill(c,v,'#4a4a78','#f0a868','#a36a78');
         plate(c,images.graves,v,{u:.4,vy:.3});
         const dawn=c.createLinearGradient(0,0,0,v.h);dawn.addColorStop(0,'rgba(60,50,110,.2)');dawn.addColorStop(1,'rgba(255,160,90,.36)');c.fillStyle=dawn;c.fillRect(0,0,v.w,v.h);
@@ -686,6 +737,10 @@
         c.save();c.translate(x,y);c.scale(zoom,zoom);c.rotate(-.02+Math.sin(t*.8)*.006);c.translate(-x,-y);
         c.fillStyle='rgba(0,0,0,.5)';c.fillRect(x-262,y-146,540,308);
         c.fillStyle='#d9a63f';c.fillRect(x-270,y-154,540,308);c.fillStyle='#f3cf7c';c.fillRect(x-270,y-154,540,4);c.fillStyle='#9a6c1f';c.fillRect(x-270,y+150,540,4);
+        // Cartón: fibras, desgaste en los cantos y una esquina doblada.
+        for(let i=0;i<260;i++){c.fillStyle=i%3?'rgba(120,76,22,.16)':'rgba(255,232,170,.22)';c.fillRect(x-268+hash(i)*520,y-150+hash(i+300)*298,4+hash(i+5)*18,2);}
+        for(let i=0;i<70;i++){c.fillStyle='rgba(92,58,18,.4)';const s=hash(i+8)*8;if(i%2)c.fillRect(x-270+hash(i)*536,y+(i%4>1?146:-154),6,2+s*.6);else c.fillRect(x+(i%4?266:-270),y-150+hash(i)*298,2+s*.5,6);}
+        c.fillStyle='#8a5f1c';c.beginPath();c.moveTo(x+270,y+112);c.lineTo(x+270,y+154);c.lineTo(x+228,y+154);c.fill();c.fillStyle='#e9bf66';c.beginPath();c.moveTo(x+270,y+112);c.lineTo(x+232,y+118);c.lineTo(x+228,y+154);c.fill();
         c.fillStyle='#1c140a';c.fillRect(x-258,y-142,516,44);seal(c,x-230,y-120,15,'#f3cf7c');
         c.textAlign='left';c.font='bold 23px Consolas, monospace';c.fillStyle='#f3cf7c';c.fillText('CONSORCIO',x-202,y-112);c.textAlign='right';c.font='bold 30px Consolas, monospace';c.fillText('LOTE 09',x+246,y-110);
         // Fotografía de la azotea, tomada desde el aire.
@@ -729,11 +784,11 @@
   // Registrar dos veces el mismo conjunto suma sus secuencias (el final de la 08 vive aparte).
   function register(set,files,list){sources[set]={...shared,...sources[set],...files};scenes[set]={...scenes[set],...(Array.isArray(list)?{intro:list}:list)};api.sets=Object.keys(scenes);}
   function sequence(set,kind='intro'){return scenes[set]?.[kind]||[];}
-  const tools={TOP,BOTTOM,FLOOR,TAU,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,plate,strip,cut,put,frame,silhouette,hunter,cityHunter,heli,huey,fx,boom,glow,beam,searchlights,rain,stars,smoke,dust,shadow,bolt,flash,vignette,flak,clouds,seal,crate};
+  const tools={TOP,BOTTOM,FLOOR,TAU,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,plate,strip,cut,put,frame,silhouette,hunter,cityHunter,heli,huey,fx,boom,glow,beam,searchlights,rain,stars,smoke,dust,shadow,bolt,flash,vignette,flak,clouds,seal,crate,vessel,boards,calm,radio,puff};
   const api={register,sequence,load,images,sources,tools,span,sets:[]};
   register('one',files.one,one);register('two',files.two,two);register('three',files.three,three);
   sources['one:outro']={ruins:'assets/worlds/mission-02/city-day-v1.png',transformation:'assets/sprites/soldado-transformacion-v2.png',wolfActions:'assets/sprites/lobo-reposo-patadas-v2.png'};
-  sources['two:outro']={kingFallen:'assets/sprites/rey-zombi-caido.webp'};
+  sources['two:outro']={wolf:'assets/sprites/soldado-lobo-v1.png',kingFallen:'assets/sprites/rey-zombi-caido.webp'};
   sources['three:outro']={city:'assets/worlds/ciudad-fondo-v2.png',trench:'assets/worlds/mission-05/fosa-panoramica.webp',submarines:'assets/sprites/submarinos-abismo-8.webp'};
   root.ArcadeStoryScenes=api;
 })(typeof window!=='undefined'?window:globalThis);

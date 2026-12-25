@@ -9,7 +9,7 @@
  const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
  const LENGTH=9600,LANES=[366,414,462],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  // Dos puestos de control por misión, como en el resto de la campaña.
- const CHECKPOINTS=[3200,7800],WAVES=35,INTRO=5,ENDING=15,CRUISE=360;
+ const CHECKPOINTS=[3200,7800],WAVES=35,INTRO=5,ENDING=13.6,CRUISE=360;
  // En la carretera las personas se dibujan más grandes que a pie: el soldado que
  // vuela crece con ellas para no parecer un muñeco al lado de los motoristas.
  const JET_SCALE=1.64;

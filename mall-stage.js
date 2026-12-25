@@ -4,7 +4,7 @@
  // por la azotea. Cada tramo es un solo plano: quien llama le da la edad de la escena y
  // recibe dónde está cada cosa. El dibujo vive en mall-renderer.js.
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u);return u*u*(3-2*u);};
- const INTRO=5.6,ENDING=14.4,FLOOR=472;
+ const INTRO=5.6,ENDING=13.4,FLOOR=472;
  // Arcos de seguridad: uno al llegar a cada planta. `x` es el borde izquierdo de su celda y
  // `gate`, el punto en que reconoce a quien pasa entre sus postes.
  const ARCHES=[{x:10,gate:72},{x:196,gate:258},{x:196,gate:258}],SCAN=.55;
@@ -34,7 +34,7 @@
  }
  // Salida: el Coloso se hunde tras la cornisa, el cazador baja la palanca, la antena muere
  // y Vega lo recoge sin que la cámara deje la azotea.
- const CUES={crack:.35,sink:1.8,walk:2.4,reach:4.7,pull:5.15,dead:5.75,heli:6.1,hover:8.7,run:8.85,hop:10.15,board:10.6,away:10.9,dark:13.7};
+ const CUES={crack:.35,sink:1.8,walk:2.4,reach:4.7,pull:5.15,dead:5.75,heli:6.1,hover:8.7,run:8.85,hop:10.15,board:10.6,away:10.9,dark:12.7};
  function antenna(t,time=0){
   if(!(t>=CUES.pull))return Math.floor(time*5)%4;
   if(t<CUES.dead)return 4+Math.floor(t*14)%2;

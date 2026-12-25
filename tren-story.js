@@ -7,7 +7,7 @@
   const briefing=[
     {text:'Once y trece de la noche. En el tablero de la Estación Central no queda ningún tren. En el andén 13 hay uno, y está cargando.'},
     {text:'Nadia Ríos lleva once noches cambiándole las agujas. Sale vacío, vuelve precintado, y a la mañana siguiente alguien borra la hora del libro.'},
-    {text:'Esta noche subieron pasajeros. Con su billete, con su maleta, sentados junto a una caja que late. Nadie les dijo que el Expreso 13 no tiene parada.'},
+    {text:'Esta noche subieron pasajeros. Con su billete, con su maleta, apretados junto a una caja que late. Nadie les dijo que el Expreso 13 no tiene parada.'},
     {text:'Al maquinista lo llaman Hollín. Todo lo que se rompe en la línea acaba en su taller, y nada sale entero. Cap compra un billete de ida.'}
   ];
   const nadia='NADIA · TORRE DE AGUJAS',cap='CAP DOLLAR',vega='VEGA · PILOTO',hollin='HOLLÍN · MEGAFONÍA',boss='HOLLÍN, EL MAQUINISTA';

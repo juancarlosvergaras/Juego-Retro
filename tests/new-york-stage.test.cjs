@@ -38,6 +38,7 @@ test('el final no corta: cae el Titán, se rinde el Comandante, lo esposan y la 
    const now=Stage.ending(t,from,boss),label=[boss,from.x,t.toFixed(2)].join(' ');
    if(!now.hero.aboard)assert.ok(Math.hypot(now.hero.x-last.hero.x,now.hero.y-last.hero.y)<14,'cazador '+label);
    assert.ok(Math.abs(now.camera.y-last.camera.y)<2&&now.camera.y>=-86,'cámara '+label);
+   assert.ok(now.zoom>=1&&now.zoom<=1.551&&Math.abs(now.zoom-last.zoom)<.02,'zoom continuo '+label);assert.ok(now.pan<=1e-9&&now.pan>=960-960*now.zoom-1e-9&&Math.abs(now.pan-last.pan)<12,'la cámara no sale de la calle '+label);
    assert.ok(Math.abs(now.chief.x-last.chief.x)<8||!last.chief.visible,'Comandante '+label);
    now.cars.forEach((car,i)=>{if(last.cars[i].visible)assert.ok(Math.abs(car.x-last.cars[i].x)<34,'patrulla '+label+' '+(car.x-last.cars[i].x).toFixed(1));});
    now.officers.forEach((man,i)=>{if(last.officers[i].visible)assert.ok(Math.abs(man.x-last.officers[i].x)<8,'agente '+label);});

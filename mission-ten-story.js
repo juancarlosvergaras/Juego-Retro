@@ -8,7 +8,8 @@
     {text:'El Cénit no tiene tripulación. Ejecuta la Orden de cierre renglón por renglón, y el que sigue es un convoy lleno de testigos.'},
     {text:'Para apuntar necesita tres antenas escondidas en el archipiélago. Sin ellas tarda más en fijar el blanco.'},
     {text:'Al desarmar la caja 13 cayó un plano: el núcleo del Cénit. En el centro, un asiento con correas y dos números. El 09. Y al lado, el 13.'},
-    {text:'El Centinela, el tanque, el Titán: todas las máquinas traían un asiento vacío. Eran ensayos para esta. Vega abre las dos cabinas: «Vamos a devolverles la silla».'}
+    {text:'El Centinela, el tanque, el Titán: todas las máquinas traían un asiento vacío. Eran ensayos para esta.'},
+    {text:'Vega abre las dos cabinas. «Querían un piloto, cazador. Les vamos a llevar dos».'}
   ];
   const VEGA='VEGA · PILOTO',CAP='CAP DOLLAR',VOZ='CÉNIT · ORDEN DE CIERRE',GENTE='CONVOY · CANAL ABIERTO';
   const up=c=>c.playing,free=c=>c.view>=1,boss=c=>c.boss,over=c=>c.down;

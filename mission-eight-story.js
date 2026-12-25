@@ -43,6 +43,7 @@
     paragraphs:['El Comandante sale esposado, sin su lote 09. Una patrullera del Consorcio huye río abajo, rumbo al delta.']};
   function finaleScript(){
     return [{text:'Por primera vez, el Comandante firma un papel que no escribió él.'},
+      {text:'Luego se ríe. «Esa no es la última que firmé. La última ya se cumple sola, y no la para nadie. Ni yo».'},
       {text:'Vega por radio. «Están cerrando la presa del delta. Cap, te espero en el muelle».'}];
   }
   const config={briefing,beats,eyebrow:'MISIÓN 08 · NUEVA YORK · LA PLAZA DEL COMANDANTE',scenes:'eight',startLabel:'Entrar en Nueva York',ambient:/^(welcome|welcomeCap|traffic|soldiers|police|joined|hurt|offer|offerCap|midtown|seat|seatCap)$/,series:/^(offer|seat)/,

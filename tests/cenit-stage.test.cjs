@@ -59,8 +59,8 @@ test('la misión 10 carga sus módulos en orden y cuenta su historia con el repa
  for(const f of ['vehicle-hud.js','mouse-aim.js','combat-hud.js','mission-kit.js','mission-ten-scenes.js','mission-ten-story.js'])assert.ok(at(f)<at('level-ten-game.js'),f);
  const ids=new Set(Story.beats.map(b=>b.id));assert.equal(ids.size,Story.beats.length);
  for(const b of Story.beats){assert.ok(Kit.faceFor(b.who),b.who);assert.ok(b.text.length<=130,b.id);if(b.after)assert.ok(ids.has(b.after),b.after);}
- assert.equal(Story.finaleScript().length,4);assert.equal(Story.briefing.length,4);
- const scenes=fs.readFileSync('mission-ten-scenes.js','utf8');for(const id of ['lista','antenas','plano','hangar','fondo','firmas','etiqueta','ciudad'])assert.ok(scenes.includes("{id:'"+id+"'"),id);
+ assert.equal(Story.finaleScript().length,4);assert.equal(Story.briefing.length,5);
+ const scenes=fs.readFileSync('mission-ten-scenes.js','utf8');for(const id of ['lista','antenas','plano','ensayos','hangar','fondo','firmas','etiqueta','ciudad'])assert.ok(scenes.includes("{id:'"+id+"'"),id);
 });
 test('los golpes de la flota y del Cénit dicen de quién vienen y de qué lado',()=>{
  const s=W.create(10);s.nextWave=99;s.shots.push({x:3,y:34,z:.5,vx:0,vy:0,vz:0,kind:'bolt',enemy:true,life:1,damage:1,ox:40,oz:0});W.update(s,{},dt);

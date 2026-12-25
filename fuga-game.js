@@ -191,7 +191,11 @@
  }
  function showIndicators(){indicators?.panels({player:pilot,encounter:hull});indicators?.progress(missionProgress());}
  // El cazador en pie junto al coche: el mismo dibujo que en las demás misiones.
- function drawPilot(c,pose){ArcadeOilArt.player(c,{p:{...p,...pose,x:0,y:0,aim:{x:pose.facing||1,y:0},transform:0},gear:{e},crouch:false},kitArt,{grace:0});}
+ function drawPilot(c,pose){
+  // En las escenas sin peligro Cap va con el arma guardada: anda, escucha y mira.
+  const calm=window.ArcadeStoryScenes?.tools?.calm;
+  if(pose.calm&&calm&&p.form==='soldier'&&ArcadeStoryScenes.images.soldier){calm(c,0,0,46,pose.time||0,{},pose.walk!=null?{walk:pose.walk}:{look:pose.look});return;}
+  ArcadeOilArt.player(c,{p:{...p,...pose,x:0,y:0,aim:{x:pose.facing||1,y:0},transform:0},gear:{e},crouch:false},kitArt,{grace:0});}
  function image(id,path){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{art[id]=img;ArcadeLoading.step();resolve();};img.onerror=()=>reject(Error(path));img.src=path;});}
  function loadLevel(){if(loaded)return Promise.resolve(true);if(loading)return loading;
   const sheets=[...Object.entries(Lens.paths),...Object.entries(Stage.paths)];ArcadeLoading.begin(sheets.length+ArcadeRigInterface.list(p).length,loadLevel);window.ArcadeGrenades?.load?.();

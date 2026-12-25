@@ -57,7 +57,9 @@
    const at=C.officers+i*.2,out=ease(span(t,at,at+.35)),goal=i?x-side*46:down-side*36,man={visible:t>at,x:x+DOOR,y:FLOOR+26*(1-out),vx:0,facing:Math.sign(down-x),variant:i?1:0,salute:!!i&&t>C.cuffs+.4,cuffing:!i&&t>C.cuffs-.35&&t<C.cuffs+.5};
    if(t>at+.35)go(man,x+DOOR,goal,at+.35,C.cuffs-.35);if(t>=C.cuffs-.35)man.facing=i?-side:side;return man;});
   if(hero.aboard){const ride=cars.find(c=>c.ride);hero.x=ride.x+DOOR;}
-  return{hero,chief,cars,officers,down,side,camera:{x:0,y:lerp(0,-86,ease(span(t,C.rise,ENDING-.5)))},
+  // La cámara se acerca al arresto, siempre dentro de la calle, y vuelve atrás para la salida.
+  const zoom=1+.55*(ease(span(t,C.cars+.5,C.officers+.4))-ease(span(t,C.walk+.3,C.go)));
+  return{hero,chief,cars,officers,down,side,zoom,pan:clamp(480-zoom*(down+side*20),960-960*zoom,0),camera:{x:0,y:lerp(0,-86,ease(span(t,C.rise,ENDING-.5)))},
    settle:ease(span(t,C.fall,C.fall+1.4)),bars:ease(t/.6),hint:t>1&&t<C.dark-.2,dark:ease(span(t,C.dark,ENDING-.1)),done:t>=ENDING};
  }
  const api={INTRO,TRAVEL,SWITCH,ENDING,FLOOR,HELI,SKY,HOP,FLY,AWAY,ARRIVE,CUES,LANE,CAR,DOOR,stride,intro,crossing,kneelAt,ending};

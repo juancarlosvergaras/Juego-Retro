@@ -158,17 +158,17 @@ test('cada plano usa arte que existe y dibuja sin errores, con o sin imágenes, 
  draw('con imágenes');
 });
 
-test('el epílogo del mausoleo usa la forma y las armas con las que volvió el jugador',()=>{
+test('el epílogo del mausoleo usa la forma con la que volvió el jugador y el soldado lleva el arma guardada',()=>{
  const {win}=scenes(),S=win.ArcadeStoryScenes,shot=S.sequence('two','outro')[0],c=fakeContext(),drawn=[];
  S.images.soldier={width:1536,height:1024};
- win.ArcadeSoldierAnimation={drawGait(){},pose:()=>({armed:true}),gait:()=>null};
+ win.ArcadeSoldierAnimation={drawGait(){},baseSprite(ctx,p){drawn.push(p.form);return true;},pose:()=>({armed:true}),gait:()=>null};
  win.ArcadeZombieForm={drawPlayer(ctx,p){drawn.push(p.form);}};
  win.ArcadeRobotForm={draw(ctx,p){drawn.push(p.form);}};
  win.ArcadeWeaponRenderer={draw(ctx,p,e){drawn.push([p.form,e.inventory.selected]);}};
  for(const form of ['soldier','zombie','tank','fighter','hero','robot']){
   shot.draw(c,1,{w:960,h:540,cx:480,dur:8,data:{form,inventory:{selected:5}}});
  }
- assert.deepEqual(drawn,[['soldier',5],'zombie','tank','fighter','hero','robot',['robot',5]]);
+ assert.deepEqual(drawn,['soldier','zombie','tank','fighter','hero','robot',['robot',5]]);
 });
 
 test('en el atrio y sus cámaras los paseantes recorren los dos ciclos de marcha y quien mira la vitrina queda plantado',()=>{
@@ -262,6 +262,15 @@ test('los subtítulos narran: sin objetivos, sin consejos y sin describir enemig
  for(const word of ['Cap Dollar','Vega','Capataz','lobo blanco','mordida','Consorcio','Comandante','rey','antena','Soberano'])assert.ok(all.includes(word),word);
 });
 
+test('en las historias del convoy ningún barco flota por encima del horizonte y el submarino avanza de proa',()=>{
+ const S=scenes().win.ArcadeStoryScenes,seen=[],img=S.images.n9boats={width:1024,height:512};S.images.n9river={width:1152,height:768};
+ for(const [set,kind] of [['nine','intro'],['nine','finale']])for(const shot of S.sequence(set,kind))for(const w of [720,960,1320])for(let t=0;t<8;t+=.5){
+  const calls=[],c=fakeContext(calls),moves=[];c.translate=(x,y)=>moves.push([x,y]);c.drawImage=(image,...a)=>{if(image===img)seen.push({id:shot.id,y:moves.at(-1)?.[1]??a[5]});else calls.push([image,...a]);};
+  shot.draw(c,t,{w,h:540,cx:w/2,dur:shot.dur});}
+ assert.deepEqual([...new Set(seen.map(b=>b.id))],['convoy','presa','nombres']);assert.ok(seen.every(b=>b.y>200&&b.y<470),'sobre el agua');
+ const late=read('mission-late-scenes.js');assert.doesNotMatch(late,/boats,16\+Math\.floor\(t\*6\)%8,[^)]*flip:true/,'el casco mira hacia donde navega');
+});
+
 test('mount conserva la API de los motores y llama una sola vez al callback',()=>{
  const box=scenes();box.run('mission-one-story.js');box.run('mission-two-story.js');
  const host=box.doc.createElement('div'),story=box.win.ArcadeMissionOneStory.mount(host);let begun=0,closed=0;
@@ -280,11 +289,11 @@ test('mount conserva la API de los motores y llama una sola vez al callback',()=
  assert.match(read('quimera-story.js'),/ArcadeMissionOneStory\.mount\(host,\{briefing,beats,scenes:'quimera'/);assert.match(read('quimera-scenes.js'),/quimera/);assert.match(read('quimera-game.js'),/story\.briefing\(/);
 });
 
-test('Manhattan enlaza con el delta en dos planos sin créditos ni transformaciones',()=>{
+test('Manhattan enlaza con el delta en tres planos, con la orden que nadie puede parar, sin créditos ni transformaciones',()=>{
  const shots=scenes().win.ArcadeStoryScenes.sequence('eight','finale'),story=stories[7];
- assert.deepEqual([...shots.map(s=>s.id)],['esposas','senal']);
+ assert.deepEqual([...shots.map(s=>s.id)],['esposas','ultima','senal']);assert.equal(story.finaleScript({}).length,3);
  const cues=C.buildCues(story.finaleScript({}),shots);
- assert.ok(C.duration(cues)<12);assert.ok(cues.every(c=>!c.credits));
+ assert.ok(C.duration(cues)<20);assert.ok(cues.every(c=>!c.credits));
  assert.match(cues.at(-1).text,/presa|muelle/);
 });
 
@@ -324,6 +333,11 @@ test('los planos ilustrados conservan sus ocho poses y la obra conserva sus acto
     assert.deepEqual(pose.map(row=>row[1]),[0,1,2,3,4,5,6,7]);
     assert.ok(pose.every(([path])=>path.includes('historia-'+set+'-')));
   }
+  // Las láminas de 24 cuadros llenan el ancho y avanzan de uno en uno.
+  box.win.Image=class{constructor(){this.complete=true;this.naturalWidth=3072;this.naturalHeight=864;}set src(value){this.path=value;}};
+  box.run('story-illustrations.js');const long=box.win.ArcadeStoryIllustrations.decorate('four',scenes.sequence('four','intro')).find((s,j)=>s!==scenes.sequence('four','intro')[j]);
+  for(const w of [720,960,1320]){const seen=[],ctx=fakeContext(seen);for(let j=0;j<24;j++)long.draw(ctx,(j+.5)*2.5/24,{w,h:540});
+    const main=seen.filter(a=>a.length<9||a[7]<w*1.01+400).map(a=>a[1]/512+a[2]/216*6);assert.deepEqual([...new Set(main)],Array.from({length:24},(_,j)=>j),'24 cuadros a '+w);}
   const [lever]=art.decorate('nine',[{id:'control',draw(){throw Error('postura antigua');}}]);
   const calls=[],ctx=fakeContext(calls);
   for(const t of [.1,2.55,2.85,5.2,8])lever.draw(ctx,t,{w:720,h:540});

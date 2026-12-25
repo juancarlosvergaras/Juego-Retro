@@ -20,7 +20,7 @@
       car:{z,x:PARK.x*(1-merge),speed:CRUISE*u,slip:-.44*Math.sin(Math.PI*span(u,.02,.36)),dip:t>HOP[1]?5*Math.exp(-(t-HOP[1])*7)*Math.cos((t-HOP[1])*22):0,rumble:t>IGNITE&&t<GO+.4},
       boss:{z:fled(t),speed:pace(t),x:lerp(-2.6,0,ease(span(t,PASS+3,INTRO)))},
       // Cap mira el mar, oye el motor, corre a la puerta y salta dentro.
-      hero:{visible:hop<1,x:lerp(lerp(SPOT.x,DOOR,ease(run)*.4+run*.6),PARK.x+.35,hop),z:SPOT.z,h:lerp(0,.55,hop)+Math.sin(Math.PI*hop)*.75,facing:t<PASS-.55?1:-1,vx:hop>0?-120:run>0&&run<1?-190:0,vy:hop>0?lerp(-240,200,hop):0,grounded:hop<=0},
+      hero:{calm:t<PASS-.1,look:t>.9,time:t,visible:hop<1,x:lerp(lerp(SPOT.x,DOOR,ease(run)*.4+run*.6),PARK.x+.35,hop),z:SPOT.z,h:lerp(0,.55,hop)+Math.sin(Math.PI*hop)*.75,facing:t<PASS-.55?1:-1,vx:hop>0?-120:run>0&&run<1?-190:0,vy:hop>0?lerp(-240,200,hop):0,grounded:hop<=0},
       view:{z:lerp(shot.z,z,k),x:lerp(shot.x,PARK.x*(1-merge)*.76,k),lift:lerp(lerp(.62,.5,near),1,k),horizon:lerp(lerp(222,236,near),200,k)},
       bars:t<INTRO-.7?ease(t/.45):ease((INTRO-t)/.7),hint:t<INTRO-1,dark:1-span(t,0,.4),done:t>=INTRO};
   }
@@ -43,7 +43,7 @@
     const clerk={x:lerp(q.lane-.7,q.lane-2.2,ease(out)),z:q.stop-.7,visible:t>c.out,row:out<1?2:1,frame:out<1?Math.floor(t*11)%8:t<c.offer?t<c.arrive-.4?1:2+Math.floor(t*2.2)%2:t<c.lift+.8?4+Number(t>c.offer+.25):Math.max(0,3-Math.floor((t-c.lift-.8)*5)),facing:-1,shiver:t<c.offer?1:0};
     return{cues:c,car:{z:q.z+me.d,x,speed:me.speed,slip:lerp(q.slip,.56,ease(span(t,.15,.9)))*(1-.12*span(t,q.rest-.5,q.rest))},
       boss:{z:q.boss.z+it.d,speed:it.speed,x:lerp(q.boss.x,q.lane,ease(span(t,0,q.boss.rest*.8)))+Math.sin(t*7)*.5*(1-span(t,0,q.boss.rest))},
-      hero:{visible:t>c.walk,...hero,vx:walk>0&&walk<1?115:0,vy:0,grounded:true,facing:1,cloak},clerk,
+      hero:{calm:true,time:t,look:t<c.offer,walk:walk>0&&walk<1?(walk*.7+ease(walk)*.3)*(q.lane+4.5)*25.8:null,visible:t>c.walk,...hero,vx:walk>0&&walk<1?115:0,vy:0,grounded:true,facing:1,cloak},clerk,
       module:{visible:t>c.offer,x:lerp(clerk.x-.92,hero.x+.62,give),z:q.stop-.75,h:lerp(1.02,1.12,give)+Math.sin(Math.PI*give)*.45,open:span(t,c.lift-.2,c.lift+.9),glow:.35+.65*span(t,c.lift,c.lift+1)},
       vega:{visible:t>c.vega,x:lerp(-27,-5.5,ease(span(t,c.vega,c.vega+4)))+Math.sin(t*.9)*.35,z:q.stop+15,h:lerp(12.5,7.6,ease(span(t,c.vega,c.vega+4)))+Math.sin(t*1.7)*.22,beam:span(t,c.vega+3,c.vega+4.4)},
       view:{z:lerp(q.z+me.d,q.stop-1.4,k),x:lerp(x*.76,q.lane-2.6,k),lift:lerp(1,.62,k),horizon:lerp(200,250,k)},

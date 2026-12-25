@@ -4,7 +4,7 @@
   const paths={rigBackdrop:'assets/worlds/delta-torre-petrolera.webp',crew:'assets/sprites/delta-cubierta.webp',
     foreman:'assets/sprites/delta-contramaestre.webp',fall:'assets/sprites/delta-contramaestre-caida-8.webp',patrol:'assets/sprites/delta-patrulleras.webp',
     danger:'assets/sprites/torre-peligros-8.webp',steam:'assets/sprites/vapor-torre-8.webp',desk:'assets/sprites/mando-compuertas-v2-8.webp',
-    gate:'assets/sprites/compuerta-delta-3.webp',convoy:'assets/sprites/barcos-convoy-8.webp',heli:'assets/sprites/helicoptero-piezas-v1.webp'};
+    gate:'assets/sprites/compuerta-delta-3.webp',river:'assets/worlds/delta-de-hierro.webp',convoy:'assets/sprites/barcos-convoy-8.webp',heli:'assets/sprites/helicoptero-piezas-v1.webp'};
   const Stage=root.ArcadeDeltaStage;
   const order=['barrel','wrench','rush','stomp','crane'];
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -119,18 +119,29 @@
     const far=k*Stage.WIDE.zoom;
     return Stage.framing({k,x:-cx*k,y:-cy*k},{k:far,x:w/2-Stage.WIDE.x*far,y:h/2-Stage.WIDE.y*far},scene.camera.wide);
   }
-  // Las compuertas y el convoy: los barcos salen por la abertura y crecen al acercarse.
-  function passage(c,s,scene,im){
-    const G=Stage.GATE,z=G.scale,left=G.x-75*z,top=G.y-138*z,t=s.ending;
-    const boats=scene.boats.filter(b=>b.visible).sort((a,b)=>a.y-b.y);
-    const ship=b=>{c.save();c.translate(b.x,b.y);c.scale(b.scale,b.scale);c.drawImage(im.convoy,(Math.floor(t*9)+b.kind*3)%8*300,b.kind*210,300,210,-69,-81,144,101);c.restore();};
-    c.fillStyle='#0d3b46';c.fillRect(left+33*z,G.y-4*z,84*z,14*z);
-    c.save();c.beginPath();c.rect(left+30*z,top+32*z,90*z,118*z);c.clip();c.drawImage(im.gate,300,0,300,300,left,top-scene.gate*104*z,150*z,150*z);c.restore();
-    for(const b of boats)if(!b.front)ship(b);
+  // Las compuertas y el convoy, vistos desde el agua: los barcos salen por la abertura y crecen
+  // al acercarse, siempre con el casco bajo el horizonte de la pintura.
+  function passage(c,s,scene,im,w,h){
+    const {river:view}=scene,R=Stage.RIVER,t=s.ending;if(!im.river||view.alpha<=0)return;
+    const k=Math.max(w/R.w,h/R.h)*view.zoom,ox=clamp(view.x*k-w/2,0,R.w*k-w),oy=clamp(view.y*k-h/2,0,R.h*k-h),G=R.gate,z=G.size/150,left=G.x-G.size/2,top=G.y-G.size;
+    c.save();c.globalAlpha=view.alpha;c.setTransform(k,0,0,k,-ox,-oy);c.imageSmoothingEnabled=true;c.drawImage(im.river,0,0,R.w,R.h);c.imageSmoothingEnabled=false;
+    const ship=b=>{const e=b.width/144;
+      // Reflejo del casco y espuma de proa sobre el agua.
+      c.save();c.translate(b.x,b.y);c.fillStyle='rgba(5,28,36,.4)';c.beginPath();c.ellipse(-4*e,6*e,66*e,8*e,0,0,Math.PI*2);c.fill();c.rotate(b.bob);c.scale(-e,e);c.drawImage(im.convoy,(Math.floor(t*9)+b.kind*3)%8*300,b.kind*210,300,210,-69,-81,144,101);c.restore();
+      c.fillStyle='#c9efe2';for(let j=0;j<16;j++){const u=(t*.7+j*.618)%1;c.globalAlpha=view.alpha*(1-u)*.6;c.fillRect(b.x+(60+u*90)*e,b.y+(4+(j%5-2)*3*u*2.4)*e,(10+j%4*6)*e,Math.max(1,1.2*e));}c.globalAlpha=view.alpha;};
+    // Al otro lado de la abertura sigue el río, con la última luz.
+    const mouth=[left+30*z,top+30*z,90*z,120*z];c.save();c.beginPath();c.rect(...mouth);c.clip();c.drawImage(im.river,236,334,150,138,mouth[0],mouth[1]-8*z,mouth[2],mouth[3]+8*z);c.fillStyle='rgba(12,20,38,.34)';c.fillRect(...mouth);
+    for(const b of scene.boats)if(b.visible&&!b.front)ship(b);
+    c.drawImage(im.gate,300,0,300,300,left,top-scene.gate*104*z,150*z,150*z);
+    // El agua que chorrea de la hoja mientras sube.
+    if(scene.gate>0&&scene.gate<1){c.fillStyle='#d8f4ea';for(let j=0;j<26;j++){const u=(t*1.9+j*.618)%1,y0=G.y-scene.gate*104*z;c.globalAlpha=view.alpha*(1-u)*.9;c.fillRect(left+(33+j*3.3)*z,y0+u*(G.y-y0),1.4*z,(3+j%4*2)*z);}c.globalAlpha=view.alpha;}
+    c.restore();
     c.drawImage(im.gate,0,0,300,300,left,top,150*z,150*z);
     if(scene.gate>=.98){c.fillStyle='#5cd684';for(const x of [18.5,131.5])c.fillRect(left+(x-2.5)*z,top+3*z,5*z,3.4*z);}
-    c.fillStyle='#c9efe2';for(let j=0;j<14;j++)c.fillRect(left+(j*11+Math.sin(t*3+j)*3)*z,top+(146+Math.sin(t*2+j*2))*z,9*z,2*z);
-    for(const b of boats)if(b.front)ship(b);
+    // Remolino al pie de las torres.
+    c.fillStyle='#c9efe2';for(let j=0;j<26;j++){c.globalAlpha=view.alpha*(.4+.5*Math.abs(Math.sin(t*3+j)));c.fillRect(left+(j*5.8+Math.sin(t*3+j)*3)*z,G.y+(-1.5+Math.sin(t*2+j*2)*1.4)*z,(5+j%3*3)*z,1.4*z);}c.globalAlpha=view.alpha;
+    for(const b of scene.boats.filter(b=>b.visible&&b.front).sort((a,b)=>a.y-b.y))ship(b);
+    c.setTransform(1,0,0,1,0,0);c.fillStyle='rgba(255,176,104,.1)';c.fillRect(0,0,w,h);c.restore();
   }
   function draw(c,s,im,{frame=null,hero}={}){
     const r=s.rig,p=r.p,{width:w,height:h}=c.canvas,{x:cx,y:cy}=rig.camera(r),k=w/640;
@@ -145,7 +156,6 @@
       const q=ending.cenit;c.save();c.globalAlpha=q.alpha;c.drawImage(im.portraits,512,407,512,240,q.x-150,q.y-70,300,141);
       c.globalAlpha=q.alpha*(.35+.3*Math.sin(s.ending*5)**2);c.fillStyle='#b58cff';for(const [x,y] of [[-7,22],[-104,33],[-73,41],[60,41],[96,34]])c.fillRect(q.x+x-4,q.y+y-14,8,8);c.restore();
     }
-    if(ending)passage(c,s,ending,im);
     for(let i=0;i<rig.platforms.length;i++)deck(c,rig.platforms[i],i);
     for(const l of rig.ladders)ladder(c,l);
     if(im.desk)c.drawImage(im.desk,(ending?.lever||0)*84,0,84,60,Stage.DESK-34,Stage.ROOF-48,67,48);
@@ -166,6 +176,7 @@
       c.fillStyle='#332d27';c.fillRect(q.x-3,q.y-3,7,7);c.fillStyle='#b8bd70';c.fillRect(q.x-2,q.y-2,4,3);
     }else{c.strokeStyle=q.enemy?'#fa965b':'#ffdb81';c.lineWidth=2;c.beginPath();c.moveTo(q.x,q.y);c.lineTo(q.x-q.vx*.018,q.y-q.vy*.018);c.stroke();}}
     for(const q of r.effects){c.fillStyle=q.color;c.fillRect(q.x,q.y,3,2);}
+    if(ending)passage(c,s,ending,im,w,h);
     if(ending?.dark>0){c.setTransform(1,0,0,1,0,0);c.fillStyle='rgba(5,8,13,'+ending.dark.toFixed(3)+')';c.fillRect(0,0,w,h);}
     c.restore();
   }

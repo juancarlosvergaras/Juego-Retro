@@ -93,7 +93,7 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 **Salida del portaaviones (misión 3).** `mission-endings.js` es un guion puro: a cada edad de la escena le corresponde una posición del helicóptero, del cazador y de la nave. Se dibuja sobre la propia cubierta, sin cambiar de plano. Espacio la salta.
 
-**Salida de la carretera (misión 4).** `CUES` y `ending` en `road-stage.js` fijan cada instante de los 15 segundos: el mini tanque baja del remolque, Cap deja la moto, camina, salta y entra por la escotilla. Vale para todas las formas y Espacio la salta. `renderer.warm` pinta todas las hojas durante la carga: así ninguna se prepara en plena escena, que era lo que frenaba el momento de bajar de la moto.
+**Salida de la carretera (misión 4).** `CUES` y `ending` en `road-stage.js` fijan cada instante de los 13,6 segundos: el mini tanque baja del remolque, Cap deja la moto, camina, salta y entra por la escotilla. Vale para todas las formas y Espacio la salta. `renderer.warm` pinta todas las hojas durante la carga: así ninguna se prepara en plena escena, que era lo que frenaba el momento de bajar de la moto.
 
 **Escenas del abismo (misión 5).** `sea-stage.js` es un guion puro para la zambullida, la esclusa y la salida: a cada instante le corresponde una posición, una puerta, un iris y un nivel de agua. Bajo el agua la vista va ampliada, y `view.window()` de `frame-budget.js` da la parte visible; el mouse y `combat-hud.js` (`zoom`) la usan para acertar. A bordo, el cazador se dibuja con `ArcadeMissionKit.drawShooter`, como en las misiones a pie. La esclusa animada sale de `assets/sprites/build-esclusa-abismo.py`.
 
@@ -102,6 +102,10 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 **Escenas del centro comercial (misión 6).** `mall-stage.js` es un guion puro para la entrada y la salida: a cada instante le corresponde una cámara, un paso del cazador, un cuadro de la antena y una posición del helicóptero. `mall-world.js` lo aplica en la entrada y `level-six-game.js` en la salida. `assets/sprites/build-centro-comercial.py` dibuja la antena; `build-estructuras.py`, el arco de seguridad y la vitrina del lote 09. `build-coloso-agrietado.py` calca las grietas sobre la hoja del Coloso y tarda más de un minuto. `build-nave-nodriza.py` genera la nave del cliente, vista desde fuera, para cualquier escena de órbita.
 
 **Escenas de la nave nodriza (misión 7).** `space-stage.js` es un guion puro para la llegada, las esclusas y la salida. Las salas se cruzan con un paneo a lo largo del mamparo, sin fundido, y la tripulación de la sala siguiente ya está en su sitio mientras se ve. En la salida, Cap recibe el pulso del Soberano, sube por el haz a través de la escotilla y embarca en el helicóptero. `assets/sprites/build-nave-soberano.py` dibuja los tanques del lote 09 a partir del soldado jugable, el mamparo y la escotilla.
+
+**Barcos de la historia (misión 9).** El convoy se ve siempre sobre `delta-rio-v1.webp`. `afloat(y)`, en `delta-stage.js`, da el tamaño del casco según la altura a la que toca el agua, y ningún barco puede quedar por encima del horizonte de `RIVER`: una prueba lo comprueba. En la salida, el plano corta de la torre a la presa, la compuerta sube y los tres barcos salen navegando hacia la cámara.
+
+**Láminas de la historia.** `story-illustrations.js` reproduce las ilustraciones de las misiones 4 a 8 con 24 cuadros por plano. `assets/sprites/build-historia-24.py` los calcula a partir de las hojas de ocho poses siguiendo el movimiento entre una y otra. `build-cajas-lotes.py` pinta las cajas numeradas del Consorcio. En las escenas, Cap se dibuja con `calm` (anda, respira y saluda sin apuntar), la radio con `radio` y el humo con `puff`: están en `ArcadeStoryScenes.tools` y se reutilizan.
 
 **Escenas de Nueva York (misión 8).** `new-york-stage.js` es un guion puro para la llegada, los cruces de distrito y el arresto del Comandante. Los distritos se cruzan con un paneo bajo el metro elevado o junto al pilono de la plaza, sin fundido. `assets/sprites/build-nueva-york.py` genera la marcha de ocho pasos de policías y soldados, el Comandante rendido, la patrulla con ruedas que giran, el metro, el pilono y los letreros.
 
@@ -147,6 +151,7 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 - [ ] Reproducir la **intro** desde el menú hasta la primera acción jugable. Comparar al protagonista con el sprite de la partida al entrar en cada plano y al devolver el control.
 - [ ] Reproducir la **salida** desde el último impacto hasta la extracción, el epílogo y la pantalla de resultados. Comprobar la identidad de los personajes, la dirección del viaje y las dos poses que enlazan cada transición.
+- [ ] Comprobar que cada barco, vehículo y compuerta está apoyado en el fondo pintado: por debajo del horizonte, del tamaño que pide su distancia y con la proa hacia donde avanza.
 - [ ] Seguir los pies, ruedas y bases de las llamas sobre su superficie al inicio, en mitad y al final de los movimientos de cámara. El humo debe nacer del mismo foco y alejarse desde allí.
 - [ ] Inspeccionar por separado las poses de los personajes, vehículos y efectos. Contar al menos ocho poses distintas en los ciclos base y observar el apoyo de los pies y el empalme entre el último y el primer cuadro.
 - [ ] Repetir la revisión en escritorio y con el encuadre de un teléfono. Probar la reproducción continua y la opción de omitir, y confirmar que los subtítulos permiten ver la acción.

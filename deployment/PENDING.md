@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261225T230041Z
+
+Escenas de intro y salida revisadas en todo el juego: convoy bien situado, láminas de 24 cuadros y planos nuevos. Pasaron las 1.281 pruebas y se verificaron los 686 archivos públicos. [Cambios y verificación](releases/20261225T230041Z.md).
+
 ## Publicado en Mac mini · 20261225T185945Z
 
 Puerto Cobalto con los enemigos de las misiones, voladores bajo techo, contenedores completos y el recorrido corregido. Pasaron las 1.280 pruebas y se verificaron los 685 archivos públicos. [Cambios y verificación](releases/20261225T185945Z.md).

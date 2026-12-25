@@ -42,6 +42,9 @@
   function locks(level,nodes,completed=[],fighterUnlocked=false,developer=false,all=false){
     return nodes.map(n=>!campaign.available(n.id,level,completed,fighterUnlocked,developer,all));
   }
+  // Ventajas permanentes que ninguna misión obliga a encontrar, por mundo.
+  const secrets={m2:[profile=>profile.jetpackMk2]};
+  function secretsFound(profile,id){return profile?(secrets[id]||[]).filter(test=>test(profile)).length:0;}
   // Qué hay que completar para abrir un mundo, en una frase para su tarjeta.
   function requirement(id){
     if(id==='quimera')return 'Consigue el traje de luchador al vencer al Capitán del Abismo.';
@@ -56,28 +59,17 @@
   function travelled(edge,list,nodes){const state=n=>list[nodes.indexOf(n)];return !edge.soon&&state(edge.from)==='done'&&['done','current','choice'].includes(state(edge.to));}
   function mount(){
     const doc=root.document,page=doc.querySelector('[data-menu-page="levels"]'),list=page?.querySelector('.level-choices');if(!list)return null;
-    const source=[...list.children],{nodes,edges,forks}=graph();
+    const layer=doc.getElementById('main-menu'),source=[...list.children],{nodes,edges,forks}=graph();
     const map=doc.createElement('div');map.className='mission-map';map.setAttribute('role','group');map.setAttribute('aria-label','Mapa de misiones con bifurcaciones');
     for(const lane of lanes){const band=doc.createElement('div');band.className='map-lane lane-'+lane.id;band.style.top=lane.y+'%';band.style.setProperty('--y',lane.y+'%');band.dataset.short=lane.short;band.innerHTML='<span></span>';band.firstChild.textContent=lane.name;map.append(band);}
     const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
     const roads=edges.map(edge=>{const base=doc.createElementNS(ns,'path'),lit=doc.createElementNS(ns,'path'),d=route(edge.from,edge.to);base.setAttribute('class','map-road'+(edge.soon?' soon':''));lit.setAttribute('class','map-road-done');if(edge.to.special){base.classList.add('to-special');}base.setAttribute('d',d);lit.setAttribute('d',d);svg.append(base);return lit;});
     roads.forEach(lit=>svg.append(lit));map.append(svg);
     for(const fork of forks){const sign=doc.createElement('div');sign.className='map-fork';sign.style.left=fork.x+'%';sign.style.setProperty('--x',fork.x+'%');sign.innerHTML='<i aria-hidden="true">◆</i><span>BIFURCACIÓN</span><small>elige una ruta</small>';map.append(sign);}
+    // Los especiales salen de la misma ficha que las misiones (menu-shell.js).
+    const shell=root.ArcadeMenuShell;
     const cards=nodes.map(node=>{
-      if(node.id==='fuga'){
-        const card=doc.createElement('a');card.className='secondary mission-card';card.href='fuga.html';card.innerHTML='<img src="assets/thumbs/especial-fuga.webp" alt="Carretera costera al atardecer"><div><small>ESPECIAL 02 · PERSECUCIÓN</small><strong>Fuga del Sol</strong><span>24 km, cinco escenarios y cuatro metas. Detén el coupé negro en Puerto Medianoche.</span><em>Premio · Invisibilidad</em></div>';return card;
-      }
-      if(node.id==='tren'){
-        const card=doc.createElement('a');card.className='secondary mission-card';card.href='tren.html';card.innerHTML='<img src="assets/thumbs/especial-tren.webp" alt="Expreso nocturno en marcha"><div><small>ESPECIAL 03 · COMBATE CALLEJERO</small><strong>Expreso 13</strong><span>Súbete a un tren que no sale en el tablero, crúzalo en marcha y vence a Hollín en su taller.</span><em>Premio · Lanzamisiles guiado y granada adhesiva en todo el juego</em></div>';return card;
-      }
-      if(node.id==='puerto'){
-        const card=doc.createElement('a');card.className='secondary mission-card';card.href='puerto.html';card.innerHTML='<img src="assets/thumbs/especial-puerto.webp" alt="Puerto de contenedores al anochecer con un robot gigante"><div><small>ESPECIAL 04 · GALERÍA DE TIRO</small><strong>Puerto Cobalto</strong><span>Primera persona y puntería libre: quince posiciones, dos gigantes y una subasta que nadie debería ganar.</span><em>Premio · Llave de oro: toda la tienda y armas nuevas en todo el juego</em></div>';return card;
-      }
-      if(node.special){
-        const card=doc.createElement('a');card.className='secondary mission-card';card.href='quimera.html';
-        card.innerHTML='<img src="assets/thumbs/especial-quimera.webp" alt="Muelle del distrito Quimera de noche"><div><small>ESPECIAL 01 · COMBATE CALLEJERO</small><strong>Distrito Quimera</strong><span>Cruza el muelle con el luchador y enfréntate al doctor Varela en su laboratorio.</span><em>Premio: Centella Azul · Vuelo, rayos oculares y rebote de balas</em></div>';
-        return card;
-      }
+      if(node.special){const holder=doc.createElement('div');holder.innerHTML=shell.card(shell.specials.find(s=>s.id===node.id));return holder.firstChild;}
       if(!node.soon){const card=source[node.mission-1];return card;}
       const u=upcoming[node.id],card=doc.createElement('div');card.className='secondary mission-card map-soon-card';card.innerHTML='<div class="map-soon-art" aria-hidden="true">?</div><div><small></small><strong></strong><span></span><em></em></div>';
       card.querySelector('small').textContent=u.label;card.querySelector('strong').textContent=u.name;card.querySelector('span').textContent=u.text;card.querySelector('em').textContent=u.tags;return card;});
@@ -125,13 +117,13 @@
         if(!card||!notes[i])return;card.classList.toggle('map-locked',locked[i]);notes[i].hidden=!locked[i];
         if(profile&&nodes[i].mission&&root.ArcadeProgression?.equipment){
           const kit=root.ArcadeProgression.equipment(profile,nodes[i].mission);
-          const tag=card.querySelector('em');
-          if(tag){
-            tag.dataset.base??=tag.textContent;
-            tag.textContent=developer||locked[i]||!kit.missing||completed.includes(nodes[i].mission)
-              ?tag.dataset.base:'Tienda · Equipo '+kit.count+' / '+kit.required+' · Faltan '+kit.missing+' mejoras';
-          }
+          // Aviso de tienda en su propia línea: no tapa lo que se gana ni los secretos.
+          let tag=card.querySelector('.mission-kit');if(!tag){tag=doc.createElement('em');tag.className='mission-kit';notes[i].before(tag);}
+          tag.hidden=!!(developer||locked[i]||!kit.missing||completed.includes(nodes[i].mission));
+          if(!tag.hidden)tag.textContent='Tienda · Equipo '+kit.count+' / '+kit.required+' · Faltan '+kit.missing+' mejoras';
         }
+        const secret=card.querySelector('.mission-secret'),total=Number(secret?.dataset.total)||0;
+        if(total){const found=Math.min(total,secretsFound(profile,nodes[i].id));secret.classList.toggle('found',found===total);secret.querySelector('i').textContent=shell.secretText(total,found);}
         // Sin href un enlace ni navega ni entra en el recorrido de teclado o mando del menú; se devuelve al desbloquear.
         if(locked[i]){card.setAttribute('aria-disabled','true');if(card.hasAttribute('href')){card.dataset.lockedHref=card.getAttribute('href');card.removeAttribute('href');}}
         else{card.removeAttribute('aria-disabled');if(card.dataset.lockedHref){card.setAttribute('href',card.dataset.lockedHref);delete card.dataset.lockedHref;}}
@@ -139,7 +131,7 @@
       roads.forEach((lit,i)=>lit.style.display=travelled(edges[i],current,nodes)?'':'none');
       const cleared=nodes.filter((n,i)=>n.mission&&current[i]==='done').length,extras=nodes.filter((n,i)=>n.special&&current[i]==='done').length;
       summary.innerHTML='<b>'+cleared+' / '+nodes.filter(n=>n.mission).length+'</b> misiones · <b>'+extras+' / '+nodes.filter(n=>n.special).length+'</b> especiales';
-      const requested=root.location.hash.slice(1),from=nodes.find(n=>n.mission===level);
+      const requested=root.location.hash.slice(1)||(nodes.some(n=>n.special&&n.id===layer?.dataset.mission)?layer.dataset.mission:''),from=nodes.find(n=>n.mission===level);
       const next=completed.includes(level)&&nodes.find(n=>n.mission&&!completed.includes(n.mission)&&campaign.previous[n.id].includes(level));
       const focus=nodes.find(n=>n.id===requested)||next||from||nodes[0];
       select(nodes.indexOf(focus),false);

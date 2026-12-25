@@ -71,7 +71,7 @@
   saved.dead=false;saved.ending=false;started=true;paused=false;clear();menu.hidden=true;canvas.inert=false;audio.setRunning(true);canvas.focus({preventScroll:true});if(!scene)save();if(entry)history.replaceState(null,'',PAGE);};
  $('pause-two').onclick=()=>paused?play.click():pause();$('show-shortcuts').onclick=()=>{const panel=$('shortcuts'),button=$('show-shortcuts');panel.hidden=!panel.hidden;button.textContent=panel.hidden?'Ver controles':'Ocultar controles';button.setAttribute('aria-expanded',String(!panel.hidden));};$('restart').onclick=()=>leave(PAGE+'?entry=select');
  mainMenu=ArcadeMainMenu.create({mission:'puerto',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.setRunning(false);},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
-  onShop(place){ArcadeShopUI.permanent(place,profile,store,null,()=>{tuneUp();});return true;}});
+  onShop(place){ArcadeShopUI.special(place,profile,store,()=>{tuneUp();});return true;}});
  $('open-main-menu').onclick=()=>mainMenu.show();
 
  // ── Órdenes: el mismo idioma de teclas, mando y pantalla táctil que en las demás misiones ──

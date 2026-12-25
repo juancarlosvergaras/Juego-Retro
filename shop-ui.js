@@ -39,6 +39,7 @@
       button.type='button';button.disabled=disabled;if(item.id)button.dataset.upgrade=item.id;if(item.slot)button.dataset.weapon=item.slot;
       if(price!==null)button.append(el('span','shop-price',price?'◈ '+money(price):'Llave de oro'));button.append(el('small','',label));button.onclick=onClick;
       node.append(art(item),info,button);grid.append(node);};
+    if(!state.permanent&&active==='armory'&&!inventory){grid.append(el('p','shop-closed','Este mundo especial trae su propio equipo. La armería abre en las misiones de la campaña.'));return;}
     if(!state.permanent&&active==='armory'){
       const list=root.ArcadeArmory.offers(inventory),top={damage:Math.max(...list.map(o=>o.stats.damage)),rate:Math.max(...list.map(o=>o.stats.rate)),reach:Math.max(...list.map(o=>o.stats.reach))};
       for(const o of list){const stats=el('div','shop-stats');stats.append(bar('Daño',o.stats.damage,top.damage),bar('Cadencia',o.stats.rate,top.rate),bar('Alcance',o.stats.reach,top.reach));
@@ -53,6 +54,27 @@
       card(c,{title:c.name,meta,body:c.text,price:owned||full||reward?null:cost,label:reward?(c.rewardLabel||'Recompensa · Misión 7'):owned?(equipped?'Equipado':'Equipar'):full?'Al máximo':'Comprar',disabled:reward||(owned?equipped:full||!can),
         status:reward?(c.rewardHint||'Derrota al Soberano'):owned?'Poder adquirido':full?'Mejora completa':can?'Puedes comprarlo':'Te faltan '+money(cost-wallet)+' puntos',tone:equipped?'equipped':owned?'owned':full?'maxed':reward?'locked':can?'affordable':'locked',onClick:()=>owned?state.onEquip(c.id):state.onBuy(c.id)});
     }
+  }
+  // Tienda de los mundos especiales: el mismo panel, pestañas y tarjetas que en las misiones.
+  // Lo comprado vale para todo el perfil; el escudo, que dura un solo mundo, no se ofrece aquí.
+  function special(host,profile,store,onChange){
+    const P=root.ArcadeProgression,shop=doc.getElementById('shop'),list=doc.getElementById('shop-list'),message=doc.getElementById('shop-message');
+    if(shop.parentElement!==host)host.replaceChildren(shop);
+    shop.hidden=false;message.textContent='';
+    const catalog=P.catalog.filter(c=>c.kind!=='shield');
+    function change(next,text,flash){
+      if(!P.save(next,store)){message.textContent='No se pudo guardar. Conservas tus puntos.';return;}
+      Object.assign(profile,next);message.textContent=text;draw(flash);onChange?.(profile);
+    }
+    function draw(flash){
+      const note=P.rewardNote?.();doc.getElementById('shop-balance').textContent=money(profile.wallet)+' puntos disponibles'+(note?' · '+note:'');
+      render(list,{profile,catalog,flash,
+        onEquip(id){change({...profile,equipped:id},'');},
+        onBuy(id){const next=JSON.parse(JSON.stringify(profile)),result=P.buy(next,id);
+          if(!result.ok){message.textContent=result.message;root.ArcadeInterfaceSound?.play('uiDeny');return;}
+          root.ArcadeInterfaceSound?.play('uiBuy',{gain:.6});change(next,result.message,id);}});
+    }
+    draw();return shop;
   }
   function permanent(host,profile,store,level,onChange){
     const P=root.ArcadeProgression,summary=el('section','kit-summary'),text=el('div'),status=el('p','kit-note');
@@ -92,7 +114,7 @@
     for(const surface of doc.querySelectorAll('body > main,body > header,body > footer'))surface.inert=true;
     for(const page of layer.querySelectorAll('[data-menu-page]'))page.hidden=page.dataset.menuPage!=='shop';
     doc.getElementById('shop-list')?.remove();
-    layer.hidden=false;layer.classList.add('in-game');
+    layer.hidden=false;layer.classList.add('in-game');doc.getElementById('level-loading')?.setAttribute('hidden','');
     const back=doc.getElementById('menu-back'),go=el('button','primary','Iniciar misión');
     back.hidden=false;back.textContent='← Volver al mapa';back.onclick=()=>root.location.assign('index.html?menu=levels#m'+level);
     go.disabled=true;go.onclick=()=>root.location.reload();
@@ -107,5 +129,5 @@
     }
     return false;
   }
-  root.ArcadeShopUI={prepareMission,permanent,render,glyph,get tab(){return active;},set tab(id){if(tabs.some(t=>t[0]===id))active=id;}};
+  root.ArcadeShopUI={prepareMission,special,permanent,render,glyph,get tab(){return active;},set tab(id){if(tabs.some(t=>t[0]===id))active=id;}};
 })(typeof window!=='undefined'?window:globalThis);

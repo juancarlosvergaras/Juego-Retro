@@ -37,3 +37,27 @@ test('the mission map fills the window and adapts to each screen',()=>{
  for(const piece of ["setProperty('--x',node.x+'%')","setProperty('--y',node.y+'%')","setProperty('--y',lane.y+'%')","className='map-summary'","className='map-legend'",'list.hidden=true'])assert.ok(map.includes(piece),piece);
  assert.match(map,/upright\?\.matches,along=turned\?\['ArrowDown','ArrowUp'\]:\['ArrowRight','ArrowLeft'\]/,'arrow keys follow the turned map');
 });
+test('las catorce fichas comparten formato: historia, qué se gana y ventajas secretas, sin contar jefes',()=>{
+ assert.equal(shell.specials.length,4);
+ const worlds=[...shell.missions,...shell.specials],shape=/^<(button|a) class="secondary mission-card" [^>]+><img [^>]+><div><small>(MISIÓN|ESPECIAL) \d{2} · [^<]+<\/small><strong>[^<]+<\/strong><span>[^<]+<\/span><em class="mission-prize"><b>Ganas<\/b> [^<]+<\/em><em class="mission-secret" data-total="\d+"><b>Ventajas secretas<\/b> <i>[^<]+<\/i><\/em><\/div><\/\1>$/;
+ for(const world of worlds){
+  assert.match(shell.card(world),shape,world.title);
+  assert.ok(world.text.length>=120&&world.text.length<=190,world.title+': '+world.text.length+' letras');
+  assert.doesNotMatch(world.text+' '+world.kind,/\bjefes?\b|gigantes|minijuegos/i,world.title+' habla del mundo, no de sus jefes');
+ }
+ assert.deepEqual(worlds.filter(w=>w.secrets).map(w=>[w.title,w.secrets]),[['El umbral del rey',1]],'la única ventaja secreta es la del nivel 2');
+ assert.equal(shell.secretText(0),'ninguna');assert.equal(shell.secretText(1,0),'0 de 1 encontrada');assert.equal(shell.secretText(1,1),'1 de 1 encontrada');
+ assert.doesNotMatch(shell.card(shell.missions[1]),/jetpack|mochila|dirigible/i,'la ficha no revela el secreto');
+});
+test('«Jugar esta misión» empieza a jugar sin pasar por la portada',()=>{
+ for(const world of [...shell.missions.slice(1),...shell.specials])assert.ok(shell.card(world).includes('href="'+world.href+'?entry='+(world.id?'resume':'select')+'"'),world.title);
+ assert.ok(shell.card(shell.missions[0]).includes('data-start-level="1"'));
+ for(const page of ['index.html',...shell.missions.slice(1).map(m=>m.href),...shell.specials.map(m=>m.href)]){const html=fs.readFileSync(page,'utf8');assert.ok(html.indexOf('id="level-loading"')>0&&html.indexOf('id="level-loading"')<html.indexOf('menu-shell.js'),page+': la carga tapa la portada desde el principio');}
+ const map=fs.readFileSync('mission-map.js','utf8');assert.ok(map.includes('shell.card(shell.specials.find(s=>s.id===node.id))'),'el mapa usa la misma ficha');
+});
+test('la tienda es el mismo panel en los catorce mundos',()=>{
+ const summary=page=>fs.readFileSync(page,'utf8').match(/<section id="shop" hidden>.*?<div id="shop-list"><\/div><\/section>/)?.[0];
+ const model=summary('index.html');assert.ok(model);
+ for(const world of [...shell.missions,...shell.specials])assert.equal(summary(world.href),model,world.href);
+ for(const file of ['quimera-game.js','fuga-game.js','puerto-game.js'])assert.ok(fs.readFileSync(file,'utf8').includes('ArcadeShopUI.special(place,profile,store'),file+' usa el panel común');
+});

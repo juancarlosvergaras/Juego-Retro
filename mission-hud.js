@@ -73,8 +73,8 @@ function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onP
     if(root.ArcadeShopUI&&root.ArcadeArmory){const say=text=>{document.getElementById('shop-message').textContent=text;};
       root.ArcadeShopUI.render(document.getElementById('shop-list'),{profile,inventory:encounter.inventory,catalog:ArcadeProgression.catalog,flash:shopFlash,
         onEquip(id){profile.equipped=id;persist();shopFlash=null;drawShop();},
-        onBuy(id){const result=ArcadeProgression.buy(profile,id);say(result.message);if(result.ok){ArcadeProgression.apply(profile,player,encounter);persist();audio?.play('pickup',{gain:.5});shopFlash=id;}drawShop();},
-        onBuyWeapon(slot){const result=root.ArcadeArmory.buy(profile,encounter.inventory,slot);say(result.message);if(result.ok){persist();audio?.play('pickup',{gain:.5});shopFlash='w'+slot;}drawShop();}});
+        onBuy(id){const result=ArcadeProgression.buy(profile,id);say(result.message);if(result.ok){ArcadeProgression.apply(profile,player,encounter);persist();root.ArcadeInterfaceSound?.play('uiBuy',{gain:.6});shopFlash=id;}else root.ArcadeInterfaceSound?.play('uiDeny');drawShop();},
+        onBuyWeapon(slot){const result=root.ArcadeArmory.buy(profile,encounter.inventory,slot);say(result.message);if(result.ok){persist();root.ArcadeInterfaceSound?.play('uiBuy',{gain:.6});shopFlash='w'+slot;}else root.ArcadeInterfaceSound?.play('uiDeny');drawShop();}});
       shopFlash=null;return;}
     const list=document.getElementById('shop-list');list.replaceChildren();
     for(const c of ArcadeProgression.catalog){

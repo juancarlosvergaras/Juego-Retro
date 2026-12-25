@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261225T231332Z
+
+Mapa de misiones corregido en los cuatro especiales y nivel final sin caminos. Pasaron las 1.281 pruebas y se verificaron los 686 archivos públicos. [Cambios y verificación](releases/20261225T231332Z.md).
+
 ## Publicado en Mac mini · 20261225T230041Z
 
 Escenas de intro y salida revisadas en todo el juego: convoy bien situado, láminas de 24 cuadros y planos nuevos. Pasaron las 1.281 pruebas y se verificaron los 686 archivos públicos. [Cambios y verificación](releases/20261225T230041Z.md).

@@ -35,7 +35,7 @@
   function container(x,y,z,o={}){
     const len=o.short?6.06:12.19,W=2.44,H=2.6,turn=o.turn?1:0,t=o.tint??TONES[Math.floor(hash(x*1.7+z*3.1+y)*TONES.length)],n=Math.round(hash(x+z*2.3+y*5)*3.99-.5)&3;
     zone.push(M.move(x,y,z),M.ry(turn*PI/2+(o.yaw||0)));
-    zone.box(0,0,0,W,H,len,{tint:t,side:L.chapa,south:o.open?null:L.puertas,north:L.puertas,top:L.techo,ao:.62});
+    zone.box(0,0,0,W,H,len,{tint:t,side:L.chapa,south:o.open?null:L.puertas,north:L.puertas,top:L.techo,ao:.62,under:!!o.free});
     // Las puertas van a su medida; los costados repiten la chapa.
     if(!o.open)zone.quad([[-W/2,0,len/2+.01],[W/2,0,len/2+.01],[W/2,H,len/2+.01],[-W/2,H,len/2+.01]],[[0,1],[1,1],[1,0],[0,0]],L.puertas,E.color(t));
     zone.quad([[W/2,0,-len/2-.01],[-W/2,0,-len/2-.01],[-W/2,H,-len/2-.01],[W/2,H,-len/2-.01]],[[0,1],[1,1],[1,0],[0,0]],L.puertas,E.color(t));
@@ -43,7 +43,10 @@
     // Cantoneras y largueros: rompen el perfil de caja.
     for(const cx of [-1,1])for(const cz of [-1,1]){zone.box(cx*(W/2-.05),0,cz*(len/2-.05),.16,H+.03,.16,{side:L.pintura,tint:t});}
     for(const cx of [-1,1])zone.box(cx*(W/2-.03),H-.1,0,.12,.13,len,{side:L.pintura,tint:t});
-    if(o.open){zone.box(0,.02,0,W-.16,.04,len-.1,{side:L.madera,uv:.5});for(const s of [-1,1]){zone.push(M.move(s*W/2,0,len/2),M.ry(s*-(1.9)));zone.box(-s*W/4,0,0,W/2,H,.08,{side:L.puertas,tint:t,fit:true});zone.pop();}zone.quad([[W/2-.08,.05,-len/2+.1],[-W/2+.08,.05,-len/2+.1],[-W/2+.08,H-.05,-len/2+.1],[W/2-.08,H-.05,-len/2+.1]].reverse(),[[0,0],[1,0],[1,1],[0,1]],L.chapa,[.25,.25,.3]);}
+    if(o.open){zone.box(0,.02,0,W-.16,.04,len-.1,{side:L.madera,uv:.5});
+      // Por dentro también hay chapa: costados, techo y fondo.
+      const a=W/2-.07,b=len/2-.05,h=H-.08,dim=[.5,.5,.54],long=[[0,1],[len*.4,1],[len*.4,0],[0,0]];zone.quad([[-a,.05,b],[-a,.05,-b],[-a,h,-b],[-a,h,b]],long,L.chapa,dim);zone.quad([[a,.05,-b],[a,.05,b],[a,h,b],[a,h,-b]],long,L.chapa,dim);zone.quad([[-a,h,-b],[a,h,-b],[a,h,b],[-a,h,b]],[[0,0],[1,0],[1,len*.4],[0,len*.4]],L.techo,[.36,.36,.4]);
+      for(const s of [-1,1]){zone.push(M.move(s*W/2,0,len/2),M.ry(s*-(1.9)));zone.box(-s*W/4,0,0,W/2,H,.08,{side:L.puertas,tint:t,fit:true});zone.pop();}zone.quad([[W/2-.08,.05,-len/2+.1],[-W/2+.08,.05,-len/2+.1],[-W/2+.08,H-.05,-len/2+.1],[W/2-.08,H-.05,-len/2+.1]].reverse(),[[0,0],[1,0],[1,1],[0,1]],L.chapa,[.25,.25,.3]);}
     zone.pop();
     if(!o.free){const w=turn?len:W,d=turn?W:len;block(x,y,z,w,H,d);}
   }
@@ -196,7 +199,7 @@
     for(const [x,z,n]of [[3.6,-133.4,2],[21,-132.8,3],[34,-133,1],[48,-133,3],[62,-132.8,2],[76,-133,4],[90,-133,2],[104,-133,3],[118,-133,2]])stack(x,z,n,{turn:1});
     for(let i=1;i<9;i++)stack(8+i*15,-126.4-(i%2)*2,2+Math.floor(hash(i*11+4)*3),{turn:1});
     container(29.6,0,-145.8,{short:true,tint:PAINT.verde,yaw:.5,open:true,free:true});block(29.6,0,-145.8,4.6,2.6,5.6);
-    for(const [x,z,n,s]of [[22.6,-137.4,1,1],[24,-141.8,2,2],[38.4,-136.6,1,6],[56.4,-137,2,8],[60,-145.8,1,5],[70,-144.4,2,3],[86.6,-137.4,1,9],[88,-141,2,1]])pallet(x,0,z,n,s);
+    for(const [x,z,n,s]of [[22.6,-137.4,1,1],[24,-141.8,2,2],[38.4,-136.6,1,6],[57.4,-141.4,2,8],[60,-145.8,1,5],[70,-144.4,2,3],[86.6,-137.4,1,9],[88,-141,2,1]])pallet(x,0,z,n,s);
     for(const [x,z]of [[17.4,-138.6],[47.4,-140.6],[79.4,-139.6]])solid(x,0,z,.7,1.05,2.6,{side:L.muro,uv:.6,taper:.08});
     for(const x of [10,36,62,88,114,140])lamp(x,-135.4,9,0,PI);
     // Caseta del práctico y noray con cabos.
@@ -222,7 +225,7 @@
     // Popa cargada: se ve desde el muelle.
     for(let i=0;i<5;i++)for(let j=0;j<9;j++)stack(30+i*13,-160.6-j*2.62,3+Math.floor(hash(i*5+j)*3),{y,turn:1});
     // Calle de la cubierta: dos muros de contenedores con cruces.
-    for(const [x,n]of [[112,3],[125.4,4],[138.4,2]]){for(let j=0;j<3;j++)stack(x,-161-j*2.62,n+(j===2?1:0),{y:y+.0,turn:1});for(let j=0;j<3;j++)stack(x+(x>120?1:-1),-177.6-j*2.62,n+(j===1?1:0),{y,turn:1});}
+    for(const [x,n]of [[112,3],[125.4,4],[138.4,2]]){const deep=x<120?2:3;for(let j=0;j<deep;j++)stack(x,-161-j*2.62,n+(j===2?1:0),{y,turn:1});for(let j=0;j<3;j++)stack(x+(x>120?1:-1),-177.6-j*2.62,n+(j===1?1:0),{y,turn:1});}
     stack(99,-179,3,{y,turn:1});stack(99,-181.7,4,{y,turn:1});stack(99,-184.3,2,{y,turn:1});stack(99,-176.4,2,{y,turn:1});
     // Escotillas, ventiladores, cabrestantes, tuberías y cajas de trinca.
     for(const [x,z,w,d]of [[118.6,-169.6,2.2,3.4],[133.2,-172.8,2.2,2.6]]){solid(x,y,z,w,.95,d,{side:L.pintura,top:L.peldanos,tint:0x9aa4a0,taper:.08});}
@@ -284,6 +287,10 @@
   part('carro',()=>{box(0,-.7,0,4.8,.8,3.4,{side:L.paneles,tint:PAINT.mostaza,uv:.4,under:true});box(3.1,-3,0,1.9,2.2,2,{side:L.ventanaLuz,top:L.pintura,fit:true,taper:.1,under:true});for(const s of [-1,1])for(const k of [-1,1])wheel(s*2,.1,k*1.2,.24,.2);});
   part('spreader',()=>{box(0,0,0,2.5,.34,12.2,{side:L.peligro,uv:.5,under:true});box(0,.34,0,1.5,.5,4,{side:L.paneles,tint:PAINT.mostaza});for(const s of [-1,1])for(const k of [-1,1])box(s*1.15,-.3,k*5.9,.24,.36,.24,{side:L.pintura,tint:0x5a5f6c});});
   TONES.slice(0,6).forEach((tint,i)=>part('caja'+i,()=>container(0,0,0,{tint,free:true})));
+  // Lo que queda de un contenedor reventado: planchas dobladas por las dos caras y el armazón aplastado.
+  TONES.slice(0,6).forEach((tint,i)=>part('plancha'+i,()=>{const t=E.color(tint),cut=[[-1.2,-.9,0],[-.2,-1.02,.16],[.9,-.86,.05],[1.25,-.7,-.12]],far=[[-1.1,.8,.1],[-.1,1.02,.24],[.8,.96,.12],[1.15,.72,-.04]];
+    for(let k=0;k<3;k++){const q=[cut[k],cut[k+1],far[k+1],far[k]].map(([x,z,y])=>[x,y,z]),uv=[[k*.33,1],[k*.33+.33,1],[k*.33+.33,0],[k*.33,0]];zone.quad([q[0],q[1],q[2],q[3]],uv,L.chapa,t);zone.quad([q[1],q[0],q[3],q[2]].map(([x,y,z])=>[x,y-.02,z]),[uv[1],uv[0],uv[3],uv[2]],L.chapa,t.map(v=>v*.5));}}));
+  TONES.slice(0,6).forEach((tint,i)=>part('aplastado'+i,()=>{box(0,0,0,2.7,.42,6.2,{side:L.chapa,top:L.techo,tint,taper:.22,uv:.42});zone.push(M.move(-.5,.36,.9),M.rz(.16),M.rx(-.07));zone.box(0,0,0,1.7,.24,3.6,{side:L.chapa,top:L.techo,tint,taper:.3,uv:.42});zone.pop();zone.push(M.move(.9,.3,-1.9),M.ry(.5),M.rz(-.3));zone.box(0,0,0,1.3,.16,1.9,{side:L.puertas,tint,under:true,fit:true});zone.pop();for(const s of [-1,1])pipe([s*1.3,.05,3],[s*1.05,.62,2.2],.07,{side:L.pintura,tint,sides:5});}));
   part('cajaCorta',()=>container(0,0,0,{tint:PAINT.rojo,free:true,short:true}));
   part('cajaRota',()=>container(0,0,0,{tint:PAINT.mostaza,free:true,open:true}));
   part('montacargas',()=>{const t=PAINT.mostaza;box(0,.35,-.3,1.15,.62,2,{side:L.pintura,tint:t,taper:.06,uv:.4});box(0,.95,-1,1.1,.5,.66,{side:L.pintura,tint:0x4a4f5c,taper:.1});box(0,.97,-.2,.6,.12,.55,{side:L.lona,tint:0x3c4048});box(0,1.05,-.5,.58,.6,.1,{side:L.lona,tint:0x3c4048});for(const s of [-1,1]){for(const z of [-.95,.55])box(s*.52,.9,z,.07,1.3,.07,{side:L.pintura,tint:0x3a3e4a});wheel(s*.52,.3,.45,.3,.24);wheel(s*.5,.26,-1,.26,.2);box(s*.34,.1,.86,.09,2.2,.12,{side:L.pintura,tint:0x5a5f6c});box(s*.3,.12,1.5,.13,.06,1.2,{side:L.pintura,tint:0xaab0be});}box(0,2.2,-.2,1.2,.08,1.7,{side:L.pintura,tint:t,under:true});box(0,.18,1.6,1,.9,.9,{side:L.madera,fit:true});});
@@ -304,7 +311,7 @@
 
   // ── Paradas ── p: dónde se queda Cap; look: a dónde mira; cover: cuánto baja al cubrirse.
   const at=(x,z,y=0)=>[x,y+EYE,z],STOPS=[
-    {id:'plaza',scene:0,p:at(0,8),look:[0,3.1,-16]},{id:'recepcion',scene:0,p:at(0,-19),look:[0,2.2,-40]},{id:'carga',scene:0,p:at(0,-47),look:[1.4,3.4,-62]},
+    {id:'plaza',scene:0,p:at(0,8),look:[0,3.1,-16]},{id:'recepcion',scene:0,roof:OFFICE.top,p:at(0,-19),look:[0,2.2,-40]},{id:'carga',scene:0,p:at(0,-47),look:[1.4,3.4,-62]},
     {id:'calle',scene:1,p:at(9,-66),look:[8.4,3.4,-92]},{id:'cruce',scene:1,p:at(-4.4,-88.2),look:[3,3.2,-108]},{id:'barricada',scene:1,p:at(2,-106.2),look:[1,7.9,-130]},
     {id:'gruas',scene:2,p:at(16,-138.6),look:[44,4.6,-146]},{id:'caida',scene:2,p:at(46,-140.6),look:[72,4.2,-146]},{id:'pasarela',scene:2,p:at(78,-139.6),look:[100,4.4,-152]},
     {id:'cubierta',scene:3,p:at(109.4,-168,DECK),look:[136,DECK+3.2,-169.4]},{id:'bodega',scene:3,p:at(127.6,-171.8,DECK),look:[152,DECK+4,-167.6]},{id:'castillo',scene:3,p:at(143.6,-168.4,DECK),look:[153,DECK+6.4,-172]},
@@ -318,7 +325,8 @@
     [via(at(-6.7,-90.4),[0,4,-110]),via(at(-6.6,-96),[8,3.4,-100]),via(at(-3.4,-102),[2,7,-128])],
     [via(at(5.4,-107.6),[4,5,-128]),via(at(8.8,-117.8),[2,3,-134]),via(at(9.6,-127),[30,9,-146]),via(at(12.4,-134.8),[40,14,-148])],
     [via(at(17.4,-136.6),[36,12,-150]),via(at(25,-140.6),[52,17,-150]),via(at(36,-140.8),[60,6,-146])],
-    [via(at(47.4,-142.8),[64,3,-146]),via(at(56,-141.6),[72,18,-152]),via(at(68,-140),[90,8,-154])],
+    // El contenedor caído corta el muelle: se rodea por tierra, cruzando el riel entre pata y pata de las grúas.
+    [via(at(47.4,-142.9),[64,3,-146]),via(at(51.4,-141.2),[72,4.2,-142]),via(at(54.4,-138),[76,4.4,-139]),via(at(59,-135.9),[82,4.6,-138]),via(at(65.6,-135.9),[88,4.4,-141]),via(at(70.2,-138.6),[94,5,-147]),via(at(73.6,-140.9),[97,5,-151])],
     [via(at(79.6,-141.8),[92,3,-153]),via(at(88.6,-150),[96,3.4,-155]),via([92.4,EYE,-154.6],[106,DECK+2,-156]),via([98.4,3.7+EYE,-154.6],[110,DECK+3,-160]),via([103.8,DECK+EYE,-155.8],[106,DECK+2,-170]),via(at(103.4,-162.4,DECK),[124,DECK+2.4,-172]),via(at(104,-168.9,DECK),[130,DECK+2.6,-170])],
     [via(at(111.4,-170.6,DECK),[130,DECK+3,-168]),via(at(116.4,-173,DECK),[122,DECK+5,-162]),via(at(123,-171.4,DECK),[142,DECK+3,-172])],
     [via(at(129.8,-169.4,DECK),[146,DECK+3,-166]),via(at(136.6,-169,DECK),[153,DECK+9,-172])],

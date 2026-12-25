@@ -178,7 +178,7 @@ class Rig:
             along = lambda o, d: ((X - o[0]) * d[0] + (Y - o[1]) * d[1]) / max(1, math.hypot(*d))
             u1, u2 = (b - a) / max(1, math.dist(a, b)), (c - b) / max(1, math.dist(b, c))
             row = np.where(p[int(np.clip(b[1], 0, N - 1)), :, 3] > 120)[0]
-            r = max(16, .5 * (row.max() - row.min())) if len(row) else 24
+            r = min(32, max(16, .5 * (row.max() - row.min()))) if len(row) else 24
             cap = np.hypot(X - b[0], Y - b[1]) < r
             k = along(b, u1 + u2)
             sole = (toe - c) / max(1, math.dist(toe, c))

@@ -30,12 +30,12 @@
   const introCues=[[ROPE[0],'grip',.4],[TOUCH[0],'land',.5],[RUN[0]+.1,'step',.4],[RUN[0]+.4,'step',.4],[RUN[0]+.7,'step',.4],[RUN[1],'land',.3],[INTRO-.9,'door',.4]];
 
   // ── Final ──
-  const POP=1.1,FALL=2.9,WALK=[4.1,5.5],LIFT=[5.5,7.3],SHOW=[7.7,11.6],END=17.2,LAST=W.STOPS[14],REST=[192.2,-180.9],HAND=[192.1,-179.6];
+  const POP=1.1,FALL=2.9,WALK=[4.1,5.5],LIFT=[5.5,7.3],SHOW=[7.7,11.6],END=17.2,LAST=W.STOPS[14],REST=[191.45,-180.4],HAND=[192.1,-179.6];
   const back=track([[0,LAST.p],[2.2,[189.5,D+1.95,-174.2]],[4,[190.6,D+2.5,-170.8]],[5.6,[192.6,D+2.3,-173.2]],[7.4,[193,D+2.1,-174.4]],[10.6,[191.6,D+2.5,-173.6]],[12.6,[196,D+7,-168]],[15,[216,D+22,-206]],[17.2,[232,D+30,-236]]]);
   const toward=track([[0,LAST.look],[1.3,[187.6,11,-206]],[2.9,[191.4,D+1.3,-184]],[4,[191.6,D+1.2,-181]],[5.6,[192.1,D+1.15,-180.2]],[7.4,[192.1,D+2.1,-179.6]],[10.6,[192.1,D+2.3,-179.6]],[12.6,[186,D+2,-176]],[15,[168,D+3,-172]],[17.2,[140,D+4,-164]]]);
   const vega=track([[9.6,[262,46,-110]],[12.4,[206,D+15,-158]],[14,[198,D+12.5,-166]],[END,[197,D+12,-167]]]);
   function key(t){ // sale del agua con el núcleo, cae en cubierta, rebota y sube con la mano de Cap
-    const u=span(t,POP,FALL),hop=span(t,FALL,3.8),up=ease(span(t,LIFT[0]+.85,LIFT[1]-.1)),float=ease(span(t,SHOW[0],SHOW[0]+.8));
+    const u=span(t,POP,FALL),hop=span(t,FALL,3.8),up=ease(span(t,LIFT[0]+.8,LIFT[0]+1.35)),float=ease(span(t,SHOW[0],SHOW[0]+.8));
     const a=[lerp(187.5,REST[0],u),lerp(4,D+.12,u)+4*8.5*u*(1-u)+.75*Math.abs(sin(hop*PI*2))*(1-hop),lerp(-206,REST[1],u)],hand=[HAND[0]+.55,D+2.36,HAND[1]+.15];
     const p=mix(a,hand,up);p[1]+=.62*float+.06*sin(t*2.4)*float;p[0]-=.5*float;return{visible:t>POP&&t<13.6,p,spin:u<1?t*11:lerp(1.2,1.2+t*1.9,up),flat:lerp(u<1?0:1,0,up)*ease(span(t,FALL,3.8)),glow:.55+.45*sin(t*5)*.4+float,scale:lerp(1.5,1.25,up)+.5*float};}
   function ending(t){
@@ -63,7 +63,7 @@
     const {engine,stage}=A,put=(id,...m)=>stage.put(id,...m);let trail=0;
     const fly=h=>h.visible&&stage.heli(h.x,h.y,h.z,h.yaw,{lean:h.lean,target:h.target});
     function wash(x,y,z,k,time){for(let i=0;i<9;i++){const u=(time*.9+i/9)%1,a=i*2.4;engine.spark(3,x+cos(a)*(1+u*5),y+.2+u*.5,z+sin(a)*(1+u*5),.5+u*1.5,[.86,.76,.66],.3*k*(1-u),{seed:i*9,add:false});}}
-    function hero(c){if(!c.visible)return;engine.spark(7,c.x,(c.y>D-1?D:0)+.03,c.z,1.25,[.04,.03,.07],.55*c.alpha,{flat:true,add:false});A.person('cap',c.move,c.t,c.x,c.y,c.z,{alpha:c.alpha});}
+    function hero(c){if(!c.visible)return;engine.spark(7,c.x,(c.y>D-1?D:0)+.03,c.z,1.25,[.04,.03,.07],.55*c.alpha,{flat:true,add:false});A.person('cap',c.move,c.t,c.x,c.y,c.z,{alpha:c.alpha,flip:c.move==='lift'||c.move==='triumph'});}
     // La cuerda cuelga del patín, pasa por las manos de Cap y sigue hasta el suelo.
     function strand(points,sway){for(const [w,color,off]of [[.085,[.10,.07,.06],0],[.052,[.60,.46,.30],0],[.018,[.86,.72,.50],.02]]){let q=null;for(const [i,p]of points.entries()){const k=[p[0]+sway(i)+off,p[1],p[2]+off];if(q)engine.beam(q,k,w,color,1,false);q=k;}}}
     function rope(s,v){

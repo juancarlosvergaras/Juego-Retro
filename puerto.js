@@ -37,7 +37,7 @@
      [fly(0,8.6,-10,[0,17,-24]),fly(-9,6.4,-6,[-22,10,-14],{at:0.6}),go('soldado',2.4,-7.6,[-3.2,-17.3],{at:1}),drop('granadero',-8.8,-14.7,{y:3.84,at:1.2}),up('soldado',4.8,-5.6,{at:2.4}),civ('capataz',-13.7,-6.6,[3.7,-17.4],{at:1.6,via:[-8.6,-11.7]})]],
     [[up('soldado',-4.4,-31.4),up('soldado',4.2,-32.7,{at:0.6}),go('soldado',-9.4,-31.6,[-9.4,-42.8],{y:2.92,at:1.2}),civ('oficinista',-1.4,-27.6,[-7.2,-30.3],{at:2,mode:'hands'})],
      [up('soldado',-4.2,-37.6),go('soldado',9.4,-31.8,[9.4,-43],{y:2.92,at:0.6}),go('guardia',0.6,-29,[8.1,-31.7],{at:1.2}),civ('cocinera',6.2,-27.4,[11.2,-34.6],{at:1,mode:'cower'})],
-     [fly(-2.6,3.5,-33,[-7.6,3.7,-42]),fly(3.4,3.7,-35,[7.6,3.7,-42],{at:0.7}),up('soldado',4.5,-38.2,{at:1.2}),go('granadero',-9.4,-31.8,[-9.4,-43],{y:2.92,at:1.8}),civ('secretaria',8.2,-26.5,[-11.7,-37.8],{at:2.2,via:[-0.4,-33.7]})],
+     [fly(-2.6,1.7,-33,[-1.5,.1,-51]),fly(3,1.9,-35,[1.6,.1,-52],{at:0.7}),up('soldado',4.5,-38.2,{at:1.2}),go('granadero',-9.4,-31.8,[-9.4,-43],{y:2.92,at:1.8}),civ('secretaria',8.2,-26.5,[-11.7,-37.8],{at:2.2,via:[-0.4,-33.7]})],
      [go('guardia',-1.6,-29.8,[-11.4,-38]),go('guardia',2.2,-31.6,[11.4,-38],{at:1.2}),up('soldado',-4.1,-25.9,{at:1.8}),go('soldado',10.6,-33.4,[12,-38.8],{y:2.92,at:2.2}),go('soldado',-10.6,-33.4,[-12,-38.8],{y:2.92,at:2.6})]],
     [[go('soldado',6.2,-58.8,[2.9,-71.2]),drop('soldado',2.4,-59.1,{at:0.7}),go('soldado',-2,-62.1,[-10,-61.4],{y:3.72,at:1.3}),civ('estibador',9.8,-52.7,[2.9,-74.6],{at:2,via:[9,-61.5]})],
      [fly(6,6.4,-59,[20,17,-74]),fly(-3,5.4,-57,[-14,17,-70],{at:0.7}),drop('soldado',9.2,-57.6,{at:1.2}),drop('granadero',-7.8,-61.7,{y:7.42,at:1.6})],
@@ -59,7 +59,7 @@
      [crawl('zombi',28,-150.8),crawl('electrico',26.6,-150.8,{at:0.5}),go('obrero',0,0,[44,-136],{at:1}),go('obrero',0,0,[46.6,-141],{at:1.8}),go('zombi',0,0,[32.6,-143.2],{at:2.2}),civ('oficinista',31.7,-149.6,[43.2,-147],{at:1.4,via:[33.4,-143.4]})]],
     [[go('zombi',0,0,[58.6,-137]),go('obrero',0,0,[74,-140],{at:0.8}),crawl('zombi',62,-150.8,{at:1.2}),go('zombi',0,0,[61.2,-136.2],{at:1.8})],
      [go('zombi',0,0,[66,-142.4],{fall:true}),go('zombi',0,0,[69.2,-146.8],{at:0.3}),go('zombi',0,0,[69.4,-146.2],{at:0.5}),go('electrico',0,0,[72,-147.4],{at:2}),civ('estibador',54.8,-134.5,[68.8,-133.6],{at:2.4,via:[63.3,-136.8]})],
-     [go('electrico',0,0,[62.8,-135.8]),go('obrero',0,0,[74,-142],{at:0.6}),go('obrero',0,0,[74,-138.4],{at:1.4}),crawl('zombi',57.4,-150.8,{at:0.4}),crawl('zombi',67,-150.8,{at:1}),go('zombi',0,0,[58.6,-137],{at:2})]],
+     [go('electrico',0,0,[62.8,-135.8]),go('obrero',0,0,[74,-142],{at:0.6}),go('obrero',0,0,[74,-138.4],{at:1.4}),crawl('zombi',57.4,-150.8,{at:0.4}),crawl('zombi',62.6,-150.8,{at:1}),go('zombi',0,0,[58.6,-137],{at:2})]],
     [[go('zombi',0,0,[93,-141.4]),go('zombi',0,0,[96.2,-143.2],{at:0.6}),crawl('electrico',86.8,-150.8,{at:1.2}),go('obrero',0,0,[105,-142.6],{at:1.8})],
      [go('obrero',0,0,[104,-147]),go('obrero',0,0,[106,-140.6],{at:0.7}),go('zombi',0,0,[93.2,-142.6],{at:0.4}),go('electrico',0,0,[97.6,-143],{at:1.4}),civ('secretaria',84.8,-134.7,[105.8,-138.9],{at:2,via:[93.8,-139.9]})],
      [go('zombi',0,0,[91,-142.2]),go('zombi',0,0,[95.2,-143],{at:0.4}),crawl('zombi',91.6,-150.8,{at:0.8}),go('obrero',0,0,[107,-144],{at:1.2}),go('obrero',0,0,[108,-148],{at:1.8}),go('electrico',0,0,[96,-141.6],{at:2.4}),civ('cocinera',84.4,-147.8,[92.7,-136],{at:1.4,mode:'hands'})]],
@@ -130,7 +130,7 @@
 
   // ── Paradas ──
   function enter(s,stop,first=false){
-    s.stop=stop;s.phase='fight';s.leg=0;s.side=0;s.slide=0;s.wave=0;s.clock=0;s.rest=first?.8:.35;s.queue=[];s.shells=[];s.enemies=s.enemies.filter(n=>n.hp<=0);s.civils=s.civils.filter(n=>n.left);
+    s.stop=stop;s.phase='fight';s.leg=0;s.gate=0;s.debris=s.debris.filter(d=>stop<7);s.side=0;s.slide=0;s.wave=0;s.clock=0;s.rest=first?.8:.35;s.queue=[];s.shells=[];s.enemies=s.enemies.filter(n=>n.hp<=0);s.civils=s.civils.filter(n=>n.left);
     s.items=(ITEMS[stop]||[]).map(([kind,x,z,y=0,loot])=>({id:serial++,kind,x,z,y:y||(stop>8?D:0),loot,hp:kind==='barril'?2:kind==='armas'?3:2,maxHp:3}));s.glass=W.GLASS.filter(g=>g.stop===stop).map(g=>({...g,broken:false}));
     if(stop>=2&&stop<6&&!s.giant)s.giant={mode:'idle',t:0,side:1,hp:150*s.scale.boss,maxHp:150*s.scale.boss,wait:2.5,rise:stop===2?0:1,dead:false};
     if(stop>=3&&stop<6&&!s.police.length)s.police=[[-4.4,-109.8],[-8.6,-110.6],[3.6,-110.4],[7.2,-109.6],[12,-109.4],[-1,-111.6]].map(([x,z],i)=>({id:serial++,kind:i%2?'antidisturbios':'policia',x,y:0,z,t:rnd(s)*3,state:'aim',age:0}));
@@ -146,13 +146,16 @@
   // ── Aparición ──
   function spawn(s,q){
     const from=q.from||[q.x,q.z],base=q.y??(s.stop>8?D:0);
-    if(q.civil){s.civils.push({id:serial++,civil:true,kind:q.k,x:from[0],y:base,z:from[1],goal:[q.x,q.z],door:from.slice(0,2),route:q.via?[q.via,[q.x,q.z]]:[[q.x,q.z]],mode:q.mode||'run',state:'run',t:0,age:0,hp:1,flip:false});return;}
-    const k=KINDS[q.k],hp=k.hp*s.scale.health,n={id:serial++,kind:q.k,how:q.how,x:from[0],y:q.from?.length===3?q.from[1]:base,z:q.from?.length===3?q.from[2]:from[1],goal:[q.x,q.how==='fly'?q.y:base,q.z],home:[q.x,q.z],hp,maxHp:hp,state:'enter',t:0,anim:'advance',frame:0,sink:0,hurt:0,shot:0,flip:false,hold:.3+rnd(s)*.7,phase:rnd(s)*6,big:(k.big||1)*HERO,sight:true,alert:true,active:true};
+    const eye=W.STOPS[s.stop],yaw=W.aim(eye.p,eye.look).yaw,west=(q.x-eye.p[0])*cos(yaw)+(q.z-eye.p[2])*sin(yaw)>0; // quien está a la derecha mira a la izquierda: siempre hacia Cap
+    if(q.civil){s.civils.push({west,id:serial++,civil:true,kind:q.k,x:from[0],y:base,z:from[1],goal:[q.x,q.z],door:from.slice(0,2),route:q.via?[q.via,[q.x,q.z]]:[[q.x,q.z]],mode:q.mode||'run',state:'run',t:0,age:0,hp:1,flip:false});return;}
+    const k=KINDS[q.k],hp=k.hp*s.scale.health,n={west,id:serial++,kind:q.k,how:q.how,x:from[0],y:q.from?.length===3?q.from[1]:base,z:q.from?.length===3?q.from[2]:from[1],goal:[q.x,q.how==='fly'?q.y:base,q.z],home:[q.x,q.z],hp,maxHp:hp,state:'enter',t:0,anim:'advance',frame:0,sink:0,hurt:0,shot:0,flip:false,hold:.3+rnd(s)*.7,phase:rnd(s)*6,big:(k.big||1)*HERO,sight:true,alert:true,active:true};
     if(q.how==='rise'){n.sink=1.75;n.anim='rise';}
     if(q.how==='drop'){n.y=base+9;n.anim='drop';n.vy=0;}
     if(q.how==='climb'){n.anim='rise';}
     if(q.how==='fly')n.anim='run';
     if(q.fall)n.pinned=true;
+    // Bajo techo entran por la puerta del muelle: la persiana se levanta para ellos.
+    if(q.how==='fly'&&W.STOPS[s.stop].roof)s.gate=s.gate||.01;
     s.enemies.push(n);
   }
   function eyeOf(s){const q=s.phase==='walk'?W.legs[s.stop].at(s.leg):W.STOPS[s.stop];return s.side?beside(s,q.p,W.aim(q.p,q.look).yaw):q.p;}
@@ -160,13 +163,15 @@
   const wall=(s,o,d,far)=>W.hit(o,d,far,s.phase==='walk'?W.solids:W.near(s.stop));
   // Un zombi rodea lo que tiene delante: prueba rumbos cada vez más abiertos.
   function wander(s,n,tx,tz){const base=Math.atan2(tz-n.z,tx-n.x);if((n.turnAt||0)<s.time||n.turn===undefined){n.turnAt=s.time+.22;n.turn=0;for(const off of [0,.5,-.5,.95,-.95,1.4,-1.4]){const a=base+off,o=[n.x,n.y+.45,n.z];if([-.34,.34].every(side=>W.hit([o[0]-sin(a)*side,o[1],o[2]+cos(a)*side],[cos(a),0.0001,sin(a)],1.3,W.near(s.stop))===Infinity)){n.turn=off;break;}}}return base+n.turn;}
+  // El contenedor caído no se atraviesa: se sale por la puerta abierta o se rodea por tierra.
+  function detour(s,n){const f=s.fall;if(!f||s.stop!==7||f.t<f.dur||n.x<f.x-2.4)return null;if(n.z<f.z+6.9)return[abs(n.x-f.x)<2.2?f.x+1.2:f.x+3.6,0,f.z+7.6];return[f.x-3.4,0,f.z+7.4];}
   function attackers(s){let c=0;for(const n of s.enemies)if(n.hp>0&&n.state==='aim'&&n.deadly)c++;return c;}
   function set(n,state,anim){n.state=state;n.t=0;if(anim&&n.anim!==anim){n.anim=anim;n.frame=0;}}
   function chest(n){return[n.x,n.y-n.sink+1.15*n.big,n.z];}
 
   // ── Disparos del enemigo ── `true` viaja a la cara; si no, pasa rozando.
   function shell(s,n,kind,o={}){
-    const e=eyeOf(s),hits=o.hits??true,a=o.from||[n.x,n.y-n.sink+1.05*n.big,n.z],side=(rnd(s)<.5?-1:1)*(.9+rnd(s)*1.3),yaw=W.aim(a,e).yaw,to=hits?[e[0],e[1]-.18,e[2]]:[e[0]+cos(yaw)*side,e[1]+rnd(s)*.9-.2,e[2]+sin(yaw)*side],l=dist(a,to),speed={bullet:62,plasma:26,rayo:34,grenade:0,missile:0,container:0}[kind];
+    const e=eyeOf(s),hits=o.hits??true,view=pose(s).yaw,reach=n?(n.west?-1:1)*(n.kind==='centinela'?1.13:.56)*n.big:0,a=o.from||[n.x+cos(view)*reach,n.y-n.sink+1.05*n.big,n.z+sin(view)*reach],side=(rnd(s)<.5?-1:1)*(.9+rnd(s)*1.3),yaw=W.aim(a,e).yaw,to=hits?[e[0],e[1]-.18,e[2]]:[e[0]+cos(yaw)*side,e[1]+rnd(s)*.9-.2,e[2]+sin(yaw)*side],l=dist(a,to),speed={bullet:62,plasma:26,rayo:34,grenade:0,missile:0,container:0}[kind];
     const b={id:serial++,kind,from:a,to,t:0,dur:o.dur||max(.12,l/(speed||30)),hits,dmg:o.dmg??KINDS[n?.kind]?.dmg??10,x:a[0],y:a[1],z:a[2],hp:o.hp||0,arc:o.arc||0,by:n?.id,side:s.side,seed:rnd(s)*9,...o.extra};
     // La bala que falla sigue de largo; la que acierta muere en el cazador.
     if(!hits&&kind!=='container'&&kind!=='grenade'){b.to=a.map((v,i)=>v+(to[i]-v)*1.35);b.dur*=1.35;}
@@ -178,9 +183,9 @@
     s.hp=max(0,s.hp-amount*s.scale.damage/s.kit.armor);s.grace=.42*(s.graceScale||1);s.hitDirection=-Math.sign(dx)||0;s.hitAt=s.time;s.shake=min(1,s.shake+.42);s.combo=0;emit(s,'hurt',{kind,amount});
     if(s.hp<=0){s.mode='down';s.cause=kind;emit(s,'down',{cause:kind});}return true;
   }
-  const covered=s=>s.cover>.55;
+  const covered=s=>s.cover>.55,AHEAD=9.5; // a cuántos metros de Cap revienta un contenedor lanzado
   function land(s,b){ // llega el proyectil
-    if(b.kind==='container'){boom(s,b.to,2.4,0,{quiet:true});emit(s,'crash',{x:b.to[0],y:b.to[1],z:b.to[2]});s.shake=min(1,s.shake+(b.target===undefined?.7:.35));s.debris.push({id:serial++,x:b.to[0],y:b.to[1]-1.3<0?0:b.to[1]-1.3,z:b.to[2],yaw:b.seed,tint:b.tint});if(s.debris.length>5)s.debris.shift();
+    if(b.kind==='container'){boom(s,b.to,2.4,0,{quiet:true});emit(s,'crash',{x:b.to[0],y:b.to[1],z:b.to[2]});s.shake=min(1,s.shake+(b.target===undefined?.7:.35));wreck(s,b,b.to,true);
       if(b.target!==undefined){if(!s.wrecked.includes(b.target)){s.wrecked.push(b.target);emit(s,'patrol',{i:b.target,x:b.to[0],z:b.to[2]});for(const p of s.police)if(p.state!=='down'&&hypot(p.x-b.to[0],p.z-b.to[2])<5){p.state=rnd(s)<.5?'down':'flee';p.age=0;}}}
       else if(!covered(s))hurt(s,24,b.from,'Contenedor');else emit(s,'cover',{});return;}
     if(b.kind==='grenade'||b.kind==='missile'){boom(s,b.to,2,0,{quiet:true});if(b.hits&&b.kind==='grenade'&&abs(s.side-b.side)>1.05){emit(s,'whiz',{dodge:true});return;}if(b.hits&&!covered(s))hurt(s,b.dmg,b.from,b.kind==='missile'?'Misil':'Granada');else if(b.hits)emit(s,'cover',{});return;}
@@ -190,6 +195,13 @@
     if(covered(s)){emit(s,'cover',{});return;}
     hurt(s,b.dmg,b.from,b.kind==='bullet'?'Disparo':b.kind==='rayo'?'Descarga':'Plasma');
   }
+  // Un contenedor reventado: las planchas salen despedidas y se quedan tendidas; el resto, aplastado, no tapa la vista.
+  function wreck(s,b,at,flat){
+    const low=s.stop>8?D:0;for(let i=0;i<6;i++){const a=i/6*2*PI+rnd(s),v=2.4+rnd(s)*3;s.debris.push({id:serial++,kind:'plancha',x:at[0]+cos(a),y:max(low+.6,at[1]),z:at[2]+sin(a)*.6-.6,vx:cos(a)*v,vy:3+rnd(s)*3.4,vz:min(1,sin(a)*v)-1,low,yaw:a,turn:rnd(s)*6,spin:4+rnd(s)*6,tint:b.tint||0,age:0});}
+    if(flat)s.debris.push({id:serial++,kind:'aplastado',x:at[0],y:low,z:at[2],yaw:1.2+rnd(s)*.7,tint:b.tint||0,age:0});
+    while(s.debris.length>21)s.debris.shift();
+  }
+  function scraps(s,dt){for(const d of s.debris){d.age+=dt;if(d.kind!=='plancha'||d.still)continue;d.vy-=12*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.turn+=d.spin*dt;if(d.y<=d.low+.06){d.y=d.low+.06;if(d.vy<-3){d.vy*=-.28;d.spin*=.4;d.vx*=.5;d.vz*=.5;}else d.still=true;}}}
   // Explosión: daña enemigos, rompibles y piezas de los gigantes. Nunca a los inocentes.
   function boom(s,at,r,dmg,o={}){
     emit(s,o.quiet?'burst':'boom',{x:at[0],y:at[1],z:at[2],r});if(!dmg)return;s.shake=min(1,s.shake+.30);
@@ -219,7 +231,7 @@
 
   // ── Disparo del cazador ──
   // Cuerpo de pie mirando a la cámara: cruza el rayo con su plano. Devuelve {t, head} o null.
-  function body(o,d,n,big=1){const dx=n.x-o[0],dz=n.z-o[2],l=hypot(dx,dz)||1,nx=dx/l,nz=dz/l,den=d[0]*nx+d[2]*nz;if(den<=.02)return null;const t=l/den,x=o[0]+d[0]*t-n.x,z=o[2]+d[2]*t-n.z,u=x*-nz+z*nx,v=(o[1]+d[1]*t-(n.y-(n.sink||0)))/big,lying=n.low?.8:1;if(n.kind==='centinela')return v>-.05&&v<1.86&&abs(u)<(v<.8?.72:1.02)*big?{t,head:abs(u)<.34*big&&v>.9&&v<1.42,u,v}:null;if(v<-.05||v>TALL*lying+.06)return null;const w=(v>1.18*lying?.43:.50)*big;return abs(u)<w?{t,head:v>1.20*lying,u,v}:null;}
+  function body(o,d,n,big=1){const dx=n.x-o[0],dz=n.z-o[2],l=hypot(dx,dz)||1,nx=dx/l,nz=dz/l,den=d[0]*nx+d[2]*nz;if(den<=.02)return null;const t=l/den,x=o[0]+d[0]*t-n.x,z=o[2]+d[2]*t-n.z,at=n.anim==='run'?0:n.west?-1:1,u=x*-nz+z*nx-(n.kind==='centinela'?0:.09*at*big),v=(o[1]+d[1]*t-(n.y-(n.sink||0)))/big,lying=n.low?.8:1;if(n.kind==='centinela')return v>-.05&&v<2.12&&abs(u)<(v<1?.86:.98)*big?{t,head:abs(u-.42*at*big)<.32*big&&v>1.14&&v<1.72,u,v}:null;if(v<-.05||v>TALL*lying+.06)return null;const w=(v>1.18*lying?.43:.50)*big;return abs(u)<w?{t,head:v>1.20*lying,u,v}:null;}
   const ball=(o,d,q)=>{const x=q[0]-o[0],y=q[1]-o[1],z=q[2]-o[2],b=x*d[0]+y*d[1]+z*d[2],c=x*x+y*y+z*z-b*b;return b>0&&c<q[3]*q[3]?b-Math.sqrt(q[3]*q[3]-c):null;};
   function giantPose(s){const g=s.giant;if(!g||g.gone||g.rise<=0)return null;if(g.stamp!==s.time||!g.view){g.stamp=s.time;g.view=J.giant(g,s.time);}return g.view;}
   function bossPose(s){const b=s.boss;if(!b||b.gone)return null;if(b.stamp!==s.time||!b.view){b.stamp=s.time;b.view=J.leviathan(b,s.time,eyeOf(s));}return b.view;}
@@ -246,7 +258,7 @@
     if(h.type==='item'){smash(s,h.ref,dmg);return true;}
     if(h.type==='loot'){h.ref.taken=true;return true;}
     if(h.type==='glass'){shatter(s,h.ref);return false;}
-    if(h.type==='shell'){h.ref.hp-=dmg;h.ref.hurt=.1;emit(s,'metal',at);if(h.ref.hp<=0){h.ref.dead=true;s.score+=80;boom(s,[h.ref.x,h.ref.y,h.ref.z],2.2,0,{quiet:true});emit(s,'intercept',at);}return true;}
+    if(h.type==='shell'){h.ref.hp-=dmg;h.ref.hurt=.1;emit(s,'metal',at);if(h.ref.hp<=0){h.ref.dead=true;s.score+=80;boom(s,[h.ref.x,h.ref.y,h.ref.z],2.2,0,{quiet:true});if(h.ref.kind==='container')wreck(s,h.ref,[h.ref.x,h.ref.y,h.ref.z],false);emit(s,'intercept',at);}return true;}
     if(h.type==='giant'){emit(s,'flesh',{kind:'coloso',...at});if(giantOpen(s))strikeGiant(s,dmg*(h.ref==='head'?1.7:1),h.ref,at);else emit(s,'far',{});return true;}
     if(h.type==='boss'){emit(s,'metal',at);if(STAGES[s.boss.stage]?.includes(h.ref))strikeBoss(s,h.ref,dmg,at);return true;}
     if(h.t<300)emit(s,'dust',at);return false;
@@ -282,7 +294,7 @@
     if(g.mode==='throw'){
       if(g.t>.9&&!g.held&&!g.thrown){g.held=true;g.tint=floor(rnd(s)*6);emit(s,'grab',{});}
       if(g.t>=1.98&&g.held){g.held=false;g.thrown=true;const p=giantPose(s),from=p.hand,targets=W.POLICE.map((_,i)=>i).filter(i=>!s.wrecked.includes(i)),mine=s.stop===5&&s.phase==='fight'&&(g.count=(g.count||0)+1)%3!==0;
-        if(mine||!targets.length&&s.stop===5){const e=eyeOf(s);shell(s,null,'container',{from,hits:true,dur:1.75,hp:7*s.scale.health,arc:5,dmg:24,extra:{tint:g.tint,to:[e[0],e[1]+.2,e[2]-2.2]}});}
+        if(mine||!targets.length&&s.stop===5){const e=eyeOf(s);shell(s,null,'container',{from,hits:true,dur:1.75,hp:7*s.scale.health,arc:5,dmg:24,extra:{tint:g.tint,to:[e[0]-.6,1.3,e[2]-AHEAD]}});}
         else{const i=targets[floor(rnd(s)*targets.length)]??0,c=W.POLICE[i];shell(s,null,'container',{from,hits:false,dur:1.25,hp:0,arc:4,extra:{tint:g.tint,target:i,to:[c[0],1.4,c[1]]}});}emit(s,'hurl',{});}
       if(g.t>3){g.mode='idle';g.t=0;g.side*=-1;g.wait=(s.stop===5?1.3:3.4)*(g.hp<g.maxHp*.45?.7:1);}return;}
     if(g.mode==='roar'&&g.t>1.8||g.mode==='hurt'&&g.t>.7){g.mode='idle';g.t=0;}
@@ -312,7 +324,7 @@
     if(m.id==='missiles'){const n=b.stage?6:5;if(m.t>.6&&(m.count||0)<n&&m.t>.6+(m.count||0)*.26){const q=bossPose(s),pods=['podL','podR'].filter(alive),pod=pods[(m.count||0)%pods.length],i=m.count||0;m.count=i+1;if(pod){const from=q.pods[pod][i%6];shell(s,null,'missile',{from,hits:true,dur:2.6/s.scale.speed+i*.12,hp:1.4*s.scale.health,dmg:12,arc:0,extra:{to:[e[0]+(i%3-1)*.7,e[1]-.1,e[2]-.8],swirl:i,up:6+i%3*2}});emit(s,'missile',{});}}if(m.t>3.2)idle(s);}
     else if(m.id==='cannon'){if(!m.warned){m.warned=true;emit(s,'charge',{});}if(m.t>1.9&&!m.fired){m.fired=true;emit(s,'beam',{});s.shake=1;if(!covered(s))hurt(s,30,b.view?.muzzle||[e[0],e[1],e[2]-9],'Rayo del cañón');else emit(s,'cover',{});}if(m.t>3.2)idle(s);}
     else if(m.id==='slam'){if(!m.warned){m.warned=true;emit(s,'raise',{});}if(m.t>1.52&&!m.fired){m.fired=true;s.shake=1;emit(s,'slam',{});if(!covered(s))hurt(s,24,[e[0]-4,e[1],e[2]-6],'Garra');else emit(s,'cover',{});}if(m.t>2.9)idle(s);}
-    else if(m.id==='hurl'){if(m.t>.75&&!m.held&&!m.fired){m.held=true;m.tint=floor(rnd(s)*6);emit(s,'grab',{});}if(m.t>1.93&&m.held){m.held=false;m.fired=true;const q=bossPose(s);shell(s,null,'container',{from:q.claw||q.head,hits:true,dur:1.45,hp:9*s.scale.health,arc:3,extra:{tint:m.tint,to:[e[0],e[1]+.3,e[2]-2]}});emit(s,'hurl',{});}if(m.t>2.9)idle(s);}
+    else if(m.id==='hurl'){if(m.t>.75&&!m.held&&!m.fired){m.held=true;m.tint=floor(rnd(s)*6);emit(s,'grab',{});}if(m.t>1.93&&m.held){m.held=false;m.fired=true;const q=bossPose(s);shell(s,null,'container',{from:q.claw||q.head,hits:true,dur:1.45,hp:9*s.scale.health,arc:3,extra:{tint:m.tint,to:[e[0]-.6,D+1.3,e[2]-AHEAD]}});emit(s,'hurl',{});}if(m.t>2.9)idle(s);}
     else if(m.id==='sweep'){if(!m.warned){m.warned=true;emit(s,'charge',{});}
       // El rayo cruza tres veces a la altura del pecho: hay que agacharse a su paso.
       if(m.t>1.3&&m.t<3.3){const x=sin((m.t-1.3)/2*PI*3-PI/2);if(!m.fired){m.fired=true;emit(s,'beam',{});}if(abs(x)<.16&&!covered(s)&&s.grace<=0)hurt(s,13,[e[0]+x*4,e[1],e[2]-9],'Barrido láser');m.x=x;}else m.x=null;if(m.t>4)idle(s);}
@@ -325,7 +337,7 @@
   // ── Enemigos ──
   function enemy(s,n,dt){
     const k=KINDS[n.kind],e=eyeOf(s);n.t+=dt;n.frame+=dt;n.hurt=max(0,n.hurt-dt);n.stagger=max(0,(n.stagger||0)-dt);
-    if(n.hp<=0){n.age+=dt;if(k.air){n.vy-=9*dt;n.y=max(n.goal[1]-20,n.y+n.vy*dt);n.x+=(n.phase>3?1:-1)*2*dt;}else if(n.how==='drop'&&n.y>n.goal[1]){n.y=max(n.goal[1],n.y-9*dt);}return;}
+    if(n.hp<=0){n.age+=dt;if(k.air){const low=s.stop>8?D:0;if(n.y>low){n.vy-=13*dt;n.y=max(low,n.y+n.vy*dt);n.x+=(n.phase>3?1:-1)*1.4*dt;n.age=min(n.age,1);if(n.y<=low){set(n,'dead','down');n.age=.9;emit(s,'thud',{x:n.x,y:n.y,z:n.z});}}}else if(n.how==='drop'&&n.y>n.goal[1]){n.y=max(n.goal[1],n.y-9*dt);}return;}
     if(n.pinned){if(s.fall&&s.fall.t<s.fall.dur)return;n.pinned=false;}
     const speed=(k.speed||(n.kind==='centinela'?1.7:3.1))*s.scale.speed,toward=(tx,tz,v)=>{const dx=tx-n.x,dz=tz-n.z,l=hypot(dx,dz);if(l<v*dt+.02){n.x=tx;n.z=tz;return true;}n.x+=dx/l*v*dt;n.z+=dz/l*v*dt;return false;};
     if(n.state==='hit'){if(n.t>.42)set(n,k.walker?'walk':'ready',k.walker?'advance':'aim');return;}
@@ -336,7 +348,7 @@
       else if(n.how==='fly'){const l=hypot(n.goal[0]-n.x,n.goal[1]-n.y,n.goal[2]-n.z),v=min(9,2+l*1.6)*dt;if(l<.3)set(n,'ready','aim');else{n.x+=(n.goal[0]-n.x)/l*v;n.y+=(n.goal[1]-n.y)/l*v;n.z+=(n.goal[2]-n.z)/l*v;side(s,n,n.goal[0]-n.x,n.goal[2]-n.z,true);}}
       else{const dx=n.goal[0]-n.x,dz=n.goal[2]-n.z;side(s,n,dx,dz);if(toward(n.goal[0],n.goal[2],speed*(n.anim==='run'?1.25:1)))set(n,'ready','aim');}
       return;}
-    if(k.air){n.x=n.goal[0]+1.5*sin(s.time*.9+n.phase);n.y=n.goal[1]+.55*sin(s.time*1.7+n.phase*2);if(s.stop!==1)n.z=n.goal[2]+.8*cos(s.time*.7+n.phase);}
+    if(k.air){const roof=W.STOPS[s.stop].roof;n.x=n.goal[0]+(roof?.9:1.5)*sin(s.time*.9+n.phase);n.y=n.goal[1]+(roof?.3:.55)*sin(s.time*1.7+n.phase*2);if(!roof)n.z=n.goal[2]+.8*cos(s.time*.7+n.phase);}
     if(n.state==='ready'){if(n.how==='rise'&&n.ducked){n.sink=max(0,n.sink-dt*3.6);if(n.sink<=0)n.ducked=false;n.t=0;return;}
       if(n.t>n.hold){n.deadly=rnd(s)<k.acc*(s.scale.aim||1)&&attackers(s)<(s.scale.guns||2);n.burst=0;n.tell=k.tell*s.scale.reload;set(n,'aim',k.lob?'throw':'aim');if(k.lob)n.frame=0;}}
     else if(n.state==='aim'){if(n.t>(k.lob?.72:n.tell)){set(n,'fire',k.lob?'throw':'fire');if(k.lob)n.frame=.72;n.shot=0;}}
@@ -356,7 +368,7 @@
     if(n.state==='walk'){
       if(k.bolt&&l<15&&(n.zap=(n.zap??1.2)-dt)<=0&&attackers(s)<(s.scale.guns||2)){n.deadly=rnd(s)<k.acc;set(n,'aim','claw');return;}
       if(l<2.5){n.deadly=true;set(n,'claw','claw');return;}
-      const a=wander(s,n,e[0],e[2]),v=speed*(l<6&&k.fast?.72:1);side(s,n,cos(a),sin(a));if(k.fast&&n.anim==='advance')n.anim='charge';n.x+=cos(a)*v*dt;n.z+=sin(a)*v*dt;}
+      const to=detour(s,n)||e,a=wander(s,n,to[0],to[2]),v=speed*(l<6&&k.fast?.72:1);side(s,n,cos(a),sin(a));if(k.fast&&n.anim==='advance')n.anim='charge';n.x+=cos(a)*v*dt;n.z+=sin(a)*v*dt;}
     else if(n.state==='aim'){n.frame=min(n.frame,.44);if(n.t>k.tell*s.scale.reload){n.frame=.45;n.flash=.12;shell(s,n,'rayo',{hits:n.deadly});emit(s,'enemyShot',{kind:n.kind,x:n.x,y:n.y+1.2,z:n.z});n.zap=2.6*s.scale.reload;set(n,'after');}}
     else if(n.state==='after'){if(n.t>.5)set(n,'walk','advance');}
     else if(n.state==='claw'){
@@ -403,7 +415,7 @@
     for(const l of s.loot){l.t+=dt;if(l.taken||l.t>.7){l.fly=(l.fly||0)+dt;if(l.fly>.45){l.done=true;collect(s,l);}}}s.loot=s.loot.filter(l=>!l.done);
     for(const i of s.items)i.hurt=max(0,(i.hurt||0)-dt);
     if(s.mode!=='play')return s;
-    giantTick(s,dt);bossTick(s,dt);fallTick(s,dt);
+    giantTick(s,dt);bossTick(s,dt);fallTick(s,dt);scraps(s,dt);if(s.gate)s.gate=min(1,s.gate+dt*1.7);
     if(s.phase==='walk'){s.leg+=dt/legTime(s.stop);if(s.leg>=1)enter(s,s.stop+1);return s;}
     s.clock+=dt;director(s,dt);return s;
   }

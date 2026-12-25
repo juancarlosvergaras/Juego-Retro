@@ -128,12 +128,12 @@ void main(){vec4 q=uInv*vec4(vN,1.,1.);vec3 d=normalize(q.xyz/q.w);float a=atan(
     HEAD+`in vec2 vU;in vec4 vC;in vec3 vP;flat in float vT;uniform vec3 uFog,uEye;uniform vec2 uFogR;out vec4 oC;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 // 0 halo · 1 cuadro · 2 aro · 3 humo · 4 rayo · 5 llama · 6 estrella de disparo · 7 onda de suelo
-void main(){float r=length(vU),a=0.;vec3 c=vC.rgb;vec2 q=floor(vU*11.+.5)/11.;float p=length(q),kind=floor(vT),seed=fract(vT)*97.;
- if(kind<.5)a=pow(max(0.,1.-r),2.);else if(kind<1.5)a=1.;else if(kind<2.5)a=smoothstep(.16,.04,abs(p-.82));
+void main(){float r=length(vU),a=0.;vec3 c=vC.rgb;float g=min(1./11.,max(fwidth(vU.x),fwidth(vU.y))*3.);vec2 q=floor(vU/g+.5)*g;float p=length(q),kind=floor(vT),seed=fract(vT)*97.;
+ if(kind<.5)a=pow(max(0.,1.-r),2.);else if(kind<1.5){a=1.;if(seed>.5&&g<.33){float w=atan(q.y,q.x)+seed;a=step(p,.6+.2*sin(w*2.+seed)+.14*sin(w*5.));c*=.66+.5*step(q.x*.6,q.y+.12)+.3*step(.42,q.y-q.x*.3);}}else if(kind<2.5)a=smoothstep(.16,.04,abs(p-.82));
  else if(kind<3.5){float m=n(q*2.6+seed)*.6+n(q*5.+seed)*.4;a=step(p+m*.55,.92);c*=.62+.5*step(.1,m-.45-q.x*.2+q.y*.35)+.2*step(.3,m);}
  else if(kind<4.5){float e=abs(vU.x);a=e<.34?1.:.5*(1.-e);c=mix(c,vec3(1.),step(e,.3)*.8);}
  else if(kind<5.5){float m=n(vec2(q.x*3.,q.y*2.4-seed*9.));float w=(1.-q.y)*.5;a=step(abs(q.x)+m*.5,.25+w*.75)*step(q.y+m*.4,.85);c=mix(c,vec3(1.,.95,.62),step(abs(q.x)+m*.5,w*.55));}
- else if(kind<6.5){float g=atan(q.y,q.x)+seed;float m=.42+.34*abs(sin(g*3.))+.2*abs(sin(g*7.+2.));a=step(p,m);c=mix(c,vec3(1.,.98,.86),step(p,m*.55));}
+ else if(kind<6.5){float w=atan(q.y,q.x)+seed;float m=.42+.34*abs(sin(w*3.))+.2*abs(sin(w*7.+2.));a=step(p,m);c=mix(c,vec3(1.,.98,.86),step(p,m*.55));}
  else a=smoothstep(.2,.02,abs(p-.86))*.9;
  a*=abs(vC.a);if(a<.012)discard;float d=length(vP-uEye),f=clamp((d-uFogR.x)/(uFogR.y-uFogR.x),0.,1.)*.7;
  oC=vC.a<0.?vec4(c*a*(1.-f),0.):vec4(mix(c,uFog,f)*a,a);}`],

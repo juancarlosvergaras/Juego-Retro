@@ -3,9 +3,9 @@
     python assets/sprites/build-puerto-tropa.py [soldado guardia jet alien capitan zombi obrero electrico robot centinela civiles policias cap]
     python assets/sprites/build-puerto-tropa.py muestra soldado zombi   # hoja de contacto en $S/tropa.png
 
-Nada se modela en tres dimensiones. De frente (caminar hacia la cámara, apuntar, disparar, golpes y caídas)
-cada personaje se dibuja con `tinta.py` y `frente.py`; de perfil (cuando cruza corriendo) sale de sus viñetas
-originales, que anima `marioneta.py`. Cada hoja `puerto-<nombre>.webp` tiene 16 columnas de 128×128 y el
+Nada se modela en tres dimensiones ni se inventa otra cara: todo sale de las viñetas de los enemigos del
+juego. `rostros.py` les da la cabeza de frente, `reparto.py` arma cada movimiento y `marioneta.py` anima el
+recorte; aquí está la carrera de perfil, cuando cruzan de lado. Cada hoja `puerto-<nombre>.webp` tiene 16 columnas de 128×128 y el
 apoyo de los pies está en (64, 118). El perfil mira a la derecha; el juego lo refleja.
 `puerto-atlas.js` guarda dónde empieza cada movimiento y dónde está la boca del arma.
 """
@@ -23,7 +23,7 @@ from PIL import Image
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 from marioneta import *  # noqa: E402,F403
-import frente as F  # noqa: E402
+import reparto as R  # noqa: E402
 from tinta import Piece, place  # noqa: E402
 
 cv2.setNumThreads(1)
@@ -33,40 +33,12 @@ ELE, EEX, CIV, WOR = 'zombi-electrico-v1.png', 'zombi-electrico-extra-v1.png', '
 
 
 # ── Ayudas de pose ──
-def settle(a, x=None):
-    """Apoya la figura en el suelo y, si se pide, la centra."""
-    ys, xs = np.where(a[..., 3] > 120)
-    return move(a, 0 if x is None else x - (xs.min() + xs.max()) / 2, BASE - ys.max())
-
-
 def flutter(a, x, y0, y1, phase, amp=5, reach=60, side=-1):
     """Ondea lo que cuelga a un lado de `x`: bufandas, capas y faldones."""
     d = np.clip((x - X) * -side * -1 if side > 0 else (x - X), 0, 400)
     band = smooth((Y - y0) / 14) * smooth((y1 - Y) / 14)
     k = np.clip(d / reach, 0, 1.3) * band
     return warp(a, X, Y - amp * np.sin(phase - d / 20) * k)
-
-
-def toward(a, x, k=.7, drop=.2):
-    """Acerca el arma a la cámara: el cañón se acorta y baja un poco, como apuntando al frente."""
-    d = np.maximum(0, X - x)
-    return warp(a, np.where(X > x, x + d / k, X), Y - d * drop)
-
-
-def recolor(a, where, color, ref=None):
-    """Cambia el color de una zona y conserva sus luces y su contorno."""
-    lum = a[..., :3] @ np.float32([.3, .59, .11])
-    zone = where & (a[..., 3] > 0)
-    ref = ref or max(1, np.percentile(lum[zone], 70)) if zone.any() else 1
-    out = a.copy()
-    out[..., :3] = np.where(zone[..., None], np.clip(lum[..., None] / ref * np.float32(color), 0, a[..., 3:]), a[..., :3])
-    return out
-
-
-def hsv(a):
-    c = np.where(a[..., 3:] > 1, a[..., :3] * 255 / np.maximum(a[..., 3:], 1), 0).clip(0, 255).astype(np.uint8)
-    h = cv2.cvtColor(c, cv2.COLOR_RGB2HSV)
-    return h[..., 0].astype(int), h[..., 1].astype(int), h[..., 2].astype(int)
 
 
 def ramp(n, loop=False):
@@ -77,6 +49,16 @@ def ramp(n, loop=False):
 def sprint(rig, n=20, wave=None, upper=None, **o):
     k = {**dict(span=118, lift=34, support=.4, lean=.15, bob=10), **o}
     return [rig.gait(t, upper=wave(rig.torso, TAU * t) if wave else None, **k) for t in ramp(n, True)]
+
+
+def mul(color, k):
+    return tuple(min(255, v * k) for v in color)
+
+
+def limb(color, a, b, length):
+    """Muslo o caña: `a` de ancho en la cadera y `b` en la punta, con un pliegue."""
+    p = Piece().blob([(-a, 0), (-a * .7, a * .8), (0, a), (a * .7, a * .8), (a, 0), (b * 1.04, -length * .55), (b, -length), (0, -length - b * .7), (-b, -length), (-b * 1.04, -length * .55)], color, 4.8, 1.35, 0)
+    return p.line([(-a * .5, -length * .36), (a * .1, -length * .5), (a * .6, -length * .4)], mul(color, .55), .8)
 
 
 class InkLegs(Rig):
@@ -92,13 +74,13 @@ class InkLegs(Rig):
         self.legs = [[(self.seam + s * 11, self.hip - 5), (self.seam + s * 11 + 8, (self.hip + BASE - 24) / 2), (self.seam + s * 11, BASE - 24), (self.seam + s * 11 + 30, BASE - 24)] for s in (-1, 1)]
         self.ink = []
         for k in (.72, 1.):
-            c, b = F.mul(cloth, k), F.mul(leather, k)
-            shin = F.limb(c, 5.2 * wide, 4.4 * wide, length=l)
+            c, b = mul(cloth, k), mul(leather, k)
+            shin = limb(c, 5.2 * wide, 4.4 * wide, length=l)
             boot = Piece().blob([(-4.8, 5.4), (4.4, 5.4), (4.8, .6), (9.6, -2.2), (11.4, -5.2), (11, -6.8), (-5.4, -6.8), (-5.6, -1)], b, 4.4, 1.3, .2, soft=False)
-            boot.blob([(-5.8, -5.8), (11.4, -5.8), (11, -8), (-5.6, -8)], F.mul((38, 32, 34), k), 1.2, .8, soft=False).line([(4.6, 1), (8.6, -1.8)], F.mul(b, .5), .8, soft=False)
+            boot.blob([(-5.8, -5.8), (11.4, -5.8), (11, -8), (-5.6, -8)], mul((38, 32, 34), k), 1.2, .8, soft=False).line([(4.6, 1), (8.6, -1.8)], mul(b, .5), .8, soft=False)
             for y in (3.6, 1.2):
-                boot.line([(1.6, y), (4.6, y - .6)], F.mul(b, .45), .8, soft=False)
-            self.ink.append((F.limb(c, 6.8 * wide, 5.6 * wide, length=l), shin, boot))
+                boot.line([(1.6, y), (4.6, y - .6)], mul(b, .45), .8, soft=False)
+            self.ink.append((limb(c, 6.8 * wide, 5.6 * wide, length=l), shin, boot))
 
     def leg(self, i, ankle, hip, roll=0, rest=0.):
         cellwise = lambda q: np.array([(q[0] - CX) / K, (BASE - q[1]) / K])
@@ -170,27 +152,11 @@ def worker(name):
     return Art(cut(WOR, box), WK, cx)
 
 
-def rot(a, grime=True):
-    """El estibador ya no está vivo: piel verdosa, ojos encendidos y la ropa sucia."""
-    h, s, v = hsv(a)
-    skin = (h >= 7) & (h <= 17) & (s > 80) & (s < 190) & (v > 120)
-    out = recolor(a, skin, (142, 168, 138), 175)
-    white = (s < 40) & (v > 225) & (Y < BASE - TALL * .52) & (Y > BASE - TALL * .86) & (X > CX + 8)
-    out[..., :3] = np.where(white[..., None], np.float32([120, 255, 244]) * a[..., 3:] / 255, out[..., :3])
-    if grime:
-        rng = np.random.default_rng(5)
-        n = cv2.resize(rng.random((40, 40)).astype(np.float32), (N, N), interpolation=cv2.INTER_CUBIC)
-        m = cv2.resize(rng.random((90, 90)).astype(np.float32), (N, N), interpolation=cv2.INTER_NEAREST)
-        dirt = ((n > .62) | (m > .93)) & (Y > BASE - TALL * .66)
-        out[..., :3] = np.where((dirt & ~white & ~skin)[..., None], out[..., :3] * np.float32([.62, .56, .5]), out[..., :3])
-    return out
-
-
 def obrero():
-    """Corre con los brazos por delante: el gesto de señalar sirve de zarpa."""
-    art = worker('point')
-    art.a = rot(art.a)
-    return sprint(InkLegs(art, 196, 78, keep=[[(0, 130), (60, 130), (84, 168), (84, 206), (0, 206)]]), span=116, lean=.2)
+    """Cruza corriendo con la cara muerta vuelta hacia la cámara."""
+    shot = R.Shot(WOR, (37, 946, 246, 281), WK, 126, R.H.obrero(), (180, 108), 1.42, paint=R.rot, erase=[[(92, -4), (232, -4), (232, 76), (200, 108), (120, 100), (92, 70)]])
+    rig = InkLegs(shot.art, 166, 108)
+    return [rig.gait(t, upper=shot.whole(1.5 * math.sin(TAU * t), 3 * math.sin(2 * TAU * t + .7), .05 * math.sin(TAU * t), rig.torso), span=118, lift=34, support=.4, lean=.1, bob=10) for t in ramp(20, True)]
 
 
 PEOPLE = {'oficinista': (54, 27, 199, 229), 'secretaria': (54, 278, 198, 232), 'capataz': (52, 529, 202, 226), 'cocinera': (52, 772, 199, 240)}
@@ -220,71 +186,25 @@ def antidisturbios():
     return sprint(Rig(Art(cut(NY, (104, 285, 179, 237)), 288 / 241, 86), 156, 80, keep=[[(112, 60), (179, 60), (179, 232), (118, 226)]]), span=112)
 
 
-# ── De frente ──
-TIP = [62.4, 74.]
-walker = lambda arms: lambda d, t: F.walk(d, t, arms=arms)
-GUNS = [('advance', F.walk, 20, 1), ('aim', F.aim, 16, 1), ('fire', F.fire, 8, 0), ('rise', F.rise, 12, 0), ('hit', F.hit, 9, 0), ('back', F.back, 22, 0), ('side', F.side, 22, 0), ('drop', F.landing, 16, 0)]
-FLY = [('aim', F.hover, 16, 1), ('fire', lambda d, t: F.hover(d, 0, math.exp(-t * 4)), 8, 0), ('hit', F.hit, 9, 0), ('back', F.spiral, 24, 0)]
-UNDEAD = [('advance', walker(F.grope), 24, 1), ('charge', lambda d, t: F.walk(d, t, arms=F.charge, lift=13, lean=.8, bob=3, sway=2.6), 20, 1), ('aim', lambda d, t: F.walk(d, 0, arms=lambda q, _: F.grope(q, t), hip=(0, 28.6 + .5 * math.sin(TAU * t)), feet=[(-9.6, 1, .98), (9.6, 0, 1.)]), 16, 1),
-          ('claw', F.claw, 20, 0), ('rise', F.emerge, 24, 0), ('hit', F.jolt, 10, 0), ('back', lambda d, t: F.back(d, t, 'claw'), 22, 0), ('side', lambda d, t: F.side(d, t, 'claw'), 22, 0)]
-PEACE = [('aim', F.surrender, 16, 1), ('cower', F.cower, 16, 1), ('wave', F.cheer, 16, 1), ('back', F.tumble, 20, 0)]
-COPS = [('aim', F.watch, 16, 1), ('fire', F.volley, 8, 0), ('rise', F.crouched, 12, 0), ('side', F.side, 20, 0)]
-MECH = [('advance', F.mech_walk, 24, 1), ('aim', F.mech_aim, 16, 1), ('fire', F.mech_fire, 8, 0), ('rise', lambda m, t: F.mech_low(m, 1 - sm(t)), 12, 0), ('hit', F.mech_hit, 9, 0), ('back', F.mech_down, 24, 0),
-        ('drop', lambda m, t: F.mech_low(m, 0 if t < .3 else math.sin(math.pi * (t - .3) / .7)), 16, 0)]
-CAP = [('rope', F.climbdown, 24, 1), ('land', F.touchdown, 18, 0), ('run', lambda d, t: F.walk(d, t, arms=F.swing(16, 32), lift=13, lean=.4, bob=3.2), 20, 1), ('aim', F.ready, 16, 1), ('walk', lambda d, t: F.walk(d, t, arms=F.swing(6, 27), lift=6), 24, 1)]
-CAPF = [('lift', F.lift_front, 30, 0), ('triumph', F.glory, 16, 1)]
-# quién: (movimientos de frente, de espaldas, carrera de perfil)
-CASTING = {**{n: (GUNS, False, globals()[n]) for n in ('soldado', 'granadero', 'guardia', 'alien', 'capitan', 'robot')}, 'jet': (FLY, False, jet),
-           **{n: (UNDEAD, False, globals()[n]) for n in ('zombi', 'obrero', 'electrico')},
-           **{n: (PEACE, False, lambda n=n: civilian(n)) for n in ('oficinista', 'secretaria', 'estibador', 'cocinera', 'capataz')},
-           'policia': (COPS, True, policia), 'antidisturbios': (COPS, True, antidisturbios), 'centinela': (MECH, False, None), 'cap': (CAP, True, None)}
+# ── Reparto ── quién lleva qué hoja; la carrera de perfil sale de aquí y todo lo demás de `reparto.py`.
+RUNS = {**{n: globals()[n] for n in ('soldado', 'granadero', 'guardia', 'jet', 'alien', 'capitan', 'zombi', 'obrero', 'electrico', 'robot', 'policia', 'antidisturbios')},
+        **{n: (lambda n=n: civilian(n)) for n in ('oficinista', 'secretaria', 'estibador', 'cocinera', 'capataz')}}
 SHEETS = {**{n: [n] for n in ('soldado', 'granadero', 'guardia', 'jet', 'alien', 'capitan', 'zombi', 'obrero', 'electrico', 'robot', 'centinela')},
           'civiles': ['oficinista', 'secretaria', 'estibador', 'cocinera', 'capataz'], 'policias': ['policia', 'antidisturbios'], 'cap': ['cap']}
-
-
-def light(frames):
-    q = np.concatenate([f[f[..., 3] > 0][:, :3] for f in frames[::4]]).astype(np.float32)
-    lum = q @ np.float32([.3, .59, .11])
-    return lum[lum > 40].mean()
-
-
-def toned(cells, gain):
-    """Lleva los cuadros de frente a la luz del perfil para que sean la misma persona; las luces propias se respetan."""
-    if gain > .985:
-        return cells
-    out = []
-    for c in cells:
-        q = c.astype(np.float32)
-        top = q[..., :3].max(-1, keepdims=True)
-        keep = smooth((top - 205) / 45)
-        q[..., :3] *= gain + (1 - gain) * keep
-        out.append(q.round().astype(np.uint8))
-    return out
+LOOPS = {'run', 'advance', 'charge', 'aim', 'cower', 'wave', 'rope', 'walk', 'triumph'}
+# La boca del arma o la mano que ataca, cuando no la da la viñeta.
+TIPS = {'granadero': [100., 56.], 'electrico': [100., 62.], 'centinela': [9., 66.]}
 
 
 def bake(name):
     cv2.setNumThreads(1)
-    moves, behind, dash = CASTING[name]
-    out = {}
-    if dash:
-        out['run'] = ([cell(f) for f in dash()], 1)
-    d = F.Mech() if name == 'centinela' else F.Doll(name, behind)
-    if name == 'granadero':
-        moves = moves + [('throw', F.throw, 22, 0)]
-    for m, fn, n, loop in moves:
-        out[m] = ([cell(f) for f in F.series(fn, d, n, loop)], loop)
-    if name == 'cap':
-        front = F.Doll(name)
-        for m, fn, n, loop in CAPF:
-            out[m] = ([cell(f) for f in F.series(fn, front, n, loop)], loop)
-    if dash:
-        front = [m for m in out if m != 'run']
-        gain = max(.74, min(1, light(out['run'][0]) / light(sum((out[m][0] for m in front[:3]), []))) ** .8)
-        for m in front:
-            out[m] = (toned(out[m][0], gain), out[m][1])
-    if behind and name != 'cap':
-        out['wave'] = ([cell(f) for f in F.series(F.cheer, F.Doll(name), 16, True)], 1)
-    tip = {'centinela': [32., 74.], 'jet': [62.4, 68.], 'robot': [54., 66.6], 'guardia': [70.4, 73.]}.get(name, TIP)
+    actor = R.BASES[name]()
+    moves = {'run': RUNS[name]()} if name in RUNS else {}
+    moves.update(actor.moves())
+    clean = lambda a: a if name == 'centinela' else R.tidy(a, .012)
+    out = {m: ([cell(clean(f)) for f in frames], int(m in LOOPS)) for m, frames in moves.items()}
+    shot = getattr(actor, 's', None)
+    tip = TIPS.get(name) or ([round(float(v) / K, 1) for v in shot.tip] if shot is not None and shot.tip else [62.4, 74.])
     return name, out, tip
 
 
@@ -317,7 +237,8 @@ if __name__ == '__main__':
             for m, (frames, loop) in moves.items():
                 index[m] = [len(cells), len(frames), loop]
                 cells += frames
-            data[actor] = dict(sheet=s, moves=index, tip=tip)
+            # `face`: hacia dónde mira el dibujo (-1, a la izquierda).
+            data[actor] = dict(sheet=s, moves=index, tip=tip, **({'face': -1} if actor == 'centinela' else {}))
         ready.append((s, cells))
     with ThreadPoolExecutor(7) as pool:
         for (s, cells), size in zip(ready, pool.map(lambda q: sheet_out(q[1], f'puerto-{q[0]}.webp'), ready)):

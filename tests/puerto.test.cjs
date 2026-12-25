@@ -84,3 +84,30 @@ test('las flechas llegan a la misión como mira y el reparto camina de frente',(
  const game=fs.readFileSync('puerto-game.js','utf8');assert.match(game,/reserveKeys\?\.\(\['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'\]\)/);
  const seen=new Set();R.WAVES.forEach((waves,stop)=>waves.forEach((wave,i)=>{if(!wave.some(q=>q.k==='centinela'))return;const s=quiet(stop);s.wave=i;s.rest=0;run(s,12,{cover:true},x=>{for(const n of x.enemies)if(n.kind==='centinela')seen.add(n.anim);});}));assert.ok(seen.size);assert.ok(!seen.has('run')&&!seen.has('side'),[...seen].join());
 });
+test('bajo techo los voladores entran por la persiana y ni vivos ni muertos lo cruzan',()=>{
+ const roof=W.STOPS[1].roof,n=R.WAVES[1].findIndex(w=>w.some(q=>q.k==='jet'));assert.ok(roof>4&&n>=0);
+ const s=quiet(1);s.wave=n;s.rest=0;let flew=0,opened=0,killed=null;
+ run(s,9,{cover:true},x=>{opened=Math.max(opened,x.gate||0);for(const e of x.enemies)if(e.kind==='jet'){flew++;assert.ok(e.y+R.TALL*e.big<roof,'bajo el techo '+e.y.toFixed(2));}});
+ assert.ok(flew>60,'llegan a volar');assert.equal(opened,1,'la persiana se abre');
+ killed=s.enemies.find(e=>e.kind==='jet'&&e.hp>0);assert.ok(killed);R.kill(s,killed,{});let top=0;run(s,1.4,{cover:true},()=>{top=Math.max(top,killed.y);});assert.ok(top+R.TALL<roof);assert.ok(killed.y<.1,'cae al suelo');
+});
+test('los contenedores lanzados revientan delante de Cap y dejan chapas, nunca encima de la cámara',()=>{
+ const s=quiet(5);s.god=true;let flying=0,plates=0,flat=0;
+ run(s,40,{cover:true},x=>{if(x.stop!==5||x.phase!=='fight')return;const e=R.eyeOf(x);for(const b of x.shells)if(b.kind==='container'){flying++;assert.ok(gap([b.x,b.y,b.z],e)>6,'lejos de la cámara');}
+  for(const d of x.debris){if(d.kind==='plancha')plates++;else flat++;assert.ok(gap([d.x,d.y,d.z],e)>3,'resto a '+gap([d.x,d.y,d.z],e).toFixed(1));}assert.ok(x.debris.length<=21);});
+ assert.ok(flying&&plates&&flat);
+ for(const kind of ['plancha','aplastado'])for(let i=0;i<6;i++)assert.ok(W.parts[kind+i],kind+i);
+});
+test('el camino no atraviesa contenedores, ni el caído ni las patas de las grúas',()=>{
+ const code=fs.readFileSync('puerto-renderer.js','utf8'),Render={RAIL:Number(code.match(/const RAIL=(-?\d+)/)[1]),CRANES:eval(code.match(/CRANES=(\[.*?\]);/)[1])},near=(p,a,b)=>Math.hypot(...p.map((v,k)=>Math.max(a[k]-v,0,v-b[k])));
+ W.legs.forEach((leg,i)=>{for(let u=0;u<=1;u+=.005){const p=leg.at(u).p;for(const b of W.solids)assert.ok(near(p,b.a,b.b)>.4,'tramo '+i+' en '+u.toFixed(2));
+  if(i===7){const c=Math.cos(.18),n=Math.sin(.18),dx=p[0]-66.6,dz=p[2]+144.6,q=[dx*c-dz*n,p[1],dx*n+dz*c];assert.ok(near(q,[-1.22,0,-6.1],[1.22,2.6,6.1])>.9,'contenedor caído en '+u.toFixed(2));}
+  if(i>4&&i<9)for(const crane of Render.CRANES)for(const side of [-7,7])for(const z of [-5.6,5.6]){const x=crane.x+side,w=crane.a+1.7;assert.ok(near(p,[x-w,.7,Render.RAIL+z-.65],[x+w,23,Render.RAIL+z+.65])>.35,'grúa en el tramo '+i+' a '+u.toFixed(2)+' x='+p[0].toFixed(1));}}});
+});
+test('cada personaje trae todos sus movimientos y se vuelve hacia Cap',()=>{
+ const Atlas=require('../puerto-atlas'),full={soldado:0,granadero:0,guardia:0,alien:0,capitan:0,robot:0};
+ for(const k in full)for(const m of ['run','advance','aim','fire','rise','hit','back','side','drop'])assert.ok(Atlas[k].moves[m]?.[1]>=8,k+' '+m);
+ for(const k of ['zombi','obrero','electrico'])for(const m of ['advance','charge','claw','rise','hit','back','side'])assert.ok(Atlas[k].moves[m]?.[1]>=10,k+' '+m);
+ for(const m of ['aim','fire','back','down'])assert.ok(Atlas.jet.moves[m],'jet '+m);assert.equal(Atlas.centinela.face,-1);
+ for(let stop=0;stop<12;stop++){const s=quiet(stop);s.wave=0;s.rest=0;run(s,5,{cover:true});const p=R.pose(s);for(const n of s.enemies){const right=(n.home[0]-p.x)*Math.cos(p.yaw)+(n.home[1]-p.z)*Math.sin(p.yaw);if(Math.abs(right)>1.5&&n.home[0])assert.equal(n.west,right>0,n.kind+' en '+stop);}}
+});

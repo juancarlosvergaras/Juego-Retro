@@ -24,7 +24,7 @@
     ...[0,1,2].map(()=>mood([-.34,.60,.62],[.88,.98,1.34],[.33,.40,.66],[.19,.20,.34],[.13,.18,.36],[70,320],[.36,.52,1],[.04,.09,.24],.95,42))];
   // Amanecer del final: el mismo puerto con otra luz.
   const DAWN=mood([-.30,.40,.70],[1.5,1.02,.70],[.62,.58,.72],[.40,.32,.36],[.96,.66,.56],[90,420],[1.1,1,1],[.62,.30,.12],0,46);
-  const CRANES=[{x:41,a:5,s:.045,p:0},{x:66,a:3,s:.05,p:2},{x:109,a:4,s:.04,p:4},{x:134,a:4,s:.05,p:1}];
+  const CRANES=[{x:35.5,a:1.5,s:.045,p:0},{x:68,a:.8,s:.05,p:2},{x:109,a:4,s:.04,p:4},{x:134,a:4,s:.05,p:1}];
   const RAIL=-144;
   // Dónde está cada grúa, su carro y su gancho en el instante t. Las reglas usan lo mismo para el accidente.
   function crane(i,t){const c=CRANES[i],x=c.x+c.a*sin(t*c.s*PI+c.p),u=t*.11+c.p,z=-9+15*sin(u),drop=.5-.5*cos(u*2.7+c.p);return{x,z:RAIL+z,y:lerp(20.5,12.2,ease(drop*1.3-.15)),load:floor((u*2.7+c.p)/(2*PI))%3!==1};}
@@ -45,7 +45,7 @@
       for(const z of [-24,-31,-38])for(const x of [-3.2,3.2])put('ventilador',M.move(x,W.OFFICE.top-.02,z),M.ry(time*3.6+x));
       for(const [i,[x,z]]of [[0,-22],[0,-28],[0,-34],[0,-40],[-10,-20],[10,-20]].entries()){const a=.05*sin(time*1.3+i*1.7),b=.04*sin(time*1.1+i);put('colgante',M.move(x,W.OFFICE.top,z),M.rz(a),M.rx(b));if(near(x,z,40)){const p=[x+sin(a)*1.7,W.OFFICE.top-1.72,z];engine.spark(0,p[0],p[1],p[2],.9,WARM,.7);}}
       // La puerta metálica del fondo sube cuando Cap se acerca.
-      const lift=s.stop>1||s.stop===1&&s.phase==='walk'?ease((s.stop>1?1:s.leg)*2.4-1):0;put('persiana',M.move(0,3.3*lift,-44.05));
+      const lift=s.stop>1||s.stop===1&&s.phase==='walk'?max(s.stop===1&&s.gate?1:0,ease((s.stop>1?1:s.leg)*2.4-1)):s.stop===1?ease(s.gate||0):0;put('persiana',M.move(0,3.3*lift,-44.05));
       // Papeles al vuelo con el aire de los ventiladores.
       for(let i=0;i<26;i++){const u=(time*(.05+.03*hash(i))+hash(i*3))%1,x=(hash(i*7)-.5)*18+sin(time*.8+i)*1.4,y=.3+4*((u*1.7+hash(i))%1),z=-18-hash(i*5)*24;if(near(x,z,34))engine.spark(1,x,y,z,.11,[.96,.93,.86],.95,{spin:time*(1+hash(i))+i,tall:.35+.6*abs(sin(time*2.6+i)),add:false});}
       // Montacargas que va y viene por el muelle de carga.

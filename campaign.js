@@ -7,7 +7,7 @@
   function write(store,data){try{store.setItem(key,JSON.stringify({version:1,...data}));return true;}catch{return false;}}
   const missionKeys=['one','two','three','four','five','six','seven','eight','nine','ten'];
   // Los especiales son desvíos opcionales y nunca abren una misión principal.
-  const previous={m1:[],m2:[1],m3:[2],m4:[2],m5:[3,4],m6:[5],m7:[5],m8:[6,7],m9:[8],m10:[9],fuga:[4],quimera:[5],tren:[8],puerto:[10]};
+  const previous={m1:[],m2:[1],m3:[2],m4:[2],m5:[3,4],m6:[5],m7:[5],m8:[6,7],m9:[8],m10:[9],fuga:[4],quimera:[5],tren:[8],puerto:[]};
   // Puerto Cobalto cierra el juego: pide las diez misiones y los premios de los otros tres especiales.
   const everything=(completed,profile)=>missionKeys.every((_,i)=>completed.includes(i+1))&&!!profile?.heroUnlocked&&!!profile.arsenalUnlocked&&!!profile.owned?.includes('cloak');
   function available(id,current,completed,fighterUnlocked,developer=false,all=false){

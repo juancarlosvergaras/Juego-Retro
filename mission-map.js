@@ -14,8 +14,8 @@
     {id:'m9',mission:9,col:6,lane:'land'},{id:'tren',special:true,col:6,lane:'sea'},{id:'m10',mission:10,col:7,lane:'land'},{id:'puerto',special:true,col:7,lane:'sea'}
   ];
   const shortNames={m1:'La obra',m2:'El umbral',m3:'Aire',m4:'Carretera',m5:'Abismo',m6:'Centro',m7:'Espacio',m8:'Nueva York',m9:'Marea',m10:'Último vector',quimera:'Quimera',fuga:'Fuga',tren:'Expreso 13',puerto:'Cobalto'};
-  // Puerto Cobalto pide además los especiales: su camino también llega desde el último de ellos.
-  const links=[...plan.flatMap(n=>campaign.previous[n.id].map(level=>['m'+level,n.id])),['tren','puerto']];
+  // Puerto Cobalto está solo en el mapa: ningún camino lleva a él y se abre al completar todo lo demás.
+  const links=[...plan.flatMap(n=>campaign.previous[n.id].map(level=>['m'+level,n.id]))];
   function graph(){
     const nodes=plan.map(n=>({...n,x:8+n.col*(84/(COLUMNS-1)),y:lanes.find(l=>l.id===n.lane).y}));
     const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
@@ -25,8 +25,7 @@
     return{nodes,edges,forks};
   }
   // Curva suave entre dos paradas, en el sistema 0–100 del mapa.
-  // Dos paradas en la misma columna se unen con un arco lateral, para que los retratos y los rótulos no tapen el tramo.
-  function route(a,b){if(a.x===b.x){const side=a.x+(a.x>50?8.4:-8.4);return'M'+a.x+' '+a.y+' C'+side+' '+(a.y+2)+' '+side+' '+(b.y-2)+' '+b.x+' '+b.y;}const mid=(a.x+b.x)/2;return'M'+a.x+' '+a.y+' C'+mid+' '+a.y+' '+mid+' '+b.y+' '+b.x+' '+b.y;}
+  function route(a,b){const mid=(a.x+b.x)/2;return'M'+a.x+' '+a.y+' C'+mid+' '+a.y+' '+mid+' '+b.y+' '+b.x+' '+b.y;}
   // done: ya superada · current: la misión de la campaña · choice: alternativa
   // de la misma bifurcación · open: disponible · soon: mundo aún por construir.
   function states(level,nodes,specialCleared=false,chaseCleared=false,completed=[],trainCleared=false,portCleared=false){
@@ -48,7 +47,7 @@
     if(id==='quimera')return 'Consigue el traje de luchador al vencer al Capitán del Abismo.';
     if(id==='fuga')return 'Completa Furia en la Carretera (misión 4).';
     if(id==='tren')return 'Consigue el traje de luchador y completa Nueva York (misión 8).';
-    if(id==='puerto')return 'Completa las diez misiones y los otros tres especiales.';
+    if(id==='puerto')return 'Nivel final. Se activa al completar las diez misiones y los otros tres especiales.';
     const required=campaign.previous[id]||[];
     if(!required.length)return '';
     return 'Completa '+(required.length===1?'la misión '+required[0]:'una de las misiones '+required.join(' o '))+' para abrir este mundo.';

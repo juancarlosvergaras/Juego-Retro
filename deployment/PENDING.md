@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261225T233424Z
+
+Menú y tienda iguales en los catorce mundos, fichas con historia, premios y secretos, y partida inmediata desde el mapa. Pasaron las 1.284 pruebas y se verificaron los 686 archivos públicos. [Cambios y verificación](releases/20261225T233424Z.md).
+
 ## Publicado en Mac mini · 20261225T231332Z
 
 Mapa de misiones corregido en los cuatro especiales y nivel final sin caminos. Pasaron las 1.281 pruebas y se verificaron los 686 archivos públicos. [Cambios y verificación](releases/20261225T231332Z.md).

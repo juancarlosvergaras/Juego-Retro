@@ -62,7 +62,7 @@
     function steam(x,y,z,k=1){for(let i=0;i<5;i++){const u=(time*.34+i/5+hash(x))%1;engine.spark(3,x+sin(time*.7+i)*.3*u,y+u*2.6*k,z,(.3+u*.9)*k,[.66,.64,.74],.42*(1-u),{seed:i*13+x,add:false,spin:u});}}
     function quay(s){
       CRANES.forEach((c,i)=>{const q=crane(i,time);put('grua',M.move(q.x,0,RAIL));put('carro',M.move(q.x,24.1,q.z));
-        const swing=.03*sin(time*.9+i*2),broken=i===1&&s.fall,down=broken?21:q.y;put('spreader',M.move(q.x+swing*8,down,q.z),M.rz(swing));
+        const swing=.03*sin(time*.9+i*2),broken=i===1&&(s.fall||s.stop===7||s.stop===6&&s.phase==='walk'),down=broken?21:q.y;put('spreader',M.move(q.x+swing*8,down,q.z),M.rz(swing));
         for(const a of [-1,1])for(const b of [-1,1])engine.beam([q.x+a,23.4,q.z+b*1.4],[q.x+a+swing*8,down+.8,q.z+b*1.4],.035,[.10,.09,.13],1,false);
         if(q.load&&!broken)put('caja'+(i*2+1)%6,M.move(q.x+swing*8,down-2.6,q.z),M.rz(swing));
         const blink=floor(time*1.6+i)%2;for(const x of [-7,7])engine.spark(0,q.x+x,24.4,RAIL+6,1.1,[1,.22,.16],blink?.95:.15);engine.spark(0,q.x,25.6,RAIL-36,1.5,[1,.22,.16],blink?.95:.15);

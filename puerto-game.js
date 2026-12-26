@@ -142,6 +142,8 @@
    case'clear':notify(v.scene?'Escena superada · Cap avanza':'Zona despejada · Cap avanza',2);break;
    case'giantDown':presentation?.defeat('COLOSO ABATIDO','La barricada resiste');slow=.8;shake(.8);break;
    case'snap':shake(.6);break;
+   case'chief':presentation?.intro(v.name,{muro:'El escudo para las balas · A la cabeza, o cuando abre fuego',mole:'Lanza bidones · Reviéntaselos antes de que los suelte',guardian:'Alterna ráfaga y misiles · Derríbalos en el aire'}[v.kind]);break;
+   case'chiefDown':presentation?.defeat(v.name+' ABATIDO','Suelta suministros');slow=.6;shake(.8);break;
    case'raise':if(once('rise','intro','LEVIATÁN','El comprador número trece · Rómpelo por piezas'))audio.play('shipHorn',{gain:.4});break;
    case'part':shake(.7);slow=.35;break;
    case'stage':presentation?.phase(v.stage===1?'GARRA Y BLINDAJE':'EL NÚCLEO QUEDA ABIERTO',v.stage===1?'Dispara a la garra cuando la levante para detener el golpe':'Apaga el visor y atraviesa el corazón rojo');break;
@@ -162,7 +164,7 @@
  function search(dt){const at=spied(),hit=at&&s.events.some(v=>v.id==='shot')&&Math.hypot(s.cursor.x-at.x,s.cursor.y-at.y)<Math.max(16,at.k*.4);if(stash&&(at||stash.found))stash.step(dt,hit?0:100,30,300);}
  function update(dt){
   ArcadeDeveloperMode.tick(p,e);const dev=ArcadeDeveloperMode.options?.();s.god=!!dev?.god;s.resources=!!dev?.resources;if(s.resources)s.grenades=9;noticeAge=Math.max(0,noticeAge-dt);
-  const hot=s.enemies.some(n=>n.hp>0)||s.shells.length>0,chief=s.stop>=12||s.stop===5&&!s.giant?.dead;
+  const hot=s.enemies.some(n=>n.hp>0)||s.shells.length>0,chief=s.stop>=12||s.enemies.some(n=>n.hp>0&&Rules.KINDS[n.kind].chief)||s.stop===5&&!s.giant?.dead;
   audio.music?.follow?.(dt,null,null,{quiet:opening(),boss:chief&&!scene,victory:ending(),pressure:!scene&&hot});
   if(scene)direct(dt);
   else{
@@ -186,9 +188,10 @@
  function combatView(){
   pilot.hitDirection=s.time-s.hitAt<.1?s.hitDirection:0;pilot.y=470;hull.hp=s.hp;hull.shotSerial=s.shotSerial;
   const cam=Rules.pose(s),lens=PuertoMotor.camera(cam),at=(x,y,z)=>PuertoMotor.project(lens,x,y,z,W,H),view=n=>{const q=at(n.x,n.y-(n.sink||0),n.z);return q&&{x:q.x,y:q.y,scale:q.k,depth:q.depth+2};};
-  const units=s.enemies.filter(n=>!n.pinned);for(const n of units){n.type=n.kind;n.size??={w:.9*n.big,h:1.9*n.big};const dx=(n.x-cam.x)*Math.cos(cam.yaw)+(n.z-cam.z)*Math.sin(cam.yaw);n.side=dx>0?.4:-.4;}
+  const units=s.enemies.filter(n=>!n.pinned&&!Rules.KINDS[n.kind].chief);for(const n of units){n.type=Rules.look(n);n.size??={w:.9*n.big,h:1.9*n.big};const dx=(n.x-cam.x)*Math.cos(cam.yaw)+(n.z-cam.z)*Math.sin(cam.yaw);n.side=dx>0?.4:-.4;}
   const list=scope.read(units,view,W,H),bosses=[];
   const chief=(spot,hp,max,name,id)=>{const q=spot&&at(spot[0],spot[1],spot[2]);const unit=chiefs[id]??={active:true,matter:id==='giant'?'alien':'metal'};unit.hp=hp;unit.maxHp=max;unit.x=q?.x??480;unit.y=(q?.y??200)+30;unit.w=60;unit.h=70;bosses.push({unit,name});};
+  for(const n of s.enemies){const k=Rules.KINDS[n.kind];if(k.chief&&n.hp>0)chief([n.x,n.y+1.9*n.big,n.z],n.hp,n.maxHp,k.name,'sub'+n.id);}
   if(s.giant&&s.stop===5&&!s.giant.gone)chief(Rules.giantPose(s)?.spots.head,s.giant.hp,s.giant.maxHp,'El Coloso','giant');
   if(s.boss&&!s.boss.gone&&s.stop>=12&&s.boss.rise>=1){const v=Rules.bossPose(s);for(const id of Rules.STAGES[s.boss.stage]||[]){const q=s.boss.parts[id];chief(v?.spots[id],q.hp,q.max,q.name,id);}}
   return{player:pilot,encounter:hull,foot:46,enemies:list,bosses,ownFx:true};
@@ -199,7 +202,7 @@
  function missionProgress(){if(!active())return null;const at=Math.floor(s.stop/3),alive=s.enemies.filter(n=>n.hp>0).length;
   return{axis:'x',value:Rules.progress(s),label:Rules.SCENES[at].toUpperCase()+' · POSICIÓN '+(s.stop%3+1)+' / 3',
    objective:s.phase==='walk'?'Avanzando a la siguiente posición':s.stop===5&&!s.giant?.dead?'Derriba al Coloso: dispárale a la cabeza':s.stop>=12?s.boss?.rise<1?'Algo sube del agua':['Rompe los lanzamisiles y el cañón','Arranca la garra y el blindaje','Apaga el visor y destruye el núcleo'][s.stop-12]:alive?'Despeja «'+Rules.SPOTS[s.stop]+'»':'Atento: llegan más',
-   marks:[3,6,9,12].map(n=>({at:n/15,icon:n===6||n===12?'skull':'flag',done:s.stop>=n}))};}
+   marks:[[2.8,1],[3],[6,1],[8.8,1],[9],[10.8,1],[12,1]].map(([n,boss])=>({at:n/15,icon:boss?'skull':'flag',done:s.stop>=n}))};}
  function context(){
   const phone=touching(),g=s.guns[s.gun];if(noticeAge>0)return notice;
   if(s.innocent===4)return'Cuatro inocentes heridos · Uno más y se acabó';
@@ -213,6 +216,8 @@
   return s.phase==='walk'?'Corriendo a cubierto':g.name+' · Los barriles rojos explotan';
  }
  function bossBar(){
+  const sub=s.enemies.find(n=>n.hp>0&&Rules.KINDS[n.kind].chief);
+  if(sub&&!scene){$('boss-hud').hidden=false;const name=Rules.KINDS[sub.kind].chief,b=$('boss-fill').parentElement;$('boss-title').textContent='SUBJEFE · '+name;$('boss-value').textContent=Math.ceil(sub.hp)+' / '+Math.ceil(sub.maxHp);$('boss-fill').style.width=100*sub.hp/sub.maxHp+'%';b.setAttribute('aria-label','Vida: '+name.toLowerCase());b.setAttribute('aria-valuemax',Math.ceil(sub.maxHp));b.setAttribute('aria-valuenow',Math.ceil(sub.hp));return;}
   const lev=s.boss&&s.stop>=12&&!s.boss.dead&&s.boss.rise>.6,giant=!lev&&s.stop===5&&s.giant&&!s.giant.dead,bar=$('boss-fill').parentElement;$('boss-hud').hidden=!(lev||giant)||!!scene;if(!lev&&!giant)return;
   const parts=lev?Object.values(s.boss.parts):null,hp=lev?parts.reduce((n,q)=>n+Math.max(0,q.hp),0):Math.max(0,s.giant.hp),max=lev?parts.reduce((n,q)=>n+q.max,0):s.giant.maxHp,name=lev?'LEVIATÁN':'EL COLOSO',left=lev?parts.filter(q=>!q.dead).length:0;
   $('boss-title').textContent=lev?'JEFE FINAL · FASE '+(s.boss.stage+1)+' / 3 · '+name+' · '+left+(left===1?' PIEZA':' PIEZAS'):'JEFE DE ZONA · '+name;$('boss-value').textContent=Math.ceil(hp)+' / '+Math.ceil(max);$('boss-fill').style.width=100*hp/max+'%';bar.setAttribute('aria-label','Vida: '+name.toLowerCase());bar.setAttribute('aria-valuemax',Math.ceil(max));bar.setAttribute('aria-valuenow',Math.ceil(hp));}

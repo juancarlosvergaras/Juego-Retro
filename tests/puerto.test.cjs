@@ -9,8 +9,9 @@ const civil=(s,x,z)=>{const n={id:900+s.civils.length,kind:'oficinista',civil:tr
 test('cinco escenas de tres posiciones, cada una con sus enemigos y sin saltos entre ellas',()=>{
  assert.equal(R.SCENES.length,5);assert.equal(R.WAVES.length,15);assert.equal(W.STOPS.length,15);
  const foes=scene=>new Set(R.WAVES.slice(scene*3,scene*3+3).flat(2).filter(q=>!q.civil).map(q=>q.k));
- assert.deepEqual([...foes(0)].sort(),['granadero','guardia','jet','soldado']);assert.deepEqual([...foes(1)].sort(),['alien','capitan']);
- assert.deepEqual([...foes(2)].sort(),['electrico','obrero','zombi']);assert.deepEqual([...foes(3)].sort(),['centinela','robot']);assert.equal(foes(4).size,0);
+ // Cada escena de tropa lleva su subjefe; las oficinas y el barco, además, tiradores con láser.
+ assert.deepEqual([...foes(0)].sort(),['granadero','guardia','jet','mira','muro','soldado']);assert.deepEqual([...foes(1)].sort(),['alien','capitan']);
+ assert.deepEqual([...foes(2)].sort(),['electrico','mole','obrero','zombi']);assert.deepEqual([...foes(3)].sort(),['centinela','guardian','ojo','robot']);assert.equal(foes(4).size,0);
  for(let i=0;i<14;i++){const leg=W.legs[i];assert.ok(gap(leg.at(0).p,W.STOPS[i].p)<.05,'sale de '+i);assert.ok(gap(leg.at(1).p,W.STOPS[i+1].p)<.05,'llega a '+(i+1));
   let last=leg.at(0);for(let u=.004;u<=1;u+=.004){const q=leg.at(u);assert.ok(gap(q.p,last.p)<leg.length*.02+.05,'tramo '+i+' continuo en '+u.toFixed(2));last=q;}}
 });

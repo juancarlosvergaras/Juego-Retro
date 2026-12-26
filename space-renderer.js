@@ -1,5 +1,5 @@
 (function(root){
-'use strict';const paths={"orbit":"assets/worlds/mission-07/orbita.webp","rib":"assets/worlds/mission-07/costilla.webp","spires":"assets/worlds/mission-07/agujas.webp","walkway":"assets/sprites/pasarela-nave.webp","battery":"assets/sprites/bateria-nave.webp","cell":"assets/sprites/celda-plasma.webp","incubator":"assets/sprites/incubadora.webp","larva":"assets/sprites/cria-soberano.webp","expansion": "assets/sprites/enemigos-expansion-v1.png", "zombieCast": "assets/sprites/zombi-disparo-direcciones-v1.png", "jetMk2": "assets/sprites/jetpack-mk2-v1.png", "zombieRun": "assets/sprites/zombi-carrera-v2.png", "shock": "assets/sprites/electrocucion-v1.png", "checkpointPc": "assets/sprites/checkpoint-pc-v1.png", "wolfJump": "assets/sprites/lobo-salto-carrera-v1.png", "formTransition": "assets/sprites/transformaciones-jugador-v4.png", "zombieIdle": "assets/sprites/zombi-soldado-reposo-v1.png", "zombieSoldier": "assets/sprites/zombi-soldado-v1.png", "zombieSoldierExtra": "assets/sprites/zombi-soldado-extra-v1.png", "zombiePlayer": "assets/sprites/zombi-electrico-v1.png", "zombieExtra": "assets/sprites/zombi-electrico-extra-v1.png", "wolfActions": "assets/sprites/lobo-reposo-patadas-v2.png", "wolfCombos": "assets/sprites/lobo-combos-v1.png", "wolfRam": "assets/sprites/lobo-cabezazo-v1.png", "ramHit": "assets/sprites/enemigos-embestida-v1.png", "wolfWalk": "assets/sprites/lobo-caminata-v2.png", "crouch": "assets/sprites/soldado-agachado-pasos-v1.png", "turret": "assets/sprites/enemigo-torreta-v1.png", "knife": "assets/sprites/enemigo-cuchillo-v1.png", "impact": "assets/sprites/explosion-impacto-v1.png", "wolfSprint": "assets/sprites/lobo-carrera-cuatro-patas-v1.png", "enemy": "assets/sprites/soldado-enemigo-v1.png", "melee": "assets/sprites/soldado-cuchillo-hacha-v1.png", "kicks": "assets/sprites/lobo-patadas-v1.png", "powerSheet": "assets/sprites/poderes-v1.png", "orbitalSheet": "assets/sprites/orbital-superrayo-v1.png", "soldier": "assets/sprites/soldado-v2.png", "climb": "assets/sprites/soldado-escalada-v2.png", "walk": "assets/sprites/soldado-pasos-v3.png", "slide": "assets/sprites/soldado-deslizamiento-v1.png", "wolf": "assets/sprites/soldado-lobo-v1.png", "wolfClimb": "assets/sprites/lobo-escalada-v1.png", "transformation": "assets/sprites/soldado-transformacion-v2.png", "space": "assets/worlds/mission-07/nave-alienigena-v1.png", "aliens": "assets/sprites/aliens-tripulacion-v1.png", "crewWalk": "assets/sprites/tripulacion-marcha-v2.webp", "airlock": "assets/sprites/esclusa-nave-v1.webp", "sovereign": "assets/sprites/soberano-horror-v2.png", "sovereignAttack": "assets/sprites/soberano-ataques-v2.png", "sovereignFx": "assets/sprites/soberano-efectos-v2.png", "tanks": "assets/sprites/tanques-lote-09.webp", "bulkhead": "assets/sprites/mamparo-nave-4.webp", "hatch": "assets/sprites/escotilla-casco-4.webp", "heli": "assets/sprites/helicoptero-piezas-v1.webp"};function create(images){let ctx,player,stats,mode,state;const Stage=root.ArcadeSpaceStage,{INTRO,FLOOR,DECK,HATCH,TANKS}=Stage,Sovereign=root.ArcadeSovereignAnimation;
+'use strict';const paths={"sovereignArms":"assets/sprites/soberano-brazos.webp","orbit":"assets/worlds/mission-07/orbita.webp","rib":"assets/worlds/mission-07/costilla.webp","spires":"assets/worlds/mission-07/agujas.webp","walkway":"assets/sprites/pasarela-nave.webp","battery":"assets/sprites/bateria-nave.webp","cell":"assets/sprites/celda-plasma.webp","incubator":"assets/sprites/incubadora.webp","larva":"assets/sprites/cria-soberano.webp","expansion": "assets/sprites/enemigos-expansion-v1.png", "zombieCast": "assets/sprites/zombi-disparo-direcciones-v1.png", "jetMk2": "assets/sprites/jetpack-mk2-v1.png", "zombieRun": "assets/sprites/zombi-carrera-v2.png", "shock": "assets/sprites/electrocucion-v1.png", "checkpointPc": "assets/sprites/checkpoint-pc-v1.png", "wolfJump": "assets/sprites/lobo-salto-carrera-v1.png", "formTransition": "assets/sprites/transformaciones-jugador-v4.png", "zombieIdle": "assets/sprites/zombi-soldado-reposo-v1.png", "zombieSoldier": "assets/sprites/zombi-soldado-v1.png", "zombieSoldierExtra": "assets/sprites/zombi-soldado-extra-v1.png", "zombiePlayer": "assets/sprites/zombi-electrico-v1.png", "zombieExtra": "assets/sprites/zombi-electrico-extra-v1.png", "wolfActions": "assets/sprites/lobo-reposo-patadas-v2.png", "wolfCombos": "assets/sprites/lobo-combos-v1.png", "wolfRam": "assets/sprites/lobo-cabezazo-v1.png", "ramHit": "assets/sprites/enemigos-embestida-v1.png", "wolfWalk": "assets/sprites/lobo-caminata-v2.png", "crouch": "assets/sprites/soldado-agachado-pasos-v1.png", "turret": "assets/sprites/enemigo-torreta-v1.png", "knife": "assets/sprites/enemigo-cuchillo-v1.png", "impact": "assets/sprites/explosion-impacto-v1.png", "wolfSprint": "assets/sprites/lobo-carrera-cuatro-patas-v1.png", "enemy": "assets/sprites/soldado-enemigo-v1.png", "melee": "assets/sprites/soldado-cuchillo-hacha-v1.png", "kicks": "assets/sprites/lobo-patadas-v1.png", "powerSheet": "assets/sprites/poderes-v1.png", "orbitalSheet": "assets/sprites/orbital-superrayo-v1.png", "soldier": "assets/sprites/soldado-v2.png", "climb": "assets/sprites/soldado-escalada-v2.png", "walk": "assets/sprites/soldado-pasos-v3.png", "slide": "assets/sprites/soldado-deslizamiento-v1.png", "wolf": "assets/sprites/soldado-lobo-v1.png", "wolfClimb": "assets/sprites/lobo-escalada-v1.png", "transformation": "assets/sprites/soldado-transformacion-v2.png", "space": "assets/worlds/mission-07/nave-alienigena-v1.png", "aliens": "assets/sprites/aliens-tripulacion-v1.png", "crewWalk": "assets/sprites/tripulacion-marcha-v2.webp", "airlock": "assets/sprites/esclusa-nave-v1.webp", "sovereign": "assets/sprites/soberano-horror-v2.png", "sovereignAttack": "assets/sprites/soberano-ataques-v2.png", "sovereignFx": "assets/sprites/soberano-efectos-v2.png", "tanks": "assets/sprites/tanques-lote-09.webp", "bulkhead": "assets/sprites/mamparo-nave-4.webp", "hatch": "assets/sprites/escotilla-casco-4.webp", "heli": "assets/sprites/helicoptero-piezas-v1.webp"};function create(images){let ctx,player,stats,mode,state;const Stage=root.ArcadeSpaceStage,{INTRO,FLOOR,DECK,HATCH,TANKS}=Stage,Sovereign=root.ArcadeSovereignAnimation;
   const aliens=ArcadeAdvancedForms.atlas(images.aliens,4,4,{y:[0,310/1122,580/1122,825/1122,1],x:{1:[0,.25,.52,.75,1],2:[0,.25,.5,.765,1],3:[0,.25,.5,.778,1]}}),fxFrames=ArcadeAdvancedForms.atlas(images.sovereignFx,4,4,{y:[0,302/1024,518/1024,738/1024,1]});
   const bossFrames=Sovereign.prepare(images.sovereign,4,[0,318/1182,587/1182,882/1182,1]),attackFrames=Sovereign.prepare(images.sovereignAttack,6,[0,.264,.509,.737,1]);
   // Encendido a media vida y con el núcleo ya vacío: la misma hoja, con sus luces en otro color.
@@ -55,13 +55,7 @@
     if(n.shot<=.42&&!n.flash&&!(n.frozen>0)){const m=ArcadeSpaceWorld.crewMuzzle(n),size=2+Math.round((.42-n.shot)*6);c.fillStyle='#a5ffff';c.fillRect(Math.round(m.x)-size/2,Math.round(m.y)-size/2,size,size);}
    }
   }
-  function boss(c,s,ending=-1,empty=false){
-   const b=s.boss,pose=b.active||ending>=0?Sovereign.pose(b,ending):{sheet:'base',index:0},attack=pose.sheet==='attack',mad=b.rage&&ending<0;
-   const plain=attack?attackFrames:bossFrames,f=empty&&pose.index===15?spent:(mad?fury[pose.sheet]:plain)[pose.index],cols=attack?6:4,img=attack?images.sovereignAttack:images.sovereign,k=270/(attack?attackFrames[0][3]:bossFrames[4][3]);
-   c.save();c.translate(Math.round(b.x),Math.round(b.y));if(b.facing===1)c.scale(-1,1);
-   // Con fuego sostenido el golpe se nota sin dejar al jefe teñido de rojo.
-   root.ArcadeImpact.hitSprite(c,ending>=0?0:b.hit*.3,f.image,0,0,f[2],f[3],Math.round((f[0]-(pose.index%cols+.5)*img.width/cols)*k),-Math.round(f[3]*k),Math.round(f[2]*k),Math.round(f[3]*k));c.restore();
-  }
+  const act=root.ArcadeSovereignFx.create(images,{base:bossFrames,attack:attackFrames,fury,spent,effect:(...v)=>alienFx(...v,true)}),boss=act.boss;
   function alienFx(c,row,index,x,y,w,h,ground=false,flip=false){const f=fxFrames[row*4+index];c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y-h*(ground?1:.5)));if(flip)c.scale(-1,1);c.drawImage(images.sovereignFx,...f,-Math.round(w/2),0,Math.round(w),Math.round(h));c.restore();}
   function airlock(c,x,y,openness,inside){
    c.save();c.translate(x,y);c.fillStyle='#0e101f';c.fillRect(-34,-99,68,99);
@@ -125,28 +119,10 @@
   }
   function blast(c,x,y,radius,age,duration=.9){if(age>0&&age<duration)root.ArcadeImpact.draw(c,{x,y,radius,life:duration-age,duration});}
   function veil(c,color,alpha,x,y,w,h){if(alpha<=.004)return;c.save();c.globalAlpha=alpha;c.fillStyle=color;c.fillRect(x,y,w,h);c.restore();}
-  // ── Marcas del jefe: cada una cubre justo lo que va a golpear ──
-  function warning(c,s){
-   const b=s.boss,k=Math.min(1,b.age/.35),beat=.55+.45*Math.sin(b.age*16),ink=b.rage?'#ff7a4a':'#8ff0f4';
-   for(const target of b.targets){
-    if(b.phase==='laserWarn'){
-     const a=ArcadeSpaceWorld.laserSegment(b,target,b.laserX),long=Math.hypot(a.tx-a.x,a.ty-a.y);c.save();c.translate(a.x,a.y);c.rotate(Math.atan2(a.ty-a.y,a.tx-a.x));
-     c.globalAlpha=.22*k;c.fillStyle='#ac86ff';c.fillRect(0,-20,long,40);c.globalAlpha=(.4+.5*beat)*k;c.fillStyle=ink;for(let x=(b.age*220)%24;x<long;x+=24)c.fillRect(Math.round(x),-1,12,2);
-     c.fillRect(0,-20,long,1);c.fillRect(0,19,long,1);c.restore();continue;
-    }
-    const half=b.phase==='lashWarn'?65:40,left=Math.round(target-half),wide=half*2;c.save();
-    if(b.phase==='podsWarn'){c.globalAlpha=.13*k;c.fillStyle='#ac86ff';c.fillRect(left,0,wide,FLOOR);c.globalAlpha=.6*k;c.fillStyle=ink;for(let y=(b.age*300)%44;y<FLOOR;y+=44){c.fillRect(target-1,y,3,12);}}
-    c.globalAlpha=(.3+.35*beat)*k;c.fillStyle='#ac86ff';c.fillRect(left,FLOOR-3,wide,9);
-    c.globalAlpha=k;c.fillStyle=ink;for(const [x,d]of [[left,1],[left+wide,-1]]){c.fillRect(Math.min(x,x+d*14),FLOOR+6,14,3);c.fillRect(d>0?x:x-3,FLOOR-10,3,19);}
-    // La cubierta tiembla antes de que salga el tentáculo.
-    if(b.phase==='lashWarn')for(let i=0;i<9;i++){const u=(b.age*2.4+i/9)%1;c.globalAlpha=(1-u)*k;c.fillStyle=i%2?'#9b7bd0':'#3d3457';c.fillRect(Math.round(left+8+i*(wide-16)/8),Math.round(FLOOR-4-Math.sin(u*Math.PI)*(12+i%3*8)),4,4);}
-    c.restore();
-   }
-  }
   function hazards(c,s){
    for(const h of s.hazards){
-    if(h.type==='tentacle')alienFx(c,0,h.age<.18?0:h.age<.4?1:h.age<.56?2:3,h.x,FLOOR,130,120,true);
-    else if(h.type==='laser'){const frame=fxFrames[4+Math.floor(h.age*18)%4],sx=frame[0]+frame[2]*.34,sw=frame[2]*.66;const mouth=ArcadeSpaceWorld.laserSegment(s.boss,h.y,h.aimX);c.save();c.translate(mouth.x,mouth.y);const dx=mouth.tx-mouth.x,dy=mouth.ty-mouth.y;c.rotate(Math.atan2(dy,dx));c.drawImage(images.sovereignFx,sx,frame[1],sw,frame[3],0,-16,Math.hypot(dx,dy),32);c.restore();}
+    if(act.hazard(c,s,h))continue;
+    if(h.type==='laser'){const frame=fxFrames[4+Math.floor(h.age*18)%4],sx=frame[0]+frame[2]*.34,sw=frame[2]*.66;const mouth=ArcadeSpaceWorld.laserSegment(s.boss,h.y,h.aimX);c.save();c.translate(mouth.x,mouth.y);const dx=mouth.tx-mouth.x,dy=mouth.ty-mouth.y;c.rotate(Math.atan2(dy,dx));c.drawImage(images.sovereignFx,sx,frame[1],sw,frame[3],0,-16,Math.hypot(dx,dy),32);c.restore();}
     // La ola está pintada hacia la izquierda: se voltea cuando corre al otro lado.
     else if(h.type==='wave')alienFx(c,2,Math.floor(h.age*12)%4,h.x,h.y,80,60,true,h.vx>0);
     else alienFx(c,3,Math.floor(h.age*10)%2,h.x,h.y,56,65);
@@ -222,7 +198,7 @@
    }
    room(c,s,s.floor,s.camera.x,s.enemies,{exit:.88,entry:Math.max(0,1-Math.abs(p.x-140)/110)});
    c.save();c.translate(-Math.round(s.camera.x),0);
-   if(s.floor===2){boss(c,s);for(const n of s.enemies)enemy(c,n);if(s.boss.active&&s.ending<0)warning(c,s);}
+   if(s.floor===2){boss(c,s);for(const n of s.enemies)enemy(c,n);if(s.boss.active&&s.ending<0)act.warning(c,s);}
    fx.marks(c,s);hunter(c,powers);
    ArcadeMissionCombat.draw(c,e,powers,p,{left:s.camera.x,right:s.camera.x+960,top:0,bottom:540});root.ArcadePowerFx?.draw(c,powers,p,e);
    hazards(c,s);
@@ -242,7 +218,7 @@
   function warm(c,s,p,e,forms,powers){
    c.save();c.globalAlpha=.004;
    for(const img of Object.values(images))if(img?.width)c.drawImage(img,0,0,img.width,img.height,0,0,96,96);
-   for(const f of [...bossFrames,...attackFrames,...fury.base,...fury.attack,spent])c.drawImage(f.image,0,0,48,48);
+   for(const f of [...bossFrames,...attackFrames,...fury.base,...fury.attack,spent])c.drawImage(f.image,0,0,48,48);act.warm(c);
    for(const form of forms)for(const vx of [0,120])draw(c,{...s,intro:INTRO,ending:-1,travel:-1},{...p,form,vx,x:300,y:FLOOR,grounded:true},e,powers,{});
    c.restore();
   }

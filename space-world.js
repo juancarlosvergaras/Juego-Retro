@@ -1,7 +1,7 @@
 (function(root){
  'use strict';
  const common=typeof module!=='undefined'&&module.exports,P=common?require('./physics'):root.ArcadePhysics,N=common?require('./enemies'):root.ArcadeEnemies,E=common?require('./encounter'):root.ArcadeEncounter;
- const Arsenal=common?require('./arsenal'):root.ArcadeArsenal,Stage=common?require('./space-stage'):root.ArcadeSpaceStage,Hull=common?require('./space-hull'):root.ArcadeSpaceHull;
+ const Arsenal=common?require('./arsenal'):root.ArcadeArsenal,Stage=common?require('./space-stage'):root.ArcadeSpaceStage,Hull=common?require('./space-hull'):root.ArcadeSpaceHull,Fight=common?require('./sovereign-fight'):root.ArcadeSovereignFight;
  const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
  const {INTRO,ENDING,TRAVEL}=Stage,STARS=3,CREW=[24,18],num=(v,fallback)=>Number.isFinite(Number(v??NaN))?Number(v):fallback;
  const FLOOR=472,widths=[10000,6200,960],names=['Casco exterior · La nave nodriza','Interior · Galería del vacío','Núcleo · El Soberano'],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -52,38 +52,12 @@
   n.shot-=dt;if(n.shot<=0&&Math.abs(dx)>RANGE)n.shot=.45;if(n.shot<=0){const {x,y}=crewMuzzle(n),pace=350*tune('enemies.bullet'),a=Math.atan2(p.y-27-y,p.x-x);for(const o of n.kind==='alienElite'?[-.13,0,.13]:[0])bullets.push({x,y,vx:Math.cos(a+o)*pace,vy:Math.sin(a+o)*pace,life:2.7,enemy:true,alienLaser:true,fromSoldier:true});n.flash=.18;n.shot=(n.kind==='alienPilot'?1.65:2)*tune('enemies.reload');}
   return true;
  }
- const ATTACKS={lash:1,wave:1,laser:1,pods:1};
- // Dos órdenes que se alternan: el Soberano no repite siempre la misma tanda.
- const ORDERS=[['lash','wave','laser','pods'],['pods','laser','lash','wave']];
- function bossUpdate(s,p,e,dt){const b=s.boss;if(s.floor!==2||s.ending>=0)return;if(!b.active){if(p.x<270||p.cloak>0)return;b.active=true;b.age=0;b.facing=p.x>b.x?1:-1;emit(s,'boss');emit(s,'checkpoint',{text:'CHECK POINT · Núcleo alienígena'});}if(b.hp<=0){s.ending=0;s.exit={x:p.x,y:p.y,facing:p.facing||1};p.jetpack=false;p.heroFlight=false;p.rope=null;p.vx=0;p.vy=0;e.dead=false;e.hp=Math.max(1,e.hp);e.bullets=[];s.hazards=[];if(!s.awarded.has(b.id)){s.awarded.add(b.id);emit(s,'points',{amount:12000,text:'Soberano derrotado'});emit(s,'unlock');}emit(s,'ending');return;}
-  b.anim=(b.anim||0)+dt;b.hit=Math.max(0,b.hit-dt);b.frozen=Math.max(0,b.frozen-dt);const acting=b.frozen<=0&&!(p.cloak>0);if(acting)b.age+=dt*(b.sticky>0?.7:1)*(b.phase in ATTACKS?1:tune('bosses.speed'));
-  // A media vida se enciende: descansa la mitad y golpea en un punto más cada vez.
-  if(!b.rage&&b.phase!=='arrival'&&b.hp<=b.maxHp/2){b.rage=true;emit(s,'rage');}
-  const rest=(b.rage?1:2)*tune('bosses.reload');const next=phase=>{b.phase=phase;b.age=0;};
-  const start=kind=>{
-   b.targets=[];b.facing=p.x>b.x?1:-1;
-   if(kind==='wave')b.waveDir=b.facing;else if(kind==='laser')lockLaser(b,p);
-   else if(kind==='pods'){b.targets=[p.x,clamp(p.x+160,18,942),clamp(p.x-160,18,942)];if(b.rage)b.targets.push(clamp(p.x+(p.x<480?320:-320),18,942));}
-   next(kind+'Warn');
-  };
-  const follow=kind=>{const order=ORDERS[b.cycle%2],after=order[order.indexOf(kind)+1];if(after)start(after);else next(b.rage?'broodWarn':'recover');};
-  if(acting){if(b.phase==='arrival'&&b.age>3){if(p.y<FLOOR-110){lockLaser(b,p);next('laserWarn');}else next('lashWarn');}
-  else if(b.phase==='lashWarn'){if(!b.targets.length){b.targets=[clamp(p.x,60,880)];if(b.rage)b.targets.push(clamp(p.x+(p.x<480?210:-210),60,880));}if(b.age>1.1){for(const x of b.targets)s.hazards.push({type:'tentacle',x,y:FLOOR,age:0,life:.75,radius:65});b.targets=[];next('lash');}}
-  else if(b.phase==='lash'&&b.age>1)follow('lash');
-  else if(b.phase==='waveWarn'&&b.age>1.1){s.hazards.push({type:'wave',x:b.x+(b.waveDir||-1)*85,vx:(b.waveDir||-1)*310,y:FLOOR,age:0,life:3,radius:28});next('wave');}
-  else if(b.phase==='wave'&&b.age>2.4)follow('wave');
-  else if(b.phase==='laserWarn'&&b.age>1.3){s.hazards.push({type:'laser',aimX:b.laserX,y:b.targets[0],age:0,life:1.2,radius:16});b.targets=[];next('laser');}
-  else if(b.phase==='laser'&&b.age>1.5)follow('laser');
-  else if(b.phase==='podsWarn'&&b.age>1.3){for(const x of b.targets)s.hazards.push({type:'pod',x,y:-45,vy:50,age:0,life:4,radius:38});b.targets=[];next('pods');}
-  else if(b.phase==='pods'&&b.age>2.5)follow('pods');
-  // Encendido, cierra cada tanda llamando a dos crías.
-  else if(b.phase==='broodWarn'&&b.age>1){Hull.brood(s,p,emit);next('brood');}
-  else if(b.phase==='brood'&&b.age>.7)next('recover');
-  else if(b.phase==='recover'&&b.age>rest){b.cycle++;b.facing=p.x>b.x?1:-1;start(p.y<FLOOR-110?'laser':ORDERS[b.cycle%2][0]);}}
-  const exposed=!(p.cloak>0);for(const h of s.hazards){h.age+=dt;h.life-=dt;if(h.type==='wave'){h.x+=(h.vx??-310)*dt;if(exposed&&Math.abs(p.x-h.x)<30&&p.y>FLOOR-45)E.hurtPlayer(e,p,h.x,false,2);}else if(h.type==='tentacle'){if(exposed&&h.age>.18&&h.age<.56&&Math.abs(p.x-h.x)<h.radius&&p.y>FLOOR-110)E.hurtPlayer(e,p,h.x,false,2);}else if(h.type==='laser'){if(exposed&&h.age>.14&&inBeam(b,h,p))E.hurtPlayer(e,p,740,false,2);}else{h.vy+=550*dt;h.y+=h.vy*dt;if(exposed&&Math.abs(p.x-h.x)<40&&Math.abs(p.y-25-h.y)<42)E.hurtPlayer(e,p,h.x,false,2);if(h.y>FLOOR){h.life=0;s.debris.push({x:h.x,y:FLOOR,age:0});}}}s.hazards=s.hazards.filter(h=>h.life>0);
+ function bossUpdate(s,p,e,dt){const b=s.boss;if(s.floor!==2||s.ending>=0)return;if(!b.active){if(p.x<270||p.cloak>0)return;b.active=true;b.age=0;b.facing=p.x>b.x?1:-1;emit(s,'boss');emit(s,'checkpoint',{text:'CHECK POINT · Núcleo alienígena'});}if(b.hp<=0){Fight.settle(b);s.ending=0;s.exit={x:p.x,y:p.y,facing:p.facing||1};p.jetpack=false;p.heroFlight=false;p.rope=null;p.vx=0;p.vy=0;e.dead=false;e.hp=Math.max(1,e.hp);e.bullets=[];s.hazards=[];if(!s.awarded.has(b.id)){s.awarded.add(b.id);emit(s,'points',{amount:12000,text:'Soberano derrotado'});emit(s,'unlock');}emit(s,'ending');return;}
+  // Quién se mueve, cuándo golpea y dónde vive en sovereign-fight.js.
+  Fight.update(s,p,e,dt,{emit:(from,type,data)=>emit(s,type,data),lock:lockLaser,brood:()=>Hull.brood(s,p,emit)});Fight.hazards(s,p,e,dt,inBeam);
  }
  function update(s,p,e,input,dt){s.events=s.pending;s.pending=[];dt=clamp(dt,0,.05);s.time+=dt;if(s.ending<0&&!e.dead&&s.intro>=INTRO)s.elapsed+=dt;for(const f of s.debris)f.age+=dt;s.debris=s.debris.filter(f=>f.age<1);
-  if(s.ending>=0){s.boss.hit=Math.max(0,s.boss.hit-dt);s.ending+=dt;updateCamera(s,p);if(s.ending>=ENDING&&!s.complete){s.complete=true;emit(s,'complete');}return s.events;}
+  if(s.ending>=0){s.boss.hit=Math.max(0,s.boss.hit-dt);if(s.boss.y<FLOOR)s.boss.y=Math.min(FLOOR,s.boss.y+950*dt);s.ending+=dt;updateCamera(s,p);if(s.ending>=ENDING&&!s.complete){s.complete=true;emit(s,'complete');}return s.events;}
   if(s.intro<INTRO){
    // La entrada mueve al propio cazador: termina en el punto donde empieza el control.
    s.intro=Math.min(INTRO,s.intro+dt);hover(s.enemies,dt);const home=clamp(s.x-320,0,widths[s.floor]-960),cut=Stage.intro(s.intro,s.x,home);
@@ -104,7 +78,7 @@
   s.showcase=s.floor===Stage.TANKS.floor&&Math.abs(p.x-Stage.TANKS.x)<230;
   updateCamera(s,p);bossUpdate(s,p,e,dt);
   if(s.ending>=0){s.enemies=[];e.streetTargets=[];}else Hull.update(s,p,e,dt,emit,widths[s.floor],later);
-  e.enemies=s.floor===2&&s.boss.active&&s.boss.phase!=='arrival'?[s.boss,...s.enemies]:s.enemies;
+  e.enemies=s.floor===2&&s.boss.active&&s.boss.phase!=='arrival'&&!s.boss.hidden?[s.boss,...s.enemies]:s.enemies;
   if(s.boss.active){s.supplyAge+=dt;if(s.supplyAge>10){s.supplyAge=0;const slot=Math.random()<.5?3:5;Arsenal.grantAmmo(e.inventory,slot,30);emit(s,'pickup',{text:'Reserva del núcleo · '+Arsenal.weapons[slot].name});}}return s.events;
  }
  function pickups(s){
@@ -126,5 +100,5 @@
  function land(s,p){Object.assign(p,{x:s.x,y:s.y,vx:0,vy:0,grounded:s.y===FLOOR,ground:s.y===FLOOR?s.geometry.platforms[0]:null,fallPeak:s.y});updateCamera(s,p);}
  function skipIntro(s,p){if(s.intro<INTRO){s.intro=INTRO;if(p)land(s,p);}return s;}
  function tally(s){return{fallen:[...s.awarded].filter(id=>/^space-\d-\d+$/.test(id)).length,total:CREW[0]+CREW[1],stars:s.stars.size,starTotal:STARS,seconds:s.elapsed};}
- const api={ORDERS,RANGE,INTRO,ENDING,TRAVEL,STARS,rescale,skipIntro,tally,pickups,create,configure,update,atAirlock,interact,snapshot,retry,geometry,widths,names,FLOOR,enemyUpdate,crewMuzzle,updateCamera,laserSegment,laserHeight};if(common)module.exports=api;else root.ArcadeSpaceWorld=api;
+ const api={RANGE,INTRO,ENDING,TRAVEL,STARS,rescale,skipIntro,tally,pickups,create,configure,update,atAirlock,interact,snapshot,retry,geometry,widths,names,FLOOR,enemyUpdate,crewMuzzle,updateCamera,laserSegment,laserHeight};if(common)module.exports=api;else root.ArcadeSpaceWorld=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -73,15 +73,17 @@ test('all three crew weapons release at their firing pose, in both directions, a
 
 test('the Sovereign shows its attack under fire and spent hazards keep moving during cloak',()=>{
  const s=Space.create({floor:2,started:true}),p=P.createPlayer(),e=encounter();Space.configure(s,p,e);
- Object.assign(s.boss,{active:true,phase:'lash',age:1.1,hit:.1});p.x=900;Space.update(s,p,e,{},dt);
- assert.equal(s.boss.waveDir,1);assert.equal(S.pose(s.boss).sheet,'attack');
- s.boss.age=1.2;Space.update(s,p,e,{},dt);
+ // La onda es el segundo ataque de la lección: antes se desliza un instante para colocarse.
+ Object.assign(s.boss,{active:true,phase:'lash',age:1.1,hit:.1,turn:1,last:'lash'});p.x=940;s.boss.x=600;
+ for(let i=0;i<240&&s.boss.phase!=='waveWarn';i++)Space.update(s,p,e,{},dt);
+ assert.equal(s.boss.waveDir,1);s.boss.hit=.1;assert.equal(S.pose(s.boss).sheet,'attack');
+ p.x=900;s.boss.age=1.2;Space.update(s,p,e,{},dt);
  assert.ok(s.hazards[0].vx>0);p.cloak=2;const start=s.hazards[0].x,hp=e.hp;
  for(let i=0;i<380;i++)Space.update(s,p,e,{},dt);
  assert.equal(s.hazards.length,0);assert.ok(start<p.x);assert.equal(e.hp,hp);
  Object.assign(s.boss,{phase:'recover',age:2.1});p.y=80;p.cloak=0;Space.update(s,p,e,{},dt);
  assert.equal(s.boss.phase,'laserWarn');assert.equal(s.boss.facing,1);
- assert.ok(Space.laserSegment(s.boss,55,p.x).x>s.boss.x);assert.equal(S.pose({phase:'laser',age:1.15}).index,15);
+ assert.ok(Space.laserSegment(s.boss,55,p.x).x>s.boss.x);assert.equal(S.pose({phase:'laser',age:.8}).index,15);
 });
 
 test('el suministro dibujado entrega un solo premio y conserva su sorteo al cargar o reintentar',()=>{

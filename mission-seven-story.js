@@ -37,7 +37,7 @@
     {id:'copiesVoz',who:VOZ,text:'Las copias se rompen. El original aguanta todo lo que le ponemos dentro.',when:c=>c.showcase,after:'copiesVega',until:up(2)},
     {id:'gallery',who:VEGA,text:'Cada lote que cazaste era una prueba, Cap. Medían cuánto resistía tu cuerpo.',when:c=>c.floor===1&&c.x>3900,until:up(2)},
     {id:'core',who:CAP,text:'El núcleo. Vengo a cancelar un pedido.',when:up(2),urgent:true,until:over},
-    {id:'boss',who:VEGA,text:'¡El Soberano! Sal de las marcas, salta la onda y cambia de altura con el láser.',when:c=>c.bossActive,urgent:true,until:over},
+    {id:'boss',who:VEGA,text:'¡El Soberano! No se queda quieto: si se hunde o trepa, mira al suelo y sal de la columna antes de que llegue.',when:c=>c.bossActive,urgent:true,until:over},
     {id:'suit',who:VOZ,text:'Por fin. Con ese cuerpo podré bajar a la Tierra. Quédate quieto mientras me lo pruebo.',when:c=>c.bossActive,after:'boss',until:c=>c.bossHalf||over(c)},
     {id:'half',who:CAP,text:'Sangra. Si sangra, tiene precio.',when:c=>c.bossHalf,urgent:true,until:over},
     {id:'halfVoz',who:VOZ,text:'¡Cuidado con mi traje! Pienso estrenarlo hoy.',when:c=>c.bossHalf,after:'half',until:over},

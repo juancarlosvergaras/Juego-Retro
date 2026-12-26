@@ -92,7 +92,7 @@
    const Stage=root.ArcadeSpaceStage;if(s.floor===Stage.TANKS.floor)for(const q of Stage.TANKS.slots)if(seen(q.x,cam))list.push({x:q.x,y:FLOOR-100,r:120,a:.85,glow:CYAN,ga:.1});
    for(const v of Object.values(s.guns||{}))for(const x of v.marks||[])list.push({x,y:FLOOR-12,r:80,a:.85,glow:'255,110,220',ga:.12});
    for(const o of s.orbs||[])list.push({x:o.x,y:o.y,r:90,a:.8,glow:'255,120,230',ga:.2});
-   if(s.floor<2){const x=root.ArcadeSpaceWorld.widths[s.floor]-155;if(seen(x,cam))list.push({x,y:FLOOR-60,r:150,a:.95,glow:'120,255,190',ga:.16+.08*Math.sin(t*4)});}else{list.push({x:s.boss.x,y:FLOOR-140,r:300,a:.85,glow:s.boss.rage?'255,90,60':CYAN,ga:.1+.05*Math.sin(t*(s.boss.rage?5:2.2))},{x:300,y:260,r:330,a:.7});for(const h of s.hazards||[])list.push({x:h.x??p.x,y:h.y??FLOOR-40,r:110,a:.8,glow:'120,220,255',ga:.18});}
+   if(s.floor<2){const x=root.ArcadeSpaceWorld.widths[s.floor]-155;if(seen(x,cam))list.push({x,y:FLOOR-60,r:150,a:.95,glow:'120,255,190',ga:.16+.08*Math.sin(t*4)});}else{list.push({x:s.boss.x,y:s.boss.hidden?FLOOR-20:s.boss.y-140,r:s.boss.hidden?150:300,a:.85,glow:s.boss.rage?'255,90,60':CYAN,ga:.1+.05*Math.sin(t*(s.boss.rage?5:2.2))},{x:300,y:260,r:330,a:.7});for(const h of s.hazards||[])list.push({x:h.x??p.x,y:h.y??FLOOR-40,r:110,a:.8,glow:'120,220,255',ga:.18});}
    for(const n of s.enemies||[])if(n.hp>0&&seen(n.x,cam))list.push({x:n.x,y:n.y-28,r:66,a:.62});
    const lights=Fx.collect({player:p,encounter:{...e,enemies:s.enemies},powers,time:t,arrival:null,departing:cut,lamps:list,checkpoint:null});
    // Los disparos de la tripulación son de plasma azul, no de pólvora.

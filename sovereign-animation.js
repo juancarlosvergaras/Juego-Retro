@@ -1,14 +1,22 @@
 (function(root){
  'use strict';
- const attacks={lash:0,wave:1,laser:2,pods:3},durations={lash:1,wave:2.4,laser:1.5,pods:2.5},warnings={lash:1.1,wave:1.1,laser:1.3,pods:1.3};
+ const Fight=typeof module!=='undefined'&&module.exports?require('./sovereign-fight'):root.ArcadeSovereignFight,T=Fight.TIMES;
+ const attacks={lash:0,wave:1,laser:2,pods:3},durations={lash:T.lash,wave:T.wave,laser:T.laser,pods:T.pods},warnings={lash:T.lashWarn,wave:T.waveWarn,laser:T.laserWarn,pods:T.podsWarn};
+ // Cada maniobra reutiliza las poses pintadas: enroscarse, rugir, encogerse y volver a alzarse.
+ const base=index=>({sheet:'base',index}),step=(list,u)=>list[Math.min(list.length-1,Math.max(0,Math.floor(u*list.length)))];
+ const MOVES={roar:[9,8,8,8,9],biteWarn:[4,11,10,11],bite:[8,8,9,4,5],sinkWarn:[3,2,2,1],rise:[3,3,3,8,8,8],climbWarn:[2,1,0,0],climb:[3,3],dropWarn:[9,8,8,11],drop:[11],land:[0,1,1,2,2,3]};
  function pose(b,ending=-1){
-  if(ending>=0)return{sheet:'base',index:12+Math.min(3,Math.floor(ending/.7))};
-  if(b.phase==='arrival')return{sheet:'base',index:Math.min(3,Math.floor(b.age/3*4))};
+  if(ending>=0)return base(12+Math.min(3,Math.floor(ending/.7)));
+  if(b.phase==='arrival')return base(Math.min(3,Math.floor(b.age/T.arrival*4)));
+  const u=b.age/Fight.limit(b,b.phase);
+  if(MOVES[b.phase])return base(step(MOVES[b.phase],u));
   const warning=b.phase.endsWith('Warn'),attack=(warning?b.phase.slice(0,-4):b.phase).replace('brood','pods');
-  if(Object.hasOwn(attacks,attack)){const frame=warning?Math.min(2,Math.floor(b.age/warnings[attack]*3)):b.age<(attack==='laser'?1.2:durations[attack]*.65)?3:b.age<durations[attack]*.85?4:5;return{sheet:'attack',index:attacks[attack]*6+frame};}
-  if(b.hit>0)return{sheet:'base',index:10+(Math.floor((b.anim||0)*14)%2)};
-  if(b.phase==='recover'&&b.age<.5)return{sheet:'base',index:8+Math.floor(b.age*4)%2};
-  return{sheet:'base',index:4+Math.floor((b.anim||b.age)*5)%4};
+  if(Object.hasOwn(attacks,attack)){const frame=warning?Math.min(2,Math.floor(u*3)):u<(attack==='laser'?.8:.6)?3:u<.88?4:5;return{sheet:'attack',index:attacks[attack]*6+frame};}
+  // Colgado, abre las fauces cada vez que suelta una cápsula.
+  if(b.phase==='ceiling'&&b.drip<.16)return{sheet:'attack',index:21};
+  if(b.hit>0)return base(10+(Math.floor((b.anim||0)*14)%2));
+  if(b.phase==='recover'&&b.age<.4)return base(8+Math.floor(b.age*5)%2);
+  return base(4+Math.floor((b.anim||b.age)*7)%4);
  }
  // Isolate each body, including tentacles that extend beyond its nominal cell.
  // Cached canvases prevent neighbouring frames from leaking into the silhouette.

@@ -49,11 +49,11 @@ test('la cría corre, se agacha antes de saltar, no atraviesa el suelo y cae con
  for(const k of ['run','crouch','leap','rest'])assert.ok(states.includes(k),states.join());assert.equal(states[states.indexOf('leap')-1],'crouch','siempre avisa');
  N.damage(n,1);assert.ok(n.hp>0);N.damage(n,1);assert.equal(n.hp,0);for(let i=0;i<120;i++)H.updateLarva(n,p,DT,9000);assert.equal(n.death,0);
 });
-test('el Soberano alterna dos órdenes y, encendido, llama a dos crías como mucho',()=>{
+test('el Soberano enseña sus siete ataques en orden y, encendido, llama a dos crías como mucho',()=>{
  const g=setup(2);place(g,350);g.e.hp=g.e.maxHp=9999;const phases=[];let most=0,litters=0;
  for(let i=0;i<60/DT;i++){g.e.invincible=9;g.p.x=350;if(i===Math.round(24/DT))g.s.boss.hp=g.s.boss.maxHp*.45;for(const ev of S.update(g.s,g.p,g.e,{},DT))if(ev.type==='brood')litters++;
-  if(phases.at(-1)!==g.s.boss.phase)phases.push(g.s.boss.phase);const live=g.s.enemies.filter(n=>n.kind==='larva'&&n.hp>0);most=Math.max(most,live.length);if(g.s.boss.active&&g.s.boss.phase!=='arrival')assert.equal(g.e.enemies[0],g.s.boss);if(i%600===0)for(const n of live)N.damage(n,9);}
- const attacks=phases.filter(f=>['lash','wave','laser','pods'].includes(f)).join();assert.ok(attacks.startsWith('lash,wave,laser,pods,pods,laser,lash,wave'),attacks);
+  if(phases.at(-1)!==g.s.boss.phase)phases.push(g.s.boss.phase);const live=g.s.enemies.filter(n=>n.kind==='larva'&&n.hp>0);most=Math.max(most,live.length);if(g.s.boss.active&&g.s.boss.phase!=='arrival')assert.equal(g.e.enemies.includes(g.s.boss),!g.s.boss.hidden,'solo se le hiere a la vista');if(i%600===0)for(const n of live)N.damage(n,9);}
+ const attacks=phases.filter(f=>['lash','wave','laser','pods','bite','under','ceiling'].includes(f)).join();assert.ok(attacks.startsWith('lash,wave,laser,under,pods,bite,ceiling'),attacks);
  assert.ok(litters>=1&&most===2,litters+' '+most);
  for(const phase of ['broodWarn','brood'])for(let age=0;age<1.2;age+=.1){const f=Pose.pose({phase,age,anim:age});assert.equal(f.sheet,'attack');assert.ok(f.index>=18&&f.index<24);}
 });

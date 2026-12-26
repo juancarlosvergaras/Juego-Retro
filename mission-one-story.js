@@ -19,19 +19,19 @@
   ];
   const VEGA='VEGA · PILOTO',CAP='CAP DOLLAR',SPEAKER='MEGAFONÍA DE LA OBRA',BOSS='EL CAPATAZ';
   const beats=[
-    {id:'start',who:VEGA,text:'Cap, aquí Vega. Veinte pisos y una azotea donde pueda recogerte. Si a las dos no has salido, entro yo.',when:c=>c.arrived},
-    {id:'workers',who:CAP,text:'Los obreros corren hacia la calle. No huyen de mí. Lo que les da miedo está más arriba.',when:c=>c.workersAlerted},
-    {id:'militia',who:VEGA,text:'Esos no son obreros: son milicia, y cobran por que nadie suba. Cúbrete tras las losas.',when:c=>c.enemyAlert},
-    {id:'hurt',who:VEGA,text:'Te oigo respirar mal, Cap. Hay botiquines rojos en la obra. Busca uno antes de seguir.',when:c=>c.hp<=2&&c.hp>0&&!c.won},
-    {id:'floor5',who:SPEAKER,text:'Turno de noche, atención. Hay un hombre en el piso cinco. Que nadie le abra la puerta de arriba.',when:c=>c.floor>=5},
-    {id:'floor10',who:VEGA,text:'Mitad del camino. Veo dos focos de calor ahí arriba, Cap. El contrato hablaba de uno.',when:c=>c.floor>=10},
-    {id:'floor15',who:SPEAKER,text:'Todavía estás a tiempo, cazador. Yo también subí a cobrar. Baja mientras tengas manos.',when:c=>c.floor>=15},
-    {id:'boss',who:BOSS,text:'¿Oyes cómo araña? Llevo seis noches sujetando esa puerta. No voy a dejar que la abras.',when:c=>c.bossActive},
+    {id:'start',who:VEGA,text:'Aquí Vega. Veinte pisos y una azotea donde recogerte. A las dos entro yo.',when:c=>c.arrived},
+    {id:'workers',who:CAP,text:'Los obreros no huyen de mí. Lo que temen está más arriba.',when:c=>c.workersAlerted},
+    {id:'militia',who:VEGA,text:'Eso es milicia: cobran por que nadie suba. Cúbrete.',when:c=>c.enemyAlert},
+    {id:'hurt',who:VEGA,text:'Te oigo respirar mal, Cap. Busca un botiquín rojo.',when:c=>c.hp<=2&&c.hp>0&&!c.won},
+    {id:'floor5',who:SPEAKER,text:'Hay un hombre en el piso cinco. Que nadie le abra la puerta de arriba.',when:c=>c.floor>=5},
+    {id:'floor10',who:VEGA,text:'Mitad del camino. Veo dos focos de calor. El contrato hablaba de uno.',when:c=>c.floor>=10},
+    {id:'floor15',who:SPEAKER,text:'Yo también subí a cobrar, cazador. Baja mientras tengas manos.',when:c=>c.floor>=15},
+    {id:'boss',who:BOSS,text:'¿Oyes cómo araña? Llevo seis noches sujetando esa puerta.',when:c=>c.bossActive},
     {id:'bite',who:BOSS,text:'Ya no puedo con ella… Ahora la puerta la cuidas tú.',when:c=>c.won&&!c.transforming},
-    {id:'roof',who:VEGA,text:'Cap, tu pulso va a doscientos. Sea lo que sea esa mordida, úsala: la escalera a la azotea está abierta.',when:c=>c.won&&!c.transforming,after:'bite'},
-    {id:'black',who:VEGA,text:'El segundo foco, Cap. Negro, enorme… y te mira como si ya fueras de los suyos.',when:c=>c.finalActive},
-    {id:'mutate',who:VEGA,text:'¡Ha caído y se está levantando! Eso ya no es un lobo. ¡Acaba con él, Cap!',when:c=>c.finalStage===2},
-    {id:'rescue',who:VEGA,text:'Azotea despejada. Te dije que volvía. Sujétate, y por el camino me explicas esa mordida.',when:c=>c.extraction}
+    {id:'roof',who:VEGA,text:'Tu pulso va a doscientos, Cap. Usa esa mordida: la azotea está abierta.',when:c=>c.won&&!c.transforming,after:'bite'},
+    {id:'black',who:VEGA,text:'El segundo foco. Negro, enorme… y te mira como a uno de los suyos.',when:c=>c.finalActive},
+    {id:'mutate',who:VEGA,text:'¡Se está levantando! Eso ya no es un lobo. ¡Acaba con él!',when:c=>c.finalStage===2},
+    {id:'rescue',who:VEGA,text:'Te dije que volvía. Sujétate, y me explicas esa mordida.',when:c=>c.extraction}
   ];
   const epilogue='El Capataz guardaba una puerta. La manada obedece a un rey, y la mordida ya late por su cuenta. Vega ha puesto rumbo a las ruinas.';
   // Un aviso puede traer `after` (id que debe haber salido antes), `until` (condición que

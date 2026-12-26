@@ -409,9 +409,11 @@
           for(let i=0;i<4;i++){const nx=mx+((t*(7+i*3)+i*71)%260)-130,ny=my-26+i*17;puff(c,'#1a2342',.3+i*.12,nx,ny,120+i*18,.5);}
         }
         const walking=t<3.6&&images.wolfWalk&&root.WOLF_WALK_FRAMES;
-        const img=walking?images.wolfWalk:images.wolf;
-        const f=walking?root.WOLF_WALK_FRAMES[0][Math.floor(stride/9)%8]:root.ACTION_FRAMES?.wolf?.[0][7];
-        const scale=k*(walking?root.WOLF_WALK_SCALE*.57/.48:.57);
+        // Andar y reposo salen de hojas dibujadas a la misma escala: al pararse no cambia de tamaño.
+        const anim=root.ArcadeSoldierAnimation,rest=!walking&&images.wolfRest&&anim?.wolfActionFrames;
+        const img=walking?images.wolfWalk:rest?images.wolfRest:images.wolf;
+        const f=walking?root.WOLF_WALK_FRAMES[0][Math.floor(stride/9)%8]:rest?rest[0][0]:root.ACTION_FRAMES?.wolf?.[0][7];
+        const scale=k*(walking?root.WOLF_WALK_SCALE*.57/.48:rest?anim.wolfActionScale*.57/.48:.57);
         // Quieto, sigue respirando; con el título abre los ojos.
         if(img&&f){const breath=walking?1:1+.022*Math.sin(t*2.4);c.save();c.translate(x,y);c.scale(1,breath);c.translate(-x,-y);frame(c,img,f,x,y,scale,false,rise);silhouette(c,img,f,x,y,scale,'#04060c',.86*rise);c.restore();}
         rain(c,v,t,.2);vignette(c,v,.8);
@@ -795,7 +797,7 @@
   };
 
   const files={
-    one:{city:'assets/worlds/ciudad-fondo-v2.png',tower:'assets/worlds/mundo-01-edificio-v1.png',workers:'assets/sprites/trabajadores-carrera-v4.png',wolfWalk:'assets/sprites/lobo-caminata-v2.png',wolf:'assets/sprites/soldado-lobo-v1.png',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp',capSalute:'assets/sprites/cine-cap-saludo-12.webp'},
+    one:{city:'assets/worlds/ciudad-fondo-v2.png',tower:'assets/worlds/mundo-01-edificio-v1.png',workers:'assets/sprites/trabajadores-carrera-v4.png',wolfWalk:'assets/sprites/lobo-caminata-v2.png',wolfRest:'assets/sprites/lobo-reposo-patadas-v2.png',wolf:'assets/sprites/soldado-lobo-v1.png',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp',capSalute:'assets/sprites/cine-cap-saludo-12.webp'},
     two:{ruins:'assets/worlds/mission-02/city-day-v1.png',graves:'assets/worlds/mission-02/cemetery-dusk-v1.png',chute:'assets/sprites/paracaidas-v1.png',chuteSoldier:'assets/sprites/soldado-escalada-v2.png',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp',zombie:'assets/sprites/zombi-cementerio-v1.png',crypt:'assets/worlds/mission-02/mausoleum-interior-v1.png',kingGuard:'assets/sprites/rey-piedra-guardia.webp',gate:'assets/sprites/reja-mausoleo-16.webp',atlas02:'assets/worlds/mission-02/environment-atlas-v1.png'},
     three:{carrier:'assets/worlds/mission-03/portaaviones-v1.png',air:'assets/worlds/mission-03/cubierta-atlas-v1.png',mecha:'assets/sprites/mecha-aereo-v1.png',mechaWalk:'assets/sprites/centinela-marcha-16.webp',patrolHeli:'assets/sprites/helicoptero-piezas-v1.webp',lots:'assets/sprites/cajas-consorcio-v1.webp',enemy:'assets/sprites/soldado-enemigo-v1.png'}
   };

@@ -18,14 +18,14 @@
 #power-wheel:has(.power-cards.empty){display:none}
 
 /* Transmisiones de radio de la historia. */
-#radio{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:7;display:flex;gap:10px;align-items:flex-start;width:min(460px,62%);padding:9px 12px;border:1px solid #6fb7a8;border-left:4px solid #8fe3cf;border-radius:5px;background:rgba(9,22,30,.9);box-shadow:0 8px 24px #0007;color:#e4f1ee;pointer-events:none;transition:opacity .35s,transform .35s}
+#radio{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:7;display:flex;gap:8px;align-items:center;width:min(300px,46%);padding:5px 8px;border:1px solid #6fb7a8;border-left:4px solid #8fe3cf;border-radius:5px;background:rgba(9,22,30,.74);box-shadow:0 4px 12px #0005;color:#e4f1ee;pointer-events:none;transition:opacity .35s,transform .35s}
 #radio[hidden]{display:none}
 #radio.leaving{opacity:0;transform:translate(-50%,-8px)}
 /* Misiones 06 a 08: la munición ocupa el centro superior, así que la radio baja
    hasta quedar por debajo de ella y de los avisos de jefe que pinta el lienzo. */
 #radio .radio-icon{flex:none;width:30px;height:30px;border-radius:4px;background:#12313a;border:1px solid #3d7f78;display:grid;place-items:center;font-size:15px;color:#8fe3cf;animation:radio-pulse 1s steps(2) infinite}
-#radio .radio-speaker{display:block;font-size:9px;letter-spacing:2px;color:#8fe3cf;margin-bottom:3px}
-#radio .radio-text{font-size:12px;line-height:1.5}
+#radio .radio-speaker{display:block;font-size:9px;letter-spacing:1.5px;color:#8fe3cf;margin-bottom:1px}
+#radio .radio-text{display:block;font-size:12px;line-height:1.3;text-wrap:pretty}
 @keyframes radio-pulse{50%{background:#1b4a50}}
 
 /* Historia a pantalla completa (story-cinema.js): intros, epílogos y final.
@@ -84,6 +84,14 @@
 /* El aviso vacío del arranque no debe dibujar una caja oscura sobre el suelo. */
 .toast:empty{display:none}
 
+/* El tutorial es una franja baja y corta, bajo los pies del cazador: no tapa el camino ni a nadie. */
+:root:not(.mobile-play) #tutorial-hint{left:50%;right:auto;bottom:12px;transform:translateX(-50%);width:max-content;max-width:min(470px,46%);display:flex;align-items:center;gap:12px;padding:6px 8px 6px 12px;background:#0c1929d9;box-shadow:0 4px 12px #0005}
+:root:not(.mobile-play) #tutorial-hint[hidden]{display:none}
+:root:not(.mobile-play) #tutorial-hint .tutorial-label{display:none}
+:root:not(.mobile-play) #tutorial-hint strong{display:block;font-size:12px}
+:root:not(.mobile-play) #tutorial-hint p{margin:1px 0 0;font-size:12px;line-height:1.3}
+:root:not(.mobile-play) #tutorial-hint button{flex:none;padding:4px 9px}
+
 /* Tienda: panel ancho con pestañas y tarjetas ilustradas, igual en los catorce mundos. */
 .overlay-panel:has(#shop:not([hidden])){width:min(900px,96%);max-width:none;max-height:94%;overflow:auto}
 #shop .shop-summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 16px;background:linear-gradient(120deg,#1b2c3a,#22313b);border-color:#d9a94e}
@@ -132,10 +140,10 @@
 @media (prefers-reduced-motion:reduce){:is(#shop-list,.kit-list) .shop-card{transition:none}:is(#shop-list,.kit-list) .shop-card.bought{animation:none}}
 
 /* Puesta en escena de jefes: rótulo, temblor y estela de daño en la barra. */
-#boss-banner{position:absolute;left:0;right:0;top:34%;z-index:9;display:grid;justify-items:center;gap:4px;padding:14px 12px;pointer-events:none;text-align:center;background:linear-gradient(90deg,transparent,rgba(5,9,14,.86) 22%,rgba(5,9,14,.86) 78%,transparent);border-top:1px solid #f7b64c66;border-bottom:1px solid #f7b64c66;animation:boss-banner-in .45s cubic-bezier(.2,.9,.2,1) both}
+#boss-banner{position:absolute;left:0;right:0;top:18%;z-index:9;display:grid;justify-items:center;gap:2px;padding:7px 12px;pointer-events:none;text-align:center;background:linear-gradient(90deg,transparent,rgba(5,9,14,.86) 22%,rgba(5,9,14,.86) 78%,transparent);border-top:1px solid #f7b64c66;border-bottom:1px solid #f7b64c66;animation:boss-banner-in .45s cubic-bezier(.2,.9,.2,1) both}
 #boss-banner[hidden]{display:none}
 #boss-banner .boss-banner-kicker{font-size:10px;letter-spacing:5px;color:#f7b64c}
-#boss-banner strong{font-size:clamp(22px,4.4vw,40px);font-weight:900;letter-spacing:3px;color:#fff3dc;text-shadow:3px 3px #1a0d08,0 0 24px #ff7b4a55;line-height:1.05}
+#boss-banner strong{font-size:clamp(18px,2.4vw,28px);font-weight:900;letter-spacing:3px;color:#fff3dc;text-shadow:3px 3px #1a0d08,0 0 24px #ff7b4a55;line-height:1.05}
 #boss-banner .boss-banner-sub{font-size:12px;letter-spacing:2px;color:#d7c9ac}
 #boss-banner.tone-phase{border-color:#9dff9c88}#boss-banner.tone-phase .boss-banner-kicker{color:#9dff9c}#boss-banner.tone-phase strong{text-shadow:3px 3px #06140a,0 0 26px #7dff8a66}
 #boss-banner.tone-defeat{border-color:#8fe3cf88}#boss-banner.tone-defeat .boss-banner-kicker{color:#8fe3cf}#boss-banner.tone-defeat strong{color:#eafff9;text-shadow:3px 3px #06131a,0 0 24px #8fe3cf55}
@@ -166,7 +174,8 @@ canvas.boss-shake{animation:boss-shake .09s steps(2) infinite}
 #mission-results .results-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
 #mission-results button{font:inherit;font-weight:700;font-size:13px;padding:10px 20px;border-radius:4px;cursor:pointer}
 #mission-results .results-next{background:#f7b64c;border:1px solid #f7b64c;color:#1a1408}
-#mission-results .results-retry,#mission-results .results-route{background:transparent;border:1px solid #4a5b6b;color:#b8c5d0}
+#mission-results .results-menu{margin-right:auto}
+#mission-results .results-menu,#mission-results .results-retry,#mission-results .results-route{background:transparent;border:1px solid #4a5b6b;color:#b8c5d0}
 @keyframes results-in{0%{opacity:0;transform:translateY(14px) scale(.97)}100%{opacity:1;transform:none}}
 @keyframes results-row{0%{opacity:0;transform:translateX(-10px)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#mission-results .results-card{animation:none}#mission-results .results-rows div{animation:none;opacity:1}}

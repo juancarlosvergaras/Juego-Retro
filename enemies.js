@@ -9,7 +9,10 @@
   const TURRET={range:660,verticalRange:520,pivotX:15.64,pivotY:-28.22,barrel:27.88,speed:245,life:3.2};
   // Un carro frena las balas, pero no esconde a quien está detrás: le siguen disparando y lo van deshaciendo.
   const cover=s=>s.kind==='wreck';
-  function blocksShot(b,s){if(b.zombiePlasma)return s.kind==='ground';return !b.fromTurret||s.solid||s.kind==='ground'||(!s.kind&&(s.thickness||12)>24);}
+  // Un tablón de paso (repisa o andamio que se cruza saltando) no frena los disparos del cazador:
+  // queda a la altura del pecho y se comía las balas dirigidas a quien estaba al otro lado.
+  const plank=s=>!s.solid&&!s.crane&&(s.kind==='ledge'||s.kind==='scaffold');
+  function blocksShot(b,s){if(b.zombiePlasma)return s.kind==='ground';if(!b.enemy&&!b.fromTurret&&plank(s))return false;return !b.fromTurret||s.solid||s.kind==='ground'||(!s.kind&&(s.thickness||12)>24);}
   function turretAim(n,p){const x=n.x+n.facing*TURRET.pivotX,y=n.y+TURRET.pivotY,dx=p.x-x,dy=p.y-25-y,d=Math.hypot(dx,dy)||1;return{x:x+dx/d*TURRET.barrel,y:y+dy/d*TURRET.barrel,dx:dx/d,dy:dy/d,angle:Math.atan2(dy,dx*n.facing)};}
   function create(){
     const platforms=P.createPlatforms(),spawns=[];

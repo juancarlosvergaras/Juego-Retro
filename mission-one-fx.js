@@ -33,6 +33,45 @@
     c.restore();
   }
 
+  // Tres pisos firmes, repartidos por la torre, donde siempre hay una paloma sobre un casco.
+  function pigeons(platforms){
+    return [[4,.86],[12,.1],[1,.62]].flatMap(([floor,u])=>{
+      const deck=platforms.filter(s=>s.kind==='deck'&&s.floor===floor&&!s.crane&&!s.arena).sort((a,b)=>b.w-a.w)[0];
+      return deck?[{x:Math.round(deck.x+20+(deck.w-40)*u),y:deck.y,on:deck.id}]:[];
+    });
+  }
+  // Solo dos rayos en toda la partida, atados a la subida y no al reloj: a media torre y al empezar
+  // el combate de la azotea. `s.count` lleva los que ya cayeron y viaja con el guardado.
+  const RAYS=[c=>c.floor>=10,c=>c.finalActive];
+  function weather(s,dt,camera,width,cues){
+    if(!s)return;
+    if(s.bolt){s.bolt.age+=dt;if(s.bolt.age>=1.05)s.bolt=null;return;}
+    if(!RAYS[s.count]?.(cues))return;
+    // El primero cae por un lado, donde la torre no lo tapa; el segundo, a la vista detrás de la azotea.
+    s.bolt={age:0,x:camera.x+width*(s.count?.36:.93),cameraX:camera.x};s.count++;
+  }
+  function storm(c,s,image,camera,width,height){
+    if(!s?.bolt)return;const a=root.ArcadeWorldLighting.flash(s);
+    // El cielo se enciende; lo que está delante lo oscurecen lift() y settle().
+    c.save();c.globalCompositeOperation='screen';const g=c.createLinearGradient(0,0,0,height);
+    g.addColorStop(0,'rgba(150,182,240,'+(.62*a).toFixed(3)+')');g.addColorStop(1,'rgba(196,190,220,'+(.4*a).toFixed(3)+')');c.fillStyle=g;c.fillRect(0,0,width,height);c.restore();
+    if(image?.naturalWidth)root.ArcadeWorldLighting.storm(c,s,image,{x:camera.x,y:620-height*.95},width,height);
+  }
+  // Contraluz: `lift` guarda el cielo aparte y deja el lienzo limpio; con la torre y los personajes ya
+  // pintados, `settle` los oscurece solo a ellos y devuelve el cielo detrás. Son tres copias por cuadro y
+  // solo mientras dura el rayo: un filtro por dibujo costaba siete veces más.
+  let backdrop=null;
+  function lift(c,s,width,height){
+    if(!s?.bolt||root.ArcadeWorldLighting.flash(s)<.02)return false;
+    backdrop??=root.document.createElement('canvas');if(backdrop.width!==width||backdrop.height!==height){backdrop.width=width;backdrop.height=height;}
+    const b=backdrop.getContext('2d');b.clearRect(0,0,width,height);b.drawImage(c.canvas,0,0);
+    c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,width,height);c.restore();return true;
+  }
+  function settle(c,s,width,height){
+    c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;
+    c.globalCompositeOperation='source-atop';c.fillStyle='rgba(5,8,20,'+(.6*root.ArcadeWorldLighting.flash(s)).toFixed(3)+')';c.fillRect(0,0,width,height);
+    c.globalCompositeOperation='destination-over';c.drawImage(backdrop,0,0);c.restore();
+  }
   // Fuentes de luz del mundo en coordenadas de mundo. `glow` añade color visible.
   function collect(state){
     const {player:p,encounter:e,platforms=[],time,arrival,checkpoint,lamps}=state,lights=[];
@@ -75,6 +114,6 @@
     const a=altitude(camera,height,world);
     lightmap(c,camera,width,height,collect(state),.2+.16*a);
   }
-  const api={altitude,sky,collect,lightmap,draw};
+  const api={altitude,pigeons,weather,storm,lift,settle,sky,collect,lightmap,draw};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeMissionOneFx=api;
 })(typeof window!=='undefined'?window:globalThis);

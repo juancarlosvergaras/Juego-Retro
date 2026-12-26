@@ -13,6 +13,6 @@
  :root:not(.mobile-play) .mission-puerto .vehicle-slots .slot-ammo{display:none}}
 /* Los enemigos ocupan el centro: la radio va en la esquina y los avisos, bajo el objetivo. */
 @media(min-width:721px){
- :root:root:root:root:root:not(.mobile-play) body.mission-puerto .game-card #radio{left:14px;right:auto;top:14px;width:min(400px,40%);transform:none}
+ :root:root:root:root:root:not(.mobile-play) body.mission-puerto .game-card #radio{left:14px;right:auto;top:14px;width:min(290px,36%);transform:none}
  :root:root:root:root:root:not(.mobile-play) body.mission-puerto .game-card .port-cinematic #radio{left:auto;right:14px;top:52px}
  :root:not(.mobile-play) .mission-puerto #context-two{top:96px;bottom:auto}}

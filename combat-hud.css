@@ -47,8 +47,8 @@ canvas.pixel-icon{display:inline-block!important;width:auto!important;height:aut
 .mission-progress.progress-across .progress-label{left:calc(50% - min(160px,17%) - 12px);bottom:7px;transform:translateX(-100%);white-space:nowrap}
 
 /* La radio enseña a quien habla. */
-#radio .radio-icon.radio-portrait{width:64px;height:64px;padding:0;overflow:hidden;animation:none;border-color:#6fb7a8}
-#radio .radio-portrait canvas{display:block;width:64px;height:64px;image-rendering:pixelated}
+#radio .radio-icon.radio-portrait{width:40px;height:40px;padding:0;overflow:hidden;animation:none;border-color:#6fb7a8}
+#radio .radio-portrait canvas{display:block;width:40px;height:40px;image-rendering:pixelated}
 :root:root:not(.mobile-play) body #radio{top:98px}
 
 /* Panel de balance. */
@@ -88,17 +88,17 @@ canvas.pixel-icon{display:inline-block!important;width:auto!important;height:aut
   .combat-feed{top:120px;right:10px}
   .mission-progress .progress-objective{display:none}
   .mission-progress .progress-track,.mission-progress .progress-label{display:none}
-  #radio .radio-icon.radio-portrait,#radio .radio-portrait canvas{width:44px;height:44px}
+  #radio .radio-icon.radio-portrait,#radio .radio-portrait canvas{width:36px;height:36px}
 }
 :root.mobile-play :is(.mission-progress .progress-track,.mission-progress .progress-objective,.mission-progress .progress-label){display:none}
 @media(prefers-reduced-motion:reduce){.health-low,.ammo-empty,.combat-feed p,.mission-progress .fresh{animation:none!important}}
 /* Donde está el estándar de shooter (hay .combat-feed), la radio vive en la esquina superior
    derecha, sobre las bajas: el centro queda libre para trepar, volar y ver el rescate. */
-:root:not(.mobile-play) body .game-card:has(.combat-feed) #radio{left:auto;right:16px;top:14px;width:min(330px,44%);transform:none}
+:root:not(.mobile-play) body .game-card:has(.combat-feed) #radio{left:auto;right:12px;top:10px;width:min(270px,34%);transform:none}
 :root:not(.mobile-play) body .game-card:has(.combat-feed) #radio.leaving{transform:translateX(12px)}
 /* Con la rueda de poderes en esa esquina, la radio va justo debajo y las bajas, tras ella. */
 :root:not(.mobile-play) body .game-card:has(.combat-feed):has(.power-card) #radio{top:174px}
-.game-card:has(.power-card):has(#radio:not([hidden])) .combat-feed{top:310px}
+.game-card:has(.power-card):has(#radio:not([hidden])) .combat-feed{top:250px}
 #radio.see-through:not(.leaving){opacity:.22}
 /* Contra un jefe su barra ocupa el centro de la cabecera: el saldo cede sitio. */
 .game-card:has(>.boss-hud:not([hidden])) .score-hud .pixel-icon{display:none}

@@ -95,7 +95,7 @@
   }
   function stepMissile(m,dt,platforms,boss,enemies=[],finalBoss=null){
     const dx=m.vx*dt,dy=m.vy*dt;let hit=null,struck=null;
-    const boxes=platforms.map(s=>({x:s.x,y:s.y,w:s.w,h:s.thickness||12}));
+    const boxes=platforms.filter(s=>Enemies.blocksShot(m,s)).map(s=>({x:s.x,y:s.y,w:s.w,h:s.thickness||12}));
     boxes.push({x:-20,y:-10000,w:20,h:30000},{x:729,y:-10000,w:20,h:30000});
     if(boss.hp>0)boxes.push({x:boss.x-30,y:boss.y-75,w:60,h:75,target:boss});
     if(finalBoss&&finalBoss.active&&finalBoss.hp>0)boxes.push({...Final.box(finalBoss),target:finalBoss});
@@ -148,6 +148,29 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
   }
   function toggleForm(e,p,target){const Z=typeof module!=='undefined'&&module.exports?require('./zombie-form'):root.ArcadeZombieForm;return Z.change(e,p,target);}
   function whiteSupport(b,platforms){return platforms.find(s=>Math.abs(s.y-b.y)<.5&&b.x>=s.x&&b.x<=s.x+s.w);}
+  // El Capataz cae al lado del cazador, nunca encima: a esta distancia no lo toca y aún puede patear.
+  const BESIDE=64,CLEAR=40;
+  const roomBeside=(p,s)=>Math.max(Math.abs(s.x+12-p.x),Math.abs(s.x+s.w-12-p.x))>=CLEAR;
+  function landingX(b,p,s,from=null){
+    const inside=(x,q)=>Math.max(q.x+12,Math.min(q.x+q.w-12,x));
+    if(p.jetpack||Math.abs(s.y-p.y)>70)return inside(p.x,s);
+    const left=s.x+12,right=s.x+s.w-12,free=[p.x-BESIDE,p.x+BESIDE].filter(x=>x>=left&&x<=right);
+    if(!free.length)return Math.abs(left-p.x)>Math.abs(right-p.x)?left:right;
+    // Mejor el lado que no obliga a pasar por encima de él; a igualdad, el más cercano.
+    const crosses=x=>Number(((from?inside(x,from):b.x)-p.x)*(x-p.x)<0);
+    return free.sort((a,c)=>crosses(a)-crosses(c)||Math.abs(a-b.x)-Math.abs(c-b.x))[0];
+  }
+  function dropWhiteWolf(b,p,dt,platforms){
+    if(b.dropX==null){
+      const floor=platforms.find(s=>Math.abs(s.y-p.y)<50&&p.x>=s.x&&p.x<=s.x+s.w&&s.w>=2*BESIDE);
+      b.dropX=Math.max(20,Math.min(709,floor?landingX(b,p,floor):p.x+(b.x<p.x?-BESIDE:BESIDE)));
+    }
+    // Si está justo encima se aparta deprisa; si viene de lejos, se acerca al paso de siempre.
+    const gap=b.dropX-b.x,speed=Math.abs(p.x-b.x)<BESIDE?210:70;
+    b.x+=Math.sign(gap)*Math.min(Math.abs(gap),speed*dt);
+    fallWhiteWolf(b,dt,platforms);
+    if(!b.descending)b.dropX=null;
+  }
   function fallWhiteWolf(b,dt,platforms){
     b.phase='fall';b.grounded=false;b.flash=0;b.ladder=null;
     const oldY=b.y;b.vy=Math.min(600,(b.vy||0)+900*dt);b.y+=b.vy*dt;
@@ -170,7 +193,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     // reachable supports first, then approach the closest one to their position.
     const distanceTo=s=>{const dx=Math.max(s.x-p.x,0,p.x-(s.x+s.w)),dy=s.y-p.y;return Math.hypot(dx,dy)+(dy< -8?-dy*.5:0);};
     const ladders=Physics.availableLadders(Physics.createLadders(),encounter),queue=[{surface:from,route:[]}],seen=new Set([from]);let best=queue[0],bestDistance=distanceTo(from);
-    while(queue.length){const current=queue.shift(),distance=distanceTo(current.surface);if(distance<bestDistance-.01){best=current;bestDistance=distance;}
+    while(queue.length){const current=queue.shift(),distance=distanceTo(current.surface)+(Math.abs(current.surface.y-p.y)<=70&&!p.jetpack&&!roomBeside(p,current.surface)?120:0);if(distance<bestDistance-.01){best=current;bestDistance=distance;}
       const a=current.surface;
       const edges=platforms.filter(c=>!seen.has(c)&&c!==a&&c.y<=a.y+3).map(c=>{
         const ladder=ladders.find(l=>Math.abs(l.top-c.y)<5&&Math.abs(l.bottom-a.y)<8&&l.x>=a.x&&l.x<=a.x+a.w&&l.x>=c.x&&l.x<=c.x+c.w);
@@ -182,7 +205,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     const route=best.route;
     if(!route.length)return false;
     const edge=route[0],clamp=(x,s)=>Math.max(s.x+12,Math.min(s.x+s.w-12,x));
-    const endX=edge.ladder?edge.ladder.x:clamp(p.x,edge.to),startX=edge.ladder?edge.ladder.x:clamp(endX,from);
+    const endX=edge.ladder?edge.ladder.x:landingX(b,p,edge.to,from),startX=edge.ladder?edge.ladder.x:clamp(endX,from);
     const dx=startX-b.x;b.phase='move';b.flash=0;b.facing=dx<0?-1:1;
     if(Math.abs(dx)>2){b.x+=Math.sign(dx)*Math.min(Math.abs(dx),100*(root.ArcadeBalance?.get?.('bosses.speed')??1)*dt);return true;}
     b.traverse={...edge,x:b.x,y:b.y,endX,endOffset:endX-edge.to.x,age:0,duration:.95,arc:Math.max(85,(b.y-edge.to.y)*.65)};
@@ -229,8 +252,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
       b.grounded=!b.traverse&&!b.descending&&(!platforms.length||!!whiteSupport(b,platforms));
       if(!b.traverse&&!b.grounded)b.descending=true;
       if(b.descending){
-        if(Math.abs(dx)>30)b.x=Math.max(20,Math.min(709,b.x+b.facing*70*bossDt));
-        fallWhiteWolf(b,bossDt,platforms);
+        dropWhiteWolf(b,p,bossDt,platforms);
       }else if(climbWhiteWolf(b,p,bossDt,platforms,e)){
         // Hands and attention stay on the climb until the next support is reached.
       }else if(b.phase==='kick'){
@@ -245,7 +267,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
           const left=stayOnSupport?support.x+12:105,right=stayOnSupport?support.x+support.w-12:625;
           b.x=Math.max(left,Math.min(right,b.x+b.facing*85*bossDt));
         }
-        if(p.y>b.y+85||(platforms.length&&!whiteSupport(b,platforms))){b.descending=true;fallWhiteWolf(b,bossDt,platforms);}
+        if(p.y>b.y+85||(platforms.length&&!whiteSupport(b,platforms))){b.descending=true;dropWhiteWolf(b,p,bossDt,platforms);}
         if(b.grounded&&b.shot<=0&&!near){b.shot=2.1*(root.ArcadeBalance?.get?.('bosses.reload')??1);const g=Final.whiteGun(b,p);b.flash=.16;b.gunAim=g;e.bullets.push({x:g.x,y:g.y,vx:g.facing*Math.cos(g.angle)*205,vy:Math.sin(g.angle)*205,life:Math.max(3,Math.hypot(p.x-g.x,p.y-25-g.y)/205+.15),enemy:true});}
       }
     }
@@ -255,7 +277,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     for(const bullet of e.bullets){
       if(bullet.life<=0||Gold.flame(bullet,e.bullets,prey,dt,preyBox))continue;
       if(bullet.slot===6&&!bullet.enemy){
-        if(bullet.guided)Prize.steer(bullet,prey,dt,{box:preyBox,clear:(x0,y0,x1,y1)=>!platforms.some(s=>segmentHit(x0,y0,x1-x0,y1-y0,{x:s.x,y:s.y,w:s.w,h:s.thickness||12})!==null)});
+        if(bullet.guided)Prize.steer(bullet,prey,dt,{box:preyBox,clear:(x0,y0,x1,y1)=>!platforms.some(s=>Enemies.blocksShot(bullet,s)&&segmentHit(x0,y0,x1-x0,y1-y0,{x:s.x,y:s.y,w:s.w,h:s.thickness||12})!==null)});
         if(stepMissile(bullet,dt,platforms,b,e.enemies,e.finalBoss)){
           // Misil: el blanco alcanzado de lleno recibe el impacto; los demás, la onda expansiva (igual que en mission-combat.js).
           const radius=95,direct=bullet.struck||null,impact=Arsenal.impactDamage(bullet);

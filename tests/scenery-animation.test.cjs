@@ -54,7 +54,7 @@ test('a missing scenery strip skips drawing and backs off before retrying', () =
 });
 
 test('los sucesos programados cargan por zona y reproducen sus ocho celdas',()=>{
-  const sets={obra:['casco'],ciudad:['derrumbe'],cementerio:['calavera'],aire:['gaviota'],
+  const sets={ciudad:['derrumbe'],cementerio:['calavera'],aire:['gaviota'],
     carretera:['helicoptero','rueda'],superficie:['ballena'],lecho:['cangrejo'],tiendas:['aspiradora'],
     espacio:['astronauta'],avenida:['pizza'],delta:['voladores'],archipielago:['lagarto'],muelles:['pelicano']};
   for(const [scene,ids] of Object.entries(sets)){

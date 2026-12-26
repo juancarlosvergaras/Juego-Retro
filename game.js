@@ -29,6 +29,10 @@
   const cradle={id:'andamio',x:662,y:1640,w:60,kind:'ledge',thickness:6,floor:-1};
   const platforms=[...createPlatforms(),cradle],ladders=createLadders(),anchors=[],keys=new Set(),touch=new Set();
   let ambience=ArcadeAmbience.create(platforms,WORLD.ground);
+  // Palomas posadas en un casco: siempre en el mismo sitio y sobre piso firme, nunca en la carga de la grúa.
+  const PIGEONS=window.ArcadeMissionOneFx?.pigeons(platforms)||[];
+  // Dos rayos en toda la partida (mission-one-fx.js): cada uno deja a contraluz la torre y a todos los que están en ella.
+  const weather=window.ArcadeWorldLighting?.create(),lightning=new Image();
   let difficulty=window.ArcadeDifficulty?.load(window.ArcadeDeveloperMode?.storage())||'normal';
   let player=createPlayer(),encounter=createEncounter(),camera={x:0,y:WORLD.height-canvas.height};
   window.ArcadeDifficulty?.apply(encounter,difficulty);
@@ -45,7 +49,7 @@
     // All three missions close on the same debrief card.
     if(window.ArcadeMissionResults?.show){ui.overlay.hidden=true;const debrief=()=>ArcadeMissionResults.show({kicker:'MISIÓN 01 COMPLETADA',title:'LA OBRA',epilogue:story?.epilogue||'',
       stats:ArcadeMissionResults.rows(score,{enemies:encounter.enemies,seconds:challenges.elapsed,extra:[['Estrellas',challenges.stars.filter(s=>s.taken).length+' / '+challenges.stars.length],['Sin recibir daño',challenges.damaged?'No':'Sí']]}),
-      next:{label:'Continuar · Misión 02',run:()=>document.getElementById('next-mission').click()},retry:{label:'Repetir misión',run:()=>{respawn(true);sound.setRunning(true);}}});
+      next:{label:'Continuar · Misión 02',run:()=>document.getElementById('next-mission').click()},menu:()=>{window.ArcadeCampaign?.transfer(saveStore,player,encounter,score,powers);location.assign('index.html');},retry:{label:'Repetir misión',run:()=>{respawn(true);sound.setRunning(true);}}});
       // Tras el vuelo de victoria, el epílogo a pantalla completa y después el parte.
       if(story?.outro)story.outro(debrief);else debrief();return;}
     overlay('¡Misión cumplida!','El helicóptero te ha sacado de la obra.\n\n'+(story?story.epilogue+'\n\n':'')+ArcadeScore.summary(score),'Reiniciar aventura');document.getElementById('next-mission').hidden=false;ui.resume.focus({preventScroll:true});}});
@@ -61,14 +65,14 @@
 
   const profile=ArcadeProgression.load(saveStore);if(!savedMission&&window.ArcadeCampaign?.read(saveStore)?.level!==2){ArcadeProgression.beginWorld(profile);ArcadeProgression.save(profile,saveStore);}let powers=ArcadePowers.create(),powerQueued=false;
   ArcadeProgression.apply(profile,player,encounter,true);fuelMax=player.fuelMax;player.formCooldown=Math.min(5,ArcadeCampaign.first(saveStore)?.formCooldown||0);
-  if(savedMission){const resumed=window.ArcadeMissionOneSave.restore(savedMission,{player,encounter,score,profile,platforms,challenges,fuelTanks,progression:ArcadeProgression,campaign:ArcadeCampaign});if(resumed){checkpoint=resumed.checkpoint;maxFloor=resumed.maxFloor;}for(const [id,time] of Object.entries(ArcadeCampaign.first(saveStore)?.cooldowns||{})){const power=ArcadeProgression.catalog.find(c=>c.id===id&&c.kind==='power');if(power&&Number.isFinite(time))powers.cooldowns[id]=Math.max(0,Math.min(power.cooldown,time));}soundEvents.prime?.(powers);window.ArcadePowerFx?.prime?.(powers);}
+  if(savedMission){const resumed=window.ArcadeMissionOneSave.restore(savedMission,{player,encounter,score,profile,platforms,challenges,fuelTanks,progression:ArcadeProgression,campaign:ArcadeCampaign});if(resumed){checkpoint=resumed.checkpoint;maxFloor=resumed.maxFloor;if(weather)weather.count=resumed.rays;}for(const [id,time] of Object.entries(ArcadeCampaign.first(saveStore)?.cooldowns||{})){const power=ArcadeProgression.catalog.find(c=>c.id===id&&c.kind==='power');if(power&&Number.isFinite(time))powers.cooldowns[id]=Math.max(0,Math.min(power.cooldown,time));}soundEvents.prime?.(powers);window.ArcadePowerFx?.prime?.(powers);}
   window.ArcadeDeveloperMode?.prepare(profile,player,encounter,powers);fuelMax=player.fuelMax;
   let loadoutAge=0,missionClosed=false;
   const indicators=window.ArcadeCombatHud?.create({canvas,host:document.getElementById('viewport')});
   window.__arcadeSlot=()=>encounter.inventory.selected;
   // Un ajuste de balance vale desde el momento en que se mueve su control.
   window.ArcadeBalance?.subscribe(()=>{ArcadeProgression.apply(profile,player,encounter);ArcadeDifficulty.apply(encounter,difficulty);fuelMax=player.fuelMax;});
-  function rememberLoadout(){if(loaded&&(mainMenu?.started||!paused)){window.ArcadeCampaign?.remember(saveStore,player,encounter,score,powers);if(!arrival?.active&&!missionClosed)window.ArcadeMissionOneSave?.write(saveStore,{player,encounter,score,checkpoint,maxFloor,challenges,fuelTanks,checkpoints:ArcadeCheckpoints.snapshot(checkpoints)});}}
+  function rememberLoadout(){if(loaded&&(mainMenu?.started||!paused)){window.ArcadeCampaign?.remember(saveStore,player,encounter,score,powers);if(!arrival?.active&&!missionClosed)window.ArcadeMissionOneSave?.write(saveStore,{player,encounter,score,checkpoint,maxFloor,rays:weather?.count||0,challenges,fuelTanks,checkpoints:ArcadeCheckpoints.snapshot(checkpoints)});}}
   window.addEventListener('pagehide',rememberLoadout);
   // Volver con «Atrás» tras continuar a la misión 02 restaura esta página congelada, sin parte ni menú: se recarga.
   window.addEventListener('pageshow',e=>{if(e.persisted&&missionClosed)location.reload();});
@@ -145,7 +149,7 @@
     const died=encounter.dead,remaining=player.respawnProtection||0;
     const previousCooldowns={...powers.cooldowns},previousShield=player.shield;
     if(ArcadeProgression.restartLives(profile,saveStore,window.ArcadeMissionOneSave?.KEY))full=true;
-    window.ArcadeRobotForm&&(window.ArcadeRobotForm.dock=null);document.getElementById('robot-second-weapon')?.remove();const savedFuel=player.fuel,savedFormCooldown=player.formCooldown||0;presentation?.reset();indicators?.reset();score.floating=[];nextMission.hidden=true;if(full){missionClosed=false;story?.reset();checkpoints=ArcadeCheckpoints.create(1,platforms);try{saveStore.removeItem(window.ArcadeMissionOneSave?.KEY);}catch{}if(ambience.crane)ambience.crane.x=ambience.origin;ambience=ArcadeAmbience.create(platforms,WORLD.ground);ArcadeProgression.beginWorld(profile);persist();score=ArcadeScore.create();challenges=ArcadeChallenges.create(platforms);fuelTanks.forEach(t=>t.taken=false);checkpoint={x:145,y:WORLD.ground,floor:0};maxFloor=0;}const defeated=encounter.enemies.filter(n=>n.hp<=0).map(n=>n.id);const savedInventory=encounter.inventory,savedPickups=encounter.pickups,savedMedkits=encounter.medkits;const keepWolf=!full&&(encounter.won||encounter.boss.hp<=0),savedForm=player.form,savedFinalWon=encounter.finalWon||(encounter.finalBoss.stage===2&&encounter.finalBoss.hp<=0);player=createPlayer();if(!full)player.fuel=savedFuel;player.x=checkpoint.x;player.y=checkpoint.y;encounter=createEncounter(full?{}:{pickups:savedPickups});window.ArcadeDifficulty?.apply(encounter,difficulty);if(!full){encounter.inventory=savedInventory;encounter.pickups=savedPickups;encounter.medkits=savedMedkits;for(const n of encounter.enemies)if(defeated.includes(n.id)){n.hp=0;n.death=0;}ArcadeProgression.protect(player,died?ArcadeProgression.RESPAWN_SECONDS:remaining);}if(keepWolf){
+    window.ArcadeRobotForm&&(window.ArcadeRobotForm.dock=null);document.getElementById('robot-second-weapon')?.remove();const savedFuel=player.fuel,savedFormCooldown=player.formCooldown||0;presentation?.reset();indicators?.reset();score.floating=[];nextMission.hidden=true;if(full){missionClosed=false;if(weather)Object.assign(weather,{count:0,bolt:null});story?.reset();checkpoints=ArcadeCheckpoints.create(1,platforms);try{saveStore.removeItem(window.ArcadeMissionOneSave?.KEY);}catch{}if(ambience.crane)ambience.crane.x=ambience.origin;ambience=ArcadeAmbience.create(platforms,WORLD.ground);ArcadeProgression.beginWorld(profile);persist();score=ArcadeScore.create();challenges=ArcadeChallenges.create(platforms);fuelTanks.forEach(t=>t.taken=false);checkpoint={x:145,y:WORLD.ground,floor:0};maxFloor=0;}const defeated=encounter.enemies.filter(n=>n.hp<=0).map(n=>n.id);const savedInventory=encounter.inventory,savedPickups=encounter.pickups,savedMedkits=encounter.medkits;const keepWolf=!full&&(encounter.won||encounter.boss.hp<=0),savedForm=player.form,savedFinalWon=encounter.finalWon||(encounter.finalBoss.stage===2&&encounter.finalBoss.hp<=0);player=createPlayer();if(!full)player.fuel=savedFuel;player.x=checkpoint.x;player.y=checkpoint.y;encounter=createEncounter(full?{}:{pickups:savedPickups});window.ArcadeDifficulty?.apply(encounter,difficulty);if(!full){encounter.inventory=savedInventory;encounter.pickups=savedPickups;encounter.medkits=savedMedkits;for(const n of encounter.enemies)if(defeated.includes(n.id)){n.hp=0;n.death=0;}ArcadeProgression.protect(player,died?ArcadeProgression.RESPAWN_SECONDS:remaining);}if(keepWolf){
       encounter.won=true;Object.assign(encounter.boss,{hp:0,active:false,phase:'dead',death:0});
       if(savedFinalWon){encounter.finalWon=true;Object.assign(encounter.finalBoss,{hp:0,stage:2,phase:'dead',death:0,active:false});}
     }
@@ -232,6 +236,7 @@
         return;
       }
     }
+    window.ArcadeMissionOneFx?.weather(weather,dt,camera,canvas.width,{floor:maxFloor,finalActive:encounter.finalBoss.active&&encounter.finalBoss.hp>0});
     ArcadeAmbience.update(ambience,dt,[player,encounter.boss,...encounter.enemies],ArcadeAmbience.gunshotNoises(encounter,player));
     if(encounter.extraction){tickNarration(dt);ArcadeEncounter.updateDebris(encounter,dt,platforms);encounter.finalBoss.age+=dt;encounter.finalBoss.hit=Math.max(0,encounter.finalBoss.hit-dt);encounter.finalBoss.death=Math.max(0,encounter.finalBoss.death-dt);encounter.explosions=encounter.explosions.filter(b=>(b.life-=dt)>0);const s=encounter.extraction;ArcadeExtraction.update(s,player,dt);const rewards=ArcadeChallenges.update(challenges,player,encounter,dt);let earned=0;for(const reward of rewards)earned+=ArcadeScore.bonus(score,reward);if(earned){ArcadeProgression.credit(profile,earned);persist();rememberLoadout();}ArcadeExtraction.updateCamera(camera,s,player,{width:canvas.width,height:canvas.height},dt);if(s.done&&!s.shown){s.shown=true;if(victory){paused=true;clearInput();ui.overlay.hidden=true;victory.start();}else overlay('¡Misión cumplida!','El helicóptero te ha sacado de la obra.\n\n'+(story?story.epilogue+'\n\n':'')+ArcadeScore.summary(score),'Reiniciar aventura');}return;}
     ArcadeProgression.tickProtection(player,dt);
@@ -252,9 +257,9 @@
     updateCamera(camera,player,{width:canvas.width,height:canvas.height},dt);
     const powerMessage=ArcadePowers.update(powers,encounter,player,profile,powerQueued||controls.power||keys.has('KeyG')||touch.has('power'),dt,platforms,{left:camera.x,right:camera.x+canvas.width,top:camera.y,bottom:camera.y+canvas.height});powerQueued=false;if(powerMessage)notify(powerMessage);if(encounter.boss.hp<=0&&!encounter.won)transformWolf(encounter,player);
     const previousAction=encounter.weaponAction;updateEncounter(encounter,player,controls,dt,platforms);indicators?.update(dt,combatView());const rewards=ArcadeChallenges.update(challenges,player,encounter,dt);let earned=ArcadeScore.sync(score,encounter,fuelTanks);for(const reward of rewards)earned+=ArcadeScore.bonus(score,reward);if(rewards.length)notify(rewards.map(r=>r.label+' +'+r.points+' pts').join(' · '));if(earned){ArcadeProgression.credit(profile,earned);persist();rememberLoadout();}if(profile.shield!==player.shield){profile.shield=player.shield;persist();}updateIdle(player,controls,dt);fireQueued=fireBuffer.tick(dt,player,encounter,previousAction);if(!fireQueued)queuedAim=null;kickQueued=false;
-    if(!wasActive&&encounter.boss.active){notify('EL CAPATAZ · Combate iniciado');presentation?.intro('EL CAPATAZ','Lobo Blanco · Señor de la obra');}
+    if(!wasActive&&encounter.boss.active){presentation?.intro('EL CAPATAZ','Lobo Blanco · Señor de la obra');}
     if(wasFinalStage!==2&&encounter.finalBoss.stage===2)presentation?.phase('LOBO ZOMBI','Fase 2 · La manada no muere');
-    if(!wasFinalActive&&encounter.finalBoss.active&&encounter.finalBoss.stage!==2){notify('LOBO NEGRO · Jefe de la manada');presentation?.intro('LOBO NEGRO','Jefe de la manada');}
+    if(!wasFinalActive&&encounter.finalBoss.active&&encounter.finalBoss.stage!==2){presentation?.intro('LOBO NEGRO','Jefe de la manada');}
     if(ArcadeExtraction.ready(encounter,powers)){encounter.extraction=ArcadeExtraction.create(player,platforms,true);encounter.bullets=[];encounter.finalBoss.missiles=[];
       // El combate deja de actualizarse: sin parpadeo de invulnerabilidad, tajos ni rayos congelados durante el rescate.
       encounter.invincible=0;encounter.weaponAction=null;encounter.flash=0;encounter.zombieEffects=[];encounter.playerPlasma=[];encounter.plasmaDrips=[];mode={};clearInput();notify('¡Jefe derrotado! Helicóptero de extracción en camino.');presentation?.defeat('LA MANADA HA CAÍDO','Helicóptero de extracción en camino');}
@@ -263,7 +268,7 @@
     if(!wasDefeated&&encounter.won){notify('¡Forma de lobo desbloqueada! Acceso a la azotea abierto.');presentation?.defeat('EL CAPATAZ HA CAÍDO','Su mordida te ha cambiado');}
     if(encounter.dead){showFall();return;}
     const activated=ArcadeCheckpoints.update(checkpoints,player,dt,{blocked:encounter.dead||!!encounter.extraction});if(activated){checkpoint={x:activated.x,y:activated.y,floor:activated.floor};notify('CHECK POINT · Progreso guardado');sound.play('pickup',{gain:.45});rememberLoadout();}
-    tutorial?.update({p:player,e:encounter,input:controls,ladders:ArcadePhysics.availableLadders(ladders,encounter),hookAvailable:!!findAnchor(player,anchors,platforms),floor:maxFloor,mission:1,blocked:encounter.dead||!!encounter.extraction},dt);
+    tutorial?.update({p:player,e:encounter,input:controls,ladders:ArcadePhysics.availableLadders(ladders,encounter),hookAvailable:!!findAnchor(player,anchors,platforms),floor:maxFloor,mission:1,blocked:encounter.dead||!!encounter.extraction||talking()},dt);
     tickNarration(dt);
   }
   function skyline(){
@@ -373,7 +378,7 @@
       else{
         // Steps follow the distance actually covered, on the same walk sheet as the player's wolf.
         const moved=Math.abs(b.x-(b.drawX??b.x));b.drawX=b.x;b.stride=moved>.05?(b.stride||0)+moved:b.stride||0;b.stepHold=moved>.05?.12:Math.max(0,(b.stepHold||0)-1/60);
-        if(b.stepHold>0)sprite(wolfWalk.texture,WOLF_WALK_FRAMES,0,Math.floor(b.stride/9)%8,b.x,b.y,WOLF_WALK_SCALE*.57/.48,g.facing,b.hit);else sprite(wolf,ACTION_FRAMES.wolf,0,7,b.x,b.y,.57,g.facing,b.hit);
+        if(b.stepHold>0)sprite(wolfWalk.texture,WOLF_WALK_FRAMES,0,Math.floor(b.stride/9)%8,b.x,b.y,WOLF_WALK_SCALE*.57/.48,g.facing,b.hit);else sprite(wolfActions.texture,ArcadeSoldierAnimation.wolfActionFrames,0,0,b.x,b.y,ArcadeSoldierAnimation.wolfActionScale*.57/.48,g.facing,b.hit);
         ArcadeBossRenderer.whiteGun(ctx,b,player);}}
 
     const final=encounter.finalBoss;
@@ -405,29 +410,22 @@
     const objective=encounter.extraction?'Vuelve al helicóptero':encounter.finalBoss.active&&encounter.finalBoss.hp>0?(encounter.finalBoss.stage===2?'Acaba con el Lobo Zombi':'Derrota al Lobo Negro'):encounter.won?'Sal a la azotea':encounter.boss.active?'Derrota al Capataz':'Sube y encuentra al Capataz';
     return{value:height,label:'PISO '+Math.min(20,maxFloor)+' / 20',objective,marks:checkpoints.stations.map(p=>({at:at(p.y),icon:'flag',done:checkpoints.visited.has(p.id)})).concat([{at:.94,icon:'skull',done:encounter.won},{at:1,icon:'heli',done:!!encounter.extraction}])};
   }
+  // Un solo texto a la vez: mientras habla la radio o hay un rótulo, el tutorial espera.
+  function talking(){return !!story?.radio.state.current||!!presentation?.timeline.state.cue;}
   function render(updateHud=true){
-    tutorialView?.render(paused||encounter.dead||!!encounter.extraction||!!arrival?.active,player.x-camera.x<canvas.width/2);
+    tutorialView?.render(paused||encounter.dead||!!encounter.extraction||!!arrival?.active||talking());
     story?.render(paused||encounter.dead||!!arrival?.active);
     ui['hook-status'].hidden=tutorial?.state.enabled===false;
-    ctx.imageSmoothingEnabled=false;ctx.save();if(powers.shake>0)ctx.translate(Math.sin(powers.age*83)*powers.shake,Math.cos(powers.age*67)*powers.shake*.7);skyline();window.ArcadeMissionOneFx?.sky(ctx,camera,canvas.width,canvas.height,ambience.t,WORLD,ArcadeAmbience.cityPlacement(camera,WORLD.ground,canvas.height));ArcadeAmbience.background(ctx,ambience,camera,canvas.width,canvas.height);drawBuilding();window.ArcadeWorldLighting?.sky(ctx,camera,canvas.width,canvas.height,ambience.t);ctx.save();ctx.translate(-Math.round(camera.x),-Math.round(camera.y));drawPlatforms();
+    ctx.imageSmoothingEnabled=false;ctx.save();if(powers.shake>0)ctx.translate(Math.sin(powers.age*83)*powers.shake,Math.cos(powers.age*67)*powers.shake*.7);skyline();window.ArcadeMissionOneFx?.sky(ctx,camera,canvas.width,canvas.height,ambience.t,WORLD,ArcadeAmbience.cityPlacement(camera,WORLD.ground,canvas.height));ArcadeAmbience.background(ctx,ambience,camera,canvas.width,canvas.height);window.ArcadeMissionOneFx?.storm(ctx,weather,lightning,camera,canvas.width,canvas.height);const backlit=window.ArcadeMissionOneFx?.lift(ctx,weather,canvas.width,canvas.height);drawBuilding();window.ArcadeWorldLighting?.sky(ctx,camera,canvas.width,canvas.height,ambience.t);ctx.save();ctx.translate(-Math.round(camera.x),-Math.round(camera.y));drawPlatforms();
     const decor=window.ArcadeSceneryAnimation;
-    if(decor?.next){
-      const bird=decor.next(ambience,'obra',ambience.t);
-      if(bird){
-        if(bird.anchor===null){
-          const beams=platforms.filter(b=>b.w>65&&b.y>camera.y+45&&b.y<camera.y+canvas.height-12&&b.x<camera.x+canvas.width-30&&b.x+b.w>camera.x+30);
-          const b=beams[Math.floor(bird.seed*beams.length)];
-          if(b){bird.anchor=Math.max(b.x+18,Math.min(b.x+b.w-18,camera.x+canvas.width*(.27+.46*bird.seed)));bird.base=b.y;}
-        }
-        if(bird.anchor!==null)decor.paint(ctx,bird.id,bird.frame,bird.anchor,bird.base,30,bird.alpha*.88);
-      }
-    }
+    for(const [i,spot] of PIGEONS.entries())if(spot.y>camera.y-10&&spot.y-50<camera.y+canvas.height)decor?.paint(ctx,'casco',decor.perch(ambience.t,i),spot.x,spot.y,30,.9);
     if(WORLD.ground>camera.y&&WORLD.ground-55<camera.y+canvas.height)window.ArcadeSceneryAnimation?.draw(ctx,'mixer',ambience.t,333,WORLD.ground,58);
     window.ArcadeWorldLighting?.fixtures(ctx,1,{platforms},camera,canvas.width,canvas.height,ambience.t);ArcadeAmbience.crane(ctx,ambience,building);ArcadeAmbience.workers(ctx,ambience);ArcadeEncounter.drawEnvironment(ctx,encounter,player,platforms);ArcadeChallenges.draw(ctx,challenges);drawPickups();drawFuelTanks();stash?.draw(ctx);ArcadeCheckpoints.draw(ctx,checkpoints,false,player.anim,{left:camera.x,right:camera.x+canvas.width,top:camera.y,bottom:camera.y+canvas.height});ArcadeMedkits.draw(ctx,encounter.medkits,player,camera,canvas.height);drawTraversal();drawEncounter();if(encounter.extraction)ArcadeExtraction.draw(ctx,encounter.extraction);if(arrival?.visible)ArcadeArrival.draw(ctx,arrival,player);if(!encounter.extraction?.boarded&&!arrival?.active)drawPlayerWithMarker();
     const inCombat=!encounter.extraction&&!arrival?.active;
     if(inCombat){if(player.fighterImpact)ArcadeAdvancedForms.drawFighterImpact(ctx,player);ArcadeZombieForm.drawEffects(ctx,encounter);ArcadePowers.draw(ctx,powers,player,encounter,{top:camera.y,bottom:camera.y+canvas.height});window.ArcadePowerFx?.draw(ctx,powers,player,encounter);}if(inCombat&&player.jetpack){const ratio=Math.max(0,Math.min(1,player.fuel/fuelMax)),x=player.x+20,y=player.y-48;ctx.fillStyle='#10232e';ctx.fillRect(x-2,y-12,40,21);ctx.fillStyle='#e5f5ee';ctx.font='7px monospace';ctx.fillText('GAS '+Math.ceil(ratio*100)+'%',x,y-3);ctx.fillStyle='#364953';ctx.fillRect(x,y,35,5);ctx.fillStyle=ratio<.2?'#ff7257':'#f1c553';ctx.fillRect(x,y,35*ratio,5);}
     if(inCombat&&player.healGlow>0){ctx.save();ctx.globalAlpha=player.healGlow/.7;ctx.fillStyle='#c4ff84';const hy=player.y-58-(.7-player.healGlow)*24;ctx.fillRect(player.x-2,hy-5,4,12);ctx.fillRect(player.x-6,hy-1,12,4);ctx.restore();}
     if(inCombat&&player.hurt>0){const t=1-player.hurt/.32;ctx.save();ctx.globalAlpha=1-t;for(let i=0;i<10;i++){const a=i*Math.PI/5,d=8+t*30;ctx.fillStyle=i%2?'#ff805c':'#ffe5ab';ctx.fillRect(Math.round(player.hitX+Math.cos(a)*d),Math.round(player.hitY+Math.sin(a)*d),i%2?4:2,3);}ctx.restore();}ArcadeScore.draw(ctx,score);ctx.restore();
+    if(backlit)window.ArcadeMissionOneFx.settle(ctx,weather,canvas.width,canvas.height);
     window.ArcadeMissionOneFx?.draw(ctx,camera,canvas.width,canvas.height,{player,encounter,platforms,powers,time:ambience.t,arrival,checkpoint:checkpoints.active?checkpoint:null},WORLD);
     ArcadeAmbience.rain(ctx,ambience,camera,canvas.width,canvas.height);ctx.restore();
     if(inCombat&&player.hurt>0){ctx.strokeStyle='rgba(244,93,62,'+(player.hurt/.32*.65)+')';ctx.lineWidth=6;ctx.strokeRect(3,3,canvas.width-6,canvas.height-6);}
@@ -453,7 +451,7 @@
     if(arrival?.active)ui.state.textContent=arrival.phase==='reverse'?'Llegando en jeep':arrival.phase==='jump'?'Desembarco':'Preparando la misión';
 
   }
-  function listen(dt){soundEvents.update({player,encounter,powers,ambience,arrival,fuelTanks,weather:{wind:.25+.75*(window.ArcadeMissionOneFx?.altitude(camera,canvas.height,WORLD)||0),rain:.55,distant:true}},dt);}
+  function listen(dt){soundEvents.update({player,encounter,powers,ambience,arrival,fuelTanks,weather:{wind:.25+.75*(window.ArcadeMissionOneFx?.altitude(camera,canvas.height,WORLD)||0),rain:.55,distant:true,bolt:weather?.bolt}},dt);}
   function loop(t){window.ArcadeDeveloperMode?.poll();window.ArcadeControls?.poll(t);const budget=frameBudget?.plan(t,{paused:paused||encounter.dead,hidden:document.hidden,width:canvas.width,height:canvas.height})||{render:true,hud:true};const elapsed=Math.min((t-last)/1000||0,.1);last=t;if(victory?.isActive()){sound.setRunning(!document.hidden);if(!document.hidden){victory.update(elapsed);sound.loop('helicopter',.22,0,.9);}accumulator=0;requestAnimationFrame(loop);return;}if(!story?.briefingOpen())sound.setRunning(loaded&&!paused&&!encounter.dead&&!document.hidden&&!encounter.extraction?.done);if(loaded){if(!paused)ArcadeScore.tick(score,elapsed);if(!paused&&!encounter.dead){accumulator+=elapsed*(presentation?presentation.tick(elapsed):1)*(window.ArcadeBalance?.pace()??1);while(accumulator>=1/120&&!encounter.dead){update(1/120);listen(1/120);accumulator-=1/120;if(paused||encounter.dead||victory?.isActive()){accumulator=0;break;}}}else accumulator=0;if(budget.render)render(budget.hud);}requestAnimationFrame(loop);}
   let loadPromise;
   function loadLevel(){if(loaded)return Promise.resolve(true);if(loadPromise)return loadPromise;
@@ -553,6 +551,8 @@
     cleanBuilding=ArcadeBuildingRenderer.cleanArtwork(building);
     loaded=true;
     window.ArcadeLoading?.finish();
+    // El rayo no hace esperar a nadie: llega con la partida ya empezada.
+    lightning.src='assets/sprites/relampago-cementerio-v1.png';
     ui.overlay.hidden=true;
     resize(true);
     if(mainMenu)mainMenu.ready({autoPlay:freshMission});

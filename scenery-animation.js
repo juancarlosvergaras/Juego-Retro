@@ -32,13 +32,13 @@
   };
   // The speed is in poses per second. A single-action clip holds its last pose.
   const scenes = {
-    obra:['casco'], ciudad:['derrumbe'], cementerio:['calavera'], aire:['gaviota'],
+    ciudad:['derrumbe'], cementerio:['calavera'], aire:['gaviota'],
     carretera:['helicoptero','rueda'], superficie:['ballena'], lecho:['cangrejo'],
     tiendas:['aspiradora'], espacio:['astronauta'], avenida:['pizza'],
     delta:['voladores'], archipielago:['lagarto'], muelles:['pelicano']
   };
   const motion = {
-    casco:[6,6], derrumbe:[3.8,3], calavera:[3.8,4], gaviota:[9,8], helicoptero:[11,9],
+    derrumbe:[3.8,3], calavera:[3.8,4], gaviota:[9,8], helicoptero:[11,9],
     rueda:[9,6], ballena:[4.5,10], cangrejo:[3,4.5], aspiradora:[7,7],
     astronauta:[3,9], pizza:[9,6], voladores:[8,1], lagarto:[5,6], pelicano:[3,4]
   };
@@ -111,6 +111,13 @@
     }
     return e;
   }
+  // Paloma posada en un casco: vive siempre en el mismo sitio. Mira a los lados y, de vez
+  // en cuando, el casco se ladea y aletea para no caerse. Devuelve el cuadro de la tira.
+  function perch(time,seed=0){
+    const t=((time+seed*3.1)%8+8)%8;
+    if(t>=6.6)return 2+Math.min(4,Math.floor((t-6.6)/.28));
+    return t<1.8?0:t<2.9?1:t<4.6?7:t<5.6?0:1;
+  }
   // Stationary props use the same parallax as their supporting surface.
   function place(c,e,scroll,floor,span,width,opacity=1,travel=0){
     if(!e)return;
@@ -134,5 +141,5 @@
   function pass(distance, span, margin){
     return ((distance % (span + 2 * margin)) + span + 2 * margin) % (span + 2 * margin) - margin;
   }
-  root.ArcadeSceneryAnimation = {draw, pass, next, place, cross, sheet, paint};
+  root.ArcadeSceneryAnimation = {draw, pass, next, perch, place, cross, sheet, paint};
 })(typeof window === 'undefined' ? globalThis : window);

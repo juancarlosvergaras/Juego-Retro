@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T010627Z
+
+En la moto y en el mini tanque, el arma gira hacia la mira y cada disparo sale de su boca. Pasaron las 1.305 pruebas y se verificaron los 671 archivos públicos. [Cambios y verificación](releases/20261226T010627Z.md).
+
 ## Publicado en Mac mini · 20261226T003831Z
 
 Historia con un solo estilo, una ventaja secreta en cada mundo y controles configurables. Pasaron las 1.297 pruebas y se verificaron los 668 archivos públicos. [Cambios y verificación](releases/20261226T003831Z.md).

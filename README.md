@@ -39,6 +39,14 @@ Es una web estática. Para alojarla, sube `index.html`, `styles.css`, `game.js`,
 La caída utiliza poses distintas de descenso lento, caída rápida e impacto; el aterrizaje incluye recuperación y polvo. Las pruebas comprueban también la continuidad de la simulación tras la transformación y una ruta hasta el jefe mediante saltos simulados y escaleras.
 
 
+## Evaluación humana
+
+La carpeta `evaluacion/` contiene https://evaluacionjuego.proyectoia.org, donde se califica cada misión y se
+registran problemas con capturas. Se instala con `bash evaluacion/publicar.sh` (ver `evaluacion/LEEME.md`) y lo
+reportado se corrige según `evaluacion/PROCESO.md`. `evaluacion-juego.js` solo se activa al abrir el juego desde
+allí (`?evaluar`): abre cualquier misión con el equipo justo, guarda esa partida aparte y, con F8, envía la
+pantalla, los tres segundos anteriores y los datos del instante.
+
 ## Arsenal y ajuste de movimiento
 
 El primer salto mantiene su impulso. El segundo usa 350 unidades/s en lugar de 430 (420 en forma de lobo). Las escaleras utilizables pasan de 12 a 9 tramos y la escalada baja de 120 a 95 unidades/s. Se utiliza la escalera del fondo, marcada en sus accesos, sin dibujar otra superpuesta.

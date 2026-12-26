@@ -1,0 +1,39 @@
+# https://evaluacionjuego.proyectoia.org  (evaluación humana de juego.proyectoia.org)
+#
+# Regla de la casa: el puerto se publica SOLO en 127.0.0.1. La entrada desde internet la da el
+# túnel propio del juego (../juego/cloudflared.yml), no el compartido.
+#  - Evaluaciones, problemas y capturas en ./datos.
+#  - Códigos de acceso en .env (permisos 600).
+name: evaluacionjuego
+
+services:
+  evaluacionjuego:
+    build:
+      context: .
+    image: evaluacionjuego:1
+    container_name: evaluacionjuego
+    restart: unless-stopped
+    network_mode: bridge
+    env_file: .env
+    environment:
+      EV_HTTPS: "1"
+      EV_JUEGO: https://juego.proyectoia.org
+      EV_VERSION: /juego/current
+      TZ: America/Bogota
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./datos:/app/datos
+      - ../juego/site:/juego:ro
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8081/api/salud', timeout=4).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

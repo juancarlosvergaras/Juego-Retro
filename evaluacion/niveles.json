@@ -1,0 +1,1404 @@
+{
+ "version": 1,
+ "niveles": [
+  {
+   "id": "m1",
+   "numero": "Misión 1",
+   "nombre": "La obra",
+   "pagina": "index.html",
+   "imagen": "mision-01",
+   "tipo": "pie",
+   "zonas": [
+    {
+     "id": "m1-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "m1-01",
+     "nombre": "Llegada al pie de la obra"
+    },
+    {
+     "id": "m1-02",
+     "nombre": "Pisos 1 a 5"
+    },
+    {
+     "id": "m1-03",
+     "nombre": "Pisos 6 a 10"
+    },
+    {
+     "id": "m1-04",
+     "nombre": "Pisos 11 a 15"
+    },
+    {
+     "id": "m1-05",
+     "nombre": "Pisos 16 a 20"
+    },
+    {
+     "id": "m1-06",
+     "nombre": "Combate contra el Capataz"
+    },
+    {
+     "id": "m1-07",
+     "nombre": "Azotea: Lobo Negro"
+    },
+    {
+     "id": "m1-08",
+     "nombre": "Azotea: Lobo Zombi"
+    },
+    {
+     "id": "m1-09",
+     "nombre": "Regreso al helicóptero"
+    },
+    {
+     "id": "m1-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Obreros",
+    "Milicia",
+    "Capataz",
+    "Lobo Negro",
+    "Lobo Zombi",
+    "Gancho y escaleras",
+    "Helicóptero"
+   ],
+   "modulos": [
+    "game.js",
+    "encounter.js",
+    "enemies.js",
+    "final-boss.js",
+    "physics.js",
+    "mission-one-fx.js",
+    "mission-one-scenes.js",
+    "mission-one-story.js",
+    "arrival.js",
+    "extraction.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "m2",
+   "numero": "Misión 2",
+   "nombre": "El umbral del rey",
+   "pagina": "level-two.html",
+   "imagen": "mision-02",
+   "tipo": "pie",
+   "zonas": [
+    {
+     "id": "m2-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "m2-01",
+     "nombre": "Ciudad en ruinas"
+    },
+    {
+     "id": "m2-02",
+     "nombre": "Los gigantes dormidos"
+    },
+    {
+     "id": "m2-03",
+     "nombre": "La última avenida: Tanque de Asedio"
+    },
+    {
+     "id": "m2-04",
+     "nombre": "Cementerio de los caídos"
+    },
+    {
+     "id": "m2-05",
+     "nombre": "El umbral: Heraldo Eléctrico y rejas"
+    },
+    {
+     "id": "m2-06",
+     "nombre": "Mausoleo: Rey de Piedra"
+    },
+    {
+     "id": "m2-07",
+     "nombre": "Mausoleo: Rey Putrefacto"
+    },
+    {
+     "id": "m2-08",
+     "nombre": "Regreso con Vega"
+    },
+    {
+     "id": "m2-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Milicia",
+    "Zombis",
+    "Murciélagos",
+    "Tanque de Asedio",
+    "Heraldo Eléctrico",
+    "Rey de Piedra",
+    "Vehículos destruibles",
+    "Rejas del mausoleo",
+    "Civiles"
+   ],
+   "modulos": [
+    "level-two-game.js",
+    "level-two.js",
+    "level-two-renderer.js",
+    "city-tank.js",
+    "storm-zombie.js",
+    "mausoleum-king.js",
+    "mausoleum-gate.js",
+    "cemetery-zombies.js",
+    "cemetery-bat.js",
+    "cemetery-events.js",
+    "wrecked-cars.js",
+    "mission-two-story.js",
+    "mission-two-outro.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "m3",
+   "numero": "Misión 3",
+   "nombre": "Guerra en el Aire",
+   "pagina": "level-three.html",
+   "imagen": "mision-03",
+   "tipo": "pie",
+   "zonas": [
+    {
+     "id": "m3-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "m3-01",
+     "nombre": "Aterrizaje en la cubierta"
+    },
+    {
+     "id": "m3-02",
+     "nombre": "Cubierta de popa"
+    },
+    {
+     "id": "m3-03",
+     "nombre": "Contenedores y pasarelas"
+    },
+    {
+     "id": "m3-04",
+     "nombre": "Soldados con mochila propulsora"
+    },
+    {
+     "id": "m3-05",
+     "nombre": "Proa: El Centinela"
+    },
+    {
+     "id": "m3-06",
+     "nombre": "Salida de la nave"
+    },
+    {
+     "id": "m3-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Tripulación",
+    "Soldados con mochila",
+    "El Centinela",
+    "Contenedores",
+    "Helicóptero"
+   ],
+   "modulos": [
+    "level-three-game.js",
+    "level-three.js",
+    "level-three-renderer.js",
+    "air-mecha.js",
+    "sky-expedition.js",
+    "mission-three-story.js",
+    "mission-endings.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "m4",
+   "numero": "Misión 4",
+   "nombre": "Furia en la Carretera",
+   "pagina": "level-four.html",
+   "imagen": "mision-04",
+   "tipo": "vehiculo",
+   "zonas": [
+    {
+     "id": "m4-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "m4-01",
+     "nombre": "Salida en moto"
+    },
+    {
+     "id": "m4-02",
+     "nombre": "Escolta del convoy"
+    },
+    {
+     "id": "m4-03",
+     "nombre": "Rampas, charcos y baches"
+    },
+    {
+     "id": "m4-04",
+     "nombre": "Soldados con mochila sobre la vía"
+    },
+    {
+     "id": "m4-05",
+     "nombre": "El Devorador de Asfalto"
+    },
+    {
+     "id": "m4-06",
+     "nombre": "Entrega del mini tanque"
+    },
+    {
+     "id": "m4-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Moto",
+    "Motos y coches enemigos",
+    "Devorador de Asfalto",
+    "Torretas",
+    "Botiquines en la vía",
+    "Mini tanque"
+   ],
+   "modulos": [
+    "level-four-game.js",
+    "road-war.js",
+    "road-stage.js",
+    "road-renderer.js",
+    "road-crash.js",
+    "gunner.js",
+    "mission-four-story.js",
+    "mission-four-scenes.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "m5",
+   "numero": "Misión 5",
+   "nombre": "Bajo el abismo",
+   "pagina": "level-five.html",
+   "imagen": "mision-05",
+   "tipo": "vehiculo",
+   "zonas": [
+    {
+     "id": "m5-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "m5-01",
+     "nombre": "Zambullida"
+    },
+    {
+     "id": "m5-02",
+     "nombre": "Fosa y campos de minas"
+    },
+    {
+     "id": "m5-03",
+     "nombre": "Criaturas marinas"
+    },
+    {
+     "id": "m5-04",
+     "nombre": "Esclusa del submarino"
+    },
+    {
+     "id": "m5-05",
+     "nombre": "Interior del submarino"
+    },
+    {
+     "id": "m5-06",
+     "nombre": "Capitán del Abismo"
+    },
+    {
+     "id": "m5-07",
+     "nombre": "Regreso a la superficie"
+    },
+    {
+     "id": "m5-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Submarino",
+    "Minas",
+    "Calamares y criaturas",
+    "Esclusa",
+    "Tripulación",
+    "Capitán del Abismo"
+   ],
+   "modulos": [
+    "level-five-game.js",
+    "sea-war.js",
+    "sea-stage.js",
+    "sea-renderer.js",
+    "sea-sprites.js",
+    "sea-scenery.js",
+    "sea-reef.js",
+    "gunner.js",
+    "mission-five-story.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "m6",
+   "numero": "Misión 6",
+   "nombre": "El último centro",
+   "pagina": "level-six.html",
+   "imagen": "mision-06",
+   "tipo": "pie",
+   "zonas": [
+    {
+     "id": "m6-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "m6-01",
+     "nombre": "Atrio, planta 1"
+    },
+    {
+     "id": "m6-02",
+     "nombre": "Galerías, planta 2"
+    },
+    {
+     "id": "m6-03",
+     "nombre": "Restaurantes, planta 3"
+    },
+    {
+     "id": "m6-04",
+     "nombre": "Salón Arcade"
+    },
+    {
+     "id": "m6-05",
+     "nombre": "Azotea: El Coloso"
+    },
+    {
+     "id": "m6-06",
+     "nombre": "Rescate en helicóptero"
+    },
+    {
+     "id": "m6-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Guardias",
+    "Compradores",
+    "Escaleras mecánicas",
+    "Salón Arcade",
+    "El Coloso",
+    "Antena"
+   ],
+   "modulos": [
+    "level-six-game.js",
+    "mall-world.js",
+    "mall-stage.js",
+    "mall-interior.js",
+    "mall-renderer.js",
+    "mall-shoppers.js",
+    "mall-arcade.js",
+    "mall-arcade-ui.js",
+    "mission-six-story.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "m7",
+   "numero": "Misión 7",
+   "nombre": "El Soberano del Vacío",
+   "pagina": "level-seven.html",
+   "imagen": "mision-07",
+   "tipo": "pie",
+   "zonas": [
+    {
+     "id": "m7-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "m7-01",
+     "nombre": "Casco exterior de la nave"
+    },
+    {
+     "id": "m7-02",
+     "nombre": "Platillos de escolta"
+    },
+    {
+     "id": "m7-03",
+     "nombre": "Esclusa"
+    },
+    {
+     "id": "m7-04",
+     "nombre": "Interior: galería del vacío"
+    },
+    {
+     "id": "m7-05",
+     "nombre": "Núcleo: El Soberano"
+    },
+    {
+     "id": "m7-06",
+     "nombre": "Salida de la nave"
+    },
+    {
+     "id": "m7-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Tripulación alienígena",
+    "Platillos",
+    "El Soberano",
+    "Esclusas",
+    "Tanques del lote 09"
+   ],
+   "modulos": [
+    "level-seven-game.js",
+    "space-world.js",
+    "space-stage.js",
+    "space-renderer.js",
+    "sovereign-animation.js",
+    "mission-seven-story.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "m8",
+   "numero": "Misión 8",
+   "nombre": "Nueva York",
+   "pagina": "level-eight.html",
+   "imagen": "mision-08",
+   "tipo": "pie",
+   "zonas": [
+    {
+     "id": "m8-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "m8-01",
+     "nombre": "Manhattan: cruces bajo fuego"
+    },
+    {
+     "id": "m8-02",
+     "nombre": "Tráfico en los cruces"
+    },
+    {
+     "id": "m8-03",
+     "nombre": "Midtown: línea policial"
+    },
+    {
+     "id": "m8-04",
+     "nombre": "Barricadas y granaderos"
+    },
+    {
+     "id": "m8-05",
+     "nombre": "La última plaza: El Comandante"
+    },
+    {
+     "id": "m8-06",
+     "nombre": "Titán de Acero"
+    },
+    {
+     "id": "m8-07",
+     "nombre": "Arresto del Comandante"
+    },
+    {
+     "id": "m8-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Soldados",
+    "Granaderos",
+    "Policías aliados",
+    "Tráfico",
+    "Vehículos destruibles",
+    "El Comandante",
+    "Titán de Acero"
+   ],
+   "modulos": [
+    "level-eight-game.js",
+    "new-york-world.js",
+    "new-york-stage.js",
+    "new-york-renderer.js",
+    "wrecked-cars.js",
+    "mission-eight-story.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "m9",
+   "numero": "Misión 9",
+   "nombre": "Marea de hierro",
+   "pagina": "level-nine.html",
+   "imagen": "mision-09",
+   "tipo": "vehiculo",
+   "zonas": [
+    {
+     "id": "m9-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "m9-01",
+     "nombre": "Salida del muelle"
+    },
+    {
+     "id": "m9-02",
+     "nombre": "Río: minas y rampas"
+    },
+    {
+     "id": "m9-03",
+     "nombre": "Lanchas y ataques aéreos"
+    },
+    {
+     "id": "m9-04",
+     "nombre": "Patrullera insignia"
+    },
+    {
+     "id": "m9-05",
+     "nombre": "Abordaje de la torre"
+    },
+    {
+     "id": "m9-06",
+     "nombre": "Ascenso por la torre petrolera"
+    },
+    {
+     "id": "m9-07",
+     "nombre": "El Contramaestre"
+    },
+    {
+     "id": "m9-08",
+     "nombre": "Apertura de las compuertas"
+    },
+    {
+     "id": "m9-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Hidroplano",
+    "Lanchas",
+    "Minas",
+    "Patrullera insignia",
+    "Torre petrolera",
+    "El Contramaestre",
+    "Convoy de barcos"
+   ],
+   "modulos": [
+    "level-nine-game.js",
+    "horizon-world.js",
+    "horizon-renderer.js",
+    "delta-stage.js",
+    "delta-patrol.js",
+    "delta-art.js",
+    "oil-rig.js",
+    "oil-rig-renderer.js",
+    "mission-nine-story.js",
+    "mission-nine-scenes.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "m10",
+   "numero": "Misión 10",
+   "nombre": "Último vector",
+   "pagina": "level-ten.html",
+   "imagen": "mision-10",
+   "tipo": "aire",
+   "zonas": [
+    {
+     "id": "m10-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "m10-01",
+     "nombre": "Despegue"
+    },
+    {
+     "id": "m10-02",
+     "nombre": "Archipiélago: baterías"
+    },
+    {
+     "id": "m10-03",
+     "nombre": "Las tres antenas"
+    },
+    {
+     "id": "m10-04",
+     "nombre": "Combate contra el Cénit"
+    },
+    {
+     "id": "m10-05",
+     "nombre": "Caída del Cénit"
+    },
+    {
+     "id": "m10-06",
+     "nombre": "Vuelta a casa"
+    },
+    {
+     "id": "m10-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Interceptor",
+    "Aviones enemigos",
+    "Baterías",
+    "Antenas",
+    "El Cénit",
+    "Convoy de barcos"
+   ],
+   "modulos": [
+    "level-ten-game.js",
+    "cenit-stage.js",
+    "cenit-combat.js",
+    "cenit-art.js",
+    "horizon-world.js",
+    "mission-ten-story.js",
+    "mission-ten-scenes.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "quimera",
+   "numero": "Especial 1",
+   "nombre": "Distrito Quimera",
+   "pagina": "quimera.html",
+   "imagen": "especial-quimera",
+   "tipo": "pelea",
+   "zonas": [
+    {
+     "id": "quimera-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "quimera-01",
+     "nombre": "Calle del muelle"
+    },
+    {
+     "id": "quimera-02",
+     "nombre": "Lonja del puerto"
+    },
+    {
+     "id": "quimera-03",
+     "nombre": "Varadero del Lobo"
+    },
+    {
+     "id": "quimera-04",
+     "nombre": "Canal de servicio"
+    },
+    {
+     "id": "quimera-05",
+     "nombre": "Patio de bombas"
+    },
+    {
+     "id": "quimera-06",
+     "nombre": "Dique de contención"
+    },
+    {
+     "id": "quimera-07",
+     "nombre": "Zona de carga"
+    },
+    {
+     "id": "quimera-08",
+     "nombre": "Pabellón de aislamiento"
+    },
+    {
+     "id": "quimera-09",
+     "nombre": "Laboratorio Quimera"
+    },
+    {
+     "id": "quimera-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Luchador",
+    "Matones",
+    "Motos",
+    "Lobo Negro",
+    "Artillero del dique",
+    "Doctor Varela",
+    "Objetos rompibles",
+    "Armas del suelo"
+   ],
+   "modulos": [
+    "quimera-game.js",
+    "quimera.js",
+    "quimera-renderer.js",
+    "quimera-life.js",
+    "quimera-stage.js",
+    "quimera-story.js",
+    "quimera-scenes.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "fuga",
+   "numero": "Especial 2",
+   "nombre": "Fuga del Sol",
+   "pagina": "fuga.html",
+   "imagen": "especial-fuga",
+   "tipo": "conduccion",
+   "zonas": [
+    {
+     "id": "fuga-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "fuga-01",
+     "nombre": "Bahía Cobalto"
+    },
+    {
+     "id": "fuga-02",
+     "nombre": "Viaducto Sur"
+    },
+    {
+     "id": "fuga-03",
+     "nombre": "Cañón del Sol"
+    },
+    {
+     "id": "fuga-04",
+     "nombre": "Distrito Industrial"
+    },
+    {
+     "id": "fuga-05",
+     "nombre": "Cisterna del Consorcio"
+    },
+    {
+     "id": "fuga-06",
+     "nombre": "Puerto Medianoche: el coupé"
+    },
+    {
+     "id": "fuga-07",
+     "nombre": "Detención del Notario"
+    },
+    {
+     "id": "fuga-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Coche propio",
+    "Tráfico civil",
+    "Coches del Consorcio",
+    "Cisterna",
+    "Coupé del Notario",
+    "Túneles",
+    "Rocas"
+   ],
+   "modulos": [
+    "fuga-game.js",
+    "fuga.js",
+    "fuga-combat.js",
+    "fuga-route.js",
+    "fuga-renderer.js",
+    "fuga-art.js",
+    "fuga-light.js",
+    "fuga-stage.js",
+    "fuga-story.js",
+    "fuga-scenes.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "tren",
+   "numero": "Especial 3",
+   "nombre": "Expreso 13",
+   "pagina": "tren.html",
+   "imagen": "especial-tren",
+   "tipo": "pelea",
+   "zonas": [
+    {
+     "id": "tren-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "tren-01",
+     "nombre": "Gran vestíbulo"
+    },
+    {
+     "id": "tren-02",
+     "nombre": "Galería de taquillas"
+    },
+    {
+     "id": "tren-03",
+     "nombre": "Andén 13"
+    },
+    {
+     "id": "tren-04",
+     "nombre": "Coche de pasajeros"
+    },
+    {
+     "id": "tren-05",
+     "nombre": "Coche restaurante"
+    },
+    {
+     "id": "tren-06",
+     "nombre": "Vagón de carga"
+    },
+    {
+     "id": "tren-07",
+     "nombre": "Furgón de correo"
+    },
+    {
+     "id": "tren-08",
+     "nombre": "Terminal de la Sierra"
+    },
+    {
+     "id": "tren-09",
+     "nombre": "Patio de vías"
+    },
+    {
+     "id": "tren-10",
+     "nombre": "Taller del Expreso: Hollín"
+    },
+    {
+     "id": "tren-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Luchador",
+    "Matones",
+    "El Revisor",
+    "Hollín",
+    "Tren y coches",
+    "Pasajeros",
+    "Objetos rompibles"
+   ],
+   "modulos": [
+    "tren-level.js",
+    "tren.js",
+    "tren-renderer.js",
+    "tren-stage.js",
+    "tren-story.js",
+    "tren-scenes.js",
+    "quimera-game.js",
+    "quimera.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "puerto",
+   "numero": "Especial 4",
+   "nombre": "Puerto Cobalto",
+   "pagina": "puerto.html",
+   "imagen": "especial-puerto",
+   "tipo": "tiro",
+   "zonas": [
+    {
+     "id": "puerto-entrada",
+     "nombre": "Historia de entrada"
+    },
+    {
+     "id": "puerto-01",
+     "nombre": "Oficinas del puerto"
+    },
+    {
+     "id": "puerto-02",
+     "nombre": "Patio de contenedores"
+    },
+    {
+     "id": "puerto-03",
+     "nombre": "El Coloso"
+    },
+    {
+     "id": "puerto-04",
+     "nombre": "Muelle de las grúas"
+    },
+    {
+     "id": "puerto-05",
+     "nombre": "Reina de Hierro"
+    },
+    {
+     "id": "puerto-06",
+     "nombre": "La proa: Leviatán"
+    },
+    {
+     "id": "puerto-salida",
+     "nombre": "Historia de salida y resultados"
+    }
+   ],
+   "elementos": [
+    "Soldados",
+    "Criaturas",
+    "Zombis",
+    "Inocentes",
+    "Policías",
+    "El Coloso",
+    "Leviatán",
+    "Llave de oro"
+   ],
+   "modulos": [
+    "puerto-game.js",
+    "puerto.js",
+    "puerto-motor.js",
+    "puerto-mundo.js",
+    "puerto-jefe.js",
+    "puerto-armas.js",
+    "puerto-accion.js",
+    "puerto-renderer.js",
+    "puerto-stage.js",
+    "puerto-story.js",
+    "puerto-scenes.js"
+   ],
+   "extra": []
+  },
+  {
+   "id": "general",
+   "numero": "Todo el juego",
+   "nombre": "Menús, ajustes y sensación general",
+   "pagina": "index.html?menu=levels",
+   "imagen": "menu-fondo",
+   "tipo": "general",
+   "zonas": [
+    {
+     "id": "general-01",
+     "nombre": "Portada"
+    },
+    {
+     "id": "general-02",
+     "nombre": "Mapa de misiones"
+    },
+    {
+     "id": "general-03",
+     "nombre": "Tarjetas de cada misión"
+    },
+    {
+     "id": "general-04",
+     "nombre": "Tienda del cazador"
+    },
+    {
+     "id": "general-05",
+     "nombre": "Ajustes de dificultad"
+    },
+    {
+     "id": "general-06",
+     "nombre": "Ajustes de controles y sensibilidad"
+    },
+    {
+     "id": "general-07",
+     "nombre": "Ayuda y tutorial"
+    },
+    {
+     "id": "general-08",
+     "nombre": "Pausa y reinicio"
+    },
+    {
+     "id": "general-09",
+     "nombre": "Perfiles de jugador"
+    },
+    {
+     "id": "general-10",
+     "nombre": "Juego en teléfono o tableta"
+    }
+   ],
+   "elementos": [
+    "Botones",
+    "Textos",
+    "Mapa",
+    "Tienda",
+    "Controles táctiles",
+    "Mando"
+   ],
+   "modulos": [
+    "menu-shell.js",
+    "main-menu.js",
+    "mission-map.js",
+    "mission-map.css",
+    "shop-ui.js",
+    "controls.js",
+    "player-profiles.js",
+    "mobile-play.js",
+    "mobile-play.css",
+    "touch-screen.js",
+    "tutorial.js",
+    "styles.css",
+    "game-frame.css"
+   ],
+   "extra": []
+  }
+ ],
+ "grupos": [
+  {
+   "id": "historia",
+   "nombre": "Historia",
+   "sin": [
+    "general"
+   ],
+   "criterios": [
+    {
+     "id": "entrada",
+     "nombre": "La entrada engancha",
+     "mira": "¿Se entiende quién eres, qué pasa y por qué importa?"
+    },
+    {
+     "id": "salida",
+     "nombre": "La salida cierra bien",
+     "mira": "¿Queda claro qué lograste y dan ganas de seguir?"
+    },
+    {
+     "id": "dialogos",
+     "nombre": "Diálogos y radio",
+     "mira": "¿Se leen a tiempo, suenan naturales, llegan en su momento?"
+    },
+    {
+     "id": "escenas",
+     "nombre": "Continuidad de las escenas",
+     "mira": "¿Hay saltos, objetos mal ubicados o movimientos cortados?"
+    }
+   ]
+  },
+  {
+   "id": "control",
+   "nombre": "Controles",
+   "criterios": [
+    {
+     "id": "respuesta",
+     "nombre": "Respuesta inmediata",
+     "mira": "¿El personaje o vehículo obedece en cuanto pulsas?"
+    },
+    {
+     "id": "punteria",
+     "nombre": "Puntería",
+     "mira": "¿Los disparos salen del arma y van justo a donde apuntas?",
+     "sin": [
+      "pelea",
+      "general"
+     ]
+    },
+    {
+     "id": "golpes",
+     "nombre": "Golpes y combinaciones",
+     "mira": "¿Los golpes conectan cuando deben y las combinaciones salen con facilidad?",
+     "solo": [
+      "pelea"
+     ]
+    },
+    {
+     "id": "movimiento",
+     "nombre": "Movimiento",
+     "mira": "Caminar, correr, saltar, trepar, conducir o cubrirse: ¿se siente natural?",
+     "sin": [
+      "general"
+     ]
+    },
+    {
+     "id": "teclas",
+     "nombre": "Teclas cómodas y claras",
+     "mira": "¿Sabes qué hace cada tecla y botón sin tener que adivinar?"
+    }
+   ]
+  },
+  {
+   "id": "juego",
+   "nombre": "Jugabilidad",
+   "sin": [
+    "general"
+   ],
+   "criterios": [
+    {
+     "id": "diversion",
+     "nombre": "Diversión",
+     "mira": "¿Te dieron ganas de volver a jugarlo?"
+    },
+    {
+     "id": "ritmo",
+     "nombre": "Ritmo",
+     "mira": "¿Hay ratos vacíos, repetidos o demasiado largos?"
+    },
+    {
+     "id": "dificultad",
+     "nombre": "Dificultad justa",
+     "mira": "¿Pierdes por tu error o porque el juego hace trampa?"
+    },
+    {
+     "id": "enemigos",
+     "nombre": "Enemigos",
+     "mira": "¿Son variados, se ven venir y reaccionan bien?"
+    },
+    {
+     "id": "jefes",
+     "nombre": "Jefes",
+     "mira": "¿Se entiende cómo atacan y cómo vencerlos? ¿Impactan?"
+    },
+    {
+     "id": "objetivo",
+     "nombre": "Qué hay que hacer",
+     "mira": "¿Siempre supiste a dónde ir y qué hacer?"
+    },
+    {
+     "id": "premios",
+     "nombre": "Armas, poderes y premios",
+     "mira": "¿Se notan y vale la pena conseguirlos?"
+    }
+   ]
+  },
+  {
+   "id": "arte",
+   "nombre": "Arte y animación",
+   "criterios": [
+    {
+     "id": "personajes",
+     "nombre": "Personajes",
+     "mira": "¿Todos parecen del mismo juego? ¿Alguno desentona?",
+     "sin": [
+      "general"
+     ]
+    },
+    {
+     "id": "escenarios",
+     "nombre": "Escenarios y vehículos",
+     "mira": "¿Tienen volumen y detalle? ¿Algo parece una caja plana?",
+     "sin": [
+      "general"
+     ]
+    },
+    {
+     "id": "animacion",
+     "nombre": "Animaciones",
+     "mira": "¿Son continuas o van a saltos?"
+    },
+    {
+     "id": "efectos",
+     "nombre": "Efectos",
+     "mira": "Explosiones, humo, luces e impactos: ¿convencen?",
+     "sin": [
+      "general"
+     ]
+    },
+    {
+     "id": "proporcion",
+     "nombre": "Tamaños y ubicación",
+     "mira": "¿Algo flota, atraviesa paredes o tiene un tamaño raro?",
+     "sin": [
+      "general"
+     ]
+    },
+    {
+     "id": "menus",
+     "nombre": "Aspecto de los menús",
+     "mira": "¿Se ven parejos y cuidados?",
+     "solo": [
+      "general"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pantalla",
+   "nombre": "Textos e indicadores",
+   "criterios": [
+    {
+     "id": "lectura",
+     "nombre": "Se leen bien",
+     "mira": "¿Vida, munición, avisos y textos se distinguen de un vistazo?"
+    },
+    {
+     "id": "estorbo",
+     "nombre": "No estorban",
+     "mira": "¿Algún texto o panel tapa al jugador o a los enemigos?"
+    },
+    {
+     "id": "redaccion",
+     "nombre": "Redacción",
+     "mira": "¿Hay faltas, frases raras o textos que no se entienden?"
+    }
+   ]
+  },
+  {
+   "id": "sonido",
+   "nombre": "Sonido y música",
+   "criterios": [
+    {
+     "id": "efectos-sonido",
+     "nombre": "Efectos de sonido",
+     "mira": "¿Suenan reales y a tiempo? ¿Falta o sobra alguno?"
+    },
+    {
+     "id": "musica",
+     "nombre": "Música",
+     "mira": "¿Acompaña la acción y cambia cuando debe?"
+    },
+    {
+     "id": "volumen",
+     "nombre": "Volumen",
+     "mira": "¿Algo tapa a lo demás o suena demasiado fuerte?"
+    }
+   ]
+  },
+  {
+   "id": "tecnica",
+   "nombre": "Funcionamiento",
+   "criterios": [
+    {
+     "id": "fluidez",
+     "nombre": "Fluidez",
+     "mira": "¿Se traba, va lento o da tirones?"
+    },
+    {
+     "id": "carga",
+     "nombre": "Tiempo de carga",
+     "mira": "¿Entra pronto o hay que esperar mucho?"
+    },
+    {
+     "id": "estabilidad",
+     "nombre": "Sin errores",
+     "mira": "¿Te quedaste atascado, se cerró o tuviste que recargar?"
+    }
+   ]
+  }
+ ],
+ "escala": [
+  {
+   "valor": 1,
+   "nombre": "Muy mal"
+  },
+  {
+   "valor": 2,
+   "nombre": "Mal"
+  },
+  {
+   "valor": 3,
+   "nombre": "Regular"
+  },
+  {
+   "valor": 4,
+   "nombre": "Bien"
+  },
+  {
+   "valor": 5,
+   "nombre": "Excelente"
+  },
+  {
+   "valor": 0,
+   "nombre": "No lo vi"
+  }
+ ],
+ "tipos": [
+  {
+   "id": "error",
+   "nombre": "Algo falla o se rompe"
+  },
+  {
+   "id": "animacion",
+   "nombre": "Animación"
+  },
+  {
+   "id": "arte",
+   "nombre": "Dibujo o escenario"
+  },
+  {
+   "id": "control",
+   "nombre": "Controles o puntería"
+  },
+  {
+   "id": "dificultad",
+   "nombre": "Dificultad o equilibrio"
+  },
+  {
+   "id": "historia",
+   "nombre": "Historia o diálogo"
+  },
+  {
+   "id": "texto",
+   "nombre": "Texto o indicador en pantalla"
+  },
+  {
+   "id": "sonido",
+   "nombre": "Sonido o música"
+  },
+  {
+   "id": "rendimiento",
+   "nombre": "Lentitud o tirones"
+  },
+  {
+   "id": "idea",
+   "nombre": "Idea de mejora"
+  }
+ ],
+ "gravedades": [
+  {
+   "id": "bloquea",
+   "nombre": "Impide seguir",
+   "ayuda": "No se puede terminar la misión"
+  },
+  {
+   "id": "grave",
+   "nombre": "Grave",
+   "ayuda": "Se puede seguir, pero arruina el momento"
+  },
+  {
+   "id": "media",
+   "nombre": "Se nota",
+   "ayuda": "Molesta, aunque no impide jugar"
+  },
+  {
+   "id": "leve",
+   "nombre": "Detalle",
+   "ayuda": "Un retoque"
+  }
+ ],
+ "frecuencias": [
+  {
+   "id": "siempre",
+   "nombre": "Siempre"
+  },
+  {
+   "id": "aveces",
+   "nombre": "A veces"
+  },
+  {
+   "id": "una",
+   "nombre": "Una sola vez"
+  },
+  {
+   "id": "nose",
+   "nombre": "No lo sé"
+  }
+ ],
+ "formas": [
+  "Soldado",
+  "Lobo",
+  "Zombi",
+  "Robot",
+  "Mini tanque",
+  "Luchador",
+  "Centella Azul",
+  "No aplica"
+ ],
+ "armas": [
+  "Cuchillo",
+  "Hacha",
+  "Pistola",
+  "Escopeta",
+  "AK",
+  "Lanzamisiles",
+  "Arco",
+  "Ballesta",
+  "Granadas",
+  "Arma del vehículo",
+  "Poder especial",
+  "No aplica"
+ ],
+ "mandos": [
+  "Teclado y mouse",
+  "Solo teclado",
+  "Mando",
+  "Pantalla táctil"
+ ],
+ "dificultades": [
+  "Novato",
+  "Normal",
+  "Difícil",
+  "Extremo"
+ ],
+ "estados": {
+  "borrador": "Sin enviar",
+  "enviado": "Enviado",
+  "en_correccion": "En corrección",
+  "pregunta": "Necesito un dato tuyo",
+  "corregido": "Corregido, falta tu visto bueno",
+  "verificado": "Visto bueno",
+  "reabierto": "Sigue fallando",
+  "descartado": "No se cambia"
+ }
+}

@@ -22,7 +22,7 @@
   function profileAccess(store){
     const profile=root.ArcadeProgression?.load(store),completed=completedMissions(store);
     return {current:read(store)?.level||1,completed,fighter:!!profile?.fighterUnlocked,all:everything(completed,profile),
-      developer:!!root.ArcadeDeveloperMode?.active?.()};
+      developer:!!root.ArcadeDeveloperMode?.active?.()||!!root.ArcadeEvaluation?.active};
   }
   function guardEntry(id){
     if(!root.document)return true;
@@ -30,6 +30,7 @@
     const {current,completed,fighter,developer,all}=profileAccess(store);
     if(available(id,current,completed,fighter,developer,all)){
       const level=Number(id.slice(1));
+      if(root.ArcadeEvaluation?.active&&!root.ArcadeDeveloperMode?.active?.())root.ArcadeEvaluation.equip(store,id);
       if(developer||!level||completed.includes(level)||!root.ArcadeShopUI?.prepareMission)return true;
       // Respetar puntos de control creados antes de introducir los requisitos.
       const entry=new URLSearchParams(root.location.search).get('entry');

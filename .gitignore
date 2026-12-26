@@ -7,3 +7,7 @@ deployment/packages/
 # Caché de conversiones del empaquetador
 deployment/cache/
 __pycache__/
+
+# Datos y códigos de la evaluación: viven en el Mac mini
+evaluacion/datos/
+evaluacion/.env

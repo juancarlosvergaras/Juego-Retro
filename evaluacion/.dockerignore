@@ -1,0 +1,5 @@
+datos
+.env
+*.md
+pruebas.py
+revision.py

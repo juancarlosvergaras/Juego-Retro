@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T201209Z
+
+Nueva York está en guerra: andamios que tapan las uniones, fuego y luz de atardecer, drones, un blindado subjefe, mobiliario que se rompe y jefes menos previsibles. Pasaron las 1.388 pruebas y se verificaron los 707 archivos públicos. [Cambios y verificación](releases/20261226T201209Z.md).
+
 ## Publicado en Mac mini · 20261226T183907Z
 
 El Soberano del Vacío tiene casco abierto a la Tierra, baterías, celdas, incubadoras con crías, luz nueva y un jefe menos previsible. Pasaron las 1.379 pruebas y se verificaron los 699 archivos públicos. [Cambios y verificación](releases/20261226T183907Z.md).

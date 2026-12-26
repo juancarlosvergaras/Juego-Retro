@@ -73,13 +73,8 @@
    c.save();c.textAlign='center';c.font='bold 11px monospace';const beat=Math.floor(s.time*2.4)%2;c.fillStyle='#1a1020';c.fillRect(x-44,top+76,88,16);c.strokeStyle=beat?'#6ff3ec':'#ff5aa8';c.strokeRect(x-43.5,top+76.5,87,15);c.fillStyle=beat?'#fff6cf':'#ffd35c';c.fillText('¡JUEGA GRATIS!',x,top+88);
    for(let k=0;k<3;k++){c.globalAlpha=Math.floor(s.time*5)%3===k?1:.32;c.fillStyle='#ffd35c';const y=top+98+k*8;c.beginPath();c.moveTo(x-8,y);c.lineTo(x+8,y);c.lineTo(x,y+6);c.fill();}c.restore();
   }
-  // Tecla flotante sobre el cazador mientras está frente al salón.
-  function prompt(c,p,time,text='JUGAR'){
-   const x=Math.round(p.x),y=Math.round(p.y-(p.h||46)-34+Math.sin(time*5)*2);c.save();c.textAlign='left';c.font='bold 11px monospace';const w=c.measureText(text).width+34;
-   c.fillStyle='#0d1220';c.fillRect(x-w/2-2,y-13,w+4,24);c.fillStyle='#ffd35c';c.fillRect(x-w/2-2,y-13,w+4,1);c.fillRect(x-w/2-2,y+10,w+4,1);
-   const down=Math.floor(time*2.2)%2;c.fillStyle='#59627a';c.fillRect(x-w/2+3,y-9,18,18);c.fillStyle='#f4efe0';c.fillRect(x-w/2+3,y-9+down,18,15);c.fillStyle='#1a2030';c.beginPath();c.moveTo(x-w/2+12,y-6+down);c.lineTo(x-w/2+17,y+down);c.lineTo(x-w/2+7,y+down);c.fill();c.fillRect(x-w/2+11,y+down,3,4);
-   c.fillStyle='#fff3cf';c.fillText(text,x-w/2+27,y+4);c.restore();
-  }
+  // Tecla flotante sobre el cazador mientras está frente al salón (key-prompt.js).
+  const prompt=(c,p,time)=>root.ArcadeKeyPrompt?.draw(c,p,time,'JUGAR');
   // ── Detector ──
   // Roto: la misma hoja con las luces apagadas y la chapa ahumada; se prepara una sola vez.
   let dead=null;

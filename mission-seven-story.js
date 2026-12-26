@@ -25,6 +25,9 @@
     {id:'welcomeCap',who:CAP,text:'Vega, la nave me está hablando. Y sabe mi número.',when:c=>c.playing&&c.floor===0&&c.x>420,after:'welcome',until:up(1)},
     {id:'crew',who:VEGA,text:'Tripulación armada. El cañón les brilla justo antes de abrir fuego: muévete ahí.',when:c=>c.aliens>0,until:up(2)},
     {id:'pilots',who:CAP,text:'Platillos de escolta por arriba. Apunto en diagonal.',when:c=>c.pilots>0,until:up(2)},
+    {id:'battery',who:VEGA,text:'Batería del casco delante. Marca el suelo antes de disparar: sal de ahí y revienta el cañón.',when:c=>c.battery,until:up(1)},
+    {id:'view',who:CAP,text:'Aquí el casco está abierto. Ahí abajo, todo lo que quieren comprar.',when:c=>c.openHull,until:up(1)},
+    {id:'brood',who:VEGA,text:'¡Incubadoras! Si se agrietan, salen crías. Rómpelas antes, y cuidado: saltan al cuello.',when:c=>c.hatching,until:up(2)},
     {id:'hurt',who:VEGA,text:'Tus constantes caen. Tiene que haber botiquines por ahí: búscalos.',when:c=>c.hp<=3&&c.hp>0},
     {id:'mid',who:CAP,text:'Medio casco. Desde aquí la ciudad cabe en la palma de una mano.',when:c=>c.floor===0&&c.x>4800,until:up(1)},
     {id:'lock',who:VEGA,text:'Esclusa a la vista. Pulsa arriba delante de ella y entra antes de que te rodeen.',when:c=>c.airlockNear&&c.floor===0,until:up(1)},
@@ -41,7 +44,7 @@
     {id:'down',who:CAP,text:'Devolución aceptada: este cuerpo no se vende.',when:over,urgent:true},
     {id:'home',who:VEGA,text:'¡La nave se apaga, Cap! Sube por el haz: te espero en el casco.',when:over,after:'down'}
   ];
-  const config={briefing,outro,beats,eyebrow:'MISIÓN 07 · EL SOBERANO DEL VACÍO',scenes:'seven',startLabel:'Subir por el haz',ambient:/^(welcome|welcomeCap|crew|pilots|hurt|mid|lock|inside|gallery)$/,series:/^(mid|gallery)/,
+  const config={briefing,outro,beats,eyebrow:'MISIÓN 07 · EL SOBERANO DEL VACÍO',scenes:'seven',startLabel:'Subir por el haz',ambient:/^(welcome|welcomeCap|crew|pilots|battery|view|brood|hurt|mid|lock|inside|gallery)$/,series:/^(mid|gallery)/,
     epilogue:'El Soberano ha caído y el pedido del lote 09 queda cancelado. Lo que latía en su núcleo ahora late contigo: el Pulso del Vacío. Falta una firma por cobrar: la del Comandante, en Nueva York.'};
   const api={briefing,beats,config,mount:host=>root.ArcadeMissionOneStory?.mount(host,config)};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeMissionSevenStory=api;

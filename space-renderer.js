@@ -1,17 +1,18 @@
 (function(root){
-'use strict';const paths={"expansion": "assets/sprites/enemigos-expansion-v1.png", "zombieCast": "assets/sprites/zombi-disparo-direcciones-v1.png", "jetMk2": "assets/sprites/jetpack-mk2-v1.png", "zombieRun": "assets/sprites/zombi-carrera-v2.png", "shock": "assets/sprites/electrocucion-v1.png", "checkpointPc": "assets/sprites/checkpoint-pc-v1.png", "wolfJump": "assets/sprites/lobo-salto-carrera-v1.png", "formTransition": "assets/sprites/transformaciones-jugador-v4.png", "zombieIdle": "assets/sprites/zombi-soldado-reposo-v1.png", "zombieSoldier": "assets/sprites/zombi-soldado-v1.png", "zombieSoldierExtra": "assets/sprites/zombi-soldado-extra-v1.png", "zombiePlayer": "assets/sprites/zombi-electrico-v1.png", "zombieExtra": "assets/sprites/zombi-electrico-extra-v1.png", "wolfActions": "assets/sprites/lobo-reposo-patadas-v2.png", "wolfCombos": "assets/sprites/lobo-combos-v1.png", "wolfRam": "assets/sprites/lobo-cabezazo-v1.png", "ramHit": "assets/sprites/enemigos-embestida-v1.png", "wolfWalk": "assets/sprites/lobo-caminata-v2.png", "crouch": "assets/sprites/soldado-agachado-pasos-v1.png", "turret": "assets/sprites/enemigo-torreta-v1.png", "knife": "assets/sprites/enemigo-cuchillo-v1.png", "impact": "assets/sprites/explosion-impacto-v1.png", "wolfSprint": "assets/sprites/lobo-carrera-cuatro-patas-v1.png", "enemy": "assets/sprites/soldado-enemigo-v1.png", "melee": "assets/sprites/soldado-cuchillo-hacha-v1.png", "kicks": "assets/sprites/lobo-patadas-v1.png", "powerSheet": "assets/sprites/poderes-v1.png", "orbitalSheet": "assets/sprites/orbital-superrayo-v1.png", "soldier": "assets/sprites/soldado-v2.png", "climb": "assets/sprites/soldado-escalada-v2.png", "walk": "assets/sprites/soldado-pasos-v3.png", "slide": "assets/sprites/soldado-deslizamiento-v1.png", "wolf": "assets/sprites/soldado-lobo-v1.png", "wolfClimb": "assets/sprites/lobo-escalada-v1.png", "transformation": "assets/sprites/soldado-transformacion-v2.png", "space": "assets/worlds/mission-07/nave-alienigena-v1.png", "aliens": "assets/sprites/aliens-tripulacion-v1.png", "crewWalk": "assets/sprites/tripulacion-marcha-v2.webp", "airlock": "assets/sprites/esclusa-nave-v1.webp", "sovereign": "assets/sprites/soberano-horror-v2.png", "sovereignAttack": "assets/sprites/soberano-ataques-v2.png", "sovereignFx": "assets/sprites/soberano-efectos-v2.png", "tanks": "assets/sprites/tanques-lote-09.webp", "bulkhead": "assets/sprites/mamparo-nave-4.webp", "hatch": "assets/sprites/escotilla-casco-4.webp", "heli": "assets/sprites/helicoptero-piezas-v1.webp"};function create(images){let ctx,player,stats,mode,state;const Stage=root.ArcadeSpaceStage,{INTRO,FLOOR,DECK,HATCH,TANKS}=Stage,Sovereign=root.ArcadeSovereignAnimation;
+'use strict';const paths={"orbit":"assets/worlds/mission-07/orbita.webp","rib":"assets/worlds/mission-07/costilla.webp","spires":"assets/worlds/mission-07/agujas.webp","walkway":"assets/sprites/pasarela-nave.webp","battery":"assets/sprites/bateria-nave.webp","cell":"assets/sprites/celda-plasma.webp","incubator":"assets/sprites/incubadora.webp","larva":"assets/sprites/cria-soberano.webp","expansion": "assets/sprites/enemigos-expansion-v1.png", "zombieCast": "assets/sprites/zombi-disparo-direcciones-v1.png", "jetMk2": "assets/sprites/jetpack-mk2-v1.png", "zombieRun": "assets/sprites/zombi-carrera-v2.png", "shock": "assets/sprites/electrocucion-v1.png", "checkpointPc": "assets/sprites/checkpoint-pc-v1.png", "wolfJump": "assets/sprites/lobo-salto-carrera-v1.png", "formTransition": "assets/sprites/transformaciones-jugador-v4.png", "zombieIdle": "assets/sprites/zombi-soldado-reposo-v1.png", "zombieSoldier": "assets/sprites/zombi-soldado-v1.png", "zombieSoldierExtra": "assets/sprites/zombi-soldado-extra-v1.png", "zombiePlayer": "assets/sprites/zombi-electrico-v1.png", "zombieExtra": "assets/sprites/zombi-electrico-extra-v1.png", "wolfActions": "assets/sprites/lobo-reposo-patadas-v2.png", "wolfCombos": "assets/sprites/lobo-combos-v1.png", "wolfRam": "assets/sprites/lobo-cabezazo-v1.png", "ramHit": "assets/sprites/enemigos-embestida-v1.png", "wolfWalk": "assets/sprites/lobo-caminata-v2.png", "crouch": "assets/sprites/soldado-agachado-pasos-v1.png", "turret": "assets/sprites/enemigo-torreta-v1.png", "knife": "assets/sprites/enemigo-cuchillo-v1.png", "impact": "assets/sprites/explosion-impacto-v1.png", "wolfSprint": "assets/sprites/lobo-carrera-cuatro-patas-v1.png", "enemy": "assets/sprites/soldado-enemigo-v1.png", "melee": "assets/sprites/soldado-cuchillo-hacha-v1.png", "kicks": "assets/sprites/lobo-patadas-v1.png", "powerSheet": "assets/sprites/poderes-v1.png", "orbitalSheet": "assets/sprites/orbital-superrayo-v1.png", "soldier": "assets/sprites/soldado-v2.png", "climb": "assets/sprites/soldado-escalada-v2.png", "walk": "assets/sprites/soldado-pasos-v3.png", "slide": "assets/sprites/soldado-deslizamiento-v1.png", "wolf": "assets/sprites/soldado-lobo-v1.png", "wolfClimb": "assets/sprites/lobo-escalada-v1.png", "transformation": "assets/sprites/soldado-transformacion-v2.png", "space": "assets/worlds/mission-07/nave-alienigena-v1.png", "aliens": "assets/sprites/aliens-tripulacion-v1.png", "crewWalk": "assets/sprites/tripulacion-marcha-v2.webp", "airlock": "assets/sprites/esclusa-nave-v1.webp", "sovereign": "assets/sprites/soberano-horror-v2.png", "sovereignAttack": "assets/sprites/soberano-ataques-v2.png", "sovereignFx": "assets/sprites/soberano-efectos-v2.png", "tanks": "assets/sprites/tanques-lote-09.webp", "bulkhead": "assets/sprites/mamparo-nave-4.webp", "hatch": "assets/sprites/escotilla-casco-4.webp", "heli": "assets/sprites/helicoptero-piezas-v1.webp"};function create(images){let ctx,player,stats,mode,state;const Stage=root.ArcadeSpaceStage,{INTRO,FLOOR,DECK,HATCH,TANKS}=Stage,Sovereign=root.ArcadeSovereignAnimation;
   const aliens=ArcadeAdvancedForms.atlas(images.aliens,4,4,{y:[0,310/1122,580/1122,825/1122,1],x:{1:[0,.25,.52,.75,1],2:[0,.25,.5,.765,1],3:[0,.25,.5,.778,1]}}),fxFrames=ArcadeAdvancedForms.atlas(images.sovereignFx,4,4,{y:[0,302/1024,518/1024,738/1024,1]});
   const bossFrames=Sovereign.prepare(images.sovereign,4,[0,318/1182,587/1182,882/1182,1]),attackFrames=Sovereign.prepare(images.sovereignAttack,6,[0,.264,.509,.737,1]);
   // Encendido a media vida y con el núcleo ya vacío: la misma hoja, con sus luces en otro color.
   const fury={base:Sovereign.recolour(bossFrames,'fury'),attack:Sovereign.recolour(attackFrames,'fury')},spent=Sovereign.recolour([bossFrames[15]],'spent')[0];
   const half=images.space.height/2,scaleOf=floor=>FLOOR/(floor===0?391:378),tileOf=floor=>Math.round(images.space.width*scaleOf(floor));
+  const fx=root.ArcadeSpaceFx.create(images),DECK_TOP=root.ArcadeSpaceFx.DECK_TOP;
   const hunter=(c,powers)=>root.ArcadeMissionKit.drawShooter(c,player,mode,stats,images,powers||{},state.geometry.platforms);
 
   function art(c,image,f,x,y,k,flip=false){c.save();c.translate(Math.round(x),Math.round(y));c.scale(flip?-1:1,1);c.drawImage(image,...f,-Math.round(f[2]*k/2),-Math.round(f[3]*k),Math.round(f[2]*k),Math.round(f[3]*k));c.restore();}
   // Fondo de una sala con sus paneles en espejo. `from` permite repintar solo la cubierta,
   // para que algo pueda asomar por detrás de ella.
   function hull(c,floor,camera,y=0,from=0){
-   const img=images.space,scale=scaleOf(floor),tile=tileOf(floor),top=floor===0?0:half+2,h=half-3-from;
+   const img=fx.backdrop(),scale=scaleOf(floor),tile=tileOf(floor),top=floor===0?0:half+2,h=half-3-from;
    for(let i=Math.floor(camera/tile);i*tile-camera<960;i++){
     const x=Math.round(i*tile-camera);c.save();c.translate(i%2?x+tile:x,y);if(i%2)c.scale(-1,1);
     c.drawImage(img,0,top+from,img.width,h,0,Math.round(from*scale),tile,Math.round((half-3)*scale)-Math.round(from*scale));c.restore();
@@ -27,7 +28,10 @@
     for(const panel of [opening,opening+tile*2]){const x=panel+orbit-camera;if(x>-42&&x<1002)decor.draw(c,'satellite',s.time,x,308+Math.sin(s.time*.31)*8,68,.85);}
    }
   }
+  // El casco completo: la lámina, el cielo que se mueve y los tramos abiertos con la Tierra detrás.
+  function outside(c,s,camera){hull(c,0,camera);sky(c,s,camera);fx.open(c,camera,s.time,()=>hull(c,0,camera,0,DECK_TOP));}
   function enemy(c,n,still){
+   if(n.kind==='larva'){fx.larva(c,n,state.time);if(n.hp>0&&!still)root.ArcadeMissionKit.enemyBar(c,n,34);return;}
    const pilot=n.kind==='alienPilot',elite=n.kind==='alienElite',down=n.hp<=0;
    const fallen=down&&(pilot||n.death<.5),moving=!pilot&&!down&&!n.flash&&!n.hit&&Math.abs(n.vx)>5;
    c.save();c.translate(Math.round(n.x),Math.round(n.y));c.scale(n.facing,1);
@@ -72,7 +76,7 @@
    c.drawImage(images.airlock,-49,-120,98,120);c.restore();
   }
   function platforms(c,floor,camera){
-   for(const pl of ArcadeSpaceWorld.geometry(floor).platforms.slice(1)){if(pl.x+pl.w<camera||pl.x>camera+960)continue;
+   for(const pl of ArcadeSpaceWorld.geometry(floor).platforms.slice(1)){if(pl.x+pl.w<camera-60||pl.x>camera+1020)continue;if(fx.walkway(c,pl))continue;
     for(const x of [pl.x+12,pl.x+pl.w-20]){c.strokeStyle='#23263d';c.lineWidth=6;c.beginPath();c.moveTo(x,pl.y+14);c.lineTo(x+9,pl.y+34);c.lineTo(x+24,pl.y+14);c.stroke();}
     c.fillStyle='#304858';c.fillRect(pl.x,pl.y,pl.w,16);c.fillStyle='#92f0e8';c.fillRect(pl.x,pl.y,pl.w,3);for(let i=0;i<pl.w-20;i+=26){c.fillStyle='#152335';c.fillRect(pl.x+i+5,pl.y+6,15,5);}}
   }
@@ -92,8 +96,9 @@
   }
   // Una sala completa vista desde `camera`; en las esclusas se pintan dos a la vez.
   function room(c,s,floor,camera,enemies,{entry,exit,inEntry,inExit,still}){
-   c.save();c.translate(-Math.round(camera),0);bulkhead(c,s,floor,camera);platforms(c,floor,camera);
-   if(floor===TANKS.floor)tanks(c,s,camera);
+   c.save();c.translate(-Math.round(camera),0);bulkhead(c,s,floor,camera);
+   if(floor===1){c.save();c.translate(Math.round(camera),0);fx.nursery(c,camera,s.time);c.restore();}
+   platforms(c,floor,camera);if(floor===TANKS.floor)tanks(c,s,camera);fx.props(c,{...s,floor},camera);
    if(floor<2){
     const reached=floor===s.floor?s.checkpointX:floor<s.floor?Infinity:0;
     for(const x of [140,...[2500,4800,7300].filter(x=>x<ArcadeSpaceWorld.widths[floor]-500)]){if(x<camera-100||x>camera+1060||floor===0&&x===140&&s.intro<INTRO)continue;ArcadeCheckpoints.draw(c,{stations:[{id:x,x,y:FLOOR,inside:false}],active:x<=reached?x:null,visited:new Set(x<=reached?[x]:[]),flash:0},false,s.time,{left:camera,right:camera+960,top:0,bottom:540});}
@@ -154,7 +159,7 @@
   // ── Escena 1: el haz sube a Vega por detrás de la cubierta y el cazador salta al casco ──
   function arrival(c,s,powers){
    const cam=s.camera.x,cut=Stage.intro(s.intro,s.x,Math.max(0,s.x-320));
-   hull(c,0,cam);sky(c,s,cam);c.save();c.translate(-Math.round(cam),0);
+   outside(c,s,cam);c.save();c.translate(-Math.round(cam),0);
    shaft(c,s.x,0,540,cut.beam,s.time);rescue(c,cut.heli,s.time,cut.hero.aboard,Stage.HELI);c.restore();
    hull(c,0,cam,0,386);
    room(c,s,0,cam,s.enemies,{still:true});
@@ -165,7 +170,7 @@
    const t=s.travel,cut=Stage.crossing(t),from=s.travelFrom,seam=Math.round(960*(1-cut.pan)),wide=ArcadeSpaceWorld.widths[from];
    const inside=()=>{c.save();c.globalAlpha=1-cut.dim;hunter(c,powers);c.restore();},rooms=s.crossing||{enemies:[],next:s.enemies};
    for(const [floor,camera,list,x,w]of [[from,wide-seam,rooms.enemies,0,seam],[from+1,-seam,rooms.next,seam,960-seam]]){
-    if(w<=0)continue;c.save();c.beginPath();c.rect(x,0,w,540);c.clip();hull(c,floor,camera);if(floor===0)sky(c,s,camera);
+    if(w<=0)continue;c.save();c.beginPath();c.rect(x,0,w,540);c.clip();if(floor===0)outside(c,s,camera);else hull(c,floor,camera);
     if(floor===2){c.save();c.translate(-Math.round(camera),0);boss(c,s);c.restore();}
     room(c,s,floor,camera,list,{exit:cut.exit,entry:cut.entry,inExit:floor===s.floor&&inside,inEntry:floor===s.floor&&inside,still:true});c.restore();
    }
@@ -206,20 +211,24 @@
    if(scene){
     player=calm(p,s);mode={};
     if(s.ending>=0)escape(c,s,powers);else if(crossing)passage(c,s,powers);else arrival(c,s,powers);
+    // La penumbra de la partida entra y sale con la escena, sin salto de brillo.
+    const dusk=s.ending>=0?1-s.ending/1.2:crossing?1:(s.intro-INTRO+1.6)/1.6;veil(c,'#060a18',.17*Math.max(0,Math.min(1,dusk)),0,0,960,540);
     c.restore();return;
    }
-   hull(c,s.floor,s.camera.x);if(s.floor===0)sky(c,s,s.camera.x);
+   if(s.floor===0)outside(c,s,s.camera.x);else hull(c,s.floor,s.camera.x);
    if(s.floor===2){
     // El núcleo respira detrás del Soberano; a media vida se vuelve rojo.
     const pulse=.5+.5*Math.sin(s.time*(s.boss.rage?5:2.2));veil(c,s.boss.rage?'#ff3a2a':'#3ad9e2',(s.boss.rage?.05:.025)*(1+pulse),0,0,960,FLOOR);
    }
    room(c,s,s.floor,s.camera.x,s.enemies,{exit:.88,entry:Math.max(0,1-Math.abs(p.x-140)/110)});
    c.save();c.translate(-Math.round(s.camera.x),0);
-   if(s.floor===2){boss(c,s);if(s.boss.active&&s.ending<0)warning(c,s);}
-   hunter(c,powers);
+   if(s.floor===2){boss(c,s);for(const n of s.enemies)enemy(c,n);if(s.boss.active&&s.ending<0)warning(c,s);}
+   fx.marks(c,s);hunter(c,powers);
    ArcadeMissionCombat.draw(c,e,powers,p,{left:s.camera.x,right:s.camera.x+960,top:0,bottom:540});root.ArcadePowerFx?.draw(c,powers,p,e);
    hazards(c,s);
-   c.restore();c.restore();
+   c.restore();fx.light(c,s,p,e,powers,false);
+   if(ArcadeSpaceWorld.atAirlock(s,p)){c.save();c.translate(-Math.round(s.camera.x),0);root.ArcadeKeyPrompt?.draw(c,p,s.time,'ENTRAR');c.restore();}
+   c.restore();
   }
   // Lo que va por encima del encuadre: franjas de cine y fundido de la salida.
   function overlay(c,s,p){

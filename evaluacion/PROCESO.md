@@ -1,5 +1,12 @@
 # Cómo se corrige lo que reportan
 
+Una tarea programada de Claude en el PC («Corregir lo que reportan del juego») sigue estos pasos cada hora.
+También se pueden seguir a mano en cualquier momento.
+
+0. **No pisar a nadie.** En `Juego-Retro`: `git fetch` y `git status`. Si hay cambios sin confirmar que no son
+   propios, otra sesión está trabajando: se deja todo como está y se avisa. Si `origin/main` va por delante,
+   `git pull --ff-only`.
+
 1. **Mirar qué hay.** `ssh macmini 'python3 ~/Servidor/apps/evaluacionjuego/revision.py pendientes'`.
    Si dice «Nada pendiente», se termina ahí.
 2. **Leer una misión.** `… revision.py paquete <nivel>`: calificaciones, problemas de mayor a menor gravedad,
@@ -15,9 +22,10 @@
 6. **Corregir en toda la familia.** Si el fallo está en un módulo común o se repite en otras misiones, se
    corrige en todas. Se respetan las reglas del juego: arte en pixel art con volumen, personajes del reparto,
    animaciones continuas, textos que no tapan al jugador, premios sin revelar el secreto.
-7. **Probar.** Prueba nueva que falle sin el arreglo cuando se pueda, batería completa en el Mac mini y
-   comprobación en el navegador.
-8. **Publicar** el juego como siempre y registrar la publicación.
+7. **Probar.** Prueba nueva que falle sin el arreglo cuando se pueda, batería completa con
+   `bash deployment/probar.sh` y comprobación en el navegador con `?debug`. Con una prueba fallando no se publica.
+8. **Publicar.** Confirmar y subir a `main`, `bash deployment/publicar.sh`, y registrar la versión en
+   `deployment/releases/<versión>.md` y al principio de `deployment/PENDING.md`, en un commit aparte.
 9. **Responder.** `echo "Qué cambió, en una frase para quien lo reportó" | … revision.py corregir P-0001 <versión>`.
    La persona lo prueba y da el visto bueno o dice que sigue fallando; en ese caso vuelve a la cola.
    Lo que no se cambia: `echo "Por qué" | … revision.py descartar P-0001`.

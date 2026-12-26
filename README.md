@@ -30,11 +30,11 @@ Este prototipo incorpora el escenario, animaciones del soldado, escalada, cable,
 
 ## Comprobación
 
-Ejecuta `node --test tests/physics.test.cjs tests/traversal.test.cjs tests/arsenal.test.cjs` para comprobar saltos, colisiones, escaleras, gancho, cámara y combate. La simulación usa pasos fijos de 1/120 s.
+`bash deployment/probar.sh` pasa todas las pruebas en el Mac mini; con rutas, solo esas (`bash deployment/probar.sh tests/physics.test.cjs`). Con Node instalado también sirve `node --test tests/*.test.cjs`. La simulación usa pasos fijos de 1/120 s.
 
 ## Publicar
 
-Es una web estática. Para alojarla, sube `index.html`, `styles.css`, `game.js`, `physics.js`, `encounter.js`, `sprite-atlas.js`, `action-atlas.js`, `arsenal.js`, `bow-atlas.js` y la carpeta `assets`, manteniendo sus rutas. No hay un servidor de juego ni dependencias externas. `server.cjs` es solo el servidor de desarrollo local.
+Es una web estática, sin dependencias externas. Con todo confirmado y subido, `bash deployment/publicar.sh` la empaqueta y la instala en el Mac mini; luego se registra la versión en `deployment/releases/` y `deployment/PENDING.md`. `server.cjs` es solo el servidor de desarrollo local.
 
 La caída utiliza poses distintas de descenso lento, caída rápida e impacto; el aterrizaje incluye recuperación y polvo. Las pruebas comprueban también la continuidad de la simulación tras la transformación y una ruta hasta el jefe mediante saltos simulados y escaleras.
 

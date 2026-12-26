@@ -211,6 +211,25 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     b.traverse={...edge,x:b.x,y:b.y,endX,endOffset:endX-edge.to.x,age:0,duration:.95,arc:Math.max(85,(b.y-edge.to.y)*.65)};
     b.grounded=false;b.phase=edge.ladder?'climb':'jump';b.ladder=edge.ladder||null;return true;
   }
+  // La metralleta del Capataz: ráfagas de tres, cada bala apuntada de nuevo, y solo con línea de tiro.
+  const BURST=3,BURST_GAP=.11;
+  function clearShot(b,p,platforms,x=b.x){
+    const g=Final.whiteGun({x,y:b.y},p),dx=p.x-g.x,dy=p.y-25-g.y;
+    return!platforms.some(s=>Enemies.blocksShot({enemy:true,foreman:true},s)&&segmentHit(g.x,g.y,dx,dy,{x:s.x,y:s.y,w:s.w,h:s.thickness||12},0)!==null);
+  }
+  // Si una losa le tapa el tiro, busca en su mismo piso el punto más cercano desde el que sí llega.
+  function firingSpot(b,p,platforms){
+    const s=whiteSupport(b,platforms);if(!s)return null;let best=null;
+    for(let x=s.x+12;x<=s.x+s.w-12;x+=20)if((best===null||Math.abs(x-b.x)<Math.abs(best-b.x))&&clearShot(b,p,platforms,x))best=x;
+    return best;
+  }
+  function shootWhiteWolf(e,b,p,dt,platforms){
+    if(!(b.burst>0)&&b.shot<=0&&clearShot(b,p,platforms)){b.burst=BURST;b.burstWait=0;b.shot=2.1*(root.ArcadeBalance?.get?.('bosses.reload')??1);}
+    if(!(b.burst>0)||(b.burstWait-=dt)>0)return;
+    b.burst--;b.burstWait=BURST_GAP;
+    const g=Final.whiteGun(b,p),v=Final.BULLET;b.flash=.16;b.gunAim=g;
+    e.bullets.push({x:g.x,y:g.y,vx:g.facing*Math.cos(g.angle)*v,vy:Math.sin(g.angle)*v,life:Math.max(3,Math.hypot(p.x-g.x,p.y-25-g.y)/v+.15),enemy:true,foreman:true});
+  }
   function updateEncounter(e,p,input,dt,platforms=[]){
     if(e.dead)return;
     updateDebris(e,dt,platforms);
@@ -228,7 +247,8 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     p.transform=Math.max(0,(p.transform||0)-dt);p.claw=Math.max(0,(p.claw||0)-dt);p.kick=Math.max(0,(p.kick||0)-dt);
     const b=e.boss;b.hit=Math.max(0,(b.hit||0)-dt);Arsenal.tickRobot(e,dt);e.cooldown=Math.max(0,e.cooldown-dt);e.invincible=Math.max(0,e.invincible-dt);e.flash=Math.max(0,e.flash-dt);
     if(resolveSoldierMelee(e,p,platforms))return;
-    Enemies.ram(e,p,input,dt,platforms,segmentHit);
+    const f=e.finalBoss,body=f?.active&&f.hp>0?Final.box(f):null;
+    Enemies.ram(e,p,input,dt,platforms,segmentHit,body?[{target:f,x:f.x,y:f.y,w:body.w,h:body.h,strike:(damage,dir)=>Final.ram(f,damage,dir)&&'stop'}]:[]);
     const bossHpBeforeCombo=b.hp;
     const Z=typeof module!=='undefined'&&module.exports?require('./zombie-form'):root.ArcadeZombieForm;Z.tick(p,dt);Z.combat(e,p,input,dt,platforms);
     Enemies.wolfCombat(e,p,input,dt,(range,damage)=>{
@@ -251,10 +271,12 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
       b.facing=dx<0?-1:1;
       b.grounded=!b.traverse&&!b.descending&&(!platforms.length||!!whiteSupport(b,platforms));
       if(!b.traverse&&!b.grounded)b.descending=true;
+      if(b.traverse||b.descending||b.phase==='kick')b.burst=0;
       if(b.descending){
         dropWhiteWolf(b,p,bossDt,platforms);
       }else if(climbWhiteWolf(b,p,bossDt,platforms,e)){
         // Hands and attention stay on the climb until the next support is reached.
+        b.burst=0;
       }else if(b.phase==='kick'){
         b.kickAge+=bossDt;
         if(!b.kickHit&&b.kickAge>.35&&b.kickAge<.58&&near){hurtPlayer(e,p,b.x);b.kickHit=true;}
@@ -262,13 +284,16 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
       }else if(near&&b.kickWait===0){b.phase='kick';b.kickAge=0;b.kickHit=false;b.flash=0;}
       else{
         b.phase='move';
-        if(Math.abs(dx)>75){
+        if(b.burst>0||b.shot>.4||clearShot(b,p,platforms)){b.spot=null;b.seek=0;}
+        else if((b.seek=(b.seek||0)-bossDt)<=0){b.seek=.3;b.spot=firingSpot(b,p,platforms);}
+        if(b.spot!=null)b.x+=Math.sign(b.spot-b.x)*Math.min(Math.abs(b.spot-b.x),85*bossDt);
+        else if(!(b.burst>0)&&Math.abs(dx)>75){
           const support=whiteSupport(b,platforms),stayOnSupport=support&&(p.jetpack||p.y<b.y-65);
           const left=stayOnSupport?support.x+12:105,right=stayOnSupport?support.x+support.w-12:625;
           b.x=Math.max(left,Math.min(right,b.x+b.facing*85*bossDt));
         }
         if(p.y>b.y+85||(platforms.length&&!whiteSupport(b,platforms))){b.descending=true;dropWhiteWolf(b,p,bossDt,platforms);}
-        if(b.grounded&&b.shot<=0&&!near){b.shot=2.1*(root.ArcadeBalance?.get?.('bosses.reload')??1);const g=Final.whiteGun(b,p);b.flash=.16;b.gunAim=g;e.bullets.push({x:g.x,y:g.y,vx:g.facing*Math.cos(g.angle)*205,vy:Math.sin(g.angle)*205,life:Math.max(3,Math.hypot(p.x-g.x,p.y-25-g.y)/205+.15),enemy:true});}
+        if(b.grounded&&!near)shootWhiteWolf(e,b,p,bossDt,platforms);
       }
     }
     // Blancos del Sabueso y de la Lapa: soldados, Capataz y jefe final, con la misma caja que usan las balas.

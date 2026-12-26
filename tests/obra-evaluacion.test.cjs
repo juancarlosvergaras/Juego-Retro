@@ -68,3 +68,45 @@ test('solo caen dos rayos en toda la partida, y ni morir ni recargar los repite'
   const Save=require('../mission-one-save.js'),src=fs.readFileSync('game.js','utf8');assert.equal(typeof Save.restore,'function');
   assert.match(src,/rays:weather\?\.count/);assert.match(src,/weather\.count=resumed\.rays/);assert.match(src,/Object\.assign\(weather,\{count:0,bolt:null\}\)/);
 });
+const F=require('../final-boss.js');
+test('el Capataz dispara ráfagas de tres y acierta a quien está quieto por encima',()=>{
+  // Alturas pequeñas y grandes, a ambos lados: antes el arma tenía un tope y pasaba de largo.
+  for(const up of [45,60,80,144,200])for(const dx of [-180,-60,-20,0,20,60,180]){
+    const p={x:300+dx,y:600-up,w:24,h:46,form:'soldier'},g=F.whiteGun({x:300,y:600},p);
+    assert.notEqual(E.segmentHit(g.x,g.y,g.facing*Math.cos(g.angle)*900,Math.sin(g.angle)*900,E.bodyBox(p)),null,[up,dx].join());
+  }
+  const floor=[{x:0,y:600,w:729,kind:'ground',thickness:12}],{e,p,b}=fight({x:150,y:600,active:true,shot:0},{x:420,y:560,grounded:false});
+  const times=[];const add=e.bullets.push;e.bullets.push=function(s){times.push(clock);return add.call(this,s);};let clock=0;
+  for(let i=0;i<60;i++){clock=i/120;const list=e.bullets;E.updateEncounter(e,p,{},1/120,floor);e.bullets.push=list.push;}
+  assert.equal(times.length,3);assert.ok(times[2]-times[0]>.15&&times[2]-times[0]<.35);
+});
+test('sin línea de tiro no gasta balas contra la losa: busca un hueco',()=>{
+  const floor=[{x:0,y:600,w:729,kind:'ground',thickness:12},{x:100,y:540,w:300,kind:'deck',thickness:19}];
+  const {e,p,b}=fight({x:250,y:600,active:true,shot:0},{x:140,y:540,grounded:true});e.developerInvulnerable=true;let chips=0;
+  for(let i=0;i<30;i++){E.updateEncounter(e,p,{},1/120,floor);chips+=(e.debris||[]).length;}
+  assert.equal(chips,0);
+});
+test('la embestida del lobo daña y sacude al jefe final en sus dos fases, una vez por embestida',()=>{
+  const roof=[platforms.find(s=>s.arena)];
+  for(const stage of [1,2])for(const dir of [1,-1]){
+    const e=E.createEncounter(),p=P.createPlayer(),b=e.finalBoss;e.won=true;e.boss.hp=0;e.enemies=[];
+    Object.assign(b,{x:360,stage,active:true,engaged:true,phase:'chase',hp:32,maxHp:64,missileWait:9});
+    Object.assign(p,{form:'wolf',h:64,x:360-dir*110,y:b.y,facing:dir,grounded:true,ground:roof[0],sprinting:true,vx:dir*300});
+    const from=b.x;let jolted=false;
+    for(let i=0;i<60;i++){P.step(p,{run:true,left:dir<0,right:dir>0},1/120,roof);p.sprinting=true;E.updateEncounter(e,p,{fire:i===0},1/120,roof);jolted||=!!F.jolt(b);if(b.ramHit)p.sprinting=false;if(jolted&&!p.ram)break;}
+    assert.equal(b.hp,29,'fase '+stage+' hacia '+dir);assert.ok(jolted);
+    for(let i=0;i<20;i++)F.update(e,p,1/120,()=>{},roof);assert.ok((b.x-from)*dir>10,'lo empuja');
+    for(let i=0;i<60;i++)F.update(e,p,1/120,()=>{},roof);assert.equal(b.ramHit,null);
+  }
+  const b=F.create();Object.assign(b,{active:true,stage:2,phase:'leap'});assert.equal(F.ram(b,3,1),false,'en el aire no lo alcanza');
+});
+test('tampoco ignoran la embestida el mecha, el tanque ni el Contramaestre',()=>{
+  const C=require('../mission-combat.js'),A=require('../arsenal.js'),V=require('../powers.js'),U=require('../progression.js'),floor=[{x:0,y:620,w:9000,kind:'ground',thickness:12}];
+  const units={mecha:()=>require('../air-mecha.js').create(),tank:()=>require('../city-tank.js').create(),foreman:()=>({x:3000,y:620,w:59,h:81,hp:50,maxHp:50,active:true,scriptedAI:true,id:'contramaestre'})};
+  for(const [name,make] of Object.entries(units)){
+    const e=C.create(A.createInventory()),p=P.createPlayer(),n=make();e.enemies=[];if(name==='tank')e.tank=n;else{n.active=true;e.enemies=[n];}
+    Object.assign(p,{form:'wolf',h:64,x:n.x-n.w/2-60,y:620,facing:1,grounded:true,sprinting:true,vx:300});const hp=n.hp;e.developerInvulnerable=true;
+    for(let i=0;i<30;i++){C.update(e,p,{fire:i===0},1/120,floor,V.create(),U.fresh(),{left:0,right:9000,top:0,bottom:900});if(p.ram)p.x+=520/120;}
+    assert.ok(n.hp<=hp-3,name+' '+n.hp+'/'+hp);
+  }
+});

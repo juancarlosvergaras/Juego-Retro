@@ -59,7 +59,7 @@
     A.tickRobot(e,dt);e.cooldown=Math.max(0,e.cooldown-dt);advanceWeapon(e,dt);
     const action=e.weaponAction;
     const Z=common?require('./zombie-form'):root.ArcadeZombieForm;Z.combat(e,p,input,dt,platforms);
-    N.ram(e,p,input,dt,platforms,E.segmentHit);
+    const t=e.tank;N.ram(e,p,input,dt,platforms,E.segmentHit,t?.hp>0?[{target:t,x:t.x,y:t.y,w:t.w,h:t.h,strike(d){T.damage(t,d);return true;}}]:[]);
     if(action?.melee&&!action.hitApplied&&action.age>=action.duration*(action.melee.contact??.28)){
       action.hitApplied=true;
       if(action.fighter){

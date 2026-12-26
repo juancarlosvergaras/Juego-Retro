@@ -12,7 +12,7 @@
   // Un tablón de paso (repisa o andamio que se cruza saltando) no frena los disparos del cazador:
   // queda a la altura del pecho y se comía las balas dirigidas a quien estaba al otro lado.
   const plank=s=>!s.solid&&!s.crane&&(s.kind==='ledge'||s.kind==='scaffold');
-  function blocksShot(b,s){if(b.zombiePlasma)return s.kind==='ground';if(!b.enemy&&!b.fromTurret&&plank(s))return false;return !b.fromTurret||s.solid||s.kind==='ground'||(!s.kind&&(s.thickness||12)>24);}
+  function blocksShot(b,s){if(b.zombiePlasma)return s.kind==='ground';if((!b.enemy||b.foreman)&&!b.fromTurret&&plank(s))return false;return !b.fromTurret||s.solid||s.kind==='ground'||(!s.kind&&(s.thickness||12)>24);}
   function turretAim(n,p){const x=n.x+n.facing*TURRET.pivotX,y=n.y+TURRET.pivotY,dx=p.x-x,dy=p.y-25-y,d=Math.hypot(dx,dy)||1;return{x:x+dx/d*TURRET.barrel,y:y+dy/d*TURRET.barrel,dx:dx/d,dy:dy/d,angle:Math.atan2(dy,dx*n.facing)};}
   function create(){
     const platforms=P.createPlatforms(),spawns=[];
@@ -73,7 +73,11 @@
     }
     if(a){p[a.kind==='kick'?'kick':'claw']=Math.max(.001,a.duration-a.age);p[a.kind==='kick'?'claw':'kick']=0;}
   }
-  function ram(e,p,input,dt,platforms,segmentHit){
+  // Blancos grandes de la embestida: se golpean por el cuerpo entero, no por los pies.
+  const HEAVY=['mallGiant','alienBoss','cityBoss','mecha'];
+  // `extra`: jefes que no están entre los soldados, como {target,x,y,w,h,strike(daño,dirección)}.
+  // Si strike devuelve 'stop', el lobo choca y sale rebotado en vez de atravesarlo.
+  function ram(e,p,input,dt,platforms,segmentHit,extra=[]){
     p.ramCooldown=Math.max(0,(p.ramCooldown||0)-dt);p.ramBuffer=Math.max(0,(p.ramBuffer||0)-dt);
     const pressed=(input.fire&&!p.ramLatch)||(input.kick&&!p.ramKickLatch);p.ramLatch=!!input.fire;p.ramKickLatch=!!input.kick;
     if(p.form!=='wolf'||p.rope||p.ladder||p.transform>0||p.hurt>0||e.dead){p.ram=null;p.ramBuffer=0;return;}
@@ -90,8 +94,12 @@
       const hp=n.hp;damage(n,3*(p.damageBonus||1));if(n.hp===hp)continue;
       r.hits.add(n);if(n.kind==='stormZombie'||n.kind==='mecha'||n.kind==='mallGiant'||n.kind==='cityBoss')continue;n.ramHit={age:0,dir:r.dir};n.vy=-150;n.grounded=false;n.ground=null;n.attackAge=null;n.strikePending=false;n.burst=0;n.shot=Math.max(1,n.shot||0);n.death=n.hp<=0?1.1:n.death;
     }
-    for(const n of e.enemies)if((n.kind==='mallGiant'||n.kind==='alienBoss'||n.kind==='cityBoss')&&n.active&&n.hp>0&&!r.hits.has(n)&&p.y>n.y-n.h&&p.y-(p.h||46)<n.y&&n.x+n.w/2>=left&&n.x-n.w/2<=right){damage(n,3*(p.damageBonus||1));r.hits.add(n);}
+    for(const n of e.enemies)if((HEAVY.includes(n.kind)||n.scriptedAI&&n.w)&&n.active&&n.hp>0&&!r.hits.has(n)&&p.y>n.y-n.h&&p.y-(p.h||46)<n.y&&n.x+n.w/2>=left&&n.x-n.w/2<=right){damage(n,3*(p.damageBonus||1));r.hits.add(n);}
     const king=e.king;if(king&&!r.hits.has(king)&&king.hp>0&&p.y>king.y-king.h&&p.y-(p.h||46)<king.y&&king.x+king.w/2>=left&&king.x-king.w/2<=right){if(damage(king,3*(p.damageBonus||1)))r.hits.add(king);}
+    for(const b of extra)if(!r.hits.has(b.target)&&p.y>b.y-b.h&&p.y-(p.h||46)<b.y&&b.x+b.w/2>=left&&b.x-b.w/2<=right){
+      const result=b.strike(3*(p.damageBonus||1),r.dir);if(!result)continue;
+      r.hits.add(b.target);if(result==='stop'){p.ram=null;p.vx=-r.dir*170;return;}
+    }
     r.lastX=p.x;r.remaining-=dt;if(r.remaining<=0||r.blocked||!p.grounded)p.ram=null;
   }
   function jumpRoute(n,goal,platforms,dir,edge){

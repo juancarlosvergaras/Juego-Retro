@@ -385,6 +385,7 @@
     ArcadeBossRenderer.missiles(ctx,final);ArcadeBossRenderer.zombieEffects(ctx,final);
     if(encounter.won&&(final.hp>0||final.death>0)){
       const pose=ArcadeFinalBoss.pose(final);ctx.save();if(final.hp<=0)ctx.globalAlpha=Math.min(1,final.death*2);
+      const jolt=ArcadeFinalBoss.jolt(final);if(jolt){ctx.translate(final.x,final.y);ctx.rotate(jolt.lean);ctx.scale(1/jolt.squash,jolt.squash);ctx.translate(-final.x,-final.y);}
       const hop=final.phase==='attack'&&final.kind==='kick'?Math.sin(final.age/.28*Math.PI)*16:0;
       if(final.stage===2){let row=1,frame=final.phase==='chase'?Math.floor(final.t*7)%4:0,scale=.55,groundInset=0;
         if(final.phase==='mutate'){row=0;frame=Math.min(3,Math.floor(final.age/2.4*4));scale=.4+.15*Math.min(1,final.age/2.4);ctx.translate(Math.sin(final.age*55)*3,0);}
@@ -394,7 +395,7 @@
         else if(ArcadeFinalBoss.airborne(final)){row=3;frame=1;}
         else if(final.phase==='impact'){row=3;frame=2;}
         sprite(zombieWolf,ZOMBIE_WOLF_FRAMES,row,frame,final.x,final.y+groundInset*scale,scale,final.facing,final.hit);
-      }else{if(final.hp>0)ArcadeBossRenderer.blackCannon(ctx,final);sprite(blackWolf,BLACK_WOLF_FRAMES,pose.row,pose.frame,final.x,final.y-hop,BLACK_WOLF_SCALE,final.facing,final.hit);}ctx.restore();
+      }else{if(final.hp>0)ArcadeBossRenderer.blackCannon(ctx,final);sprite(blackWolf,BLACK_WOLF_FRAMES,pose.row,pose.frame,final.x,final.y-hop,BLACK_WOLF_SCALE,final.facing,final.hit);}ctx.restore();ArcadeBossRenderer.ramImpact(ctx,final);
       if(final.phase==='windup'||final.phase==='charge'){ctx.fillStyle='#ffd17b';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(final.phase==='charge'?'¡MISILES!':final.kind==='kick'?'¡PATADA!':'¡ZARPAZO!',final.x,final.y-100);ctx.textAlign='start';}
     }
     for(const shot of encounter.bullets){if(shot.slot===9&&Number.isFinite(shot.floorY))ArcadeGrenades.ring(ctx,shot.x,shot.floorY,shot.blastRadius||ArcadeGrenades.radius,10,shot.age,shot.floorSlope);if(window.ArcadeBossAttackSprites?.projectile(ctx,shot,player.anim)||ArcadeImpact.projectile(ctx,shot))continue;ctx.save();ctx.translate(shot.x,shot.y);ctx.rotate(Math.atan2(shot.vy,shot.vx));ctx.fillStyle=shot.enemy?'#f37c5d':shot.slot===9?'#acc46b':shot.slot===6?'#ffc15b':'#fff1ad';const arrow=shot.slot===7||shot.slot===8;ctx.fillRect(-(arrow?7:4),shot.slot===9?-4:-2,arrow?14:shot.slot===6?12:shot.slot===4?3:8,shot.slot===9?8:arrow?1:3);if(shot.slot===9){ctx.fillStyle=Math.floor(shot.life*(shot.life<.7?18:6))%2?'#ff6845':'#ffe49a';ctx.fillRect(-1,-6,3,3);}ctx.restore();}

@@ -8,10 +8,30 @@
   function box(b){return b.stage===2?{x:b.x-46,y:b.y-146,w:92,h:146}:{x:b.x-34,y:b.y-104,w:68,h:104};}
   function mutate(b){const port=cannon(b);b.discarded={x:port.x,y:port.y,vx:-b.facing*150,vy:-180,angle:0,life:3};b.stage=2;b.hp=Math.round(64*(b.healthScale||1));b.maxHp=b.hp;b.phase='mutate';b.age=0;b.active=true;b.engaged=true;b.missiles=[];b.frozen=0;b.leapWait=2;}
   function damage(b,amount){if(!b||!b.active||b.hp<=0||!(amount>0)||b.phase==='mutate'||airborne(b))return;b.hp=Math.max(0,b.hp-amount);b.hit=.16;if(!b.hp){if(b.stage!==2)mutate(b);else{b.phase='dead';b.age=0;b.death=2.4;b.active=false;b.marker=null;b.missiles=[];}}}
+  // Embestida del lobo: resta vida, lo empuja y lo deja un instante sin respuesta. No corta un ataque ya lanzado.
+  const JOLT=.42,STAGGER=.28;
+  function ram(b,amount,dir){
+    const hp=b?.hp,stage=b?.stage;damage(b,amount);if(!b||b.hp===hp&&b.stage===stage)return false;
+    b.ramHit={age:0,dir,x:b.x-dir*(b.stage===2?40:30),y:b.y-44};return true;
+  }
+  const staggered=b=>!!b.ramHit&&b.ramHit.age<STAGGER;
+  function shove(b,dt,platforms){
+    const r=b.ramHit;if(!r)return;r.age+=dt;if(r.age>=JOLT){b.ramHit=null;return;}
+    if(r.age>.16||b.hp<=0||b.phase==='mutate'||airborne(b))return;
+    const s=platforms.find(q=>Math.abs(q.y-b.y)<2&&b.x>=q.x&&b.x<=q.x+q.w),left=(s?s.x:ARENA.x)+35,right=(s?s.x+s.w:ARENA.x+ARENA.w)-35;
+    b.x=Math.max(left,Math.min(right,b.x+r.dir*190*dt));
+  }
+  // Inclinación y encogimiento del cuerpo tras el golpe; vuelve a su sitio con suavidad.
+  function jolt(b){
+    const r=b.ramHit;if(!r||b.hp<=0||b.phase==='mutate')return null;
+    const t=Math.min(1,r.age/JOLT),k=t<.2?t/.2:Math.pow(1-(t-.2)/.8,2);
+    return{lean:r.dir*.17*k,squash:1-.08*k};
+  }
   function groundTarget(p,platforms){const x=Math.max(25,Math.min(704,p.x)),support=platforms.filter(s=>s.y>=p.y-2&&x>=s.x&&x<=s.x+s.w).sort((a,b)=>a.y-b.y)[0];return{x,y:support?.y??Math.max(ARENA.y,p.y)};}
   function zombie(e,p,dt,hurt,platforms){const b=e.finalBoss;
     if(b.phase==='mutate'){if(b.age>=2.4){b.phase='chase';b.age=0;}return;}
     if(b.frozen>0){b.frozen=Math.max(0,b.frozen-dt);b.age-=dt;return;}
+    if(b.phase==='chase'&&staggered(b))return;
     if(b.phase==='crouch'){if(b.age>=.55){b.phase='leap';b.age=0;b.launchY=b.y;}return;}
     if(b.phase==='leap'){b.y=b.launchY-1200*b.age;if(b.age>=.6){b.phase='track';b.age=0;b.y=Math.min(ARENA.y-900,p.y-900);b.marker=groundTarget(p,platforms);}return;}
     if(b.phase==='track'){b.marker=groundTarget(p,platforms);if(b.age>=1.1){b.phase='lock';b.age=0;}return;}
@@ -33,7 +53,7 @@
   function update(e,p,dt,hurt,platforms=[]){
     const b=e.finalBoss;if(!b)return;
     b.hit=Math.max(0,b.hit-dt);if(p.cloak>0&&b.hp>0)return;
-    b.t+=dt;b.age+=dt;
+    b.t+=dt;b.age+=dt;shove(b,dt,platforms);
     if(b.discarded){const d=b.discarded;d.life-=dt;d.vy+=500*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.angle+=dt*5;if(d.life<=0)b.discarded=null;}
     if(b.hp<=0){if(b.stage!==2){mutate(b);return;}b.missiles=[];
       // A defeated boss must still land if its supporting platform moved away.
@@ -56,6 +76,7 @@
     }
     b.missiles=b.missiles.filter(m=>!m.hit);
     if(b.frozen>0){b.frozen=Math.max(0,b.frozen-dt);b.age=Math.max(0,b.age-dt);return;}
+    if(b.phase==='chase'&&staggered(b))return;
     if(b.phase==='chase'&&b.missileWait<=0){b.phase='charge';b.age=0;}
     if(b.phase==='charge'){
       if(b.age>=.8){const port=cannon(b),first=Math.max(20,Math.min(709,p.x)),second=first>364?first-140:first+140;
@@ -84,18 +105,21 @@
     if(b.age<1.35)return{row:3,frame:2,groundInset:9};
     return{row:3,frame:3,groundInset:8};
   }
-  function pose(b){if(b.hp<=0)return{row:3,frame:Math.min(3,Math.floor(b.age/.23))};if(b.phase==='charge')return{row:3,frame:1};if(b.phase==='launch')return{row:3,frame:0};if(['windup','attack','recover'].includes(b.phase))return{row:b.kind==='kick'?2:1,frame:b.phase==='windup'?0:b.phase==='recover'?3:b.age<.14?1:2};if(b.hit>0)return{row:3,frame:0};return{row:0,frame:b.phase==='chase'?1+Math.floor(b.t*8)%3:0};}
+  function pose(b){if(b.hp<=0)return{row:3,frame:Math.min(3,Math.floor(b.age/.23))};if(b.phase==='charge')return{row:3,frame:1};if(b.phase==='launch')return{row:3,frame:0};if(['windup','attack','recover'].includes(b.phase))return{row:b.kind==='kick'?2:1,frame:b.phase==='windup'?0:b.phase==='recover'?3:b.age<.14?1:2};if(b.hit>0||staggered(b))return{row:3,frame:0};return{row:0,frame:b.phase==='chase'?1+Math.floor(b.t*8)%3:0};}
   function cannon(b){const kick=['windup','attack','recover'].includes(b.phase)&&b.kind==='kick',crouch=b.phase==='charge';return{x:b.x-b.facing*(kick?27:23),y:b.y-(crouch?83:kick?112:116)+(b.recoil>0?4:0)};}
   function missilePosition(m){if(m.t<.7)return{x:m.x,y:m.y-m.t/.7*160};const t=Math.min(1,(m.t-.7)/1.4);return{x:m.x+(m.targetX-m.x)*t,y:m.y-160+((m.targetY??ARENA.y)-(m.y-160))*t*t};}
+  const BULLET=270;
   function whiteGun(b,p){
     const facing=p.x<b.x?-1:1;
     // Grip stays at the forward fist, below the muzzle and clear of the face.
     const hand={x:b.x+facing*25,y:b.y-32};
-    const airAim=p.y<b.y-65;
-    const dx=(p.x-hand.x)*facing;
+    // Por encima de su pecho apunta sin tope, hasta un poco más allá de la vertical, y se adelanta a quien corre.
+    const airAim=p.y<b.y-18;
+    const ahead=Math.max(-45,Math.min(45,(p.vx||0)*Math.hypot(p.x-hand.x,p.y-25-hand.y)/BULLET*.35));
+    const dx=(p.x+ahead-hand.x)*facing;
     const requested=Math.atan2(p.y-25-hand.y,airAim?dx:Math.max(1,dx));
-    const angle=Math.max(airAim?-Math.PI*.62:-.55,Math.min(.55,requested));
+    const angle=Math.max(airAim?-Math.PI*.7:-.55,Math.min(.55,requested));
     return{facing,hand,angle,x:hand.x+facing*Math.cos(angle)*31,y:hand.y+Math.sin(angle)*31};
   }
-  const api={deathPose,airborne,ARENA,create,box,damage,melee,area,update,pose,whiteGun,cannon,missilePosition};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeFinalBoss=api;
+  const api={BULLET,ram,jolt,staggered,deathPose,airborne,ARENA,create,box,damage,melee,area,update,pose,whiteGun,cannon,missilePosition};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeFinalBoss=api;
 })(typeof window!=='undefined'?window:globalThis);

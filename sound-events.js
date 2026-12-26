@@ -48,6 +48,7 @@
         if(h.stage!==undefined&&b.stage!==h.stage&&b.stage===2)emit('zombieRoar',b);
         if(!root.ArcadeCombatFeel&&h.hp!==undefined&&b.hp<h.hp)emit(b.hp<=0?'wolfDeath':'wolfHurt',b);
         if((b.flash||0)>(h.flash||0))emit('rifle',b);
+        if(b.ramHit&&fresh(b.ramHit))emit('punch',b);
         if(b.phase!==h.phase){
           if(['attack','zClaw'].includes(b.phase))emit(b.kind==='kick'?'kick':'claw',b);
           if(b.phase==='kick')emit('kick',b);

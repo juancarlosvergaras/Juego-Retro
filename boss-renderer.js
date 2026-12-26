@@ -28,10 +28,23 @@
     if(b.phase==='mutate'){ctx.globalAlpha=.35;ctx.strokeStyle='#b2dd66';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(b.x,b.y-65,40+b.age*12,70+b.age*6,0,0,Math.PI*2);ctx.stroke();}
     ctx.restore();
   }
+  // Choque de la embestida: destello en el punto de contacto, esquirlas que saltan y polvo en los pies.
+  function ramImpact(ctx,b){
+    const r=b.ramHit;if(!r)return;const t=r.age/.42;ctx.save();
+    // Destello en estrella, como el puño del luchador pero al tamaño del jefe: nace blanco, se abre y se apaga.
+    if(r.age<.2){const k=r.age/.2,R=8+k*26,w=Math.max(1,Math.round(7*(1-k)));ctx.globalAlpha=1-k*k;
+      for(let i=0;i<8;i++){const a=i*Math.PI/4+.2,long=i%2?.62:1;for(let d=k*R*.6;d<R*long;d+=3){ctx.fillStyle=d<R*.4?'#fffdf0':d<R*.7?'#ffe2a0':'#ff9a52';const q=Math.max(2,Math.round(w*(1-d/(R*1.25))));ctx.fillRect(Math.round(r.x+Math.cos(a)*d-q/2),Math.round(r.y+Math.sin(a)*d-q/2),q,q);}}
+      if(k<.45){const q=Math.round(16*(1-k));ctx.fillStyle='#fffdf0';ctx.fillRect(Math.round(r.x-q/2),Math.round(r.y-3),q,6);ctx.fillRect(Math.round(r.x-3),Math.round(r.y-q/2),6,q);}}
+    ctx.globalAlpha=Math.max(0,1-t);
+    for(let i=0;i<14;i++){const a=-r.dir*(.25+i*.19)*(i%2?1:-1)+(r.dir>0?Math.PI:0),d=10+t*(34+i%4*13);
+      ctx.fillStyle=['#fff3cf','#ffcf73','#ff8a4c'][i%3];ctx.fillRect(Math.round(r.x+Math.cos(a)*d),Math.round(r.y+Math.sin(a)*d+t*t*26),i%3?3:5,i%3?3:2);}
+    ctx.fillStyle='#c9bda6';for(let i=0;i<8;i++){const d=(8+i*6)*(.4+t);ctx.fillRect(Math.round(b.x-r.dir*(d-10)),Math.round(b.y-2-(i%3)*4*t),5-i%3,3);}
+    ctx.restore();
+  }
   function missiles(ctx,b){for(const m of b.missiles){
     const pos=root.ArcadeFinalBoss.missilePosition(m),ground=m.targetY??root.ArcadeFinalBoss.ARENA.y;
     ctx.save();ctx.strokeStyle=Math.floor(m.t*10)%2?'#ff654b':'#ffc475';ctx.fillStyle='#ef553333';ctx.fillRect(m.targetX-48,ground-5,96,5);ctx.lineWidth=2;ctx.strokeRect(m.targetX-46,ground-5,92,4);ctx.beginPath();ctx.moveTo(m.targetX-7,ground-15);ctx.lineTo(m.targetX+7,ground-15);ctx.moveTo(m.targetX,ground-22);ctx.lineTo(m.targetX,ground-8);ctx.stroke();
     root.ArcadeBossAttackSprites?.draw(ctx,'missile',m.t,pos.x,pos.y,31,14,{angle:m.t>=.7?Math.PI/2:-Math.PI/2});ctx.restore();
   }}
-  root.ArcadeBossRenderer={whiteGun,blackCannon,missiles,zombieEffects};
+  root.ArcadeBossRenderer={whiteGun,blackCannon,missiles,ramImpact,zombieEffects};
 })(typeof window!=='undefined'?window:globalThis);

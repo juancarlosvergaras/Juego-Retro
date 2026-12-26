@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const node=typeof module!=='undefined'&&module.exports;
-  const Rig=node?require('./oil-rig'):root.ArcadeOilRig,Patrol=node?require('./delta-patrol'):root.ArcadeDeltaPatrol;
+  const Rig=node?require('./oil-rig'):root.ArcadeOilRig,Patrol=node?require('./delta-patrol'):root.ArcadeDeltaPatrol,Traffic=node?require('./delta-traffic'):root.ArcadeDeltaTraffic;
   const Cenit=node?require('./cenit-combat'):root.ArcadeCenit;
   const Stage=node?require('./delta-stage'):root.ArcadeDeltaStage,Sky=node?require('./cenit-stage'):root.ArcadeCenitStage;
   // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
@@ -138,7 +138,8 @@
     const pitch=s.air>0?clamp(Math.atan2(s.vy,s.speed)*1.6,-.19,.19):lift>0?.15:.045*Math.cos(s.route*.079-s.t*2.1)-rebound*.18;
     p.pitch=approach(p.pitch,pitch,10,dt);
     waterTrail(p,s.t,p.yaw,elevation);
-    Patrol.update(s,i,dt,{center,breadth,swell,clamp,award,hurt,burst,riverLength,items});
+    const water_={center,breadth,swell,clamp,award,hurt,burst,riverLength,items,boom:Traffic.boom,points:n=>(Patrol.types[n.type]||Patrol.types.patrol).points};
+    Patrol.update(s,i,dt,{...water_,pick:q=>Traffic.pick(q,water_)});Traffic.update(s,old,dt,water_);
     for(const n of s.rivals)if(n.hp>0&&!n.airborne)waterTrail(n,s.t,Math.atan2(center(n.z+4)-center(n.z-4),8)+(n.heading<0?Math.PI:0));
     if(s.route>=3200)checkpoint(s,1,'Punto de control · El astillero');
     if(s.route>=6400)checkpoint(s,2,'Punto de control · Último tramo del canal');

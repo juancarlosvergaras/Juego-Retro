@@ -48,18 +48,19 @@
   return Object.assign(n,{w:50,h:26,maxHp:FLY.hp*difficulty,hp:FLY.hp*difficulty,state:'fly',stateAge:0,wait:.9,age:0,shots:0,tilt:0,seed:id.length+x%7});
  }
  function updateDrone(s,n,p,e,dt,emit,i){
+  const floor=n.base??FLOOR,room=n.reach??FLY.hover;
   n.hit=Math.max(0,(n.hit||0)-dt);n.flash=Math.max(0,(n.flash||0)-dt);n.age+=dt;
   if(n.hp<=0){
    if(n.crashed){n.death=Math.max(0,n.death-dt);return;}
    // Cae girando y revienta contra el asfalto.
-   n.death=.8;n.vy=(n.vy||0)+760*dt;n.y+=n.vy*dt;n.x+=(n.vx||0)*dt;n.tilt+=n.facing*7*dt;if(n.y>=FLOOR){n.y=FLOOR;n.crashed=true;n.death=.25;blast(e,n.x,FLOOR-8,54);N.area(s.enemies.filter(q=>q!==n),n.x,FLOOR-10,60,2);emit(s,'crash',{x:n.x});}return;
+   n.death=.8;n.vy=(n.vy||0)+760*dt;n.y+=n.vy*dt;n.x+=(n.vx||0)*dt;n.tilt+=n.facing*7*dt;if(n.y>=floor){n.y=floor;n.crashed=true;n.death=.25;blast(e,n.x,floor-8,54);N.area(s.enemies.filter(q=>q!==n),n.x,floor-10,60,2);emit(s,'crash',{x:n.x});}return;
   }
   if(n.frozen>0){n.frozen=Math.max(0,n.frozen-dt);return;}
   dt*=n.sticky>0?.45:1;n.stateAge+=dt;n.wait-=dt;const dx=p.x-n.x,near=Math.abs(dx)<700&&!(p.cloak>0);n.alert=near;n.awareness=near?'sight':null;
-  const side=n.side??=Math.sign(n.x-p.x)||1,tx=p.x+side*(FLY.side+i%2*58),ty=FLOOR-FLY.hover-i%2*26+Math.sin(n.age*2.6+n.seed)*7,k=n.state==='lock'?.25:1;
+  const side=n.side??=Math.sign(n.x-p.x)||1,tx=p.x+side*(FLY.side+i%2*58),ty=floor-room-i%2*26+Math.sin(n.age*2.6+n.seed)*7,k=n.state==='lock'?.25:1;
   if(near){const vx=clamp((tx-n.x)*1.9,-230,230)*k*tune('enemies.speed');n.vx+=(vx-n.vx)*Math.min(1,dt*4);n.x+=n.vx*dt;n.y+=clamp((ty-n.y)*2.2,-160,160)*dt;n.facing=dx<0?-1:1;}else n.vx*=1-Math.min(1,dt*3);
   n.tilt+=(clamp(n.vx/900,-.22,.22)-n.tilt)*Math.min(1,dt*6);
-  if(n.state==='fly'){if(near&&n.wait<=0&&Math.abs(dx)<330&&n.y>FLOOR-270){n.state='lock';n.stateAge=0;n.aim=null;emit(s,'drone',{act:'lock',x:n.x});}}
+  if(n.state==='fly'){if(near&&n.wait<=0&&Math.abs(dx)<330&&n.y>floor-270){n.state='lock';n.stateAge=0;n.aim=null;emit(s,'drone',{act:'lock',x:n.x});}}
   else if(n.state==='lock'){if(n.stateAge<FLY.lock-FLY.hold||!n.aim)n.aim={x:p.x,y:p.y-24};if(n.stateAge>=FLY.lock){n.state='fire';n.stateAge=0;n.shots=0;}}
   else{if(n.stateAge>=n.shots*.13&&n.shots<3){const m=muzzle(n),a=Math.atan2(n.aim.y-m.y,n.aim.x-m.x),v=350*tune('enemies.bullet');e.bullets.push({x:m.x,y:m.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:2,enemy:true,fromSoldier:true});n.shots++;n.flash=.1;emit(s,'streetSound',{name:'rifle',x:n.x,gain:.6});}
    if(n.stateAge>.6){n.state='fly';n.wait=FLY.rest*tune('enemies.reload');n.aim=null;n.side=-n.side;}}

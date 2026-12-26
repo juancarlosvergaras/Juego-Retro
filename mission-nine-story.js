@@ -20,6 +20,9 @@
     {id:'mines',who:VEGA,text:'Minas en el canal. Dispárales de lejos o salta por encima con las rampas.',when:c=>river(c)&&c.mine,until:left},
     {id:'stern',who:VEGA,text:'¡Contacto por popa! El torpedo da la vuelta solo y los busca.',when:c=>river(c)&&c.stern,until:left},
     {id:'air',who:VEGA,text:'Vienen por aire. El torpedo no vuela: usa los cañones.',when:c=>river(c)&&c.air,until:left},
+    {id:'supply',who:VEGA,text:'Cajas con luz verde: la cruz repara el casco y el rayo llena el turbo. Pásales por encima.',when:c=>river(c)&&c.supply,until:left},
+    {id:'vigia',who:VEGA,text:'Torres de vigía en la orilla. Un par de ráfagas y se callan.',when:c=>river(c)&&c.vigia,until:left},
+    {id:'fuel',who:VEGA,text:'Balsas de combustible. Revienta una cuando tenga una lancha al lado.',when:c=>river(c)&&c.fuel,until:left},
     {id:'hurt',who:VEGA,text:'El casco no aguanta mucho más. Suelta el acelerador y esquiva, Cap.',when:c=>river(c)&&c.hull<=35},
     {id:'closed',who:JEFE,text:'Atención, hidroplano. El río está cerrado por obras. Dé la vuelta usted o se la doy yo.',when:c=>river(c)&&c.route>3350,until:left},
     {id:'closedCap',who:CAP,text:'Tengo una cita con su palanca. No le quito mucho tiempo.',when:c=>river(c)&&c.route>3350,after:'closed',until:left},
@@ -33,6 +36,7 @@
     {id:'crateVega',who:VEGA,text:'… Pues que vengan a buscarme en persona. La torre, Cap. Primero la gente.',when:sunk,after:'crateName'},
     {id:'aboard',who:VEGA,text:'Estás a bordo. El mando de las compuertas está en la cima: cuatro escaleras.',when:deck(0)},
     {id:'work',who:JEFE,text:'Cuarenta años de puerto. ¿Sabe cuántas cajas clavé para ellos? Nunca pregunté qué respiraba adentro.',when:deck(1),until:c=>c.bossActive||over(c)},
+    {id:'leak',who:VEGA,text:'Hay fugas de vapor en la cubierta. Dispárale a la válvula roja y se cierran.',when:c=>c.rig&&c.leak,until:c=>c.bossActive||over(c)},
     {id:'nine',who:JEFE,text:'La nueve la clavé yo. Le hice los agujeros para que respirara. De nada.',when:deck(2),until:c=>c.bossActive||over(c)},
     {id:'nineCap',who:CAP,text:'Se agradece. Vengo a devolverle los clavos.',when:deck(2),after:'nine',until:c=>c.bossActive||over(c)},
     {id:'water',who:VEGA,text:'El nivel baja rápido. El segundo barco ya toca fondo. ¡Abre esas compuertas, Cap!',when:deck(3),until:c=>c.bossActive||over(c)},
@@ -53,7 +57,7 @@
       {text:'Arriba, el Cénit da la orden que ya nadie firma. Vega abre el hangar. «Hay dos aviones, Cap. Esta vez no te dejo en la puerta».'}];
   }
   const config={briefing,beats,eyebrow:'MISIÓN 09 · MAREA DE HIERRO · DELTA INDUSTRIAL',scenes:'nine',startLabel:'Soltar amarras',
-    ambient:/^(startCap|startVega|mines|stern|air|hurt|closed|closedCap|convoy|work|nine|nineCap|water)$/,series:/^(start|closed|work|nine)/,
+    ambient:/^(startCap|startVega|mines|stern|air|supply|vigia|fuel|leak|hurt|closed|closedCap|convoy|work|nine|nineCap|water)$/,series:/^(start|closed|work|nine)/,
     finale:{label:'Marea de hierro · Rumbo al Cénit',theme:'marea',script:finaleScript},
     epilogue:'El Contramaestre se queda sentado junto a la palanca, con el casco en las manos. La caja 13 baja vacía por el río, y su etiqueta ya no le sirve a nadie.'};
   const api={briefing,beats,config,finale,finaleScript,mount:host=>root.ArcadeMissionOneStory?.mount(host,config)};

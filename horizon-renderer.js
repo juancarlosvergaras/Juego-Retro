@@ -5,7 +5,7 @@
   const Sky=typeof module!=='undefined'&&module.exports?require('./cenit-stage'):root.ArcadeCenitStage;
   const Art=typeof module!=='undefined'&&module.exports?require('./cenit-art'):root.ArcadeCenitArt;
   const {clamp,mix}=M,TAU=Math.PI*2;
-  const paths={fleet:'assets/sprites/cenit-flota.webp',airFire:'assets/sprites/cenit-fuego-8.webp',exhaust:'assets/sprites/delta-propulsores-8.webp',mine:'assets/sprites/mina-delta-8.webp',timber:'assets/sprites/texturas-delta.webp',buoy:'assets/sprites/boyas-delta-2.webp',flagship:'assets/sprites/patrullera-insignia-2.webp',delta:'assets/worlds/delta-de-hierro.webp',sky:'assets/worlds/cielo-cenit.webp',terrain:'assets/worlds/archipielago-cenit.webp',hull:'assets/sprites/hidroplano-popa.webp',portraits:'assets/sprites/vehiculos-horizonte.webp'};
+  const paths={bridge:'assets/sprites/puente-delta.webp',lookout:'assets/sprites/vigia-delta.webp',floaters:'assets/sprites/flotantes-delta.webp',barge:'assets/sprites/gabarra-delta.webp',fleet:'assets/sprites/cenit-flota.webp',airFire:'assets/sprites/cenit-fuego-8.webp',exhaust:'assets/sprites/delta-propulsores-8.webp',mine:'assets/sprites/mina-delta-8.webp',timber:'assets/sprites/texturas-delta.webp',buoy:'assets/sprites/boyas-delta-2.webp',flagship:'assets/sprites/patrullera-insignia-2.webp',delta:'assets/worlds/delta-de-hierro.webp',sky:'assets/worlds/cielo-cenit.webp',terrain:'assets/worlds/archipielago-cenit.webp',hull:'assets/sprites/hidroplano-popa.webp',portraits:'assets/sprites/vehiculos-horizonte.webp'};
   Object.assign(paths,Art?.paths);
   const palettes={
     hero:['#183440','#23727a','#61ac9c','#d5d2ad','#faf0c7','#dc7d38','#ffd176'],
@@ -470,6 +470,7 @@
         }else if(!s.awards.has(o.id))mine(o,s);
       }
       for(const o of s.mines||[])mine(o,s);
+      root.ArcadeDeltaFx?.traffic({s,ctx,images,M,t:s.t,view:(x,y,z)=>view(cam,x,y,z),project:p=>project(cam,p),push:q=>queue.push(q),lens:()=>cam.lens});
       if(s.crate&&images.flagship)floating(s.crate,5.4,(x,y,k)=>{
         ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(s.t*1.7)*.12);ctx.drawImage(images.flagship,57,83,67,50,-33.5*k,-37*k,67*k,50*k);ctx.restore();
         ctx.fillStyle='#c4eee2';ctx.fillRect(x-40*k,y+6*k,80*k,Math.max(1,3*k));
@@ -713,7 +714,7 @@
     // Abordaje: el plano del muelle se acerca hasta coincidir con la cubierta mientras aparece
     // la escena jugable, que es la misma pintura. El cazador salta de una a otra.
     function board(s){
-      const rig=root.ArcadeOilRig,r=s.rig,W=ctx.canvas.width,H=ctx.canvas.height,k=W/640,c=rig.camera(r),t=rig.ARRIVAL-r.arrival;
+      const rig=root.ArcadeOilRig,r=s.rig,W=ctx.canvas.width,H=ctx.canvas.height,k=W/rig.VIEW.w,c=rig.camera(r),t=rig.ARRIVAL-r.arrival;
       const from=dock(s,W,H),scene=Stage.boarding(t,from.boat,{x:r.p.x,y:r.p.y}),frame=Stage.framing(from.frame,{k,x:-c.x*k,y:-c.y*k},scene.zoom);
       if(scene.deck<1)render(s,zoomed(from.camera,from.frame,frame));
       if(scene.deck>0){

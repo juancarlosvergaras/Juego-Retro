@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const rig=root.ArcadeOilRig,animation=root.ArcadeSoldierAnimation;
-  const paths={rigBackdrop:'assets/worlds/delta-torre-petrolera.webp',crew:'assets/sprites/delta-cubierta.webp',
+  const paths={rigProps:'assets/sprites/torre-objetos.webp',drone:'assets/sprites/dron-asalto.webp',rigBackdrop:'assets/worlds/delta-torre-petrolera.webp',crew:'assets/sprites/delta-cubierta.webp',
     foreman:'assets/sprites/delta-contramaestre.webp',fall:'assets/sprites/delta-contramaestre-caida-8.webp',patrol:'assets/sprites/delta-patrulleras.webp',
     danger:'assets/sprites/torre-peligros-8.webp',steam:'assets/sprites/vapor-torre-8.webp',desk:'assets/sprites/mando-compuertas-v2-8.webp',
     gate:'assets/sprites/compuerta-delta-3.webp',river:'assets/worlds/delta-de-hierro.webp',convoy:'assets/sprites/barcos-convoy-8.webp',heli:'assets/sprites/helicoptero-piezas-v1.webp'};
@@ -115,7 +115,7 @@
   }
   // Encuadre de la escena final: de la cubierta al plano general, vuelta a la cubierta y subida.
   function finalFrame(s,scene,w,h){
-    const r=s.rig,k=w/640,cx=clamp((scene.hero.aboard?Stage.DESK-30:scene.hero.x)-320,0,89),cy=r.cam+(-57-r.cam)*scene.camera.rise;
+    const r=s.rig,V=rig.VIEW.w,k=w/V,cx=clamp((scene.hero.aboard?Stage.DESK-30:scene.hero.x)-V/2,0,729-V),cy=r.cam+(-57-r.cam)*scene.camera.rise;
     const far=k*Stage.WIDE.zoom;
     return Stage.framing({k,x:-cx*k,y:-cy*k},{k:far,x:w/2-Stage.WIDE.x*far,y:h/2-Stage.WIDE.y*far},scene.camera.wide);
   }
@@ -144,14 +144,14 @@
     c.setTransform(1,0,0,1,0,0);c.fillStyle='rgba(255,176,104,.1)';c.fillRect(0,0,w,h);c.restore();
   }
   function draw(c,s,im,{frame=null,hero}={}){
-    const r=s.rig,p=r.p,{width:w,height:h}=c.canvas,{x:cx,y:cy}=rig.camera(r),k=w/640;
+    const r=s.rig,p=r.p,{width:w,height:h}=c.canvas,{x:cx,y:cy}=rig.camera(r),k=w/rig.VIEW.w,fx=root.ArcadeDeltaFx;
     const ending=s.ending>=0&&Stage?Stage.ending(s.ending,s.exit):null;
     const f=frame||(ending?finalFrame(s,ending,w,h):{k,x:-cx*k,y:-cy*k}),view={left:-f.x/f.k,right:(w-f.x)/f.k,top:-f.y/f.k,bottom:(h-f.y)/f.k};
     c.save();c.imageSmoothingEnabled=false;c.setTransform(1,0,0,1,0,0);
     if(ending){c.fillStyle='#0b1c26';c.fillRect(0,0,w,h);}
     c.setTransform(f.k,0,0,f.k,f.x,f.y);
     // De lejos la pintura se reduce: sin suavizar, los reflejos del agua parpadean.
-    c.imageSmoothingEnabled=f.k<1;c.drawImage(im.rigBackdrop,-563,-57,1863,1242);c.imageSmoothingEnabled=false;
+    c.imageSmoothingEnabled=f.k<1;c.drawImage(fx.backdrop(im.rigBackdrop,c.canvas.ownerDocument),-563,-57,1863,1242);c.imageSmoothingEnabled=false;
     if(ending?.cenit.visible&&im.portraits){
       const q=ending.cenit;c.save();c.globalAlpha=q.alpha;c.drawImage(im.portraits,512,407,512,240,q.x-150,q.y-70,300,141);
       c.globalAlpha=q.alpha*(.35+.3*Math.sin(s.ending*5)**2);c.fillStyle='#b58cff';for(const [x,y] of [[-7,22],[-104,33],[-73,41],[60,41],[96,34]])c.fillRect(q.x+x-4,q.y+y-14,8,8);c.restore();
@@ -160,7 +160,7 @@
     for(const l of rig.ladders)ladder(c,l);
     s.corner?.(c);
     if(im.desk)c.drawImage(im.desk,(ending?.lever||0)*84,0,84,60,Stage.DESK-34,Stage.ROOF-48,67,48);
-    if(!ending)danger(c,r,s,im);
+    fx.works(c,s,im);if(!ending&&!frame){danger(c,r,s,im);fx.guide(c,s);}
     for(const n of r.guards){
       if(!root.ArcadeEnemySpecialists.drawRam(c,n,im.ramHit)&&!root.ArcadeEnemySpecialists.draw(c,n,im))
         root.ArcadeMissionKit.drawEnemy(c,n,im.enemy);
@@ -177,6 +177,7 @@
       c.fillStyle='#332d27';c.fillRect(q.x-3,q.y-3,7,7);c.fillStyle='#b8bd70';c.fillRect(q.x-2,q.y-2,4,3);
     }else{c.strokeStyle=q.enemy?'#fa965b':'#ffdb81';c.lineWidth=2;c.beginPath();c.moveTo(q.x,q.y);c.lineTo(q.x-q.vx*.018,q.y-q.vy*.018);c.stroke();}}
     for(const q of r.effects){c.fillStyle=q.color;c.fillRect(q.x,q.y,3,2);}
+    if(!ending&&!frame)fx.light(c,s,k,rig.VIEW.w,rig.VIEW.h);
     if(ending)passage(c,s,ending,im,w,h);
     if(ending?.dark>0){c.setTransform(1,0,0,1,0,0);c.fillStyle='rgba(5,8,13,'+ending.dark.toFixed(3)+')';c.fillRect(0,0,w,h);}
     c.restore();

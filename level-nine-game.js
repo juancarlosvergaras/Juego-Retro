@@ -86,7 +86,7 @@
   const code=!s.rig||choice==='hook'?'KeyE':choice==='power'?'KeyG':choice==='kick'||strikes?'KeyL':'KeyG';
   if(down&&playable())press(code);else for(const id of ['KeyE','KeyG','KeyL'])keys.delete(id);
  }
- const zoom=()=>canvas.width/640;
+ const zoom=()=>canvas.width/Rig.VIEW.w;
  pointer=window.ArcadeMouseAim?.bind(canvas,{enabled:playable,settings:()=>window.ArcadeControls?.pointer?.()||{aim:'free'},
   toWorld:at=>{if(!s.rig)return at;const c=Rig.camera(s.rig);return{x:at.x/zoom()+c.x,y:at.y/zoom()+c.y};},
   onPrimary(ev){ev.preventDefault?.();canvas.focus({preventScroll:true});canvas.setPointerCapture?.(ev.pointerId);firePointers.add('mouse');queue.add('fire');},
@@ -114,6 +114,7 @@
   story.update({playing:!opening()&&!ending(),rig:!!r&&!boarding(),deck:r?r.deck:-1,route:s.route,hull:s.hp,
    mine:!r&&(s.mines?.length>0||World.items.some(o=>o.kind==='mine'&&o.z>s.route+30&&o.z<s.route+230)),
    stern:s.rivals.some(n=>n.origin==='aft'&&!n.airborne&&n.hp>0&&n.z<s.route),air:s.rivals.some(n=>n.airborne&&n.hp>0),
+   ...(!r&&!opening()?window.ArcadeDeltaTraffic.near(s,World):{}),leak:!!r&&!boarding()&&r.deck>0&&r.deck<4&&window.ArcadeRigWorks.LEAKS.some(([d],i)=>d===r.deck&&!r.works?.gone.includes('leak-'+i)),
    flagship:!!lead&&lead.hp>0&&lead.z-s.route<150,flagshipHalf:!!lead?.fury&&lead.hp>0,flagshipDown:!!s.sunk,
    bossActive:!!boss?.active&&boss.hp>0,half:!!boss?.rage&&boss.hp>0,bossDown:!!boss?.active&&boss.hp<=0,
    opened:s.ending>=Stage.CUES.open,passing:s.ending>=Stage.CUES.boats+3.4,cenit:s.ending>=Stage.CUES.cenit},dt);
@@ -131,6 +132,8 @@
   if(hits[ev.type]){const [name,gain]=hits[ev.type];audio.play(name,{gain});}
   if(ev.type==='weaponSound')audio.play(ev.sound,ev.source?ArcadeSoundEvents.spatial(ev.source,p):{gain:.4});
   if(ev.type==='notice'||ev.type==='radio')notify(ev.text);
+  if(ev.type==='supply'||ev.type==='locker'||ev.type==='valve'){notify(ev.text);audio.play(ev.type==='valve'?'steelTear':ev.kind==='turbo'?'reload':'heal',{gain:.4});if(ev.type==='locker')save();}
+  if(ev.type==='fuel')shake(.45);if(ev.type==='hiss')audio.play('cryo',{gain:.3});if(ev.type==='droneGun')audio.play('rifle',{gain:.25});if(ev.type==='droneCall'){audio.play('drone',{gain:.35});notify('Dron de asalto · Muévete cuando el láser se quede fijo');}
   if(ev.type==='board'){clear();step(s.rig);cabin.leave();audio.loop('jeep',0);audio.play('splash',{gain:.62});save();}
   if(ev.type==='departed')save();
   if(ev.type==='flagship'){presentation?.intro('LA INSIGNIA','Huye río abajo con la caja 13');audio.play('distant',{gain:.4});}
@@ -197,12 +200,12 @@
  const volleys={fan:'Abanico · Pasa entre las balas.',burst:'Ráfaga · No dejes de moverte.',mines:'Suelta minas · Dispárales o rodéalas.'};
  function context(){
   if(noticeAge>0)return notice;
-  if(s.rig){const b=s.rig.boss;if(b.active)return b.hp<=0?'El Contramaestre se rinde.':hints[b.move]||'Recupera el aliento: es el momento de atacar.';return s.rig.deck<4?'↑ Escalera amarilla · E granada':'El mando de las compuertas está ahí.';}
+  if(s.rig){const b=s.rig.boss;if(b.active)return b.hp<=0?'El Contramaestre se rinde.':hints[b.move]||'Recupera el aliento: es el momento de atacar.';return s.rig.deck<4?'↑ Escalera amarilla · Los barriles estallan · La válvula roja corta el vapor':'El mando de las compuertas está ahí.';}
   const lead=leader();if(lead)return volleys[lead.move]||'Apunta a la popa de la insignia.';
   if(World.approachRig(s.route)>0)return'Atraque asistido';
   if(s.route<900)return'Clic dispara · Clic derecho torpedo · Espacio turbo';
   if(s.rivals.some(n=>n.hp>0&&n.airborne))return'Contacto aéreo · Usa los cañones';
-  return s.hp<=35?'Casco dañado · Esquiva':'Sigue el canal · Las rampas saltan las minas';
+  return s.hp<=35?'Casco dañado · Esquiva':'Sigue el canal · La cruz repara el casco y el rayo llena el turbo';
  }
  function bossBar(){const b=s.rig?.boss,lead=leader(),unit=b?.active?b:lead,bar=$('boss-fill').parentElement;$('boss-hud').hidden=!unit||ending();if(!unit)return;
   const name=unit===b?'JEFE · EL CONTRAMAESTRE':'PATRULLERA INSIGNIA · CAJA 13',max=Math.ceil(unit.maxHp),hp=Math.max(0,Math.ceil(unit.hp));$('boss-title').textContent=name;$('boss-value').textContent=hp+' / '+max;$('boss-fill').style.width=100*unit.hp/unit.maxHp+'%';bar.setAttribute('aria-label',unit===b?'Vida del Contramaestre':'Vida de la patrullera insignia');bar.setAttribute('aria-valuemax',max);bar.setAttribute('aria-valuenow',hp);}
@@ -217,7 +220,7 @@
   const guided=opening()||boarding()||ending();host.classList.toggle('road-cinematic',guided);const view=s.rig?null:cabinView();
   hud.update(locked());dock();wheel.update(p.form,true,locked(),p.zombieUnlocked,p.formCooldown,p.robotUnlocked,p.tankUnlocked,p.fighterUnlocked,p.heroUnlocked);if(view)cabin.update(view);else cabin.leave();
   const r=s.rig,info=missionProgress(),sunk=count('patrol-')+count('flagship'),air=count('air-');
-  $('stars-two').textContent=r?count('rig-guard-')+' / 7 guardias':sunk+(sunk===1?' hundida':' hundidas')+' · '+air+(air===1?' derribo':' derribos');
+  $('stars-two').textContent=r?count('rig-guard-')+' / '+Rig.GUARDS+' guardias':sunk+(sunk===1?' hundida':' hundidas')+' · '+air+(air===1?' derribo':' derribos');
   $('region-two').textContent=r?'Torre petrolera · '+decks[r.deck]:s.route>World.riverLength-450?'Torre · Atraque':['Delta · Aguas abiertas','Astillero · Canal estrecho','Torre · Aproximación'][Math.min(2,s.checkpoint)];
   $('route-two').value=info?info.value*100:ending()?100:0;$('distance-two').textContent=r?'CUBIERTA '+(r.deck+1)+' / 5':Math.round(s.speed*1.9)+' KM/H';
   $('context-two').textContent=context();$('state').textContent=r?ArcadeZombieForm.label(p.form):'Hidroplano';$('hook-status').textContent=r?p.form==='soldier'?'E · GRANADA / F · JETPACK':'E · GRANADA / T · CAMBIAR FORMA':'CLIC DERECHO · TORPEDO / ESPACIO · TURBO';bossBar();
@@ -226,7 +229,7 @@
  function drawPilot(c,pose){ArcadeOilArt.player(c,{p:{...p,...pose,x:0,y:0,aim:{x:pose.facing||1,y:0},transform:0},gear:{e},crouch:false},images,{grace:0});}
  function image(id,path){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{images[id]=img;ArcadeLoading.step();resolve();};img.onerror=()=>reject(Error(path));img.src=path;});}
  function loadLevel(){if(loaded)return Promise.resolve(true);if(loading)return loading;
-  const river=['delta','portraits','sky','hull','exhaust','mine','flagship','timber','buoy'].map(id=>[id,Lens.paths[id]]),art=[...river,...Object.entries(ArcadeOilArt.paths)];
+  const river=['bridge','lookout','floaters','barge','airFire','delta','portraits','sky','hull','exhaust','mine','flagship','timber','buoy'].map(id=>[id,Lens.paths[id]]),art=[...river,...Object.entries(ArcadeOilArt.paths)];
   ArcadeLoading.begin(art.length+ArcadeRigInterface.list(p).length,loadLevel);
   loading=Promise.all([ArcadeRigInterface.load(images,p,()=>ArcadeLoading.step()),...art.map(([id,path])=>image(id,path))]).then(()=>{
    renderer=Lens.create(ctx,images,{pilot:drawPilot});wheel.setSprites(images.soldier,SOLDIER_V2_FRAMES[0][0],images.wolf,ACTION_FRAMES.wolf[0][7]);

@@ -11,6 +11,9 @@
   const powerSystem=node?require('./powers'):root.ArcadePowers;
   const soldiers=node?require('./enemies'):root.ArcadeEnemies;
   const encounter=node?require('./encounter'):root.ArcadeEncounter;
+  const Works=node?require('./rig-works'):root.ArcadeRigWorks;
+  // Trozo de torre que se ve: más cerca que el río, para que la gente no quede pequeña.
+  const VIEW={w:560,h:315,rise:193,floor:580};
   // El fusil y su munición con los que se sube a la torre.
   function reinforce(inv,retry){
     if(!inv.owned.includes(5))inv.owned.push(5);
@@ -61,7 +64,7 @@
   const Stage=node?require('./delta-stage'):root.ArcadeDeltaStage,ARRIVAL=Stage.BOARD;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const floors=[805,670,541,412,296];
-  function camera(r){return {x:Math.round(clamp(r.p.x-320,0,89)),y:Math.round(r.cam)};}
+  function camera(r){return {x:Math.round(clamp(r.p.x-VIEW.w/2,0,729-VIEW.w)),y:Math.round(r.cam)};}
   const platforms=floors.map((y,i)=>({id:i,x:[0,48,34,61,14][i],y,w:[729,635,660,612,701][i],kind:i?'deck':'ground',thickness:12}));
   const ladders=[165,559,207,464].map((x,i)=>({id:i,x,top:floors[i+1],bottom:floors[i],rungSpacing:9}));
   const steps={barrel:{label:'Barril rodante',wind:.79,act:.63},wrench:{label:'Llave búmeran',wind:.63,act:.68},
@@ -69,7 +72,8 @@
     // Solo con media vida: abre tres válvulas de la cubierta y hay que ponerse entre los chorros.
     steam:{label:'Válvulas de vapor',wind:1.15,act:1.35}};
   const names=['barrel','wrench','rush','stomp','crane'],furious=['steam',...names],VENT=112,STEAM=118;
-  const posts=[[0,396,'rifle'],[1,400,'knife'],[1,620,'rifle'],[2,356,'rifle'],[2,135,'knife'],[3,542,'rifle'],[3,292,'rifle']];
+  const posts=[[0,396,'rifle'],[1,400,'knife'],[1,620,'rifle'],[2,356,'rifle'],[2,135,'knife'],[3,542,'rifle'],[3,292,'rifle'],
+    [0,600,'rifle'],[1,180,'rifle'],[2,560,'knife'],[3,440,'knife']];
   function guard(post,index,difficulty){
     const [deck,x,kind]=post,hp=Math.ceil(3*difficulty);
     const n=soldiers.createSoldier({x,y:floors[deck],floor:deck,ground:platforms[deck],kind,grenadier:index===3},index);
@@ -105,7 +109,7 @@
     const guards=posts.map((post,i)=>guard(post,i,difficulty)).filter(n=>n.deck>=deck);
     const max=Math.ceil(140*bossScale);
     return {p,deck,guards,shots:[],hazards:[],effects:[],gun:0,grenade:0,trigger:false,throwHeld:false,crouch:false,
-      cam:clamp(p.y-220,16,535),arrival:checkpoint===3?ARRIVAL:0,
+      works:Works.fresh(),drones:[],cam:clamp(p.y-VIEW.rise,16,VIEW.floor),arrival:checkpoint===3?ARRIVAL:0,
       boss:{id:'contramaestre',x:615,y:floors[4],face:-1,hp:max,max,maxHp:max,active:deck===4,move:null,age:0,rest:1.15,available:[],count:0,flash:0,defeat:0}};
   }
   function effects(r,x,y,color,count){
@@ -282,13 +286,14 @@
       n.guardPost=Math.abs(p.y-floors[n.deck])>40;
       n.holdDeck=true;
     }
-    e.enemies=r.boss.active&&r.boss.hp>0?[...r.guards,r.boss]:r.guards;
+    r.drones??=[];e.enemies=[...r.guards,...r.drones,...r.boss.active&&r.boss.hp>0?[r.boss]:[]];
     r.boss.w=59;r.boss.h=81;
     e.streetTargets=r.hazards.filter(h=>h.kind==='barrel'&&h.life>0).map(h=>({x:h.x-13,y:h.y-13,w:26,thickness:26,
-      impact(){h.hp-=3;if(h.hp<=0)h.life=0;}}));
-    const message=combat.update(e,p,move,dt,platforms,powers,profile,{left:0,right:729,top:r.cam,bottom:r.cam+360},
+      impact(){h.hp-=3;if(h.hp<=0)h.life=0;}})).concat(Works.targets(s,r,e,p,helpers));
+    const message=combat.update(e,p,move,dt,platforms,powers,profile,{left:0,right:729,top:r.cam,bottom:r.cam+VIEW.h},
       (source,sound)=>s.events.push({type:'weaponSound',sound,source}));
     if(message)s.events.push({type:'notice',text:message});
+    Works.update(s,r,e,p,dt,helpers);
     for(const n of r.guards)if(n.hp<=0)helpers.award(s,n.id,165);
     if(r.boss.active&&r.boss.hp<=0&&!r.boss.defeat)beginDefeat(s,r,helpers);
     if(i.special&&!r.throwHeld&&r.grenade<=0){
@@ -307,7 +312,7 @@
     s.hp=100*e.hp/e.maxHp;
     if(e.dead&&s.phase==='play'){s.phase='lost';s.reason='Cap ha caído en la plataforma.';s.events.push({type:'lost'});}
     for(const f of r.effects){f.life-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=130*dt;}r.effects=r.effects.filter(f=>f.life>0);
-    r.cam+=(clamp(p.y-220,16,535)-r.cam)*(1-Math.exp(-dt*7));
+    r.cam+=(clamp(p.y-VIEW.rise,16,VIEW.floor)-r.cam)*(1-Math.exp(-dt*7));
   }
   function hand(r){
     const p=r.p;
@@ -319,6 +324,6 @@
     const p=r.p,h=hand(r),a=p.aim||{x:p.facing,y:0};
     return {x:p.x+h.x*p.facing+a.x*15+a.y*p.facing*5,y:p.y+h.y+a.y*15-a.x*p.facing*5};
   }
-  const api={reinforce,ARRIVAL,VENT,STEAM,rescaleBoss,equip,saveLoadout,hand,muzzle,camera,create,restoreGuards,update,floors,platforms,ladders,steps,collapseFrame};
+  const api={VIEW,GUARDS:posts.length,reinforce,ARRIVAL,VENT,STEAM,rescaleBoss,equip,saveLoadout,hand,muzzle,camera,create,restoreGuards,update,floors,platforms,ladders,steps,collapseFrame};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeOilRig=api;
 })(typeof window!=='undefined'?window:globalThis);

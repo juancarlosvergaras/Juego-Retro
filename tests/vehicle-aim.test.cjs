@@ -91,7 +91,7 @@ test('los guardias mantienen su cubierta bajo fuego y al reanudar una partida an
   const s=rig();s.god=true;
   for(let j=0;j<900;j++)W.update(s,{fire:true},dt);
   const guards=s.rig.guards.filter(n=>n.deck>0);
-  assert.equal(guards.length,6);
+  assert.equal(guards.length,9);
   for(const n of guards)assert.equal(n.ground,Rig.platforms[n.deck]);
   const save=W.snapshot(s),guard=save.rig.guards.find(n=>n.deck===2);
   Object.assign(guard,{grounded:true,ground:Rig.platforms[0],y:Rig.platforms[0].y});

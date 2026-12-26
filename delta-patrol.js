@@ -157,7 +157,7 @@
     const active=s.rivals.filter(n=>n.hp>0);
     const target=input.aim?active.find(n=>n.id===input.aim.id):
       active.filter(n=>n.z>p.z+5&&n.z-p.z<175&&(n.airborne||Math.abs(n.lane-s.lane)<13)).sort((a,b)=>a.z-b.z)[0];
-    s.aim=target?lead(p,target,s,center):input.aim||null;
+    s.aim=target?lead(p,target,s,center):input.aim||water.pick?.(s)||null;
     if(input.fire&&s.gun<=0)fireAt(s,s.aim||{x:p.x+150*Math.sin(p.yaw),y:1,z:p.z+150*Math.cos(p.yaw)});
     if(input.special&&s.missile<=0){
       const target=active.filter(n=>!n.airborne&&Math.abs(n.z-p.z)<270).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
@@ -183,7 +183,7 @@
       const hit=active.find(n=>n.hp>0&&!(n.airborne&&b.kind==='torpedo')&&Math.abs(b.z-n.z)<5.9&&Math.abs(b.x-n.x)<(n.boss?6.4:4.5)&&Math.abs(b.y-n.y)<(n.boss?6:3.7));
       if(hit){b.life=0;hit.hp-=b.damage;hit.flash=.18;
         if(hit.hp<=0&&hit.boss){hit.hp=0;hit.sink=0;sinkFlagship(s,hit,burst,false);award(s,'flagship',types.flagship.points);}
-        else if(hit.hp<=0){hit.sink=0;burst(s,hit,'#ffaf69',15);s.events.push({type:'blast'});award(s,hit.id,spec(hit).points);}}
+        else if(hit.hp<=0){hit.sink=0;water.boom?.(s,hit.x,hit.y+2,hit.z);burst(s,hit,'#ffaf69',15);s.events.push({type:'blast'});award(s,hit.id,spec(hit).points);}}
     }
     s.shots=s.shots.filter(b=>b.life>0);
     s.rivals=s.rivals.filter(n=>n.boss?!(n.sink>2):!(n.sink>.85)&&n.z>s.route-115&&n.age<(n.airborne?10:n.origin==='aft'?13:18));

@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T212505Z
+
+Fuga del Sol suma al Tábano, un helicóptero subjefe sobre el viaducto, once rampas que hacen volar el coche y un coupé que frena en seco y baraja sus ataques. Pasaron las 1.425 pruebas y se verificaron los 725 archivos públicos. [Cambios y verificación](releases/20261226T212505Z.md).
+
 ## Publicado en Mac mini · 20261226T211806Z
 
 Distrito Quimera suma el Lote 10 como subjefe, jefes que barajan sus ataques, cámara que encuadra al jefe y rótulos que explican cada objeto de la calle. Pasaron las 1.416 pruebas y se verificaron los 722 archivos públicos. [Cambios y verificación](releases/20261226T211806Z.md).

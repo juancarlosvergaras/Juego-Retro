@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T213614Z
+
+Puerto Cobalto suma tres subjefes, tiradores que se delatan con un láser, un gancho de grúa que se rompe de un tiro y un Leviatán que mezcla sus ataques. Pasaron las 1.443 pruebas y se verificaron los 730 archivos públicos. [Cambios y verificación](releases/20261226T213614Z.md).
+
 ## Publicado en Mac mini · 20261226T213000Z
 
 El Expreso 13 suma al Estibador 6 en el patio de vías, frenos de emergencia que clavan el tren, carros que ruedan de una patada y un Hollín que baraja sus ataques. Pasaron las 1.433 pruebas y se verificaron los 730 archivos públicos. [Cambios y verificación](releases/20261226T213000Z.md).

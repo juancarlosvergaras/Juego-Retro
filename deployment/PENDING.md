@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T161342Z
+
+Misión 03 con pasarelas apoyadas, pájaros con trayectoria propia, letrero GO y batalla de fondo. Misión 04 con el Buitre, un helicóptero subjefe, y una moto que recula más deprisa. Pasaron las 1.348 pruebas y se verificaron los 676 archivos públicos. [Cambios y verificación](releases/20261226T161342Z.md).
+
 ## Publicado en Mac mini · 20261226T155523Z
 
 Correcciones de la primera evaluación de El umbral del rey: enemigo del cuchillo, golpes a los vehículos, granadas enemigas, letrero de salida y rayo a contraluz. Pasaron las 1.333 pruebas y se verificaron los 673 archivos públicos. [Cambios y verificación](releases/20261226T155523Z.md).

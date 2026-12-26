@@ -49,11 +49,15 @@ test('submerged shots leave the pictured barrel, palm or eyes in both directions
   }
  }
 });
-test('explicit aim keeps its world direction and changing aim does not move the submarine barrel',()=>{
- const g=game({started:true,x:920,y:450},'tank');tick(g,.45,{up:true,right:true});
- const before={...require('../sea-sprites').muzzle(g.p)};tick(g,1/120,{right:true,up:true,aimVector:{x:0,y:1},fire:true});
- const b=g.s.bullets.find(b=>b.superCannon);assert.ok(b.vy>0&&Math.abs(b.vx)<1e-6);
- assert.ok(Math.hypot(b.x-b.vx/120-before.x,b.y-b.vy/120-before.y)<2);
+test('el cañón del submarino gira hacia la mira y el proyectil sale de su boca en esa dirección',()=>{
+ const sea=require('../sea-sprites'),Gunner=require('../gunner');
+ for(const aimVector of [{x:0,y:1},{x:0,y:-1},{x:1,y:.4},{x:-1,y:-.9}]){
+  const g=game({started:true,x:920,y:450},'tank');tick(g,.45,{up:true,right:true});tick(g,1/120,{aimVector,fire:true});
+  const b=g.s.bullets.find(b=>b.superCannon),k=Math.hypot(aimVector.x,aimVector.y),flight=Math.hypot(b.vx,b.vy);
+  assert.ok(Math.abs(b.vx/flight-aimVector.x/k)<1e-6&&Math.abs(b.vy/flight-aimVector.y/k)<1e-6);
+  const mouth=sea.muzzle({...g.p,cannonPose:.65});assert.ok(Math.hypot(b.x-b.vx/120-mouth.x,b.y-b.vy/120-mouth.y)<3);
+  const drawn=Gunner.barrelAngle(g.p)+g.p.swimPitch,wanted=Math.atan2(aimVector.y,Math.abs(aimVector.x));assert.ok(Math.abs(drawn-wanted)<1e-6);
+ }
 });
 test('enemy divers do not shoot offscreen; nearby enemies turn and fire at player',()=>{const g=game();tick(g,2);assert.equal(g.s.bullets.filter(b=>b.enemy).length,0);const n=g.s.enemies[0];g.p.x=n.x-150;g.p.y=n.y;tick(g,2.5);assert.ok(g.s.bullets.some(b=>b.enemy));assert.equal(n.facing,-1);});
 test('mini tank cannon has infinite ammunition, directional shots and a bounded firing rate',()=>{const g=game();const ammo=g.e.inventory.ammo[3];tick(g,1.1,{fire:true,aimUp:true});assert.equal(g.e.inventory.ammo[3],ammo);assert.ok(g.s.bullets.some(b=>b.superCannon&&b.vy<0));assert.ok(g.s.bullets.length<=2);const shot=F.shot({...g.p,aim:{x:-1,y:0}});assert.ok(shot.bullets[0].vx<0);assert.equal(shot.bullets[0].damage,8);});

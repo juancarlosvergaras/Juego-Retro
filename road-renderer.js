@@ -40,19 +40,27 @@
   function player(c,p,s,x=p.x,y=p.y,alpha=1){if(p.cloak>0&&Math.floor(p.cloak*9)%4!==0)return;
    if((s.crash>0||s.fatalCrash)&&images.stunts){
     const grounded={...p,hurt:0,transform:0,roadBoost:false,eyeFlash:0};
-    const stopped={...s,shadowed:true,stuntMount:true,crash:0,fatalCrash:false,jump:0,boost:false,ram:0,landing:0,shotFlash:0};
+    const stopped={...s,shadowed:true,stuntMount:true,crash:0,fatalCrash:false,jump:0,boost:false,ram:0,landing:0,shotFlash:0,armed:0,tracking:false};
     c.save();c.globalAlpha*=alpha;
     root.ArcadeRoadCrash.draw(c,images.stunts,p.form,x,p.lane,s.crashAge,s.crashLift||0,(px,py)=>player(c,grounded,stopped,px,py));
     c.restore();return;
    }
    if(!s.shadowed){shadow(c,x,p.lane,104,Math.max(.35,1-(s.jump||0)/160)*alpha);s={...s,shadowed:true};}
-   if(root.ArcadeFormTransition?.compose(c,{...p,x,y,onMotorcycle:true,swimming:false},q=>player(c,q,{...s,shotFlash:0,ram:0},x,y,alpha),'road'))return;
+   if(root.ArcadeFormTransition?.compose(c,{...p,x,y,onMotorcycle:true,swimming:false},q=>player(c,q,{...s,shotFlash:0,armed:0,tracking:false,ram:0},x,y,alpha),'road'))return;
+   // Apuntando: el piloto por piezas, con el brazo y el arma vueltos hacia la mira.
+   const Gunner=root.ArcadeGunner;
+   if(images.pilot&&Gunner?.raised(s,p)){
+    c.save();c.globalAlpha*=alpha*(p.hurt>0&&Math.floor(s.time*18)%2?.45:1);if(p.form!=='tank')exhaust(c,x-43,y-12,s.time,!!s.boost);
+    Gunner.draw(c,images.pilot,s,p,p.form==='tank'?{x,y,angle:0}:War.riderPose(s,x,y,0,p.form==='zombie'?1.2:.6));
+    if(p.form==='hero'&&s.shotFlash>0){const eyes=War.mountedEyes(s,{...p,x,y,jumpTurn:0}),aim=p.aim||{x:1,y:0};c.translate(eyes.x,eyes.y);c.rotate(Math.atan2(aim.y,aim.x));c.fillStyle='#489dff';c.fillRect(0,-2,19,4);c.fillStyle='#d1fbff';c.fillRect(0,-1,20,1);}
+    c.restore();return;
+   }
    if(p.form==='hero'){
     if(!images.stunts){root.ArcadeAdvancedForms.draw(c,{...p,x,y,anim:s.time,onMotorcycle:true});return;}
     const index=s.shotFlash>0?2:s.jump?3:s.boost?1:0;
     root.ArcadeRoadCrash.mountedHero(c,images.stunts,War.riderPose(s,x,y,0,.6),index);
     if(s.shotFlash>0){
-     const eyes=War.mountedEyes(s,{x,y}),aim=p.aim||{x:1,y:0};
+     const eyes=War.mountedEyes(s,{...p,x,y,jumpTurn:0}),aim=p.aim||{x:1,y:0};
      c.save();c.translate(eyes.x,eyes.y);c.rotate(Math.atan2(aim.y,aim.x));c.fillStyle='#489dff';c.fillRect(0,-2,19,4);c.fillStyle='#d1fbff';c.fillRect(0,-1,20,1);c.restore();
     }
     return;
@@ -72,7 +80,7 @@
     c.save();c.globalAlpha*=alpha;if(!s.stuntMount)exhaust(c,x-43,y-12,s.time,!!s.boost);c.translate(x,y);c.rotate(s.jump?Math.max(-.16,Math.min(.13,s.jumpV*-.0005)):0);const bob=Math.sin(s.time*23)*.6;sprite(c,images.mounted,f,offset,bob,f[2]*scale);
     if(robot)root.ArcadeWeaponRenderer.draw(c,{...p,x:0,y:bob,onMotorcycle:true},{inventory:s.inventory,flash:s.shotFlash});c.restore();return;
    }
-   if(p.form==='robot'){root.ArcadeRobotForm.draw(c,{...p,x,y,anim:s.time,onMotorcycle:true,grounded:!s.jump,crash:s.crash,crashAge:s.crashAge});if(!s.crash)root.ArcadeWeaponRenderer.draw(c,{...p,x,y,onMotorcycle:true},{inventory:s.inventory,flash:s.shotFlash});return;}if(s.crash>0){const row={wolf:0,zombie:1,fighter:2,tank:3}[p.form];if(crashes&&row!==undefined){const f=crashes[row*4+Math.min(3,Math.floor(s.crashAge/.55))],k=(p.form==='tank'?105:104)/crashes[row*4+3][2];sprite(c,images.crashes,f,x,p.lane,f[2]*k);}else if(soldierCrash){const f=soldierCrash[Math.min(3,Math.floor(s.crashAge/.55))],k=104/soldierCrash[3][2];sprite(c,images.soldierCrash,f,x,p.lane,f[2]*k);}else wipeout(c,images.riders,riders[0],x,p.lane,104,s.crashAge);return;}if(p.form==='tank'||p.form==='fighter'){c.save();c.globalAlpha*=alpha;root.ArcadeAdvancedForms?.draw(c,{...p,x,y,anim:s.time,grounded:!s.jump,vy:-s.jumpV,tankAirAge:s.jumpAge??.2,landing:s.landing||0,cannonPose:s.shotFlash>0?.45:0});c.restore();return;}const width=War.RIDER_WIDTH;
+   if(p.form==='robot'){root.ArcadeRobotForm.draw(c,{...p,x,y,anim:s.time,onMotorcycle:true,grounded:!s.jump,crash:s.crash,crashAge:s.crashAge});if(!s.crash)root.ArcadeWeaponRenderer.draw(c,{...p,x,y,onMotorcycle:true},{inventory:s.inventory,flash:s.shotFlash});return;}if(s.crash>0){const row={wolf:0,zombie:1,fighter:2,tank:3}[p.form];if(crashes&&row!==undefined){const f=crashes[row*4+Math.min(3,Math.floor(s.crashAge/.55))],k=(p.form==='tank'?105:104)/crashes[row*4+3][2];sprite(c,images.crashes,f,x,p.lane,f[2]*k);}else if(soldierCrash){const f=soldierCrash[Math.min(3,Math.floor(s.crashAge/.55))],k=104/soldierCrash[3][2];sprite(c,images.soldierCrash,f,x,p.lane,f[2]*k);}else wipeout(c,images.riders,riders[0],x,p.lane,104,s.crashAge);return;}if(p.form==='tank'||p.form==='fighter'){c.save();c.globalAlpha*=alpha;root.ArcadeAdvancedForms?.draw(c,{...p,x,y,anim:s.time,grounded:!s.jump,vy:-s.jumpV,tankAirAge:s.jumpAge??.2,landing:s.landing||0,aim:{x:1,y:0},cannonPose:0});c.restore();return;}const width=War.RIDER_WIDTH;
    c.save();c.globalAlpha*=alpha;if(p.hurt>0&&Math.floor(s.time*18)%2)c.globalAlpha*=.45;
    if(!s.stuntMount)exhaust(c,x-43,y-12,s.time,!!s.boost);
    const useActions=actions&&p.form!=='soldier',img=useActions?images.actions:images.riders;
@@ -105,7 +113,7 @@
   function effects(c,s){for(const f of s.effects){const age=f.max-f.life,fx=root.ArcadeBossAttackSprites;if(f.color==='ray'){fx?.beam(c,'lightning',s.time,f.x,f.y,f.toX,f.toY,20);continue;}fx?.draw(c,f.color==='plasma'?'plasma':f.color==='dust'?'shock':f.color==='claw'?'slash':'blast',age,f.x,f.y,Math.max(20,f.size*2),Math.max(20,f.size*1.5),{loop:false,duration:f.max,alpha:Math.min(1,f.life*5)});}
    for(const p of s.parts){const f=p.rig?rig[0]:riders[10],img=p.rig?images.rig:images.riders,cuts=[[.08,.67,.2,.29],[.23,.22,.18,.22],[.47,.34,.2,.23],[.64,.58,.18,.3]],a=cuts[p.part];c.save();c.globalAlpha=Math.min(1,p.life);c.translate(p.x,p.y);c.rotate(p.rotation);c.drawImage(img,f[0]+f[2]*a[0],f[1]+f[3]*a[1],f[2]*a[2],f[3]*a[3],-16,-13,32,26);c.restore();}
   }
-  function draw(c,s,p,e,powers,profile){s.inventory=e.inventory;c.save();c.imageSmoothingEnabled=false;background(c,s);s.boost=p.roadBoost?1:0;
+  function draw(c,s,p,e,powers,profile){s.inventory=e.inventory;s.weaponAction=e.weaponAction;c.save();c.imageSmoothingEnabled=false;background(c,s);s.boost=p.roadBoost?1:0;
    const posts=War?.CHECKPOINTS||[3200,7800],stations=posts.map((d,i)=>({id:'road-cp-'+i,x:220+(d-s.distance)*5,y:338,inside:false}));const active=Math.max(-1,posts.indexOf(s.checkpoint));root.ArcadeCheckpoints?.draw(c,{stations,active:active<0?null:'road-cp-'+active,visited:new Set(stations.filter((_,i)=>i<=active).map(p=>p.id)),flash:Math.max(0,2.8-(s.distance-s.checkpoint)/72)},false,s.time,{left:0,right:960,top:0,bottom:540});
    s.roadside?.(c);
    for(const o of s.obstacles||[])if(o.x>-180&&o.x<1140&&obstacles){
@@ -120,7 +128,7 @@
    for(const m of s.mines)root.ArcadeBossAttackSprites?.draw(c,'mine',m.age,m.x,m.y,29,21,{ground:true});
    const cut=Stage&&s.intro<Stage.INTRO?Stage.intro(s.intro,p.lane):null,end=Stage&&s.ending>=0?Stage.ending(s.ending,p.x,s.boss.x,p.form):null;
    const things=s.enemies.map(n=>({y:n.y,draw:()=>enemy(c,n,s)}));if(s.boss.active)things.push({y:s.boss.y,draw:()=>boss(c,s.boss,s,p)});
-   if(cut){for(const n of cut.convoy)things.push({y:n.y,draw:()=>enemy(c,{...n,...War.vehicleSize[n.type],hp:1,maxHp:1,age:0,hit:0,flash:0,death:0,escort:true},s)});if(cut.rider.visible)things.push({y:p.lane,draw:()=>player(c,p,{...s,jump:0,ram:0,shotFlash:0,wheelie:cut.rider.wheelie,boost:cut.rider.boost?1:0},cut.rider.x,cut.rider.y)});}
+   if(cut){for(const n of cut.convoy)things.push({y:n.y,draw:()=>enemy(c,{...n,...War.vehicleSize[n.type],hp:1,maxHp:1,age:0,hit:0,flash:0,death:0,escort:true},s)});if(cut.rider.visible)things.push({y:p.lane,draw:()=>player(c,p,{...s,jump:0,ram:0,shotFlash:0,armed:0,tracking:false,wheelie:cut.rider.wheelie,boost:cut.rider.boost?1:0},cut.rider.x,cut.rider.y)});}
    else if(end)departure(c,p,s,e,end,things);
    else if(s.ending<4)things.push({y:p.lane,draw:()=>{
     c.save();if(p.respawnProtection>0)c.globalAlpha*=root.ArcadeProgression.respawnAlpha(p);
@@ -138,7 +146,7 @@
     else if(end)cinema(c,end.bars,s.shared?null:end.reward?['MISIÓN 04 COMPLETADA','MINI TANQUE DESBLOQUEADO','Súper cañón · Transformación submarina · Próximo destino: el mar']:['CONVOY NEUTRALIZADO','EL DEVORADOR HA CAÍDO','Blindaje roto · Tripulación derrotada'],end.hint?'Espacio · Saltar la escena':'');
     c.restore();return;}
    if(s.intro<5){letterbox(c,'MISIÓN 04','FURIA EN LA CARRETERA',s.intro<2?'Vega te deja en la Autopista 04':'Flechas: maniobrar · Espacio: saltar · J: atacar · Shift: turbo');}
-   if(s.ending>=0){const age=s.ending;if(age<4){c.fillStyle='#ffde9822';c.fillRect(0,0,960,540);letterbox(c,'CONVOY NEUTRALIZADO','EL DEVORADOR HA CAÍDO','Blindaje roto · Tripulación derrotada');}else{const fade=Math.min(1,(age-4)/2);c.fillStyle='#f2bb6922';c.fillRect(0,0,960,540);player(c,p,{...s,jump:0,ram:0,shotFlash:0},p.x+Math.min(800,(age-4)*75),p.lane,1);if(age>=8)root.ArcadeAdvancedForms?.draw(c,{...p,form:'tank',x:480,y:390,anim:s.time,transform:0,hurt:0,cannonPose:0});letterbox(c,'MISIÓN 04 COMPLETADA',age<8?'CARRETERA LIBERADA':'MINI TANQUE DESBLOQUEADO',age<8?'El cazador deja atrás el convoy en llamas.':'Súper cañón · Transformación submarina · Próximo destino: el mar');c.globalAlpha=fade;}}
+   if(s.ending>=0){const age=s.ending;if(age<4){c.fillStyle='#ffde9822';c.fillRect(0,0,960,540);letterbox(c,'CONVOY NEUTRALIZADO','EL DEVORADOR HA CAÍDO','Blindaje roto · Tripulación derrotada');}else{const fade=Math.min(1,(age-4)/2);c.fillStyle='#f2bb6922';c.fillRect(0,0,960,540);player(c,p,{...s,jump:0,ram:0,shotFlash:0,armed:0,tracking:false},p.x+Math.min(800,(age-4)*75),p.lane,1);if(age>=8)root.ArcadeAdvancedForms?.draw(c,{...p,form:'tank',x:480,y:390,anim:s.time,transform:0,hurt:0,cannonPose:0});letterbox(c,'MISIÓN 04 COMPLETADA',age<8?'CARRETERA LIBERADA':'MINI TANQUE DESBLOQUEADO',age<8?'El cazador deja atrás el convoy en llamas.':'Súper cañón · Transformación submarina · Próximo destino: el mar');c.globalAlpha=fade;}}
    c.restore();
   }
   // Bandas de cine; el rótulo solo se pinta aquí cuando no hay tarjeta compartida.
@@ -167,7 +175,7 @@
    c.restore();
   }
   function departure(c,p,s,e,end,things){
-   const calm={...s,jump:0,ram:0,shotFlash:0,crash:0,fatalCrash:false,boost:0,landing:0},lane=p.lane;
+   const calm={...s,jump:0,ram:0,shotFlash:0,armed:0,tracking:false,crash:0,fatalCrash:false,boost:0,landing:0},lane=p.lane;
    if(end.bike)things.push({y:lane,draw:()=>{if(end.mounted){player(c,{...p,hurt:0,transform:0,cloak:0,respawnProtection:0},calm,end.bike.x,lane);return;}
     if(end.bike.x<-120)return;shadow(c,end.bike.x,lane,104);if(images.stunts)root.ArcadeRoadCrash.parked(c,images.stunts,end.bike.x,lane);}});
    // Sale de detrás de los restos; ya a bordo, el casco tapa al cazador que se hunde en la escotilla.

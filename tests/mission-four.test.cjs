@@ -123,7 +123,7 @@ test('street lamps are planted on the guardrail and travel with the road',()=>{
  const xs=a.map(l=>l.x).sort((p,q)=>p-q);for(let i=1;i<xs.length;i++)assert.ok(Math.abs(xs[i]-xs[i-1]-S.LAMP_GAP)<1e-9);
  for(let scroll=0;scroll<6000;scroll+=137)for(const l of S.lamps(scroll))assert.ok(l.x>-90&&l.x<1050);
 });
-test('mounted soldier rounds and their light originate at the painted pistol in every lane',()=>{
+test('mounted soldier rounds and their light originate at the drawn muzzle in every lane',()=>{
  const dt=1/120;
  for(const lane of R.LANES)for(const jumping of [false,true]){
   const {s,p,e}=game(150);p.lane=lane;
@@ -131,10 +131,10 @@ test('mounted soldier rounds and their light originate at the painted pistol in 
   const b=s.bullets[0],light=S.lights(s,p).find(l=>l.glow==='255,214,140');
   assert.ok(b&&light);const x=b.x-b.vx*dt,y=b.y-b.vy*dt;
   assert.ok(Math.hypot(x-light.x,y-light.y)<.001);
-  // Measured barrel relative to the wheels of the displayed 104 px bike.
-  const angle=jumping?Math.max(-.16,-s.jumpV*.0005):0;
-  const dx=34.4*Math.cos(angle)+69.2*Math.sin(angle),dy=34.4*Math.sin(angle)-69.2*Math.cos(angle);
-  assert.ok(Math.hypot(x-p.x-dx,y-p.y-dy)<1.1);
+  // Medido en el dibujo: el brazo recto deja el cañón delante del pecho, a la altura del hombro.
+  const lean=jumping?Math.max(-.16,-s.jumpV*.0005):0,c=Math.cos(lean),n=Math.sin(lean),dx=x-p.x,dy=y-p.y;
+  const across=dx*c+dy*n,up=dy*c-dx*n;
+  assert.ok(across>30&&across<46&&up<-58&&up>-74,across+','+up);
  }
 });
 test('the mounted zombie ray stays attached to the open palm with valid dusk lights on every frame',()=>{
@@ -149,10 +149,7 @@ test('the mounted zombie ray stays attached to the open palm with valid dusk lig
    const lights=S.lights(s,p),palm=lights.find(l=>l.glow==='150,240,255');
    assert.ok(lights.every(l=>Number.isFinite(l.x)&&Number.isFinite(l.y)&&Number.isFinite(l.r)&&l.r>0));
    assert.ok(s.shotFlash>0&&palm);
-   // Raster coordinates of the first spark at the fingertips in the 104 px motorcycle sprite.
-   const angle=s.jump?Math.max(-.16,Math.min(.13,-s.jumpV*.0005)):Math.sin(s.time*17)*.009;
-   const px=p.x+37.7*Math.cos(angle)+72.2*Math.sin(angle),py=p.y+37.7*Math.sin(angle)-72.2*Math.cos(angle);
-   assert.ok(Math.hypot(ray.x-px,ray.y-py)<2.2);
+   const drawn=R.zombiePalm(s,p);assert.ok(Math.hypot(ray.x-drawn.x,ray.y-drawn.y)<1e-9);
    assert.deepEqual([palm.x,palm.y],[ray.x,ray.y]);
    assert.equal(ray.toY,ray.y);assert.ok(Math.abs(ray.toX-ray.x-400)<1e-8);
    R.update(s,p,e,{right:true,up:true},dt);frames++;

@@ -4,6 +4,7 @@
  const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize'):root.ArcadeArsenalPrize;
  const Gold=typeof module!=='undefined'&&module.exports?require('./arsenal-key'):root.ArcadeGoldenKey;
  const A=typeof module!=='undefined'&&module.exports?require('./arsenal'):root.ArcadeArsenal;
+ const Gunner=typeof module!=='undefined'&&module.exports?require('./gunner'):root.ArcadeGunner;
  const turn=(typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics).jumpTurn;
  // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
  const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
@@ -22,19 +23,11 @@
   const angle=s.wheelie?-s.wheelie:s.jump?clamp(-s.jumpV*.0005,-.16,.13):s.ram>0?-.1:Math.sin(s.time*17)*.009;
   return {x:Math.round(x+lunge+offset),y:Math.round(y+Math.sin(s.time*23)*bob),angle};
  }
- function soldierMuzzle(s,p){
-  // Pistola y ruedas en la celda de disparo de motos-carretera-v3.
-  const scale=RIDER_WIDTH/360,pose=riderPose(s,p.x,p.y,.5*scale,.6);
-  return turn.point(p,mountPoint(pose,(311.4-192.5)*scale,(95.6-335)*scale));
- }
- function zombiePalm(s,p){
-  // Celda de ataque: la descarga nace en (348,96), con la base de las ruedas en y=362.
-  const scale=RIDER_WIDTH/383;
-  return turn.point(p,mountPoint(riderPose(s,p.x,p.y,0,1.2),(348-209)*scale,(96-362)*scale));
- }
- function mountedEyes(s,p){
-  return turn.point(p,mountPoint(riderPose(s,p.x,p.y,0,.6),-2.6,-73.6));
- }
+ // Boca del arma, palma u ojos del piloto, según la forma: gunner.js lleva la cuenta.
+ function gunPose(s,p){return p.form==='tank'?{x:p.x,y:p.y,angle:0}:riderPose(s,p.x,p.y,0,p.form==='zombie'?1.2:.6);}
+ const aiming=(s,p)=>p.form==='tank'?{...p,leap:Gunner.leapFrame(s,p)}:p;
+ function gunMuzzle(s,p,arm=0,slot){return turn.point(p,Gunner.muzzle(aiming(s,p),gunPose(s,p),s.gun||{turned:false,angle:0},slot??s.gunSlot??3,arm));}
+ const soldierMuzzle=(s,p)=>gunMuzzle(s,p),zombiePalm=soldierMuzzle,mountedEyes=soldierMuzzle;
  function mountPoint(pose,dx,dy){
   const c=Math.cos(pose.angle),sn=Math.sin(pose.angle);
   return {x:pose.x+dx*c-dy*sn,y:pose.y+dx*sn+dy*c};
@@ -107,16 +100,23 @@
   if(p.transform>0||s.crash>0||p.form==='fighter'&&p.hurt>0)return;
   if(p.form==='fighter'){fighterAttack(s,p,input);return;}
   const down=input.fire||input.fireHeld||p.form==='tank'&&input.kick;
-  const origin=p.form==='soldier'?soldierMuzzle(s,p):p.form==='hero'?mountedEyes(s,p):p.form==='tank'?turn.point(p,{x:p.x+40,y:p.y-44}):null;
-  const pivot=origin||(p.form==='zombie'?zombiePalm(s,p):{x:p.x+12,y:p.y-60});
-  const aimVector=input.pointer?{x:input.pointer.x-pivot.x,y:input.pointer.y-pivot.y}:input.aimVector;
-  const aim=A.aimDirection({...input,up:false,down:false,aimVector},1);p.aim=aim;
+  const armed=Gunner.has(p.form),pose=armed&&gunPose(s,p),slot=s.gunSlot=e.inventory?.selected??3;s.tracking=!!(input.pointer||input.aimVector);
+  let origin={x:p.x+12,y:p.y-60};
+  const steer=from=>A.aimDirection({...input,up:false,down:false,aimVector:input.pointer?{x:input.pointer.x-from.x,y:input.pointer.y-from.y}:input.aimVector},1);
+  let aim=steer(origin);
+  if(armed){
+   s.gun=input.pointer?Gunner.at(aiming(s,p),pose,input.pointer,slot,s.gun):Gunner.along(p,pose,aim,s.gun);
+   origin=gunMuzzle(s,p);
+   // En plena voltereta la moto gira entera: se apunta desde donde haya quedado el arma.
+   aim=p.jumpTurn>0?steer(origin):Gunner.direction(pose,s.gun);
+  }
+  p.aim=aim;if(armed&&(down||input.kick&&p.form==='zombie'))s.armed=Gunner.HOLD;
   if(p.form==='wolf'){
    if((down||input.kick)&&s.ramWait<=0){s.ram=.42;s.ramWait=.85;reload(e,.85);burst(s,p.x+45,p.y-44,50,'claw');for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<75&&n.x+n.w/2>p.x-50&&n.x-n.w/2<p.x+220)damage(n,4*(p.damageBonus||1));event(s,'attack',{sound:'claw'});}return;
   }
   if(p.form==='zombie'){
    if(down&&s.shootWait<=0){
-    const {x,y}=pivot,duration=.22;
+    const {x,y}=origin,duration=.22;
     const targets=[...s.enemies,...(s.boss.active?[s.boss]:[])].filter(n=>n.hp>0&&
       (input.pointer?swept({x:x+aim.x*470,y:y+aim.y*470},n,x,y):n.x>x&&n.x-n.w/2<x+470&&Math.abs(n.y-p.y)<65))
       .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
@@ -125,14 +125,14 @@
     if(target){damage(target,2*(p.damageBonus||1));target.shock=.4;}
     event(s,'attack',{sound:'plasma'});
    }
-   if(input.kick&&s.plasmaWait<=0){s.plasmaWait=.8;s.shotFlash=Math.max(s.shotFlash,.2);s.bullets.push({...zombiePalm(s,p),vx:340,vy:-80,gravity:210,life:2,damage:1.5*(p.damageBonus||1),plasma:true,slot:9,enemy:false});event(s,'attack',{sound:'plasma'});}return;
+   if(input.kick&&s.plasmaWait<=0){s.plasmaWait=.8;s.shotFlash=Math.max(s.shotFlash,.2);s.bullets.push({...origin,vx:aim.x*340,vy:aim.y*340-80,gravity:210,life:2,damage:1.5*(p.damageBonus||1),plasma:true,slot:9,enemy:false});event(s,'attack',{sound:'plasma'});}return;
   }
   if(input.kick&&p.form==='soldier'&&s.ramWait<=0){s.ramWait=.6;burst(s,p.x+50,p.y-36,28,'claw');for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<65&&n.x-n.w/2<p.x+120&&n.x+n.w/2>p.x-30)damage(n,2*(p.damageBonus||1));event(s,'attack',{sound:'kick'});}
   if(!down||s.shootWait>0)return;
-  const q={...p,y:p.form==='robot'?p.y:p.y-10,facing:1};const shot=p.form==='robot'?A.fireRobot(e,q):A.fire(e.inventory,q);if(!shot)return;
+  const q={...p,y:p.form==='robot'?p.y:p.y-10,facing:1,mountedGun:p.form==='robot'?(arm,gun)=>gunMuzzle(s,p,arm,gun):null};const shot=p.form==='robot'?A.fireRobot(e,q):A.fire(e.inventory,q);if(!shot)return;
   s.shootWait=shot.weapon.rate/(p.rateBonus||1);reload(e,s.shootWait);s.shotFlash=p.form==='tank'?.65:.12;event(s,'attack',{sound:p.form==='tank'?'rocket':Gold.sound(SOUNDS[shot.weapon.slot||e.inventory.selected]||'pistol',p)});
   if(shot.weapon.range){for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<65&&n.x-n.w/2<p.x+115&&n.x+n.w/2>p.x)damage(n,shot.weapon.damage*(p.damageBonus||1));burst(s,p.x+65,p.y-40,35,'claw');}
-  for(const b of shot.bullets){if(origin)Object.assign(b,origin);if(b.slot===9)b.groundLane=p.lane;s.bullets.push(b);}
+  for(const b of shot.bullets){if(p.form!=='robot')Object.assign(b,origin);if(b.slot===9)b.groundLane=p.lane;s.bullets.push(b);}
  }
  function updateBoss(s,p,e,dt){const b=s.boss;b.hit=Math.max(0,b.hit-dt);if(p.cloak>0&&b.hp>0)return;if(!b.active||b.hp<=0)return;b.age+=dt;if(b.poison>0){b.poison-=dt;damage(b,dt*.6);}b.slow=Math.max(0,b.slow-dt);b.flash=Math.max(0,b.flash-dt);b.frozen=Math.max(0,b.frozen-dt);const stage=b.hp<=b.maxHp/3?2:b.hp<=b.maxHp*2/3?1:0;if(stage>b.stage){parts(s,b,8);burst(s,b.x-100+stage*60,b.y-125,95);b.stage=stage;event(s,'armor',{stage});}
   b.x+=(740-b.x)*dt*(b.slow>0?.5:1.2);
@@ -169,7 +169,7 @@
    updateEffects(s,p,dt);if(s.ending>=ENDING&&!s.complete){s.complete=true;event(s,'complete');}return s.events;}
   if(s.intro<INTRO){s.scroll+=dt*CRUISE;return s.events;}
   s.elapsed+=dt;
-  s.hitWait=Math.max(0,s.hitWait-dt);s.shootWait=Math.max(0,s.shootWait-dt);s.plasmaWait=Math.max(0,s.plasmaWait-dt);s.ramWait=Math.max(0,s.ramWait-dt);s.ram=Math.max(0,s.ram-dt);s.shotFlash=Math.max(0,s.shotFlash-dt);p.hurt=Math.max(0,(p.hurt||0)-dt);e.invincible=Math.max(0,(e.invincible||0)-dt);A.tickRobot(e,dt);
+  s.hitWait=Math.max(0,s.hitWait-dt);s.shootWait=Math.max(0,s.shootWait-dt);s.plasmaWait=Math.max(0,s.plasmaWait-dt);s.ramWait=Math.max(0,s.ramWait-dt);s.ram=Math.max(0,s.ram-dt);s.shotFlash=Math.max(0,s.shotFlash-dt);s.armed=Math.max(0,(s.armed||0)-dt);p.hurt=Math.max(0,(p.hurt||0)-dt);e.invincible=Math.max(0,(e.invincible||0)-dt);A.tickRobot(e,dt);
   let crashTravel;
   if(s.crash>0){const used=Math.min(s.crash,dt);crashTravel=advanceCrash(s,dt)+(dt-used)*CRUISE;input={};s.hitWait=Math.max(s.hitWait,.25);}
   s.boost=!!input.run;
@@ -269,5 +269,5 @@
  function skipIntro(s){if(s.intro<INTRO)s.intro=INTRO;return s;}
  // Cifras del parte final. Los vehículos cuentan por identidad, no por los que hay en pantalla.
  function tally(s){const fallen=[...s.awarded].filter(id=>/^road-\d+$/.test(id)).length;return{fallen,total:WAVES,stars:s.collected.size,starTotal:STARS,seconds:s.elapsed};}
- const api={vehicleSize,create,update,snapshot,retry,skipIntro,tally,rescale,endingSpeed,brakeShare,spawn,enemyMuzzle,hurt,damage,swept,riderPose,fighterMount,soldierMuzzle,zombiePalm,mountedEyes,RIDER_WIDTH,CRASH_TIME,LENGTH,LANES,CHECKPOINTS,STARS,WAVES,INTRO,ENDING,CRUISE,JET_SCALE,GUARDS,guard};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeRoadWar=api;
+ const api={vehicleSize,create,update,snapshot,retry,skipIntro,tally,rescale,endingSpeed,brakeShare,spawn,enemyMuzzle,hurt,damage,swept,riderPose,gunPose,gunMuzzle,fighterMount,soldierMuzzle,zombiePalm,mountedEyes,RIDER_WIDTH,CRASH_TIME,LENGTH,LANES,CHECKPOINTS,STARS,WAVES,INTRO,ENDING,CRUISE,JET_SCALE,GUARDS,guard};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeRoadWar=api;
 })(typeof window!=='undefined'?window:globalThis);

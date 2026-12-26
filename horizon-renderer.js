@@ -439,7 +439,13 @@
             panelArt(img,upper,[sx,v0*img.height,sw,th*img.height]);
             panelArt(img,slope,[sx,(steep?.49:.246)*img.height,sw,.042*img.height]);
           }else{face(upper,steep?'#757371':'#526e58');face(slope,steep?'#595f63':'#847c70');}
-          face([[shore,0,a],[next,0,b],[next-d*1.7,.02,b],[shore-d*1.7,.02,a]],'#87bbb0',-.05);
+          // La orla de espuma de la orilla: rota, con encaje y en movimiento. Cerca se parte para que no se tuerza.
+          const surf=shoreFoam();if(!surf||k>32)continue;
+          const cuts=k<5?5:k<10?2:1,beat=(Math.floor((cam.time||s.t||0)*7)+(d>0?3:0))%SURF;
+          for(let i=0;i<cuts;i++){
+            const g=i/cuts,j=(i+1)/cuts,az=mix(a,b,g),bz=mix(a,b,j),ax=mix(shore,next,g),bx=mix(shore,next,j);
+            panelArt(surf,[[ax+d*.25,.05,az],[bx+d*.25,.05,bz],[bx-d*3.1,.03,bz],[ax-d*3.1,.03,az]],[g*128,beat*40,128/cuts,40],1,-.05);
+          }
         }
       }
       for(let j=0;j<105;j++){
@@ -570,6 +576,26 @@
           if(flash){ctx.fillStyle='#ffc35f';ctx.fillRect(tip[0]-2,tip[1]-3,4,5);ctx.fillStyle='#fff5ba';ctx.fillRect(tip[0]-1,tip[1]-2,2,3);}ctx.restore();
         }
       }});
+    }
+    // Ocho cuadros de la espuma que rompe en la orilla; las ondas son periódicas y casan de tramo en tramo.
+    const SURF=8;let surfTile;
+    function shoreFoam(){
+      if(surfTile||!doc)return surfTile;
+      const tile=doc.createElement('canvas');tile.width=128;tile.height=40*SURF;
+      const brush=tile.getContext('2d'),pixels=brush.createImageData(tile.width,tile.height),turn=Math.PI*2;
+      for(let f=0;f<SURF;f++)for(let y=0;y<40;y++)for(let x=0;x<128;x++){
+        const u=x/128*turn,t=f/SURF*turn;
+        const edge=13+4*Math.sin(u*2+t)+3*Math.sin(u*5-t)+1.6*Math.sin(u*11+t*2);
+        const back=edge+9+4*Math.sin(u*3-t)+2*Math.sin(u*7+t);
+        const lace=Math.sin(u*9+y*.75)+Math.sin(u*14-y*.52+t)+.7*Math.sin(u*23+y*1.3-t),grain=((x*349+y*851+x*y*115+f*37)%107)/107;
+        let a=0,white=0;
+        if(y<edge){a=.34+.2*lace*.4;white=.25+.2*grain;if(edge-y<3||y<2.4*Math.sin(u*8+t)&&lace>-.5){a=.95;white=.9;}else if(lace>.9){a=.85;white=.75;}}
+        else if(y<back){if(back-y<2&&lace>-.6){a=.8;white=.7;}else if(lace>1.25){a=.6;white=.5;}else a=.12;}
+        else if(lace>1.9&&grain>.45){a=.5;white=.55;}
+        const i=4*((f*40+y)*128+x);
+        pixels.data[i]=110+white*134;pixels.data[i+1]=172+white*72;pixels.data[i+2]=168+white*66;pixels.data[i+3]=Math.round(clamp(a,0,1)*235);
+      }
+      brush.putImageData(pixels,0,0);surfTile=tile;return surfTile;
     }
     let foam;
     function wakeFoam(){

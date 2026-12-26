@@ -64,7 +64,7 @@
   // Los faros del mini tanque se encienden al salir de los restos y crecen con el cazador a bordo.
   if(end?.bike&&end.tank.visible){const on=end.aboard?1:.45*end.tank.rolled;list.push({x:end.tank.x+66,y:p.lane-30,r:84,a:.6*on,glow:'255,236,180',ga:.2*on},{x:end.tank.x+150,y:p.lane-12,r:100,a:.4*on,glow:'255,236,180',ga:.08*on});}
   if(s.shotFlash>0&&!s.crash&&p.form!=='wolf'){
-   const origin=p.form==='soldier'?War.soldierMuzzle(s,p):p.form==='zombie'?War.zombiePalm(s,p):p.form==='hero'?War.mountedEyes(s,p):{x:p.x+58,y:p.y-44};
+   const origin=p.form==='fighter'?{x:p.x+58,y:p.y-44}:War.gunMuzzle(s,p);
    const k=clamp(s.shotFlash/.12);list.push({...origin,r:150,a:k,glow:p.form==='hero'?'110,200,255':p.form==='zombie'?'150,240,255':'255,214,140',ga:.3*k});
   }
   for(const n of s.enemies){if(n.hp<=0){if(n.type==='jeep')list.push({x:n.x,y:n.y-30,r:90,a:.6,glow:'255,150,70',ga:.2});continue;}

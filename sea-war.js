@@ -50,7 +50,8 @@
  function weaponOrigin(s,p){
   if(!s.inside)return swim.muzzle(p);
   if(p.form==='zombie')return Zombie.castOrigin(p);
-  return turn.point(p,{x:p.x+p.aim.x*(p.form==='tank'?49:35),y:p.y-32+p.aim.y*20});
+  if(p.form==='tank')return turn.point(p,forms.tankMouth(p));
+  return turn.point(p,{x:p.x+p.aim.x*35,y:p.y-32+p.aim.y*20});
  }
  // Lo que leen la retícula, su barra de recarga y las poses a pie (combat-hud.js, mission-kit.js).
  function reload(e,seconds){e.shotSerial=(e.shotSerial||0)+1;e.weaponAction={slot:e.inventory?.selected,age:0,duration:seconds,sea:true};}

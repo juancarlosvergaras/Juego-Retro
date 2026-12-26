@@ -117,7 +117,7 @@
     return{x:x/length,y:y/length};
   }
   // Shots leave from the barrel of the gun each fist is holding.
-  function robotMuzzle(p,arm=0,slot=3){return turn.point(p,robotSocket(p,arm,slot));}
+  function robotMuzzle(p,arm=0,slot=3){if(p.mountedGun)return p.mountedGun(arm,slot);return turn.point(p,robotSocket(p,arm,slot));}
   function robotSocket(p,arm,slot){
     if(p.swimming&&!p.onMotorcycle){
       const swim=typeof module!=='undefined'&&module.exports?require('./sea-sprites'):root.ArcadeSeaSprites;
@@ -126,9 +126,14 @@
     const R=typeof module!=='undefined'&&module.exports?require('./robot-form.js'):root.ArcadeRobotForm;
     if(R?.hands&&!p.onMotorcycle&&!p.swimming){const a=p.aim||{x:p.facing||1,y:0},fists=R.hands(p),f=fists[arm]||fists[0],facing=p.facing||1,reach=13;return{x:p.x+facing*f.x+a.x*reach,y:p.y+f.y+a.y*reach};}
     const a=p.aim||{x:p.facing||1,y:0},k=p.onMotorcycle?.8:1;return{x:p.x+(p.onMotorcycle?(p.facing||1)*12:0)+a.x*(54+arm*8)*k,y:p.y-(p.onMotorcycle?64:p.swimming?22:p.crouching?23:35)+arm*8*k+a.y*(54+arm*8)*k};}
+  // De la mano a la boca del cañón, con el arma en horizontal.
+  function barrel(p,slot=3){
+    const A=typeof module!=='undefined'&&module.exports?require('./soldier-animation.js'):root.ArcadeSoldierAnimation,grip=A.weaponGrip(slot);
+    return{x:(slot===7?32:26)+(slot===6&&p.arsenalUnlocked?Prize.REACH:slot===5&&p.goldenKey?Gold.REACH:0)-grip.x,y:-grip.y};
+  }
   function muzzle(p,slot=3){
     const A=typeof module!=='undefined'&&module.exports?require('./soldier-animation.js'):root.ArcadeSoldierAnimation;
-    const a=p.aim||{x:p.facing,y:0},hand=A.grip(p,{}, {inventory:{selected:slot},weaponAction:{slot,age:0}}),grip=A.weaponGrip(slot),angle=Math.atan2(a.y,a.x*p.facing),dx=(slot===7?32:26)+(slot===6&&p.arsenalUnlocked?Prize.REACH:slot===5&&p.goldenKey?Gold.REACH:0)-grip.x,dy=-grip.y;
+    const a=p.aim||{x:p.facing,y:0},hand=A.grip(p,{}, {inventory:{selected:slot},weaponAction:{slot,age:0}}),{x:dx,y:dy}=barrel(p,slot),angle=Math.atan2(a.y,a.x*p.facing);
     return turn.point(p,{x:p.x+p.facing*(hand.x+Math.cos(angle)*dx-Math.sin(angle)*dy),y:p.y+hand.y+Math.sin(angle)*dx+Math.cos(angle)*dy});
   }
   function reflect(p,b){
@@ -170,6 +175,6 @@
     if(fighter&&onShot)onShot(p,'fistSwing');
     return true;
   }
-  const api={GUN_NOISE,noiseRadius,impactDamage,supplyRolls,grantAmmo,reflect,robotMuzzle,controlCode,fireKeys,triggerInput,createFireBuffer,movementInput,firingAim,aimInput,playerAim,weapons,createInventory,createPickups,canEquip,selectWeapon,collect,aimDirection,muzzle,fire,tickRobot,fireRobot,startAttack};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeArsenal=api;root.ArcadeBalance?.linkWeapons?.(weapons);}
+  const api={GUN_NOISE,noiseRadius,impactDamage,supplyRolls,grantAmmo,reflect,robotMuzzle,controlCode,fireKeys,triggerInput,createFireBuffer,movementInput,firingAim,aimInput,playerAim,weapons,createInventory,createPickups,canEquip,selectWeapon,collect,aimDirection,barrel,muzzle,fire,tickRobot,fireRobot,startAttack};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeArsenal=api;root.ArcadeBalance?.linkWeapons?.(weapons);}
 })(typeof window!=='undefined'?window:globalThis);
 

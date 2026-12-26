@@ -46,7 +46,7 @@
  }
  function muzzle(p){
   // Anatomical sockets measured on the registered 192 x 128 cels.
-  if(p.form==='tank')return point(p,47.5-recoil(p),-13.5);
+  if(p.form==='tank'){const m=(typeof module!=='undefined'&&module.exports?require('./gunner'):root.ArcadeGunner).cannonTip({...p,swimming:true});return point(p,m.x-recoil(p),m.y);}
   if(p.form==='zombie')return point(p,44,9);
   if(p.form==='wolf')return point(p,45,5);
   if(p.form==='fighter')return point(p,40,8);
@@ -115,7 +115,7 @@
    const frame=loopFrame(p.swimCycle??(p.anim||0)*1.4);
    c.save();c.translate(p.x,p.y-lift(p));c.scale(facing,1);c.rotate(p.swimPitch||0);
    if(tank)c.translate(-recoil(p),0);
-   (tank?vessel:swim)(c,form,frame,0,0,width,false);
+   if(!tank||!root.ArcadeGunner?.drawSub(c,p,frame))(tank?vessel:swim)(c,form,frame,0,0,width,false);
    c.restore();
    if(tank&&p.cannonPose>.52){
     const m=muzzle(p),aim=p.aim||forwardAim(p),k=Math.min(1,(p.cannonPose-.52)/.08);

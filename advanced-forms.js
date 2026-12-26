@@ -1,13 +1,14 @@
 (function(root){
  'use strict';
  const paths={hero:'assets/sprites/quimera-hero.png',transitionFx:'assets/sprites/transformacion-energia-v1.png',enemyStyle:'assets/sprites/enemigos-estilo-soldado-v2.png',tankJump:'assets/sprites/mini-tanque-salto-v1.png',alienPower:'assets/sprites/poder-alien-v1.png',tank:'assets/sprites/mini-tanque-submarino-v1.png',fighter:'assets/sprites/luchador-soldado-v3.png'};
+ paths.pilot='assets/sprites/piloto-tirador.webp';
  paths.fighterCombat='assets/sprites/luchador-golpes-quimera.webp';
  const sheets={},frames={};
  function atlas(image,cols=4,rows=4,cuts={}){const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0);const data=g.getImageData(0,0,c.width,c.height).data,out=[];
   for(let r=0;r<rows;r++)for(let col=0;col<cols;col++){const x0=Math.round((cuts.x?.[r]?.[col]??col/cols)*c.width),x1=Math.round((cuts.x?.[r]?.[col+1]??(col+1)/cols)*c.width),y0=Math.round((cuts.y?.[r]??r/rows)*c.height),y1=Math.round((cuts.y?.[r+1]??(r+1)/rows)*c.height);let l=x1,t=y1,b=y0,right=x0;for(let y=y0+2;y<y1-2;y++)for(let x=x0+2;x<x1-2;x++)if(data[(y*c.width+x)*4+3]>200){l=Math.min(l,x);right=Math.max(right,x);t=Math.min(t,y);b=Math.max(b,y);}out.push(right>l?[l,t,right-l+1,b-t+1]:[x0,y0,x1-x0,y1-y0]);}return out;
  }
  // La recompensa del nivel también debe estar lista para su escena final.
- const gear={tank:'tank',tankJump:'tank',hero:'hero',fighter:'fighter',fighterCombat:'fighter'};
+ const gear={tank:'tank',tankJump:'tank',pilot:'tank',hero:'hero',fighter:'fighter',fighterCombat:'fighter'};
  const pending=new Map();
  function loadSheet(id){
    if(pending.has(id))return pending.get(id);
@@ -17,9 +18,10 @@
      image.onerror=()=>reject(Error(paths[id]));
      image.src=paths[id];
    }).then(image=>{
-     const sheet=id==='hero'||id==='fighterCombat'?image:(root.prepareWhiteDeath?.(image)||image);
+     const sheet=id==='hero'||id==='fighterCombat'||id==='pilot'?image:(root.prepareWhiteDeath?.(image)||image);
      sheets[id]=sheet;
      if(id==='hero')frames.hero=[[11,1779,69,77]];
+     if(id==='pilot')root.ArcadeGunner?.setSheet(sheet);
      if(id==='tank')frames.tank=atlas(sheet);
      if(id==='tankJump')frames.tankJump=atlas(sheet,4,3,{y:[0,400/1086,770/1086,1]});
      if(id==='fighter')frames.fighter=atlas(sheet,4,6,{y:[0,275/1536,535/1536,800/1536,1050/1536,1240/1536,1],x:{2:[0,.25,.5,.786,1]}});
@@ -198,13 +200,15 @@
   c.drawImage(sheets.fighterCombat,frame*120,move.row*98,120,height,-53,-91,120,height);
   c.restore();
  }
+ // El proyectil sale de la boca del cañón, gire hacia donde gire (gunner.js).
+ function tankMouth(p){const m=(typeof module!=='undefined'&&module.exports?require('./gunner'):root.ArcadeGunner).cannonMouth({...p,x:0,y:0,grounded:p.ladder?true:p.grounded});return p.ladder?tankPoint(p,m.x,m.y):{x:p.x+m.x,y:p.y+m.y};}
  function shot(p){if(!special(p))return null;const turn=(typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics).jumpTurn,a=p.aim||{x:p.facing||1,y:0},bonus=p.damageBonus||1;
   if(p.form==='hero'){
     p.eyeFlash=.2;const {x,y}=turn.point(p,heroEyes(p,true));
     return {weapon:{rate:.24,damage:4,ammo:null},bullets:[{x,y,vx:a.x*880,vy:a.y*880,life:1.15,damage:4*bonus,eyeRay:true,enemy:false,slot:3}]};
   }
   if(p.form==='fighter'){const move=startFighterStrike(p,p.fighterKickInput,p.rateBonus||1);return{weapon:{rate:move.duration,contact:move.contact/move.duration,range:move.deck[0]+17,damage:move.damage,ammo:null},bullets:[]};}
-  p.cannonPose=.65;return{weapon:{rate:.95,damage:8,ammo:null,speed:620},bullets:[{...turn.point(p,p.ladder?tankPoint(p,(p.facing||1)*48,-33):{x:p.x+a.x*48,y:p.y-33+a.y*32}),vx:a.x*620,vy:a.y*620,life:2.4,damage:8*bonus,slot:6,superCannon:true,enemy:false}]};
+  p.cannonPose=.65;return{weapon:{rate:.95,damage:8,ammo:null,speed:620},bullets:[{...turn.point(p,tankMouth(p)),vx:a.x*620,vy:a.y*620,life:2.4,damage:8*bonus,slot:6,superCannon:true,enemy:false}]};
  }
  function tankJumpFrame(p){if(p.grounded!==false)return 8+Math.min(3,Math.floor((.24-Math.max(0,p.landing||0))/.24*4));const age=p.tankAirAge||0;if(age<.1)return Math.min(3,Math.floor(age/.025));return p.vy<-90?4:p.vy<60?5:p.vy<300?6:7;}
  function tick(p,dt){
@@ -239,8 +243,9 @@
   }
   if(!p.swimming&&!p.submersible&&!p.onMotorcycle&&!p.transform&&!p.hurt&&!p.ladder&&!p.rope&&p.grounded&&!p.landing){
    if(p.form==='fighter'&&!p.crouching&&Math.abs(p.vx)>8&&root.ArcadeSoldierAnimation?.baseSprite?.(c,p,0,p.walkCycle||0))return true;
-   if(p.form==='tank'&&!p.cannonPose&&root.ArcadeSoldierAnimation?.baseSprite?.(c,p,0,Math.abs(p.vx)>8?p.walkCycle||0:(p.anim||0)*.55))return true;
+   if(p.form==='tank'&&!p.cannonPose&&!(Math.abs(root.ArcadeGunner?.barrelAngle(p)||0)>=.02)&&root.ArcadeSoldierAnimation?.baseSprite?.(c,p,0,Math.abs(p.vx)>8?p.walkCycle||0:(p.anim||0)*.55))return true;
   }
+  if(p.form==='tank'&&!p.swimming&&!p.submersible&&!p.onMotorcycle&&!p.transform&&root.ArcadeGunner?.drawTank(c,p))return true;
   const tank=p.form==='tank';let fs=frames[p.form],img=sheets[p.form],frame;
   if(tank){frame=p.submersible?(p.cannonPose>0?(p.cannonPose>.3?14:15):p.vy>30?13:12):p.cannonPose>0?4+Math.min(3,Math.floor((.65-p.cannonPose)/.65*4)):Math.floor((p.anim||0)*10)%4;}
   else frame=p.crouching?12:!p.grounded?13:Math.abs(p.vx)>8?Math.floor((p.anim||0)*10)%4:(p.idleTime||0)>6?14:4;
@@ -252,6 +257,6 @@
   const f=frames.tank[8+Math.min(3,Math.floor(Math.max(0,t)*4))],h=width*f[3]/f[2];
   c.drawImage(sheets.tank,...f,x-width/2,y-h/2,width,h);
  }
- const api={load,atlas,icon,special,shot,tick,draw,morph,tankJumpFrame,heroPose,heroEyes,tankClimb,fighterMove,fighterFrame,startFighterStrike,connectFighter,drawFighterImpact,drawSeatedStrike,seat};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeAdvancedForms=api;
+ const api={load,atlas,icon,special,shot,tick,draw,morph,tankJumpFrame,tankMouth,heroPose,heroEyes,tankClimb,fighterMove,fighterFrame,startFighterStrike,connectFighter,drawFighterImpact,drawSeatedStrike,seat};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeAdvancedForms=api;
 })(typeof window!=='undefined'?window:globalThis);
 

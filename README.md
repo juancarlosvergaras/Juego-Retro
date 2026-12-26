@@ -100,6 +100,8 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 **Salida de la carretera (misión 4).** `CUES` y `ending` en `road-stage.js` fijan cada instante de los 13,6 segundos: el mini tanque baja del remolque, Cap deja la moto, camina, salta y entra por la escotilla. Vale para todas las formas y Espacio la salta. `renderer.warm` pinta todas las hojas durante la carga: así ninguna se prepara en plena escena, que era lo que frenaba el momento de bajar de la moto.
 
+**Puntería desde un vehículo.** `gunner.js` calcula en un solo sitio hombro, mano y boca del arma. De ahí salen el dibujo del brazo o del cañón y el origen de cada disparo, en la moto y en el mini tanque a pie, en el aire y como submarino. `assets/sprites/build-piloto-tirador.py` recorta las piezas de las hojas existentes y escribe `piloto-tirador.webp` y `piloto-tirador.js`.
+
 **Escenas del abismo (misión 5).** `sea-stage.js` es un guion puro para la zambullida, la esclusa y la salida: a cada instante le corresponde una posición, una puerta, un iris y un nivel de agua. Bajo el agua la vista va ampliada, y `view.window()` de `frame-budget.js` da la parte visible; el mouse y `combat-hud.js` (`zoom`) la usan para acertar. A bordo, el cazador se dibuja con `ArcadeMissionKit.drawShooter`, como en las misiones a pie. La esclusa animada sale de `assets/sprites/build-esclusa-abismo.py`.
 
 **Poses del Centinela.** `air-mecha.js` registra las ocho poses pintadas por la cadera y la suela, de modo que el cuerpo no se desplaza al cambiar de una a otra. `stance` decide pose, retroceso y carga del arma según el instante del ataque. Las escenas usan el mismo registro.

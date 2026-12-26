@@ -17,7 +17,7 @@
   function shoulder(p){
     if(afloat(p))return swimmer().point(p,0,0);
     if(p.form==='robot')return{x:p.x,y:p.y-35};
-    if(p.form==='tank')return{x:p.x,y:p.y-26};
+    if(p.form==='tank')return{x:p.x,y:p.y-43};
     if(p.form==='wolf')return{x:p.x,y:p.y-38};
     return{x:p.x,y:p.y-(p.crouching?20:p.form&&p.form!=='soldier'?38:30)};
   }
@@ -46,8 +46,9 @@
     return best;
   }
   function muzzleFor(slot){
+    const forms=()=>typeof module!=='undefined'&&module.exports?require('./advanced-forms.js'):root.ArcadeAdvancedForms;
     const A=typeof module!=='undefined'&&module.exports?require('./arsenal.js'):root.ArcadeArsenal;
-    return p=>afloat(p)&&p.form!=='robot'?swimmer().muzzle(p):p.form==='robot'?A.robotMuzzle(p,0,slot):p.form&&p.form!=='soldier'?shoulder(p):A.muzzle(p,slot);
+    return p=>afloat(p)&&p.form!=='robot'?swimmer().muzzle(p):p.form==='robot'?A.robotMuzzle(p,0,slot):p.form==='tank'?forms().tankMouth(p):p.form&&p.form!=='soldier'?shoulder(p):A.muzzle(p,slot);
   }
   // Mezcla la mira con las órdenes del jugador. Función pura: sin documento ni eventos.
   function apply(input,p,target,slot=3){

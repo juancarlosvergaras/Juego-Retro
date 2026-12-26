@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T023414Z
+
+La evaluación recibe el tiempo jugado, medido sin pausas. Pasaron las 1.311 pruebas y se verificaron los 672 archivos públicos. [Cambios y verificación](releases/20261226T023414Z.md).
+
 ## Publicado en Mac mini · 20261226T013301Z
 
 Evaluación humana en evaluacionjuego.proyectoia.org y captura con F8. Pasaron las 1.310 pruebas y se verificaron los 672 archivos públicos. [Cambios y verificación](releases/20261226T013301Z.md).

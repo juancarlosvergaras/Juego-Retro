@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T210357Z
+
+Marea de hierro tiene puentes, torres de vigía, combustible y cajas de reparación en el río, y una torre petrolera con barriles, fugas, armarios, drones y luz propia. Pasaron las 1.397 pruebas y se verificaron los 715 archivos públicos. [Cambios y verificación](releases/20261226T210357Z.md).
+
 ## Publicado en Mac mini · 20261226T201209Z
 
 Nueva York está en guerra: andamios que tapan las uniones, fuego y luz de atardecer, drones, un blindado subjefe, mobiliario que se rompe y jefes menos previsibles. Pasaron las 1.388 pruebas y se verificaron los 707 archivos públicos. [Cambios y verificación](releases/20261226T201209Z.md).

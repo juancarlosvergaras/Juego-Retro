@@ -58,6 +58,7 @@
     e.explosions.push(Impact.create(b.x,y,radius,'grenade'));
     const nearestY=Math.max(p.y-(p.h||46),Math.min(p.y,y));
     if(Math.hypot(p.x-b.x,nearestY-y)<=radius)hurtPlayer(e,p,b.x,!!b.tankGrenade,b.damage||2);
+    Enemies.friendlyFire(e.enemies,b.x,y,radius);
   }
   // scaled=false: daño que el jugador se causa a sí mismo; la dificultad no lo multiplica.
   function bodyBox(actor){

@@ -41,6 +41,26 @@
     if(direct)strike(e,direct,impact);
   }
   function melee(e,p,range,damage){N.melee(e.enemies,p,range,damage);if(K.targetable(e.king)){const b=K.box(e.king);if(Math.abs(e.king.x-p.x)<range+b.w/2&&(e.king.x-p.x)*p.facing>=-b.w/2&&p.y>b.y&&p.y-(p.h||46)<b.y+b.h)K.damage(e.king,damage);}const t=e.tank;if(t&&Math.abs(t.x-p.x)<range+t.w/2&&p.y>t.y-t.h&&p.y-(p.h||46)<t.y&&(t.x-p.x)*p.facing>=-t.w/2)T.damage(t,damage);}
+  // Cuchillo, hacha, garras, puños y embestida abollan los vehículos igual que las balas: la mitad de
+  // lo que quitan a un enemigo, con su marca, sus chispas y el sonido de la chapa.
+  const DENT=.5;
+  function vehicles(e){
+    return[...(e.cars||[]).filter(c=>c.hp>0).map(c=>{const y=Math.min(...c.platforms.map(s=>s.y));
+      return{key:c,x:c.x,y,w:c.w,thickness:c.y-y,impact:(shot,amount,at)=>e.damageCar?.(c.id,shot,amount,at)};}),
+      ...(e.streetTargets||[]).filter(b=>b.vehicle&&b.hp!==0).map(b=>({key:b.key||b,x:b.x,y:b.y,w:b.w,thickness:b.thickness,impact:(...hit)=>b.impact(...hit)}))];
+  }
+  function dent(e,p,box,x,damage,onShot){
+    const y=Math.max(box.y+4,Math.min(box.y+box.thickness-4,p.y-26));
+    box.impact(null,damage*DENT,{x,y,vx:p.facing||1});E.chip(e,x,y,{kind:'deck'});onShot?.({x,y},'armorImpact');
+  }
+  function meleeVehicles(e,p,range,damage,onShot){
+    const dir=p.facing||1,near=p.x-dir*10,far=p.x+dir*range,left=Math.min(near,far),right=Math.max(near,far);let landed=false;
+    for(const box of vehicles(e)){
+      if(p.y<=box.y+2||p.y-(p.h||46)>=box.y+box.thickness||box.x>right||box.x+box.w<left)continue;
+      dent(e,p,box,Math.max(box.x,Math.min(box.x+box.w,p.x+dir*Math.min(range,24))),damage,onShot);landed=true;
+    }
+    return landed;
+  }
   function advanceWeapon(e,dt){
     e.flash=Math.max(0,e.flash-dt);
     if(e.weaponAction)e.weaponAction.age+=dt;
@@ -59,19 +79,20 @@
     A.tickRobot(e,dt);e.cooldown=Math.max(0,e.cooldown-dt);advanceWeapon(e,dt);
     const action=e.weaponAction;
     const Z=common?require('./zombie-form'):root.ArcadeZombieForm;Z.combat(e,p,input,dt,platforms);
-    const t=e.tank;N.ram(e,p,input,dt,platforms,E.segmentHit,t?.hp>0?[{target:t,x:t.x,y:t.y,w:t.w,h:t.h,strike(d){T.damage(t,d);return true;}}]:[]);
+    const t=e.tank;N.ram(e,p,input,dt,platforms,E.segmentHit,(t?.hp>0?[{target:t,x:t.x,y:t.y,w:t.w,h:t.h,strike(d){T.damage(t,d);return true;}}]:[]).concat(p.form==='wolf'?vehicles(e).map(b=>({target:b.key,x:b.x+b.w/2,y:b.y+b.thickness,w:b.w,h:b.thickness,strike(d,dir){dent(e,p,b,dir>0?b.x:b.x+b.w,d,onShot);return true;}})):[]));
     if(action?.melee&&!action.hitApplied&&action.age>=action.duration*(action.melee.contact??.28)){
       action.hitApplied=true;
       if(action.fighter){
         const targets=[...e.enemies,e.tank,K.targetable(e.king)?e.king:null];
         const landed=E.fighterContact(e,p,targets,platforms,(n,d)=>strike(e,n,d),null,
           n=>n===e.tank||n===e.king||n.scriptedAI||['mecha','mallGiant','alienBoss','cityBoss'].includes(n.kind));
+        if(!landed&&!(p.hurt>0)&&!p.ladder&&!p.rope)meleeVehicles(e,p,action.melee.range,action.melee.damage,onShot);
         if(landed&&onShot)onShot(p.fighterImpact,p.fighterKick?'kick':'punch');
       }else if(!['wolf','zombie','fighter'].includes(p.form)&&!p.rope&&!p.ladder&&e.inventory.selected===action.slot){
-        melee(e,p,action.melee.range,action.melee.damage);
+        melee(e,p,action.melee.range,action.melee.damage);meleeVehicles(e,p,action.melee.range,action.melee.damage,onShot);
       }
     }
-    N.wolfCombat(e,p,input,dt,(range,damage)=>melee(e,p,range,damage));
+    N.wolfCombat(e,p,input,dt,(range,damage)=>{melee(e,p,range,damage);meleeVehicles(e,p,range,damage,onShot);});
     A.startAttack(e,p,input,onShot);
     const message=V.update(powers,e,p,profile,input.power,dt,platforms,view);
     const noises=e.explosions.filter(b=>b.life>.35).map(b=>({x:b.x,y:b.y,radius:600}));if(e.flash>0)noises.push({x:p.x,y:p.y,radius:A.noiseRadius(e.inventory.selected)});

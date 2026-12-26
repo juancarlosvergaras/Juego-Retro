@@ -130,7 +130,7 @@
    // El blanco baja con el techo, impacto a impacto, igual que el dibujo.
    let height=car.h*(damage?Cars.height(damage,parked?PATROL_SHELL:LANE_SHELL):1);
    if(!parked&&car.sedan&&car.stage)height*=.91;
-   targets.push({x:car.x-car.w*.46,y:car.y-height,w:car.w*.92,thickness:height,vehicle:true,
+   targets.push({x:car.x-car.w*.46,y:car.y-height,w:car.w*.92,thickness:height,vehicle:true,key,
     impact(shot,amount=1,at=null){
      const d=s.vehicleDamage.get(key)||Cars.rebuild({hp:10,hits:new Set(),clock:parked?undefined:s.time,stamp:parked?undefined:s.time});
      if(!Cars.hit(d,shot,amount,Cars.spot(this,at,d.marks.length)))return;

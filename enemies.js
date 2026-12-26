@@ -41,6 +41,25 @@
   }
   function damage(n,amount){if(!(amount>0))return;if(n.kind==='stormZombie'&&amount>0)n.returnFire=4;if(n.kind==='cityBoss'&&n.invulnerable)return;if((n.kind==='mallGiant'||n.kind==='alienBoss'||n.kind==='cityBoss')&&!n.active)return;if(n.kind==='mecha'&&!n.active)return;if(n.kind==='king'){const K=typeof module!=='undefined'&&module.exports?require('./mausoleum-king'):root.ArcadeMausoleumKing;return K.damage(n,amount);}if(n.hp<=0||n.kind==='zombie'&&!Z.targetable(n))return;n.hp=n.kind==='bat'&&amount>0?0:Math.max(0,n.hp-amount);n.hit=.18;if(!n.hp){n.death=n.kind==='stormZombie'?1.5:n.kind==='bat'?1.6:n.kind==='zombie'?1.3:.8;n.vx=0;}}
   function area(list,x,y,r,amount){for(const n of list){const half=(n.w||28)/2,nx=Math.max(n.x-half,Math.min(n.x+half,x)),ny=Math.max(n.y-(n.h||46),Math.min(n.y,y));if(Math.hypot(x-nx,y-ny)<=r)damage(n,amount);}}
+  // La granada de un enemigo también hiere a los suyos, bastante menos que al cazador. Los jefes no la notan.
+  const FRIENDLY_BLAST=1,CHIEFS=['stormZombie','mecha','mallGiant','alienBoss','cityBoss','king'];
+  function friendlyFire(list,x,y,r){area((list||[]).filter(n=>!n.scriptedAI&&!CHIEFS.includes(n.kind)),x,y,r,FRIENDLY_BLAST);}
+  const supported=(platforms,x,y)=>platforms.some(s=>x>s.x&&x<s.x+s.w&&Math.abs(P.surfaceY(s,x)-y)<14);
+  // Quien puede caminar se aparta de una granada propia que ya está en el suelo, sin tirarse por el borde.
+  const WALKERS=['rifle','knife','alien','alienElite','cityAssault','cityGrenadier'],FUSE=.75;
+  function flee(n,p,dt,platforms,bullets){
+    if(n.guardPost||!WALKERS.includes(n.kind)||n.frozen>0||n.dropRoute||n.dropRecovery>0||n.jumpRoute)return false;
+    const floats=n.kind==='alien'||n.kind==='alienElite';if(!floats&&!n.grounded)return false;
+    const g=bullets.find(b=>b.enemy&&b.slot===9&&b.armed&&b.life>0&&b.life<FUSE&&Math.abs(b.floorY-n.y)<40&&Math.abs(n.x-b.x)<(b.blastRadius||Grenades.radius)+(n.w||28)/2+4);
+    if(!g)return false;
+    const dir=Math.sign(n.x-g.x)||-(n.facing||1),clear=supported(platforms,n.x+dir*26,n.y);
+    n.facing=clear?dir:-dir;n.attackAge=null;n.burst=0;n.aimReady=false;n.shot=Math.max(n.shot||0,.35);
+    if(floats){n.vx=clear?dir*170:0;n.x=Math.max(30,Math.min(P.WORLD.width-30,n.x+n.vx*dt));n.walkCycle=(n.walkCycle||0)+Math.abs(n.vx)*dt/9;n.anim+=dt;}
+    else{const bonus=n.speedBonus;n.speedBonus=1;P.step(n,{left:clear&&dir<0,right:clear&&dir>0,run:true},dt,platforms);n.speedBonus=bonus;n.runCycle=(n.runCycle||0)+Math.abs(n.vx)*dt/72;n.march=(n.march||0)+Math.min(2.4,Math.abs(n.vx)/30)*8*dt;}
+    return true;
+  }
+  // El del cuchillo pelea desde un lado: a esta distancia alcanza al cazador y el cazador a él.
+  const KNIFE_GAP=42;
   function melee(list,p,range,amount){for(const n of list)if(n.hp>0&&Math.abs(n.y-p.y)<55&&Math.abs(n.x-p.x)<range&&(n.x-p.x)*p.facing>=-10)damage(n,amount);}
   function wolfCombat(e,p,input,dt,strike){
     const fire=!!input.fire,kick=!!input.kick;
@@ -211,6 +230,7 @@
         else if(hit.age>.55&&n.grounded){n.ramHit=null;n.shot=Math.max(n.shot,1);}
         continue;
       }
+      if(n.hp>0&&flee(n,p,dt,platforms,bullets))continue;
       if(['alien','alienElite','alienPilot'].includes(n.kind)&&(typeof module!=='undefined'&&module.exports?require('./space-world'):root.ArcadeSpaceWorld).enemyUpdate(n,p,dt,bullets,view))continue;
       if(['cityAssault','cityGrenadier'].includes(n.kind)&&(typeof module!=='undefined'&&module.exports?require('./new-york-world'):root.ArcadeNewYorkWorld).enemyUpdate(n,p,dt,bullets,platforms))continue;
       if(n.kind==='stormZombie'&&!(n.frozen>0)){(typeof module!=='undefined'&&module.exports?require('./storm-zombie'):root.ArcadeStormZombie).update(n,p,dt,bullets,view);continue;}
@@ -267,15 +287,15 @@
       }
       if(n.kind==='knife'&&n.attackAge!==null){
         if(n.hit>0){n.attackAge=null;n.shot=Math.max(n.shot,.6);}
-        else{const before=n.attackAge;n.attackAge+=dt;n.strikePending=before<.24&&n.attackAge>=.24;n.vx=0;P.step(n,{},dt,platforms);if(n.attackAge>=.65)n.attackAge=null;continue;}
+        else{const before=n.attackAge;n.attackAge+=dt;n.strikePending=before<.24&&n.attackAge>=.24;n.vx=0;P.step(n,{},dt,platforms);if(n.attackAge>=.65||n.attackAge>=.3&&Math.abs(dx)<KNIFE_GAP-8)n.attackAge=null;continue;}
       }
-      if(n.kind==='knife'&&seen&&Math.abs(dx)<54&&Math.abs(dy)<36&&n.grounded&&n.shot<=0){n.attackAge=0;n.shot=1.3;n.facing=Math.sign(dx)||n.facing;n.vx=0;continue;}
+      if(n.kind==='knife'&&seen&&Math.abs(dx)<54&&Math.abs(dy)<36&&n.grounded&&n.shot<=0){n.attackAge=0;n.sidestep=0;n.shot=1.3;n.facing=Math.sign(dx)||n.facing;n.vx=0;continue;}
       const goal=n.lastKnown||{x:n.x,y:n.y},goalDy=goal.y-n.y;
       if(n.grounded){n.jumpRoute=null;n.standing=(n.standing||0)+dt;}else n.standing=0;
       const route=!n.holdDeck&&!n.guardPost&&n.alert&&goalDy>45&&n.grounded?planDrop(n,p,goal,platforms):null;
       let target=route?.takeoff??n.jumpRoute?.x??goal.x;
       const drop=!!route&&n.jumpWait===0&&Math.abs(n.x-target)<=5&&Math.abs(n.vx)<35;
-      const stop=route?Math.max(2,n.vx*n.vx/3400):n.jumpRoute?4:Math.abs(goalDy)>45?12:seen?(n.kind==='knife'?30:130):12;
+      const stop=route?Math.max(2,n.vx*n.vx/3400):n.jumpRoute?4:Math.abs(goalDy)>45?12:seen?(n.kind==='knife'?KNIFE_GAP+n.vx*n.vx/3400+Math.max(0,(p.vx||0)*Math.sign(n.x-p.x))*.12:130):12;
       // Con un carro de por medio no se pega a la chapa: dispara desde el otro lado.
       const side=Math.sign(n.x-p.x),shelter=seen&&n.kind==='rifle'&&!route&&!n.jumpRoute?platforms.filter(s=>cover(s)&&(s.x+s.w/2-p.x)*side>0&&(n.x-s.x-s.w/2)*side>0&&Math.abs(n.y-s.y-(s.thickness||12))<30):[];
       const back=shelter.length?Math.max(...shelter.map(s=>side>0?s.x+s.w-p.x:p.x-s.x))+46:0;
@@ -288,6 +308,12 @@
         if(jump){target=n.jumpRoute.x;dir=Math.sign(target-n.x);move=Math.abs(target-n.x)>4;}
       }
       if(n.grounded&&edge&&!jump&&!route)move=false;
+      // Si quedan uno encima del otro, el del cuchillo retrocede; acorralado, sale por el otro lado.
+      if(n.kind==='knife'&&n.alert&&n.grounded&&!route&&!jump&&Math.abs(dy)<45&&(Math.abs(dx)<KNIFE_GAP-8||n.sidestep&&Math.abs(dx)<KNIFE_GAP)){
+        n.sidestep||=dx?-Math.sign(dx):-(p.facing||1);
+        if(!supported(platforms,n.x+n.sidestep*26,n.y)||n.x+n.sidestep*26<20||n.x+n.sidestep*26>P.WORLD.width-20)n.sidestep*=-1;
+        dir=n.sidestep;move=true;
+      }else n.sidestep=0;
       if(n.kind==='rifle'&&seen&&n.ground&&n.grounded&&!n.guardPost&&!n.jumpRoute&&!route&&!jump&&Math.abs(goalDy)<=45){
         dir=firingLineDirection(n,p.x,list,move?dir:0);
         move=dir!==0;
@@ -313,5 +339,5 @@
     if(n.kind==='turret'&&n.burst>0)return 0;
     return n.shot<AIM_WARNING?Math.max(0,Math.min(1,1-n.shot/AIM_WARNING)):0;
   }
-  const api={AIM_WARNING,aimWarning,TURRET,blocksShot,turretAim,create,createSoldier,damage,area,melee,ram,wolfCombat,update,contact};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeEnemies=api;
+  const api={AIM_WARNING,aimWarning,TURRET,blocksShot,turretAim,create,createSoldier,damage,area,friendlyFire,flee,KNIFE_GAP,melee,ram,wolfCombat,update,contact};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeEnemies=api;
 })(typeof window!=='undefined'?window:globalThis);

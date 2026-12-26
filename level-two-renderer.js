@@ -159,7 +159,9 @@
       }
       // Indoors the painted window light is the light: procedural beams used to cross it the wrong way.
       if(s.inside)root.ArcadeWorldLighting?.dust(c,cam,w,Math.round(base+112-650),s.time);else root.ArcadeWorldLighting?.sky(c,cam,w,h,s.time,{night:env.cemetery>.5});
-      if(!s.inside)root.ArcadeWorldLighting?.storm(c,s.weather,images.lightning,cam,w,h);
+      // El rayo enciende el cielo y deja a contraluz lo que está delante, igual que en la misión 01.
+      const Fx=root.ArcadeMissionOneFx;if(!s.inside)Fx?.storm(c,s.weather,images.lightning,cam,w,h);
+      const backlit=!s.inside&&!!Fx?.lift(c,s.weather,w,h);
       c.save();const shake=s.inside?(s.king?.shake||0)*3:0;c.translate(-Math.round(cam.x)+Math.sin(s.time*79)*shake,-Math.round(cam.y)+Math.cos(s.time*83)*shake*.55);
       // Draw the walking plane first; feet and pedestal bases stay visible on top.
       const start=Math.floor(cam.x/144)*144;
@@ -213,11 +215,12 @@
       if(!s.inside)for(const water of s.waters||[])if(water.area.x+water.area.w>cam.x&&water.area.x<cam.x+w)root.ArcadeWaterCrater.drawBack(c,water,images.crater);
       if(!s.inside&&images.wreckedCars)for(const car of s.geometry.cars||[]){if(car.x+car.w<cam.x-70||car.x>cam.x+w)continue;root.ArcadeWreckedCars.draw(c,car,images.carDamage,images.wreckedCars,s.time);}
       root.ArcadeWorldLighting?.fixtures(c,2,s.geometry,cam,w,h,s.time,s.inside);
-      c.save();root.ArcadeWorldLighting?.shadow(c,s.weather);
+      c.save();
       if(!s.inside)for(const p of s.civilians||[])if(p.x>cam.x-50&&p.x<cam.x+w+50)civilian(c,p);
       c.restore();
       if(!s.combat)for(const bullet of s.bullets){c.fillStyle='#ffd27b';c.fillRect(bullet.x,bullet.y,7,2);}
       drawPlayer();if(!s.inside)for(const water of s.waters||[])if(water.area.x+water.area.w>cam.x&&water.area.x<cam.x+w)root.ArcadeWaterCrater.drawFront(c,water);c.restore();
+      if(backlit)Fx.settle(c,s.weather,w,h);
       if(!s.inside&&env.dusk>0){c.fillStyle='rgba(33,36,62,'+(env.dusk*.14)+')';c.fillRect(0,0,w,h);}
       if(env.rain>0){
         c.save();c.beginPath();c.rect(0,0,w,Math.max(0,base));c.clip();

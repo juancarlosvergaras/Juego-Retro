@@ -11,7 +11,7 @@
   //   hud.draw(ctx,{player,encounter,enemies,bosses,camera,pointer});         // tras dibujar la escena
   //   hud.progress({value:.4,label:'PISO 8 / 20',objective:'Sube a la azotea',marks:[…]});
   const NAMES={inspector:'El Revisor',engineer:'Hollín',rifle:'Soldado',knife:'Cuchillero',turret:'Torreta',bat:'Murciélago',zombie:'Zombi',swimmer:'Buzo',jetSoldier:'Soldado volador',
-    bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno',diver:'Buzo',sub:'Minisubmarino',shark:'Tiburón',squid:'Calamar',warden:'Antidisturbios',
+    bike:'Motorista',sidecar:'Sidecar',jeep:'Todoterreno',diver:'Buzo',sub:'Minisubmarino',shark:'Tiburón',squid:'Calamar',warden:'Antidisturbios',squire:'Escudero',
     patrol:'Patrullera',gunboat:'Cañonera',drone:'Dron',sentinel:'Centinela aéreo',
     batter:'Matón',foreman:'Capataz',jet:'Aerosoldado',infected:'Infectado',robot:'Autómata',blackWolf:'Lobo Negro',gunner:'Artillero',scientist:'Doctor Varela',lizard:'Quimera',
     sedan:'Escolta',gunCar:'Coche con torreta',truck:'Camión del Consorcio',tanker:'Cisterna',

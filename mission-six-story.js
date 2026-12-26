@@ -27,6 +27,9 @@
     {id:'guards',who:VEGA,text:'Guardias del Consorcio con uniforme de vigilante. Usa los balcones y no les des un blanco fijo.',when:c=>c.guards>0,until:up(3)},
     {id:'rear',who:VEGA,text:'¡Refuerzos a tu espalda! Te cierran el pasillo: no te quedes en medio.',when:c=>c.rear,until:up(3)},
     {id:'arcade',who:CAP,text:'Una tienda Arcade abierta. El Consorcio también cobra por jugar.',when:c=>c.arcade,until:up(1)},
+    {id:'alarm',who:VEGA,text:'El detector ha dado la alarma. En la próxima planta, reviéntalo a tiros antes de cruzarlo.',when:c=>c.alarm,until:up(3)},
+    {id:'camera',who:VEGA,text:'Te sigue una cámara. Sal de su luz o apágala de un tiro: si te fija, llama a un guardia.',when:c=>c.camera,until:up(3)},
+    {id:'squire',who:VEGA,text:'Ese lleva escudo: de frente no le entran las balas. Deja que embista y dale cuando se canse.',when:c=>c.squire,until:up(3)},
     {id:'hurt',who:VEGA,text:'Te están dando duro. Hay un botiquín al inicio de cada planta.',when:c=>c.hp<=3&&c.hp>0},
     {id:'floor2',who:VOZ,text:'Atención, galerías: el cero nueve está mirando vitrinas. Que nadie le estropee el embalaje.',when:up(1),until:up(2)},
     {id:'showcase',who:CAP,text:'Una vitrina vacía. Mi silueta, mi número… Lote 09, reservado.',when:c=>c.showcase,urgent:true,until:up(2)},
@@ -42,7 +45,7 @@
     {id:'order',who:JEFE,text:'Repito la orden: lote 09, vivo. Entrega en Nueva York.',when:over,urgent:true},
     {id:'orbit',who:VEGA,text:'Esa orden llega desde arriba, Cap: hay una nave en órbita. ¡Sube, ya estoy aquí!',when:over,after:'order'}
   ];
-  const config={briefing,outro,beats,eyebrow:'MISIÓN 06 · EL ÚLTIMO CENTRO',scenes:'six',startLabel:'Entrar al centro',ambient:/^(antenna|guards|rear|arcade|hurt|floor2|floor3|kitchen)$/,series:/^floor/,
+  const config={briefing,outro,beats,eyebrow:'MISIÓN 06 · EL ÚLTIMO CENTRO',scenes:'six',startLabel:'Entrar al centro',ambient:/^(antenna|guards|rear|arcade|alarm|camera|squire|hurt|floor2|floor3|kitchen)$/,series:/^floor/,
     epilogue:'El Coloso ha caído y la antena está muda. Su última orden pedía el lote 09, vivo, en Nueva York. Vega ya vuela hacia allí: esta vez el paquete llega con escopeta.'};
   const api={briefing,beats,config,mount:host=>root.ArcadeMissionOneStory?.mount(host,config)};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeMissionSixStory=api;

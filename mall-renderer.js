@@ -1,4 +1,6 @@
 (function(root){'use strict';const paths={
+   portal:'assets/worlds/mission-06/portico.webp',vending:'assets/sprites/expendedora-3.webp',eye:'assets/sprites/camara-vigilancia-9.webp',
+   squireSteps:'assets/sprites/escudero-pasos.webp',squireActions:'assets/sprites/escudero-acciones.webp',
    escalator:'assets/worlds/mission-06/escalera-mecanica.webp',
    balconies:'assets/worlds/mission-06/pasarelas.webp',
    rideNiche:'assets/worlds/mission-06/rincon-del-caballito.webp',
@@ -9,6 +11,7 @@
    wardenSteps:'assets/sprites/quimera-pasos-warden.webp',fighterSteps:'assets/sprites/quimera-pasos-fighter.webp',
    rifleActions:'assets/sprites/quimera-rifle.png',knifeActions:'assets/sprites/quimera-knife.png',wardenActions:'assets/sprites/quimera-warden.png',"expansion":"assets/sprites/enemigos-expansion-v1.png","giantEffects":"assets/sprites/coloso-impactos-v1.png","zombieCast":"assets/sprites/zombi-disparo-direcciones-v1.png","jetMk2":"assets/sprites/jetpack-mk2-v1.png","zombieRun":"assets/sprites/zombi-carrera-v2.png","shock":"assets/sprites/electrocucion-v1.png","checkpointPc":"assets/sprites/checkpoint-pc-v1.png","wolfJump":"assets/sprites/lobo-salto-carrera-v1.png","formTransition":"assets/sprites/transformaciones-jugador-v4.png","zombieIdle":"assets/sprites/zombi-soldado-reposo-v1.png","zombieSoldier":"assets/sprites/zombi-soldado-v1.png","zombieSoldierExtra":"assets/sprites/zombi-soldado-extra-v1.png","zombiePlayer":"assets/sprites/zombi-electrico-v1.png","zombieExtra":"assets/sprites/zombi-electrico-extra-v1.png","wolfActions":"assets/sprites/lobo-reposo-patadas-v2.png","wolfCombos":"assets/sprites/lobo-combos-v1.png","wolfRam":"assets/sprites/lobo-cabezazo-v1.png","ramHit":"assets/sprites/enemigos-embestida-v1.png","wolfWalk":"assets/sprites/lobo-caminata-v2.png","crouch":"assets/sprites/soldado-agachado-pasos-v1.png","turret":"assets/sprites/enemigo-torreta-v1.png","knife":"assets/sprites/enemigo-cuchillo-v1.png","impact":"assets/sprites/explosion-impacto-v1.png","wolfSprint":"assets/sprites/lobo-carrera-cuatro-patas-v1.png","enemy":"assets/sprites/soldado-enemigo-v1.png","melee":"assets/sprites/soldado-cuchillo-hacha-v1.png","kicks":"assets/sprites/lobo-patadas-v1.png","powerSheet":"assets/sprites/poderes-v1.png","orbitalSheet":"assets/sprites/orbital-superrayo-v1.png","soldier":"assets/sprites/soldado-v2.png","climb":"assets/sprites/soldado-escalada-v2.png","walk":"assets/sprites/soldado-pasos-v3.png","slide":"assets/sprites/soldado-deslizamiento-v1.png","wolf":"assets/sprites/soldado-lobo-v1.png","wolfClimb":"assets/sprites/lobo-escalada-v1.png","transformation":"assets/sprites/soldado-transformacion-v2.png","atrium":"assets/worlds/mission-06/atrio.webp","gallery":"assets/worlds/mission-06/galeria.webp","food":"assets/worlds/mission-06/restaurantes.webp","roof":"assets/worlds/mission-06/ciudad.webp","roofDeck":"assets/worlds/mission-06/piso-azotea.webp","giant":"assets/sprites/coloso-exterior.webp",antenna:'assets/sprites/antena-consorcio-8.webp',arch:'assets/sprites/arco-seguridad-8.webp',showcase:'assets/sprites/vitrina-lote-09.webp',lots:'assets/sprites/cajas-consorcio-v1.webp',giantCracked:'assets/sprites/coloso-agrietado.webp',heli:'assets/sprites/helicoptero-piezas-v1.webp',
    "mallProps":"assets/sprites/centro-comercial-objetos-v1.png"};function create(images){let ctx,player,stats,mode,state;const Stage=root.ArcadeMallStage,{INTRO,FLOOR}=Stage;const props=ArcadeAdvancedForms.atlas(images.mallProps,4,3,{y:[0,.378,.661,1],x:{0:[0,.25,.5,.708,1]}}),art=root.ArcadeMallStageArt,giantEffects=ArcadeAdvancedForms.atlas(images.giantEffects,4,2,{y:[0,.62,1]});
+  const fx=root.ArcadeMallFx.create(images);
   // El cazador se dibuja como en las demás misiones; solo el Luchador tiene aquí su propia marcha.
   function hunter(c,powers){
    if(player.form==='fighter'&&player.grounded&&!player.transform&&!player.fighterPose&&!player.hurt&&!player.crouching&&!(player.cloak>0)&&player.victoryAge===undefined){
@@ -30,7 +33,8 @@
   // ── Piezas propias del centro (build-centro-comercial.py) ──
   function archway(c,s,front){
    const a=Stage.ARCHES[s.floor];if(!a||!images.arch||a.x+130<s.camera.x||a.x>s.camera.x+960)return;
-   c.drawImage(images.arch,120*Stage.arch(s.scans?.[s.floor]??-1,s.time),front?150:0,120,150,a.x,FLOOR-120,120,150);
+   const broken=s.broken?.has('arch-'+s.floor);c.drawImage(broken?fx.deadArch():images.arch,broken?0:120*Stage.arch(s.scans?.[s.floor]??-1,s.time),front?150:0,120,150,a.x,FLOOR-120,120,150);
+   if(broken&&front)fx.brokenArch(c,a,s.time);
   }
   function showcase(c,s){
    const v=Stage.SHOWCASE;if(s.floor!==v.floor||!images.showcase||Math.abs(v.x-s.camera.x-480)>560)return;
@@ -80,11 +84,12 @@
      if(pl.kind==='balcony'&&pl.x+pl.w>s.camera.x&&pl.x<s.camera.x+960)art.balcony(c,pl,images.balconies,s.floor);
     }
    }
-   archway(c,s,false);showcase(c,s);supplies(c,s,p,s.floor,s.camera.x);
-   for(const n of s.enemies){if(n.x<s.camera.x-100||n.x>s.camera.x+1060||n.hp<=0&&n.death<=0)continue;if(ArcadeEnemySpecialists.drawRam(c,n,images.ramHit))continue;if(!art.guard(c,n,images,s.time)&&!ArcadeEnemySpecialists.draw(c,n,images))root.ArcadeMissionKit.drawEnemy(c,n,images.enemy);if(s.intro>=INTRO)root.ArcadeMissionKit.enemyBar(c,n,Math.max(n.h||46,n.kind==='warden'?57:46)+11);}
+   fx.cones(c,s);fx.arcade(c,s,props);fx.machines(c,s);archway(c,s,false);showcase(c,s);supplies(c,s,p,s.floor,s.camera.x);
+   for(const n of s.enemies){if(n.x<s.camera.x-100||n.x>s.camera.x+1060||n.hp<=0&&n.death<=0)continue;if(ArcadeEnemySpecialists.drawRam(c,n,images.ramHit))continue;if(!art.guard(c,n,images,s.time)&&!ArcadeEnemySpecialists.draw(c,n,images))root.ArcadeMissionKit.drawEnemy(c,n,images.enemy);if(s.intro>=INTRO)root.ArcadeMissionKit.enemyBar(c,n,Math.max(n.h||46,n.kind==='squire'?60:n.kind==='warden'?57:46)+11);if(n.kind==='squire')fx.squire(c,n,s.time);}
+   fx.drops(c,s,p);fx.cameras(c,s);
   }
   function draw(c,s,p,e,powers,profile){ctx=c;player=p;stats=e;mode=s.mode||{};state=s;const cut=s.intro<INTRO||s.ending>=0,end=s.ending>=0?Stage.ending(s.ending,s.exit||p):null;c.save();c.imageSmoothingEnabled=false;
-   const j=art.junction(s),panorama=art.background(c,s,images,j,p.x-s.camera.x);
+   const j=art.junction(s),panorama=art.background(c,s,images,j,p.x-s.camera.x);if(j)fx.portal(c,j,s.time);
    let neighbour=null;
    if(j){
     const below=s.floor===j.lower,floor=below?j.lower+1:j.lower;
@@ -121,12 +126,16 @@
     c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(rise,span));c.translate(-p.x,-p.y);hunter(c,powers);c.restore();
    }else hunter(c,powers);
    c.restore();archway(c,s,true);
+   // El poste delantero de la planta vecina también se ve al subir y al bajar.
+   if(neighbour){c.save();c.translate(s.camera.x-neighbour.camera.x,s.camera.y-neighbour.camera.y);archway(c,neighbour,true);c.restore();}
    const transition=cut||s.stairs?.active;
    if(!transition){ArcadeMissionCombat.draw(c,e,powers,p,{left:s.camera.x,right:s.camera.x+960,top:s.camera.y,bottom:s.camera.y+540});root.ArcadePowerFx?.draw(c,powers,p,e);}
    for(const f of s.debris)for(let i=0;i<14;i++){const t=f.age,x=f.x+Math.sin(i*7)*100*t,y=f.y-Math.abs(Math.cos(i*4))*130*t+110*t*t;c.fillStyle=i%2?'#b8b49b':'#5f7076';c.fillRect(Math.round(x),Math.round(y),7-i%3,5+i%4);}
    if(s.floor===3&&s.boss.active&&s.ending<0)art.hazards(c,s,images,giantEffects);
    c.restore();
-   art.landingRail(c,j);art.veil(c,s);
+   art.landingRail(c,j);fx.light(c,s,p,e,powers,cut);fx.siren(c,s);
+   if(!transition&&s.floor===0&&p.grounded&&!p.burrow&&ArcadeMallWorld.nearArcade(s,p)){c.save();c.translate(-Math.round(s.camera.x),-s.camera.y);fx.prompt(c,p,s.time);c.restore();}
+   art.veil(c,s);
    c.restore();
   }
   // En las escenas nadie arrastra un golpe, un salto o un gancho a medias.

@@ -22,7 +22,7 @@ test('the close-up keeps the player in view and the floor on screen',()=>{
  const flat=B.createView(1.5),plain=[];flat.draw({save(){plain.push('save');}},960,540,480,500,0,0,()=>plain.push('paint'));assert.deepEqual(plain,['paint'],'without zoom nothing is transformed');
 });
 test('missions 5 to 8 draw through the close-up camera and relax it for bosses and cinematics',()=>{
- for(const [file,zoom] of [['level-five-game.js','1.3'],['level-six-game.js','1.5'],['level-seven-game.js','1.4'],['level-eight-game.js','1.55']]){const src=fs.readFileSync(file,'utf8');
+ for(const [file,zoom] of [['level-five-game.js','1.3'],['level-six-game.js','1.75'],['level-seven-game.js','1.4'],['level-eight-game.js','1.55']]){const src=fs.readFileSync(file,'utf8');
   assert.ok(src.includes('ArcadeFrameBudget.createView?.('+zoom+')'),file+' zoom');
   assert.ok(src.includes("closeUp=()=>!stage?.classList?.contains?.('road-cinematic')&&!!$('boss-hud')?.hidden"),file+' relaxes the zoom');
   if(file==='level-six-game.js')assert.ok(src.includes('&&!s.stairs?.roof;'),'interior crossings retain their zoom and the roof opens out');

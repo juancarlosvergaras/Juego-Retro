@@ -5,6 +5,7 @@
  const Shoppers=common?require('./mall-shoppers'):root.ArcadeMallShoppers;
  const Interior=common?require('./mall-interior'):root.ArcadeMallInterior;
  const Stage=common?require('./mall-stage'):root.ArcadeMallStage;
+ const Watch=common?require('./mall-watch'):root.ArcadeMallWatch;
  const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
  const {INTRO,ENDING}=Stage,STARS=3;
  const FLOOR=472,widths=[5400,4800,4600,960],names=['Atrio · Planta 1','Galerías · Planta 2','Restaurantes · Planta 3','Azotea · El Coloso'],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),num=(v,d)=>Number.isFinite(v)?v:d;
@@ -81,7 +82,7 @@
   const mode=P.step(p,input,dt,s.geometry.platforms,s.geometry);
   updateCamera(s,p.x);return mode;
  }
- function soldiers(floor,defeated,difficulty){if(floor===3)return[];return Array.from({length:11},(_,i)=>{const id='mall-'+floor+'-'+i,x=(floor===0?1480:520)+i*(floor===0?310:330),n=N.createSoldier({x,y:FLOOR,facing:-1,grenadier:i%4===0,kind:i%4===2?'warden':i%4===3?'knife':i%4===1?'turret':'rifle'},id);n.shot=1.4+i*.2;if(n.kind==='warden'){n.hp=n.maxHp=6;}n.maxHp*=difficulty;n.hp=defeated.has(id)?0:n.maxHp;return n;});}
+ function soldiers(floor,defeated,difficulty){if(floor===3)return[];return Array.from({length:11},(_,i)=>{const id='mall-'+floor+'-'+i,x=(floor===0?1480:520)+i*(floor===0?310:330),n=N.createSoldier({x,y:FLOOR,facing:-1,grenadier:i%4===0,kind:i%4===2?'warden':i%4===3?'knife':i%4===1?'turret':'rifle'},id);n.shot=1.4+i*.2;if(n.kind==='warden'){n.hp=n.maxHp=6;}n.maxHp*=difficulty;n.hp=defeated.has(id)?0:n.maxHp;return n;}).concat(Watch.squires(floor,defeated,difficulty));}
  // Indices 0 and 1 are also the identifiers stored by earlier saves.
  const patrolGates=[1620,3240,2120,2600,3700,4120];
  const rearKinds=['knife','rifle','jetSoldier','rifle','jetSoldier','warden'];
@@ -108,7 +109,9 @@
  function create(saved={},difficulty=1,bossDifficulty=difficulty){const complete=!!saved.complete,ending=complete?ENDING:saved.ending?0:-1,floor=ending>=0?3:clamp(Math.floor(num(saved.floor,0)),0,3),awarded=new Set(saved.awarded||[]);const s={floor,supplySlots:Arsenal.supplyRolls([3,5,6],3,saved.supplySlots),x:clamp(num(saved.x,140),40,widths[floor]-40),y:clamp(num(saved.y,FLOOR),65,FLOOR),time:0,rooms:new Map(),intro:saved.started||ending>=0?INTRO:0,elapsed:Math.max(0,num(saved.elapsed,0)),ending,complete,difficulty,bossDifficulty,checkpoint:clamp(Math.floor(num(saved.checkpoint,floor)),0,3),camera:{x:0,y:0},events:[],awarded,taken:new Set(saved.taken||[]),stars:new Set(saved.stars||[]),hazards:[],debris:[],supplyAge:0,geometry:geometry(floor),enemies:soldiers(floor,awarded,difficulty),boss:{id:'mall-giant',kind:'mallGiant',x:725,y:FLOOR,w:310,h:322,hp:ending>=0?0:210*bossDifficulty,maxHp:210*bossDifficulty,rage:false,active:false,phase:'arrival',age:0,hit:0,frozen:0,cycle:0,targets:[],sticky:0}};
   s.departedShoppers=new Set(saved.departedShoppers||[]);s.shoppers=Shoppers.create(floor,s.departedShoppers);s.shoppingBags=[];s.patrolWait=0;
   // Edad de la lectura de cada arco de seguridad; quien ya pasó lo encuentra en rojo.
-  s.scans=Stage.ARCHES.map((a,i)=>i<floor||i===floor&&s.intro>=INTRO&&s.x>a.gate?99:-1);
+  // Lo roto se queda roto; quien inutiliza un detector ya no lo hace sonar.
+  s.broken=new Set((Array.isArray(saved.broken)?saved.broken:[]).filter(id=>typeof id==='string'));s.wear=new Map();s.cams={};s.drops=[];s.pending=[];s.alarm=0;s.responder=0;
+  s.scans=Stage.ARCHES.map((a,i)=>s.broken.has('arch-'+i)||i<floor||i===floor&&s.intro>=INTRO&&s.x>a.gate?99:-1);
   // stairs.active marks a crossing in progress; fade is the opacity of the veil.
   s.purseScenes=Interior.restorePurseScenes(saved.purseScenes);
   s.stairs={active:false,roof:false,dir:0,phase:'',t:0,fade:0};s.belt=0;s.beltSpeed=beltSpeed;
@@ -121,6 +124,7 @@
    if(awarded.has(guard.id)||s.enemies.some(n=>n.id===guard.id))continue;
    guard.hp=Math.min(guard.maxHp,record.hp);s.enemies.push(guard);
   }
+  if(floor<3)Watch.restore(s,saved.calledGuards,widths[floor]-20);
   return s;}
  function groundAt(s,x){
   const platforms=s.geometry.platforms;
@@ -135,6 +139,8 @@
   e.enemies=s.enemies;e.bullets=[];e.explosions=[];e.debris=[];e.playerPools=[];e.playerPlasma=[];e.plasmaDrips=[];e.zombieEffects=[];e.invincible=2;
  }
  const emit=(s,type,data={})=>s.events.push({type,...data});
+ // Un tiro acierta antes de que empiece el paso: su aviso se entrega en el siguiente.
+ const later=(s,type,data={})=>s.pending.push({type,...data});
  function nearArcade(s,p){
   return s.floor===0&&Interior.atArcadeFront(p.x,cameraX(0,p.x));
  }
@@ -142,13 +148,13 @@
  function room(s,floor){
   if(floor===s.floor)return s;
   if(!s.rooms.has(floor))s.rooms.set(floor,{geometry:geometry(floor),enemies:soldiers(floor,s.awarded,s.difficulty),
-   shoppers:Shoppers.create(floor,s.departedShoppers),shoppingBags:[],debris:[]});
+   shoppers:Shoppers.create(floor,s.departedShoppers),shoppingBags:[],debris:[],drops:[]});
   return s.rooms.get(floor);
  }
  function changeFloor(s,p,e,direction,st){
   // Rebase the actor on the shared comb plate without interrupting the stride.
   const vx=p.vx,invincible=e.invincible;
-  s.rooms.set(s.floor,{geometry:s.geometry,enemies:s.enemies,shoppers:s.shoppers,shoppingBags:s.shoppingBags,debris:s.debris});
+  s.rooms.set(s.floor,{geometry:s.geometry,enemies:s.enemies,shoppers:s.shoppers,shoppingBags:s.shoppingBags,debris:s.debris,drops:s.drops});
   const next=room(s,s.floor+direction);s.floor+=direction;s.checkpoint=s.floor;
   s.x=p.x+direction*(landingX-st.exit);s.y=p.y+direction*st.rise;
   Object.assign(s,next);
@@ -168,7 +174,7 @@
  }
  // No guard acts and no enemy shot stays in the air; the player cannot be hurt.
  function truce(e){
-  e.invincible=Math.max(e.invincible||0,.3);e.enemies=[];
+  e.invincible=Math.max(e.invincible||0,.3);e.enemies=[];e.streetTargets=[];
   if(e.bullets.some(b=>b.enemy))e.bullets=e.bullets.filter(b=>!b.enemy);
  }
  // Starts a crossing when the player walks onto an escalator, or resumes a saved one.
@@ -218,7 +224,7 @@
  // Al salir de un arco, la megafonía ya sabe quién ha entrado.
  function scan(s,p,dt){
   for(const [i,age]of s.scans.entries())if(age>=0)s.scans[i]=age+dt;
-  if(s.scans[s.floor]<0&&p.x>=Stage.ARCHES[s.floor].gate){s.scans[s.floor]=0;emit(s,'scan');}
+  if(s.scans[s.floor]<0&&p.x>=Stage.ARCHES[s.floor].gate&&!(p.cloak>0)){s.scans[s.floor]=0;emit(s,'scan');Watch.alarm(s,emit);}
  }
  function bossUpdate(s,p,e,dt){const b=s.boss;b.hit=Math.max(0,b.hit-dt);if(p.cloak>0&&b.hp>0)return;if(s.floor!==3||s.ending>=0)return;if(!b.active){if(p.x<270)return;b.active=true;b.age=0;b.phase='arrival';emit(s,'boss');emit(s,'checkpoint',{text:'CHECK POINT · Azotea'});}
   if(b.hp<=0){s.ending=0;s.exit={x:p.x,y:p.y,facing:p.facing||1};updateCamera(s,p.x);e.dead=false;e.hp=Math.max(1,e.hp);e.bullets=[];s.hazards=[];if(!s.awarded.has(b.id)){s.awarded.add(b.id);emit(s,'points',{amount:8500,text:'Coloso derrotado'});}emit(s,'ending');return;}
@@ -268,7 +274,7 @@
    ({id:s.floor+'-'+id,type,x,y:FLOOR,amount:3,slot:type==='ammo'?s.supplySlots[s.floor]:undefined}));
  }
  function collect(s,p,e){for(const item of pickups(s)){const id=item.id;if(s.taken.has(id)||Math.abs(p.x-item.x)>38||Math.abs(p.y-FLOOR)>60)continue;s.taken.add(id);if(item.type==='star'){s.stars.add(id);emit(s,'points',{amount:400,text:'Estrella del centro comercial'});}else if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+3);emit(s,'pickup',{text:'Botiquín · +3 salud'});}else if(item.type==='fuel'){p.fuel=p.fuelMax;emit(s,'pickup',{text:'Gasolina al máximo'});}else{Arsenal.grantAmmo(e.inventory,item.slot,item.slot===6?5:45);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[item.slot].name});}}}
- function update(s,p,e,input,dt){s.events=[];dt=clamp(dt,0,.05);s.time+=dt;
+ function update(s,p,e,input,dt){s.events=s.pending;s.pending=[];dt=clamp(dt,0,.05);s.time+=dt;
   // The treads run upward, and downward while somebody rides them down.
   s.beltSpeed+=clamp((s.stairs.dir||1)*beltSpeed-s.beltSpeed,-700*dt,700*dt);s.belt+=s.beltSpeed*dt;
   for(const f of s.debris)f.age+=dt;s.debris=s.debris.filter(f=>f.age<1.2);
@@ -288,13 +294,14 @@
   // Un Coloso abatido en el mismo instante en que el jugador baja de la azotea debe arrancar el final, no esperar a que vuelva.
   if(!(s.floor===3&&s.boss.active&&s.boss.hp<=0)&&board(s,p,e,input||{}))return s.events;
   s.showcase=s.floor===Stage.SHOWCASE.floor&&Math.abs(p.x-Stage.SHOWCASE.x)<170;
+  Watch.update(s,p,e,dt,emit,s.floor<3?escalator(s.floor).entry-24:0,later);
   collect(s,p,e);bossUpdate(s,p,e,dt);e.enemies=s.floor===3&&s.boss.active&&s.boss.phase!=='arrival'?[s.boss]:s.enemies;
   if(s.floor===3&&s.boss.active){s.supplyAge+=dt;if(s.supplyAge>12){s.supplyAge=0;const slot=Math.random()<.5?3:5;Arsenal.grantAmmo(e.inventory,slot,30);emit(s,'pickup',{text:'Reserva de emergencia · '+Arsenal.weapons[slot].name});}}
   return s.events;
  }
  function hearShot(s,p,source){Shoppers.hear(s,source,cameraX(s.floor,p.x));}
- function snapshot(s,p){return{elapsed:s.elapsed,floor:s.floor,purseScenes:Interior.restorePurseScenes(s.purseScenes),supplySlots:s.supplySlots.slice(),rearGuards:s.enemies.filter(n=>n.rear&&n.hp>0).map(n=>({i:Number(n.id.split('-').pop()),x:n.x,hp:n.hp})),departedShoppers:[...s.departedShoppers],x:s.intro<INTRO?s.x:p.x,y:s.intro<INTRO?s.y:p.y,stairs:s.stairs.active?s.stairs.dir:0,checkpoint:s.checkpoint,started:s.intro>=INTRO,ending:s.ending>=0,complete:s.complete,awarded:[...s.awarded],taken:[...s.taken],stars:[...s.stars]};}
- function retry(s){return create({...snapshot(s,{x:140,y:FLOOR}),floor:s.checkpoint,x:140,y:FLOOR,stairs:0,rearGuards:[],ending:false,complete:false,started:true},s.difficulty,s.bossDifficulty);}
+ function snapshot(s,p){return{elapsed:s.elapsed,floor:s.floor,purseScenes:Interior.restorePurseScenes(s.purseScenes),supplySlots:s.supplySlots.slice(),rearGuards:s.enemies.filter(n=>n.rear&&n.hp>0).map(n=>({i:Number(n.id.split('-').pop()),x:n.x,hp:n.hp})),departedShoppers:[...s.departedShoppers],x:s.intro<INTRO?s.x:p.x,y:s.intro<INTRO?s.y:p.y,stairs:s.stairs.active?s.stairs.dir:0,checkpoint:s.checkpoint,started:s.intro>=INTRO,ending:s.ending>=0,complete:s.complete,broken:[...s.broken],calledGuards:s.enemies.filter(n=>n.called&&n.hp>0).map(n=>({id:n.id,kind:n.kind,x:n.x,hp:n.hp})),awarded:[...s.awarded],taken:[...s.taken],stars:[...s.stars]};}
+ function retry(s){return create({...snapshot(s,{x:140,y:FLOOR}),floor:s.checkpoint,x:140,y:FLOOR,stairs:0,rearGuards:[],calledGuards:[],ending:false,complete:false,started:true},s.difficulty,s.bossDifficulty);}
  // Cambio de dificultad o de balance a media partida: cada uno conserva su fracción de vida.
  // Las plantas ya visitadas guardan sus guardias en s.rooms.
  function rescale(s,health,bossHealth=health){
@@ -302,12 +309,12 @@
   for(const n of new Set([...s.enemies,...[...s.rooms.values()].flatMap(r=>r.enemies||[])]))fit(n,health/s.difficulty);
   fit(s.boss,bossHealth/s.bossDifficulty);s.difficulty=health;s.bossDifficulty=bossHealth;return s;
  }
- function skipIntro(s,p){if(s.intro<INTRO){s.intro=INTRO;if(p){Object.assign(p,{x:s.x,vx:0});updateCamera(s,p.x);}if(s.scans[s.floor]<0&&s.x>Stage.ARCHES[s.floor]?.gate)s.scans[s.floor]=99;}return s;}
- // Cifras del parte final: once guardias por planta y las patrullas que hayan llegado por detrás.
+ function skipIntro(s,p){if(s.intro<INTRO){s.intro=INTRO;if(p){Object.assign(p,{x:s.x,vx:0});updateCamera(s,p.x);}if(s.scans[s.floor]<0&&s.x>Stage.ARCHES[s.floor]?.gate){s.scans[s.floor]=99;Watch.alarm(s,later);}}return s;}
+ // Cifras del parte final: los guardias de cada planta y los refuerzos que hayan llegado.
  function tally(s){
-  const ids=[...s.awarded],count=test=>ids.filter(id=>test.test(id)).length,rear=/^mall-rear-/;
-  const pending=new Set([...s.enemies,...[...s.rooms.values()].flatMap(r=>r.enemies||[])].filter(n=>n.rear&&n.hp>0).map(n=>n.id));
-  return{fallen:count(/^mall-/)-(s.awarded.has('mall-giant')?1:0),total:33+count(rear)+pending.size,stars:s.stars.size,starTotal:STARS,seconds:s.elapsed};
+  const ids=[...s.awarded],count=test=>ids.filter(id=>test.test(id)).length,extra=/^mall-(rear|cam|alarm)-/;
+  const pending=new Set([...s.enemies,...[...s.rooms.values()].flatMap(r=>r.enemies||[])].filter(n=>(n.rear||n.called)&&n.hp>0).map(n=>n.id));
+  return{fallen:count(/^mall-/)-(s.awarded.has('mall-giant')?1:0),total:33+Watch.SQUIRES.flat().length+count(extra)+pending.size,stars:s.stars.size,starTotal:STARS,seconds:s.elapsed};
  }
  const api={INTRO,ENDING,STARS,rescale,skipIntro,tally,pickups,room,create,configure,update,interact,nearArcade,snapshot,retry,geometry,escalator,treadY,stepPlayer,landingX,returnX,arrivalX,crossing,cameraX,hearShot,widths,names,FLOOR};if(common)module.exports=api;else root.ArcadeMallWorld=api;
 })(typeof window!=='undefined'?window:globalThis);

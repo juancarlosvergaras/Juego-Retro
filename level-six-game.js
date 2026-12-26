@@ -96,6 +96,8 @@
    scanned:playing&&s.floor===0&&s.scans?.[0]>=0,showcase:playing&&!!s.showcase,
    rear:playing&&!roof&&s.enemies.some(n=>n.rear&&n.hp>0),
    arcade:playing&&ArcadeMallWorld.nearArcade(s,p),
+   squire:playing&&!roof&&s.enemies.some(n=>n.kind==='squire'&&n.hp>0&&Math.abs(n.x-p.x)<420),alarm:playing&&s.floor<2&&s.alarm>0,
+   camera:playing&&!roof&&Object.values(s.cams||{}).some(c=>c.seen>.2),
    bossActive:roof&&b.active&&b.phase!=='arrival'&&s.ending<0,bossHalf:roof&&s.ending<0&&b.hp>0&&b.hp<=b.maxHp/2,bossDown:s.ending>=.5},dt);}
  function shake(amount){if(presentation)presentation.timeline.state.shake=Math.max(presentation.timeline.state.shake,amount);}
  // Lo que suena en la salida: la cornisa cede, la palanca baja, la antena muere y llega Vega.
@@ -116,18 +118,27 @@
  // Ventaja secreta de este mundo (secrets.js).
  const stash=window.ArcadeSecrets?.spot({id:'m6',profile,player:p,encounter:e,notify,play:(name,o)=>audio.play(name,o),save,x:3166,y:270,touch:36,grate:{max:3}});
  const stashHere=()=>s.floor===1&&s.ending<0&&!s.stairs.active;
+ let sirens=0,sirenWait=0;
  function update(dt){ArcadeProgression.tickProtection(p,dt);ArcadeDeveloperMode.tick(p,e);const input=controls();narrate(dt);ArcadeZombieForm.tick(p,dt);for(const k of ['transform','claw','kick','healGlow'])p[k]=Math.max(0,(p[k]||0)-dt);noticeAge=Math.max(0,noticeAge-dt);
   audio.music?.follow?.(dt,p,e,{quiet:s.intro<Mall.INTRO||s.stairs.active,boss:s.boss.active,victory:s.ending>=0});
   if(queue.has('interact')){interact();queue.delete('interact');if(arcade.active)return;}
   if(s.intro>=Mall.INTRO&&s.ending<0){const actual=p.transform>0||s.stairs.active?{}:input;ArcadeArsenal.playerAim(p,actual,{queuedAim,turn:false});s.mode=ArcadeMallWorld.stepPlayer(s,p,ArcadeArsenal.movementInput(p,actual),dt);p.crouching=!!s.mode.crouching;p.aimHeight=p.crouching?20:28;if(p.aim.x&&p.form!=='wolf'&&!p.rope)p.facing=Math.sign(p.aim.x);ArcadeSoldierAnimation.advanceWalk(p,dt);
    const message=ArcadeMissionCombat.update(e,p,actual,dt,s.geometry.platforms,powers,profile,{left:s.camera.x,right:s.camera.x+960,top:s.camera.y,bottom:s.camera.y+540},gunshot);if(message)notify(message);ArcadePhysics.updateIdle(p,actual,dt);
   }else if(s.ending>=0)ArcadeMissionCombat.aftermath(e,p,powers,dt,s.geometry.platforms);
+  // La sirena suena tres veces y se calla: las luces siguen girando.
+  if(sirens>0&&acting()&&(sirenWait-=dt)<=0){sirens--;sirenWait=1.1;audio.play('bossAlarm',{gain:.4});}
   const sceneAge=s.ending,events=ArcadeMallWorld.update(s,p,e,input,dt);
   if(s.intro<Mall.INTRO||s.ending>=0){if(s.ending>=0)runEnding(dt);ArcadeSoldierAnimation.advanceWalk(p,dt);sceneSounds(sceneAge);}
   // Pasos, saltos, caídas, explosiones, recogidas y ataques del jefe.
   if(acting())soundEvents?.update({player:p,encounter:e,powers,dischargesHandled:true},dt);soundEvents?.boss?.(s.boss?.active?s.boss:null,s.hazards,p,['distant',.4]);
   if(stashHere()&&acting())stash?.update(dt,p,e);indicators?.update(dt,combatView());for(const ev of events){if(ev.type==='rear'){notify('← Refuerzos por el pasillo');audio.play('land',{gain:.25,pan:-.75});}if(ev.type==='points'){score.total+=ev.amount;ArcadeProgression.credit(profile,ev.amount);notify(ev.text+' · +'+ev.amount);save();}if(ev.type==='checkpoint'){if(!ev.keepPowers){powers.beams=[];powers.drones=[];powers.turrets=[];powers.effects=[];}notify(ev.text);audio.play('pickup',{gain:.5});save();}if(ev.type==='pickup')notify(ev.text);
    if(ev.type==='scan'){audio.play('pickup',{gain:.3});audio.play('shield',{gain:.2});}
+   if(ev.type==='alarm'){sirens=3;notify(s.floor?'¡Alarma! El detector ha llamado a un escudero':'¡Alarma! El detector ha avisado a los guardias');}
+   if(ev.type==='camera'){audio.play(ev.act==='call'?'bossAlarm':'uiMove',{gain:ev.act==='call'?.32:.4});if(ev.act==='call')notify('Una cámara te ha visto · Llega un guardia');}
+   if(ev.type==='crack')audio.play(ev.kind==='machine'?'glass':'armorImpact',{gain:.3});
+   if(ev.type==='shatter'){audio.play('glass',{gain:.45});audio.play(ev.kind==='camera'?'plasma':'steelTear',{gain:.25});e.explosions.push({x:ev.x,y:ev.y,radius:26,maxLife:.3,life:.3,kind:'spark'});if(ev.kind==='arch')shake(.25);}
+   if(ev.type==='squire'){if(ev.act==='block')audio.play('ricochet',{gain:.35});if(ev.act==='brace')audio.play('grip',{gain:.5});if(ev.act==='bash'){audio.play('coverHit',{gain:.5});shake(.3);}
+    if(ev.act==='brace'&&!staged.squire){staged.squire=true;notify('Escudero · Rodéalo, golpéalo de cerca o espera a que se canse');}}
    if(ev.type==='boss'){presentation?.intro('EL COLOSO','Lote 12 · Piedra que respira');audio.play('distant',{gain:.5});}
    if(ev.type==='rage'){presentation?.phase('LA PIEDRA SE AGRIETA','El Coloso ya casi no descansa');audio.play('steelTear',{gain:.45});}if(ev.type==='stairs'&&(ev.phase==='walk'||ev.dir<0&&ev.phase==='out'))audio.play('step',{gain:.35});if(ev.type==='ending'){pointer?.release();presentation?.defeat('EL COLOSO HA CAÍDO','La azotea es tuya');audio.play('explosion',{gain:.5});save();}if(ev.type==='complete')finish();}
   queue.clear();queuedAim=null;if(e.dead){p.jetpack=false;pause();return;}age+=dt;if(age>2){age=0;save();}
@@ -146,7 +157,7 @@
  function drawIndicators(){if(!acting())return;const v=lens();indicators?.draw(ctx,{...combatView(),camera:{x:s.camera.x+v.x,y:s.camera.y+v.y},zoom:v.zoom,pointer:pointer?.cursor||null});}
  function showIndicators(){indicators?.panels({player:p,encounter:e});indicators?.progress(missionProgress());}
  function ui(){const cinematic=s.intro<Mall.INTRO||s.ending>=0;document.querySelector('.viewport').classList.toggle('road-cinematic',cinematic);hud.update(locked());dock();wheel.update(p.form,true,locked(),p.zombieUnlocked,p.formCooldown,p.robotUnlocked,p.tankUnlocked,p.fighterUnlocked,p.heroUnlocked);
-  $('stars-two').textContent='★ '+s.stars.size+' / 3';$('region-two').textContent=ArcadeMallWorld.names[s.floor];$('route-two').max=4;$('route-two').value=s.floor+p.x/ArcadeMallWorld.widths[s.floor];$('distance-two').textContent=s.floor===3?'AZOTEA':'PLANTA '+(s.floor+1)+' / 3';const shop=ArcadeMallWorld.nearArcade(s,p);const button=$('mall-interact');button.hidden=locked()||!p.grounded||!!p.burrow||!shop;button.textContent='↑ Entrar a la tienda Arcade';$('context-two').textContent=noticeAge>0?notice:shop?'↑ Tienda Arcade · Tres minijuegos originales':s.floor===3?({arrival:'El Coloso trepa por la fachada.',fistWarn:'Puño · Sal de la marca en el suelo.',sweepWarn:'Barrido · Salta la onda.',sweep:'Barrido · Salta la onda.',throwWarn:'Lanzamiento · Sal de la mira.',rocksWarn:'Escombros · Muévete entre las marcas.',recover:'Ataca al torso mientras recupera el equilibrio.'}[s.boss.phase]||'Dispara al torso del Coloso.'):'Avanza por la galería · Escaleras mecánicas al fondo →';$('state').textContent=ArcadeZombieForm.label(p.form);$('hook-status').textContent=p.form==='soldier'?'E · GANCHO / F · JETPACK':'T · CAMBIAR FORMA';$('boss-hud').hidden=s.floor!==3||!s.boss.active||s.ending>=0;$('boss-title').textContent='JEFE · EL COLOSO';$('boss-value').textContent=Math.ceil(s.boss.hp)+' / '+Math.ceil(s.boss.maxHp);$('boss-fill').style.width=100*s.boss.hp/s.boss.maxHp+'%';const bar=$('boss-fill').parentElement;bar.setAttribute('aria-label','Vida del Coloso');bar.setAttribute('aria-valuemax',s.boss.maxHp);bar.setAttribute('aria-valuenow',s.boss.hp);
+  $('stars-two').textContent='★ '+s.stars.size+' / 3';$('region-two').textContent=ArcadeMallWorld.names[s.floor];$('route-two').max=4;$('route-two').value=s.floor+p.x/ArcadeMallWorld.widths[s.floor];$('distance-two').textContent=s.floor===3?'AZOTEA':'PLANTA '+(s.floor+1)+' / 3';const shop=ArcadeMallWorld.nearArcade(s,p);const button=$('mall-interact');button.hidden=locked()||!p.grounded||!!p.burrow||!shop;button.textContent='▶ JUGAR · Salón Arcade (↑ o W)';$('context-two').textContent=noticeAge>0?notice:shop?'▶ Pulsa ↑ o W para jugar · Tres máquinas gratis':s.floor===3?({arrival:'El Coloso trepa por la fachada.',fistWarn:'Puño · Sal de la marca en el suelo.',sweepWarn:'Barrido · Salta la onda.',sweep:'Barrido · Salta la onda.',throwWarn:'Lanzamiento · Sal de la mira.',rocksWarn:'Escombros · Muévete entre las marcas.',recover:'Ataca al torso mientras recupera el equilibrio.'}[s.boss.phase]||'Dispara al torso del Coloso.'):'Avanza por la galería · Escaleras mecánicas al fondo →';$('state').textContent=ArcadeZombieForm.label(p.form);$('hook-status').textContent=p.form==='soldier'?'E · GANCHO / F · JETPACK':'T · CAMBIAR FORMA';$('boss-hud').hidden=s.floor!==3||!s.boss.active||s.ending>=0;$('boss-title').textContent='JEFE · EL COLOSO';$('boss-value').textContent=Math.ceil(s.boss.hp)+' / '+Math.ceil(s.boss.maxHp);$('boss-fill').style.width=100*s.boss.hp/s.boss.maxHp+'%';const bar=$('boss-fill').parentElement;bar.setAttribute('aria-label','Vida del Coloso');bar.setAttribute('aria-valuemax',s.boss.maxHp);bar.setAttribute('aria-valuenow',s.boss.hp);
  }
  const paths=ArcadeMallRenderer.paths;
  function loadLevel(){if(loaded)return Promise.resolve(true);if(loading)return loading;const useZombie=p.zombieUnlocked||p.form==='zombie';
@@ -183,7 +194,7 @@
   }).catch(error=>{console.error(error);loading=null;ArcadeLoading.fail();mainMenu.fail();return false;});return loading;}
  mainMenu.defer(loadLevel);if(entry)loadLevel();const budget=ArcadeFrameBudget.create();
  // Cámara cercana: personajes más grandes fuera de cinemáticas y jefes.
- const view=ArcadeFrameBudget.createView?.(1.5)||{limit:1,update(){},draw(c,w,h,x,y,f,d,paint){paint();}},stage=document.querySelector('.viewport'),closeUp=()=>!stage?.classList?.contains?.('road-cinematic')&&!!$('boss-hud')?.hidden&&!s.stairs?.roof;
+ const view=ArcadeFrameBudget.createView?.(1.75)||{limit:1,update(){},draw(c,w,h,x,y,f,d,paint){paint();}},stage=document.querySelector('.viewport'),closeUp=()=>!stage?.classList?.contains?.('road-cinematic')&&!!$('boss-hud')?.hidden&&!s.stairs?.roof;
 
  function frame(t){ArcadeDeveloperMode.poll();ArcadeControls.poll(t);const plan=budget.plan(t,{paused,hidden:document.hidden,width:960,height:540}),dt=Math.min(.08,(t-last)/1000||0);last=t;if(loaded){if(!paused&&!window.__hold){acc+=dt*(presentation?presentation.tick(dt):1)*(window.ArcadeBalance?.pace()??1);while(acc>=1/120){update(1/120);acc-=1/120;if(paused){acc=0;break;}}}else acc=0;if(plan.render)paint(dt);story?.render(paused||s.intro<Mall.INTRO);if(plan.hud){ui();showIndicators();}}requestAnimationFrame(frame);}requestAnimationFrame(frame);
  // Con el mouse la cámara no se adelanta: se centra, para que la mira no la arrastre al girar.

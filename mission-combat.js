@@ -31,6 +31,8 @@
     }
   }
   function hit(x,y,dx,dy,box,padding=0){return E.segmentHit(x,y,dx,dy,{...box,h:box.h||box.thickness||12},padding);}
+  // Quien lleva un escudo alzado (`shielded`) para de frente las balas: solo pasa una quinta parte.
+  function pierce(n,b){if(!n.shielded||!(n.hp>0)||b.vx*(n.facing||1)>=0)return 1;n.block=.16;return .2;}
   function strike(e,target,damage){if(target===e.tank)T.damage(target,damage);else if(target===e.king)K.damage(target,damage);else N.damage(target,damage);}
   // Un zombi que aún no ha salido de la tierra no recibe disparos.
   function untouchable(n){return n.kind==='zombie'&&n.spawnType!=='sleep'&&(n.phase==='dormant'||n.phase==='waking'&&n.wakeAge<=.72);}
@@ -47,7 +49,7 @@
   function vehicles(e){
     return[...(e.cars||[]).filter(c=>c.hp>0).map(c=>{const y=Math.min(...c.platforms.map(s=>s.y));
       return{key:c,x:c.x,y,w:c.w,thickness:c.y-y,impact:(shot,amount,at)=>e.damageCar?.(c.id,shot,amount,at)};}),
-      ...(e.streetTargets||[]).filter(b=>b.vehicle&&b.hp!==0).map(b=>({key:b.key||b,x:b.x,y:b.y,w:b.w,thickness:b.thickness,impact:(...hit)=>b.impact(...hit)}))];
+      ...(e.streetTargets||[]).filter(b=>(b.vehicle||b.breakable)&&b.hp!==0).map(b=>({key:b.key||b,x:b.x,y:b.y,w:b.w,thickness:b.thickness,impact:(...hit)=>b.impact(...hit)}))];
   }
   function dent(e,p,box,x,damage,onShot){
     const y=Math.max(box.y+4,Math.min(box.y+box.thickness-4,p.y-26));
@@ -136,7 +138,7 @@
         contactPlatform?.impact?.(b.carShot??b,b.enemy?Cars.ENEMY:1,b);
         if(contactPlatform?.kind==='wreck')e.damageCar?.(contactPlatform.car,b.carShot??b,b.enemy?Cars.ENEMY:1,b);
         if(target===p){if(A.reflect(p,b))continue;if(!b.tankShell&&!b.tankMissile)E.hurtPlayer(e,p,b.x-b.vx*.05,true,b.damage||1);}
-        else if(target&&b.slot!==6)strike(e,target,b.damage||1);
+        else if(target&&b.slot!==6){const k=pierce(target,b);strike(e,target,(b.damage||1)*k);if(k<1&&target.hp>0)target.hit=0;}
         else if(target)b.struck=target;
         else if(contact!==null&&b.slot!==6&&!b.zombiePlasma)E.chip(e,b.x,b.y,{kind:'deck'});
       }

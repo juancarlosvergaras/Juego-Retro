@@ -45,3 +45,18 @@
 .mission-delta .game-card{border-color:#2f6a68}
 .mission-cenit #context-two{background:#1b1838d9;border-color:#b578ff66}
 .mission-cenit .game-card{border-color:#4d3f7e}
+
+/* Salón Arcade: sala opaca, sin la partida detrás, y máquinas que invitan a jugar. */
+.arcade-room{background:repeating-linear-gradient(90deg,#ff4fa30f 0 2px,transparent 2px 64px),repeating-linear-gradient(0deg,#5bf0e60d 0 2px,transparent 2px 48px),radial-gradient(circle at 50% 0,#4a1f63,#160d26 55%,#07060f)}
+.arcade-room .arcade-panel{background:#120e20;border:2px solid #ff5aa8;box-shadow:0 0 0 2px #120e20,0 0 0 4px #5bf0e6,0 0 46px #ff4fa366}
+.arcade-room .arcade-heading h2{color:#fff1c4;text-shadow:0 0 12px #ff9b4a}
+.arcade-how{font-size:14px;color:#fff1c4}.arcade-how b{display:inline-block;min-width:24px;padding:3px 7px;border-bottom:3px solid #8b93a8;border-radius:4px;background:#f4efe0;color:#1a2030;text-align:center;font:bold 13px/1.2 monospace}
+.arcade-room .arcade-machine{grid-template-rows:minmax(0,1fr) auto auto auto auto;color:#eaf6f2;cursor:pointer;transition:transform .12s}
+.arcade-room .arcade-machine:is(:hover,:focus-visible){transform:translateY(-4px);background:#251a3d;outline:3px solid #ffd35c;outline-offset:2px}
+.arcade-number{position:absolute;left:8px;top:8px;z-index:1;width:26px;height:26px;border-radius:4px;background:#ffd35c;color:#1a1020;font:bold 16px/26px monospace}
+.arcade-go{width:100%;padding:8px 0;border-radius:3px;background:#ffd35c;color:#1a1020;font:bold 15px/1.2 monospace;letter-spacing:1px;animation:arcade-insert 1.1s steps(2) infinite}
+@keyframes arcade-insert{50%{background:#ff8f4a}}
+@media(prefers-reduced-motion:reduce){.arcade-go{animation:none}.arcade-room .arcade-machine{transition:none}}
+.mission-mall .mall-interact{animation:arcade-insert 1.1s steps(2) infinite;font-size:14px}
+@media(max-width:700px) and (orientation:portrait){.arcade-room .arcade-machine{grid-template-rows:auto auto auto auto}.arcade-machine canvas{grid-row:1/5}.arcade-how{display:none}}
+@media(max-height:500px) and (orientation:landscape){.arcade-how{display:none}.arcade-go{padding:4px 0}}

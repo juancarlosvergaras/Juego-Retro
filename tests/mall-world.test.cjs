@@ -17,7 +17,7 @@ test('the purse encounter stays on its balcony after the last pose, on returning
  assert.equal(I.purseFrame(restored.purseScenes[0].age),7);
  assert.equal(restored.purseScenes[0].x,anchor);assert.deepEqual(saved.purseScenes[0],restored.purseScenes[0]);
 });
-test('three broad floors and roof leave ground clear below optional decks, with finite soldier timers',()=>{const {s,p,e}=setup();assert.deepEqual(M.widths,[5400,4800,4600,960]);assert.equal(p.y,472);assert.equal(e.enemies.length,11);assert.ok(e.enemies.every(n=>Number.isFinite(n.shot)));assert.ok(s.geometry.platforms.filter(n=>n.kind!=='ground').every(n=>!n.solid&&n.y<400));});
+test('three broad floors and roof leave ground clear below optional decks, with finite soldier timers',()=>{const {s,p,e}=setup();assert.deepEqual(M.widths,[5400,4800,4600,960]);assert.equal(p.y,472);assert.equal(e.enemies.length,13);assert.equal(e.enemies.filter(n=>n.kind==='squire').length,2);assert.ok(e.enemies.every(n=>Number.isFinite(n.shot)));assert.ok(s.geometry.platforms.filter(n=>n.kind!=='ground').every(n=>!n.solid&&n.y<400));});
 function advance({s,p,e},count,input={},dt=1/120){
  const events=[];
  for(let i=0;i<count;i++){

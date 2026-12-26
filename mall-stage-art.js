@@ -22,6 +22,10 @@
   const k=img.width/root.ArcadeMallInterior.referenceWidth;
   ctx.drawImage(img,0,top*k,img.width,(bottom-top)*k,0,y,width,height);
  }
+ function dim(ctx,stops,grey){
+  const {width,height}=ctx.canvas;ctx.save();ctx.globalCompositeOperation='saturation';ctx.fillStyle='rgba(128,128,128,'+grey+')';ctx.fillRect(0,0,width,height);
+  ctx.globalCompositeOperation='source-atop';const g=ctx.createLinearGradient(0,0,0,height);for(const [at,a]of stops)g.addColorStop(at,'rgba(17,11,34,'+a+')');ctx.fillStyle=g;ctx.fillRect(0,0,width,height);ctx.restore();
+ }
  function interiorArt(images,floor){
   let built=interiors.get(images);
   if(!built){built=[];interiors.set(images,built);}
@@ -39,9 +43,11 @@
    const start=floorRow(y),end=floorRow(y+1);
    band(front,image,sill+start*sourceDepth,sill+end*sourceDepth,threshold-top+y,1);
   }
+  // El fondo se queda en penumbra para que destaquen quienes pelean delante.
+  dim(front,[[0,.42],[(threshold-top)/front.canvas.height,.22],[1,.06]],.1);
   const distant=[images.atriumUpper,images.galleryUpper,images.foodUpper][floor];
   const back=strip(Math.round(distant.width*top/distant.height),top);
-  back.drawImage(distant,0,0,back.canvas.width,top);
+  back.drawImage(distant,0,0,back.canvas.width,top);dim(back,[[0,.56],[1,.38]],.24);
   let arcadeTile=null;
   if(floor===0){
    const opening=root.ArcadeMallInterior.arcadeFront;
@@ -250,10 +256,12 @@
  function guard(c,n,images,time){
   const steps=images[n.kind+'Steps'];
   if(!steps)return false;
-  const k=n.kind==='warden'?.77:n.kind==='knife'?.71:.64;
+  const k=n.kind==='squire'?.82:n.kind==='warden'?.77:n.kind==='knife'?.71:.64;
   let row,progress;
   if(n.hp<=0){row=11;progress=1-n.death/.8;}
   else if(n.hit>0){row=10;progress=1-n.hit/.18;}
+  else if(n.state==='charge'&&n.struck){row=4;progress=clamp(n.stateAge/.85,0,1);}
+  else if(n.state==='brace'){row=2;progress=clamp(n.stateAge/.6,0,.99);}
   else if(n.attackAge!=null){row=4;progress=n.attackAge/.65;}
   else if(n.flash>0){row=13;progress=1-n.flash/.17;}
   else if(n.bracing){row=2;progress=(time*.7)%1;}

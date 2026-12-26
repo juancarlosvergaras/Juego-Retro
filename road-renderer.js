@@ -93,7 +93,7 @@
    sprite(c,img,f,pose.x,pose.y,f[2]*scale,pose.angle);
    c.restore();
   }
-  function enemy(c,n,s){if(n.type==='jetSoldier'){root.ArcadeExpansionEnemies.draw(c,{...n,kind:'jetSoldier',death:Math.max(0,1-n.death/2.8),facing:-1,scale:War?.JET_SCALE||1},images.expansion);if(n.hp>0&&Kit)Kit.enemyBar(c,n,n.h+10);return;}const index=n.type==='jeep'?2:n.type==='sidecar'?1:0,crop=foes?.[index+(n.hp<n.maxHp*.5?3:0)],img=foes?images.foes:images.riders,frame=crop||riders[8+index];shadow(c,n.x,n.y,n.w,n.hp<=0?Math.max(0,1-n.death/2):1);
+  function enemy(c,n,s){if(n.chopper){const Buitre=root.ArcadeRoadChopper;if(n.type==='gunner')Buitre.drawGunner(c,n,s,images);else Buitre.draw(c,n,s,images);if(n.hp>0&&n.phase!=='arrive'&&Kit&&n.type==='gunner')Kit.enemyBar(c,n,n.h+16);return;}if(n.type==='jetSoldier'){root.ArcadeExpansionEnemies.draw(c,{...n,kind:'jetSoldier',death:Math.max(0,1-n.death/2.8),facing:-1,scale:War?.JET_SCALE||1},images.expansion);if(n.hp>0&&Kit)Kit.enemyBar(c,n,n.h+10);return;}const index=n.type==='jeep'?2:n.type==='sidecar'?1:0,crop=foes?.[index+(n.hp<n.maxHp*.5?3:0)],img=foes?images.foes:images.riders,frame=crop||riders[8+index];shadow(c,n.x,n.y,n.w,n.hp<=0?Math.max(0,1-n.death/2):1);
    if(n.hp<=0&&images.stunts&&(n.type==='bike'||n.type==='sidecar')){
     root.ArcadeRoadCrash.convoy(c,images.stunts,n.type,n.x,n.y,n.death,()=>sprite(c,img,frame,0,0,n.w),n.w);return;
    }
@@ -127,7 +127,7 @@
    for(const g of s.grenades||[])root.ArcadeGrenades.draw(c,g,s.scroll);
    for(const m of s.mines)root.ArcadeBossAttackSprites?.draw(c,'mine',m.age,m.x,m.y,29,21,{ground:true});
    const cut=Stage&&s.intro<Stage.INTRO?Stage.intro(s.intro,p.lane):null,end=Stage&&s.ending>=0?Stage.ending(s.ending,p.x,s.boss.x,p.form):null;
-   const things=s.enemies.map(n=>({y:n.y,draw:()=>enemy(c,n,s)}));if(s.boss.active)things.push({y:s.boss.y,draw:()=>boss(c,s.boss,s,p)});
+   const hull=s.enemies.find(n=>n.type==='gunship'),things=s.enemies.map(n=>({y:n.type==='gunner'&&!n.falling&&hull?hull.y+.1:n.y,draw:()=>enemy(c,n,s)}));if(s.boss.active)things.push({y:s.boss.y,draw:()=>boss(c,s.boss,s,p)});
    if(cut){for(const n of cut.convoy)things.push({y:n.y,draw:()=>enemy(c,{...n,...War.vehicleSize[n.type],hp:1,maxHp:1,age:0,hit:0,flash:0,death:0,escort:true},s)});if(cut.rider.visible)things.push({y:p.lane,draw:()=>player(c,p,{...s,jump:0,ram:0,shotFlash:0,armed:0,tracking:false,wheelie:cut.rider.wheelie,boost:cut.rider.boost?1:0},cut.rider.x,cut.rider.y)});}
    else if(end)departure(c,p,s,e,end,things);
    else if(s.ending<4)things.push({y:p.lane,draw:()=>{

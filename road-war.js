@@ -5,12 +5,15 @@
  const Gold=typeof module!=='undefined'&&module.exports?require('./arsenal-key'):root.ArcadeGoldenKey;
  const A=typeof module!=='undefined'&&module.exports?require('./arsenal'):root.ArcadeArsenal;
  const Gunner=typeof module!=='undefined'&&module.exports?require('./gunner'):root.ArcadeGunner;
+ const Chopper=typeof module!=='undefined'&&module.exports?require('./road-chopper'):root.ArcadeRoadChopper;
  const turn=(typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics).jumpTurn;
  // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
  const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
  const LENGTH=9600,LANES=[366,414,462],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  // Dos puestos de control por misión, como en el resto de la campaña.
  const CHECKPOINTS=[3200,7800],WAVES=35,INTRO=5,ENDING=13.6,CRUISE=360;
+ // Hacia atrás la moto frena y recula más deprisa: así se alcanza lo que se ha quedado en la calzada.
+ const AHEAD=210,BACK=300;
  // En la carretera las personas se dibujan más grandes que a pie: el soldado que
  // vuela crece con ellas para no parecer un muñeco al lado de los motoristas.
  const JET_SCALE=1.64;
@@ -76,7 +79,7 @@
    s.fighterContact=null;
    const pose=fighterMount(s,p),seat=forms.seat,scale=seat.scale/.76;
    const point=(x,y)=>turn.point(p,mountPoint(pose,seat.x+x*scale,seat.y+y*scale));
-   const targets=s.enemies.filter(n=>n.type==='jetSoldier'||Math.abs(n.y-p.lane)<28);
+   const targets=s.enemies.filter(n=>n.type==='jetSoldier'||n.chopper||Math.abs(n.y-p.lane)<28);
    if(s.boss.active&&Math.abs(s.boss.y-p.lane)<48)targets.push(s.boss);
    if(forms.connectFighter(p,targets,damage,{
     point,boss:n=>n===s.boss,boxOf:n=>n.type==='bike'||n.type==='sidecar'
@@ -173,19 +176,21 @@
   let crashTravel;
   if(s.crash>0){const used=Math.min(s.crash,dt);crashTravel=advanceCrash(s,dt)+(dt-used)*CRUISE;input={};s.hitWait=Math.max(s.hitWait,.25);}
   s.boost=!!input.run;
-  const speed=210*(p.speedBonus||1);p.x=clamp(p.x+((input.right?1:0)-(input.left?1:0))*speed*dt,85,s.boss.active?650:790);p.lane=clamp((p.lane||414)+((input.down?1:0)-(input.up?1:0))*125*dt,LANES[0],LANES[2]);
+  const speed=AHEAD*(p.speedBonus||1),back=BACK*(p.speedBonus||1);p.x=clamp(p.x+((input.right?speed:0)-(input.left?back:0))*dt,85,s.boss.active?650:790);p.lane=clamp((p.lane||414)+((input.down?1:0)-(input.up?1:0))*125*dt,LANES[0],LANES[2]);
   if(!s.jump||s.crash>0)turn.reset(p);
   s.landing=Math.max(0,(s.landing||0)-dt);s.jumpAge=s.jump>0?(s.jumpAge||0)+dt:0;if(input.jumpPressed&&p.jumps<(p.maxJumps||2)){turn.press(p);s.jumpV=310;p.jumps++;event(s,'jump');}if(s.jump>0||s.jumpV>0){s.jumpV-=760*dt;s.jump=Math.max(0,s.jump+s.jumpV*dt);if(!s.jump){s.landing=.24;s.jumpV=0;p.jumps=0;burst(s,p.x,p.lane,24,'dust');event(s,'land');}}
-  p.y=p.lane-s.jump;p.grounded=s.jump===0;turn.advance(p,dt);p.facing=1;p.vx=(input.right?speed:0)-(input.left?speed:0);
-  const old=s.distance,travel=crashTravel===undefined?dt*(input.run?100:72):crashTravel/5;s.distance=Math.min(LENGTH,s.distance+travel);
+  p.y=p.lane-s.jump;p.grounded=s.jump===0;turn.advance(p,dt);p.facing=1;p.vx=(input.right?speed:0)-(input.left?back:0);
+  const old=s.distance,travel=crashTravel===undefined?dt*(input.run?100:72):crashTravel/5;const held=Chopper.fighting(s);if(!held)s.distance=Math.min(LENGTH,s.distance+travel);
+  // El Buitre corta el paso: la calzada sigue corriendo, pero no se avanza hasta derribarlo.
+  if(Chopper.due(s,old)){s.distance=Chopper.AT;s.enemies.push(...Chopper.create(s));event(s,'chopper');}
   // Asphalt and world obstacles share the same displacement, including turbo and recovery.
-  const roadTravel=(s.distance-old)*5;s.scroll+=old<LENGTH?roadTravel:travel*5;
+  const roadTravel=(s.distance-old)*5;s.scroll+=old<LENGTH&&!held?roadTravel:travel*5;
   for(let next=s.wave+1;next<=Math.floor(s.distance/260)&&next<=WAVES;next++){s.wave=next;const n=spawn(s,next);if(!s.awarded.has(n.id)){
     if(n.rear){n.targetX=Math.min(900,Math.max(n.targetX,p.x+160));event(s,'rear',{lane:n.y});}
     s.enemies.push(n);
    }supply(s,supplyKind(next),[3,5,4,6,9][next%5],'road-supply-'+next,1160,LANES[(next+1)%3]);}
   for(const cp of CHECKPOINTS)if(old<cp&&s.distance>=cp&&s.checkpoint<cp){s.checkpoint=cp;event(s,'checkpoint');}
-  for(const o of s.obstacles){const x=220+(o.distance-s.distance)*5;o.x=x;
+  for(const o of s.obstacles){let x=220+(o.distance-s.distance)*5-(o.slip||0);if(held&&x<1160){o.slip=(o.slip||0)+travel*5;x-=travel*5;}o.x=x;
    if(o.used||Math.abs(x-p.x)>(o.type==='ramp'?96:60)||Math.abs(o.lane-p.lane)>(o.type==='ramp'?26:20)||s.jump>35)continue;o.used=true;
    if(o.type==='ramp'){s.jumpV=input.run?540:460;s.jump=7;p.y=p.lane-s.jump;p.grounded=false;p.jumps=1;event(s,'jump');event(s,'warning',{text:'¡RAMPA! Mantén el impulso en el aire'});}
    // A pothole always throws the bike, even when a shield or a recent hit spares the damage.
@@ -197,9 +202,9 @@
    }
   }
   if(s.distance>=LENGTH&&!s.boss.active){s.boss.active=true;for(let k=0;k<GUARDS;k++){const n=guard(s,k);if(!s.awarded.has(n.id))s.enemies.push(n);}event(s,'boss');event(s,'warning',{text:'JEFE · EL DEVORADOR DE ASFALTO'});}
-  if(s.boss.active){s.supplyAge+=dt;if(s.supplyAge>11){s.supplyAge=0;supply(s,'ammo',s.time%22<11?3:5,'boss-ammo-'+Math.floor(s.time),1000,p.lane);}}
-  attack(s,p,e,input);updateBoss(s,p,e,dt);
-  for(const n of s.enemies){n.age+=dt;n.hit=Math.max(0,n.hit-dt);n.flash=Math.max(0,n.flash-dt);n.shock=Math.max(0,(n.shock||0)-dt);n.frozen=Math.max(0,n.frozen-dt);n.slow=Math.max(0,n.slow-dt);if(n.poison>0){n.poison-=dt;damage(n,dt*.6);}if(n.hp<=0){if(!s.awarded.has(n.id)){s.awarded.add(n.id);event(s,'points',{id:n.id,amount:n.type==='jeep'?250:100,text:n.type==='jetSoldier'?'Soldado aéreo neutralizado':'Vehículo destruido',wreck:n.type,x:n.x});if(n.type!=='jetSoldier')parts(s,n);burst(s,n.x,n.y-35,65);}n.x-=230*dt;n.death+=dt;if(n.type==='jetSoldier')n.y=Math.min(500,n.y+(100+n.death*320)*dt);continue;}
+  if(s.boss.active||held){s.supplyAge+=dt;if(s.supplyAge>11){s.supplyAge=0;supply(s,'ammo',s.time%22<11?3:5,'boss-ammo-'+Math.floor(s.time),1000,p.lane);}}
+  attack(s,p,e,input);updateBoss(s,p,e,dt);Chopper.update(s,p,e,dt,{event,burst,parts,supply});
+  for(const n of s.enemies){if(n.chopper)continue;n.age+=dt;n.hit=Math.max(0,n.hit-dt);n.flash=Math.max(0,n.flash-dt);n.shock=Math.max(0,(n.shock||0)-dt);n.frozen=Math.max(0,n.frozen-dt);n.slow=Math.max(0,n.slow-dt);if(n.poison>0){n.poison-=dt;damage(n,dt*.6);}if(n.hp<=0){if(!s.awarded.has(n.id)){s.awarded.add(n.id);event(s,'points',{id:n.id,amount:n.type==='jeep'?250:100,text:n.type==='jetSoldier'?'Soldado aéreo neutralizado':'Vehículo destruido',wreck:n.type,x:n.x});if(n.type!=='jetSoldier')parts(s,n);burst(s,n.x,n.y-35,65);}n.x-=230*dt;n.death+=dt;if(n.type==='jetSoldier')n.y=Math.min(500,n.y+(100+n.death*320)*dt);continue;}
    if(n.fighterStagger>0){const step=Math.min(dt,n.fighterStagger);n.fighterStagger-=step;n.x+=n.fighterPush*step;continue;}
    // When the rig arrives the escort clears the road for it instead of piling up on top.
    if(s.boss.active&&!n.guard){if(n.type==='jetSoldier')n.y-=150*dt;else n.x+=(120+n.age*8)*dt;if(n.x-n.w/2>960||n.y<0)n.leftRoad=true;continue;}
@@ -217,7 +222,7 @@
    const track=p.form==='fighter'?13:28;
    if((!n.rear||n.age>1.25)&&Math.abs(p.x-n.x)<n.w/2+35&&Math.abs(p.y-n.y)<track&&s.jump<55)hurt(s,p,e,1,n.x);
   }
-  s.enemies=s.enemies.filter(n=>n.x>-180&&n.death<2.8&&!n.leftRoad);
+  s.enemies=s.enemies.filter(n=>n.chopper?!n.gone:n.x>-180&&n.death<2.8&&!n.leftRoad);
   for(const m of s.mines){m.age+=dt;m.life-=dt;m.x-=travel*5;if(m.age>.65&&Math.abs(m.x-p.x)<32&&Math.abs(m.y-p.lane)<25&&s.jump<38){hurt(s,p,e,2,m.x);m.life=0;burst(s,m.x,m.y-5,55);}}s.mines=s.mines.filter(m=>m.life>0&&m.x>-80);
   const prey=[...s.enemies,...(s.boss.active&&s.boss.phase!=='entry'?[s.boss]:[])];
   for(const b of s.bullets){
@@ -225,7 +230,11 @@
    if(b.guided)Prize.steer(b,prey,dt);
    if(Prize.ride(b,dt)){if(b.life<=0)blast(s,b);continue;}
    if(b.limpet)b.age=(b.age||0)+dt;
-   const ox=b.x,oy=b.y;b.life-=dt;b.vy+=(b.gravity||0)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(Prize.cling(b,prey,ox,oy))continue;if(b.enemy){if(swept(b,{x:p.x,y:p.y,w:70,h:80},ox,oy)){if(p.cloak>0||A.reflect(p,b))continue;hurt(s,p,e,b.damage||1,b.x-b.vx);b.life=0;burst(s,b.x,b.y,18);}}else{const victims=[...s.enemies,...(s.boss.active&&s.boss.phase!=='entry'?[s.boss]:[])];for(const n of victims)if(n.hp>0&&swept(b,n,ox,oy)){if(b.slot===6||b.slot===9)blast(s,b);else{damage(n,b.damage||1);burst(s,b.x,b.y,17);}b.life=0;break;}if(b.life>0&&b.slot===9&&!b.plasma&&b.y>=(b.groundLane??490)&&b.vy>=0){
+   const ox=b.x,oy=b.y;b.life-=dt;b.vy+=(b.gravity||0)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(Prize.cling(b,prey,ox,oy))continue;
+   if(b.tankMissile)b.age+=dt;
+   // Los cohetes del Buitre estallan en la marca que anunciaron.
+   if(b.enemy&&b.ground&&b.y>=b.ground&&b.vy>0){b.life=0;burst(s,b.x,b.ground,64);event(s,'rocketHit',{x:b.x});if(Math.abs(b.x-p.x)<62&&Math.abs(b.ground+6-p.lane)<26&&s.jump<60&&!(p.cloak>0))hurt(s,p,e,2,b.x);continue;}
+  if(b.enemy){if(swept(b,{x:p.x,y:p.y,w:70,h:80},ox,oy)){if(p.cloak>0||A.reflect(p,b))continue;hurt(s,p,e,b.damage||1,b.x-b.vx);b.life=0;burst(s,b.x,b.y,18);}}else{const victims=[...s.enemies,...(s.boss.active&&s.boss.phase!=='entry'?[s.boss]:[])];for(const n of victims)if(n.hp>0&&swept(b,n,ox,oy)){if(b.slot===6||b.slot===9)blast(s,b);else{damage(n,b.damage||1);burst(s,b.x,b.y,17);}b.life=0;break;}if(b.life>0&&b.slot===9&&!b.plasma&&b.y>=(b.groundLane??490)&&b.vy>=0){
        s.grenades.push(Grenades.landed(s.scroll+b.x,b.groundLane??490,62,.52,b.damage));b.life=0;
      }else if(b.life>0&&b.plasma&&b.y>490){blast(s,b);b.life=0;}}
   }
@@ -242,7 +251,7 @@
   s.grenades=s.grenades.filter(g=>!Grenades.spent(g));
   for(const pool of s.pools){pool.life-=dt;pool.x-=travel*5;for(const n of s.enemies)if(n.hp>0&&Math.abs(n.x-pool.x)<n.w/2+45&&Math.abs(n.y-pool.y)<32){n.slow=Math.max(n.slow,.4);damage(n,dt*.75);}}s.pools=s.pools.filter(f=>f.life>0&&f.x>-100).slice(-12);
   for(const item of s.pickups)item.x-=travel*5;collect(s,p,e);s.pickups=s.pickups.filter(i=>!i.taken&&i.x>-60);
-  if(s.boss.active&&s.boss.hp<=0){turn.reset(p);e.dead=false;e.hp=Math.max(1,e.hp);e.invincible=15;e.weaponAction=null;s.ending=0;s.bullets=[];s.grenades=[];s.mines=[];s.enemies=[];parts(s,s.boss,18);burst(s,s.boss.x,s.boss.y-90,180);if(!s.awarded.has('road-rig')){s.awarded.add('road-rig');event(s,'points',{id:'road-rig',amount:6000,text:'El convoy ha caído'});}p.tankUnlocked=true;event(s,'unlock',{form:'tank'});event(s,'ending');}
+  if(s.boss.active&&s.boss.hp<=0){turn.reset(p);e.dead=false;e.hp=Math.max(1,e.hp);e.invincible=15;e.weaponAction=null;s.ending=0;s.bullets=[];s.grenades=[];s.mines=[];s.enemies=[];s.pickups=[];parts(s,s.boss,18);burst(s,s.boss.x,s.boss.y-90,180);if(!s.awarded.has('road-rig')){s.awarded.add('road-rig');event(s,'points',{id:'road-rig',amount:6000,text:'El convoy ha caído'});}p.tankUnlocked=true;event(s,'unlock',{form:'tank'});event(s,'ending');}
   updateEffects(s,p,dt);return s.events;
  }
  function updateEffects(s,p,dt){
@@ -269,5 +278,5 @@
  function skipIntro(s){if(s.intro<INTRO)s.intro=INTRO;return s;}
  // Cifras del parte final. Los vehículos cuentan por identidad, no por los que hay en pantalla.
  function tally(s){const fallen=[...s.awarded].filter(id=>/^road-\d+$/.test(id)).length;return{fallen,total:WAVES,stars:s.collected.size,starTotal:STARS,seconds:s.elapsed};}
- const api={vehicleSize,create,update,snapshot,retry,skipIntro,tally,rescale,endingSpeed,brakeShare,spawn,enemyMuzzle,hurt,damage,swept,riderPose,gunPose,gunMuzzle,fighterMount,soldierMuzzle,zombiePalm,mountedEyes,RIDER_WIDTH,CRASH_TIME,LENGTH,LANES,CHECKPOINTS,STARS,WAVES,INTRO,ENDING,CRUISE,JET_SCALE,GUARDS,guard};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeRoadWar=api;
+ const api={vehicleSize,create,update,snapshot,retry,skipIntro,tally,rescale,endingSpeed,brakeShare,spawn,enemyMuzzle,hurt,damage,swept,riderPose,gunPose,gunMuzzle,fighterMount,soldierMuzzle,zombiePalm,mountedEyes,RIDER_WIDTH,CRASH_TIME,AHEAD,BACK,LENGTH,LANES,CHECKPOINTS,STARS,WAVES,INTRO,ENDING,CRUISE,JET_SCALE,GUARDS,guard};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeRoadWar=api;
 })(typeof window!=='undefined'?window:globalThis);

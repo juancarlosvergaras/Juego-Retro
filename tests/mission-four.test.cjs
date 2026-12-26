@@ -13,7 +13,7 @@ test('the road has two checkpoints, like every other mission, and both fire once
 });
 test('the star counter matches the stars the road really hands out',()=>{
  const g=game(1);g.e.invincible=1e9;g.s.obstacles=[];const stars=new Set();
- for(let i=0;i<120*150&&!g.s.boss.active;i++){R.update(g.s,g.p,g.e,{run:true},1/120);for(const item of g.s.pickups)if(item.type==='star')stars.add(item.id);}
+ for(let i=0;i<120*150&&!g.s.boss.active;i++){R.update(g.s,g.p,g.e,{run:true},1/120);for(const item of g.s.pickups)if(item.type==='star')stars.add(item.id);for(const n of g.s.enemies)if(n.type==='gunship')n.hp=0;}
  assert.ok(g.s.boss.active,'the whole road was ridden');assert.equal(stars.size,R.STARS);assert.equal(R.STARS,5);
  assert.ok(read('level-four-game.js').includes("' / '+ArcadeRoadWar.STARS"),'the HUD shows the real total');
 });

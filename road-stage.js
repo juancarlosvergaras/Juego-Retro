@@ -1,7 +1,7 @@
 (function(root){
  'use strict';
  const common=typeof module!=='undefined'&&module.exports;
- const War=common?require('./road-war'):root.ArcadeRoadWar,Crash=common?require('./road-crash'):root.ArcadeRoadCrash;
+ const War=common?require('./road-war'):root.ArcadeRoadWar,Chopper=common?require('./road-chopper'):root.ArcadeRoadChopper,Crash=common?require('./road-crash'):root.ArcadeRoadCrash;
  // Puesta en escena de la misión 04: guion puro de la entrada y la salida, las
  // farolas de la autopista y las luces del atardecer. No decide nada del
  // combate; el dibujo vive en road-renderer.js.
@@ -67,7 +67,8 @@
    const origin=p.form==='fighter'?{x:p.x+58,y:p.y-44}:War.gunMuzzle(s,p);
    const k=clamp(s.shotFlash/.12);list.push({...origin,r:150,a:k,glow:p.form==='hero'?'110,200,255':p.form==='zombie'?'150,240,255':'255,214,140',ga:.3*k});
   }
-  for(const n of s.enemies){if(n.hp<=0){if(n.type==='jeep')list.push({x:n.x,y:n.y-30,r:90,a:.6,glow:'255,150,70',ga:.2});continue;}
+  list.push(...Chopper.lights(s));
+  for(const n of s.enemies){if(n.chopper)continue;if(n.hp<=0){if(n.type==='jeep')list.push({x:n.x,y:n.y-30,r:90,a:.6,glow:'255,150,70',ga:.2});continue;}
    if(n.type!=='jetSoldier')list.push({x:n.x-n.w*.42,y:n.y-26,r:24,a:.4,glow:'255,70,50',ga:.22});
    if(n.flash>0)list.push({...War.enemyMuzzle(n),r:110,a:.9,glow:'255,180,120',ga:.26});}
   const b=s.boss;

@@ -136,7 +136,7 @@
           }
           const lead=decor.pass(w*.10+130+s.time*21-cam.x*.24,w,130);
           for(let i=0;i<3;i++){
-            const x=lead-i*31,y=Math.max(48,h*.145)+(620-h*.84-cam.y)*.24-i%2*13+Math.sin(s.time*1.5+i)*4;
+            const x=lead-i*31,y=Math.max(48,h*.145)+(620-h*.84-cam.y)-i%2*13+Math.sin(s.time*1.5+i)*4;
             if(x>-22&&x<w+22)decor.draw(c,'raven',s.time,x,y,30-i*4,.83,i*3);
           }
         }

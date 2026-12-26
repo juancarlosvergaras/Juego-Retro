@@ -212,7 +212,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     b.grounded=false;b.phase=edge.ladder?'climb':'jump';b.ladder=edge.ladder||null;return true;
   }
   // La metralleta del Capataz: ráfagas de tres, cada bala apuntada de nuevo, y solo con línea de tiro.
-  const BURST=3,BURST_GAP=.11;
+  const BURST=3,BURST_GAP=.11,BURST_EVERY=2.7;
   function clearShot(b,p,platforms,x=b.x){
     const g=Final.whiteGun({x,y:b.y},p),dx=p.x-g.x,dy=p.y-25-g.y;
     return!platforms.some(s=>Enemies.blocksShot({enemy:true,foreman:true},s)&&segmentHit(g.x,g.y,dx,dy,{x:s.x,y:s.y,w:s.w,h:s.thickness||12},0)!==null);
@@ -224,7 +224,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     return best;
   }
   function shootWhiteWolf(e,b,p,dt,platforms){
-    if(!(b.burst>0)&&b.shot<=0&&clearShot(b,p,platforms)){b.burst=BURST;b.burstWait=0;b.shot=2.1*(root.ArcadeBalance?.get?.('bosses.reload')??1);}
+    if(!(b.burst>0)&&b.shot<=0&&clearShot(b,p,platforms)){b.burst=BURST;b.burstWait=0;b.shot=BURST_EVERY*(root.ArcadeBalance?.get?.('bosses.reload')??1);}
     if(!(b.burst>0)||(b.burstWait-=dt)>0)return;
     b.burst--;b.burstWait=BURST_GAP;
     const g=Final.whiteGun(b,p),v=Final.BULLET;b.flash=.16;b.gunAim=g;

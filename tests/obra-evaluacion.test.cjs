@@ -80,6 +80,11 @@ test('el Capataz dispara ráfagas de tres y acierta a quien está quieto por enc
   for(let i=0;i<60;i++){clock=i/120;const list=e.bullets;E.updateEncounter(e,p,{},1/120,floor);e.bullets.push=list.push;}
   assert.equal(times.length,3);assert.ok(times[2]-times[0]>.15&&times[2]-times[0]<.35);
 });
+test('entre una ráfaga y la siguiente deja unos dos segundos y medio para responder',()=>{
+  const floor=[{x:0,y:600,w:729,kind:'ground',thickness:12}],{e,p,b}=fight({x:150,y:600,active:true,shot:0},{x:420,y:560,grounded:false}),seen=new Set(),times=[];e.developerInvulnerable=true;
+  for(let i=0;i<120*6;i++){b.x=150;E.updateEncounter(e,p,{},1/120,floor);for(const s of e.bullets)if(!seen.has(s)){seen.add(s);times.push(i/120);}}
+  assert.ok(times.length>=6);assert.ok(times[3]-times[2]>2.35&&times[3]-times[2]<2.65,String(times[3]-times[2]));
+});
 test('sin línea de tiro no gasta balas contra la losa: busca un hueco',()=>{
   const floor=[{x:0,y:600,w:729,kind:'ground',thickness:12},{x:100,y:540,w:300,kind:'deck',thickness:19}];
   const {e,p,b}=fight({x:250,y:600,active:true,shot:0},{x:140,y:540,grounded:true});e.developerInvulnerable=true;let chips=0;

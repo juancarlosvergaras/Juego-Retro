@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T030132Z
+
+El Capataz apunta bien en ráfagas de tres y la embestida del lobo daña a los jefes. Pasaron las 1.323 pruebas y se verificaron los 672 archivos públicos. [Cambios y verificación](releases/20261226T030132Z.md).
+
 ## Publicado en Mac mini · 20261226T024716Z
 
 Correcciones de la primera evaluación de La obra: disparos, Capataz, palomas, textos, dos rayos y regreso al menú. Pasaron las 1.319 pruebas y se verificaron los 672 archivos públicos. [Cambios y verificación](releases/20261226T024716Z.md).

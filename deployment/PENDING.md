@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T024716Z
+
+Correcciones de la primera evaluación de La obra: disparos, Capataz, palomas, textos, dos rayos y regreso al menú. Pasaron las 1.319 pruebas y se verificaron los 672 archivos públicos. [Cambios y verificación](releases/20261226T024716Z.md).
+
 ## Publicado en Mac mini · 20261226T023414Z
 
 La evaluación recibe el tiempo jugado, medido sin pausas. Pasaron las 1.311 pruebas y se verificaron los 672 archivos públicos. [Cambios y verificación](releases/20261226T023414Z.md).

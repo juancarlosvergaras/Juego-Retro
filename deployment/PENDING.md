@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T135727Z
+
+La transformación usa el mismo lobo que la partida. Pasaron las 1.325 pruebas y se verificaron los 672 archivos públicos. [Cambios y verificación](releases/20261226T135727Z.md).
+
 ## Publicado en Mac mini · 20261226T030448Z
 
 El Capataz deja más pausa entre ráfagas. Pasaron las 1.324 pruebas y se verificaron los 672 archivos públicos. [Cambios y verificación](releases/20261226T030448Z.md).

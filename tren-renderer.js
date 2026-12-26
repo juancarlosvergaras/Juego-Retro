@@ -8,6 +8,7 @@
   // Andén, tren y terminal se turnan: lo que está en los otros dos lugares no se dibuja.
   const shift=(s,x)=>{if(!s?.ride)return 0;const where=Q.place(s);return(where==='start'?x<T.from+400&&x<=T.to:where==='train'?x>=T.from&&x<=T.to:x>T.to)?0:1e6;};
   const paths=()=>({fighter:'assets/sprites/quimera-fighter.png',rifle:'assets/sprites/quimera-rifle.png',knife:'assets/sprites/quimera-knife.png',warden:'assets/sprites/quimera-warden.png',jet:'assets/sprites/quimera-jet.png',robot:'assets/sprites/quimera-robot.png',gunner:'assets/sprites/quimera-gunner.png',
+    porter:'assets/sprites/tren-estibador.png',steps_porter:'assets/sprites/tren-pasos-estibador.webp',porterFall:'assets/sprites/tren-estibador-caida.webp',brake:'assets/sprites/tren-freno-3.webp',sill:'assets/sprites/tren-umbral.webp',
     inspector:'assets/sprites/tren-revisor.webp',engineer:'assets/sprites/tren-maquinista.webp',steps_inspector:'assets/sprites/tren-pasos-revisor.webp',steps_engineer:'assets/sprites/tren-pasos-maquinista.webp',
     steps_fighter:'assets/sprites/quimera-pasos-fighter.webp',steps_knife:'assets/sprites/quimera-pasos-knife.webp',steps_rifle:'assets/sprites/quimera-pasos-rifle.webp',steps_warden:'assets/sprites/quimera-pasos-warden.webp',steps_robot:'assets/sprites/quimera-pasos-robot.webp',steps_batter:'assets/sprites/quimera-pasos-batter.webp',steps_foreman:'assets/sprites/quimera-pasos-foreman.webp',
     steps_capBat:'assets/sprites/quimera-pasos-capBat.webp',steps_capAlloy:'assets/sprites/quimera-pasos-capAlloy.webp',steps_capRifle:'assets/sprites/quimera-pasos-capRifle.webp',steps_capPistol:'assets/sprites/quimera-pasos-capPistol.webp',
@@ -29,15 +30,16 @@
   const front=[[620,2],[1130,0],[1560,1],[1900,2],[2300,1],[3180,3],[3960,3],[6760,7],[7480,7],[8060,2],[8900,0],[9360,5],[9960,4],[10470,6],[11240,6]];
   const CHEST={x:10915,y:318};
   const theme={shift,paths,front,frontRect,hung:[1,6],tall:[0,5],legend:'LEYENDA DEL RIEL',wet:()=>false,skinOf:x=>x<T.from?0:x<10240?1:2,
-    labels:{batter:'MOZO DE CUERDA',foreman:'JEFE DE ANDÉN',rifle:'VIGILANTE',knife:'CARTERISTA',warden:'GUARDIÁN',jet:'AEROSOLDADO',robot:'AUTÓMATA',gunner:'ARTILLERO DEL CONVOY',inspector:'EL REVISOR',engineer:'HOLLÍN, EL MAQUINISTA'},
-    stance:{inspector:74,engineer:76},acts:{inspector:{pounce:'cross',jab:'cross',win:'guard',kick:'cross'}},portraits:{inspector:[31,14,43,43],engineer:[33,112,46,46]},scene};
+    labels:{batter:'MOZO DE CUERDA',foreman:'JEFE DE ANDÉN',rifle:'VIGILANTE',knife:'CARTERISTA',warden:'GUARDIÁN',jet:'AEROSOLDADO',robot:'AUTÓMATA',gunner:'ARTILLERO DEL CONVOY',inspector:'EL REVISOR',porter:'ESTIBADOR 6',engineer:'HOLLÍN, EL MAQUINISTA'},
+    brutes:{porter:{fall:'porterFall',steps:'steps_porter',wind:['guard',6,1],hit:['throw',1,16]}},uses:{trolley:'PATADA · LÁNZALO RODANDO',brake:'GOLPÉALO · FRENA EL TREN',generator:'RÓMPELO · DESCARGA ALREDEDOR'},
+    stance:{inspector:74,porter:73,engineer:76},acts:{inspector:{pounce:'cross',jab:'cross',win:'guard',kick:'cross'}},portraits:{inspector:[31,14,43,43],porter:[31,14,43,43],engineer:[33,112,46,46]},scene};
   // Viajeros del reparto civil (civiles-huyendo-v2.png mira a la izquierda).
   function civil(c,art,r,x,y){const m=.36*(r.y-80)/286,row=[0,2,3][Math.round(r.x+(r.id||0))%3|0]??0;c.fillStyle='rgba(5,6,14,.5)';c.beginPath();c.ellipse(x,y,46*m,11*m,0,0,7);c.fill();c.save();c.translate(Math.round(x),y);c.scale(-r.dir,1);c.drawImage(art.civil,(Math.floor(r.t*11)%6)*256+2,(r.look??(r.look=row))*256,252,254,-126*m,-246*m,252*m,254*m);c.restore();}
   const Life=root.ArcadeQuimeraLife.build(Q,{wet:()=>false,runner:civil,fleeing:[0,2,4,14,16],tankTone:4,
     birds:[230,262,560,980,1012,1040,1520,1780,1812,2300,2620,2650,8120,8150,8420,8700,8940,9240,9560,9592,9980],rats:[2240,2520,2840,5560,6100,9180,9640,10060,10420,10900],
     calm:{kiosk:true},spills:{boiler:['#5a3a34','#f0b078',86,22],table:['#6a2634','#e0a0a8',34,9]},
-    cells:{trolley:[0,0,150,122,75,110,'furniture'],bench:[450,0,150,84,75,72,'furniture'],kiosk:[0,122,260,196,130,178,'furniture'],panel:[0,318,112,146,56,134,'furniture'],table:[336,318,140,96,70,84,'furniture'],cage:[0,464,126,136,63,124,'furniture'],rack:[378,464,152,156,76,144,'furniture'],boiler:[0,620,140,168,70,156,'furniture']},
-    debris:{trolley:['#8e5834','#4c6070','#cbb58c'],bench:['#a4663c','#7a4a2c','#46605a'],kiosk:['#f0e4cc','#c83c34','#2c5c50'],panel:['#7c8884','#e0b03e','#4a4450'],table:['#ece2ce','#8c5234','#cfe0e8'],cage:['#ece2ca','#b29c74','#8c929e'],rack:['#926842','#5c7686','#c0c4d0'],boiler:['#7c5c54','#d6a452','#4a3c40']},
+    cells:{brake:[0,0,72,112,36,102,'brake'],trolley:[0,0,150,122,75,110,'furniture'],bench:[450,0,150,84,75,72,'furniture'],kiosk:[0,122,260,196,130,178,'furniture'],panel:[0,318,112,146,56,134,'furniture'],table:[336,318,140,96,70,84,'furniture'],cage:[0,464,126,136,63,124,'furniture'],rack:[378,464,152,156,76,144,'furniture'],boiler:[0,620,140,168,70,156,'furniture']},
+    debris:{brake:['#ba2e2c','#cea04e','#3a3844'],trolley:['#8e5834','#4c6070','#cbb58c'],bench:['#a4663c','#7a4a2c','#46605a'],kiosk:['#f0e4cc','#c83c34','#2c5c50'],panel:['#7c8884','#e0b03e','#4a4450'],table:['#ece2ce','#8c5234','#cfe0e8'],cage:['#ece2ca','#b29c74','#8c929e'],rack:['#926842','#5c7686','#c0c4d0'],boiler:['#7c5c54','#d6a452','#4a3c40']},
     splash:{table:'#a83a4a',boiler:'#ffd0a0'},
     glow(f,glow,x,y,on){if(f.kind==='boiler'&&on)glow(x,y-34,140,4,.5+.1*Math.sin(f.id+performance.now()*.008));if(f.kind==='kiosk'&&on)glow(x,y-60,190,1,.45);if(f.kind==='table'&&on)glow(x+10,y-46,90,1,.4);}});
   theme.life=Life;
@@ -127,6 +129,8 @@
       if(at!=='train'){
       for(const [id,x,w]of at==='start'?START:END){const px=Math.round(x-cam);if(px<W&&px+w>0)c.drawImage(parts[id],px,0);}
       if(at==='start')parked();
+      // La junta entre dos suelos queda bajo una plancha de paso, con sombra a los dos lados.
+      for(const [x]of piers){if(!x||x<T.from!==(at==='start'))continue;const px=Math.round(x-cam);if(px<-60||px>W+60)continue;const g=c.createLinearGradient(px-52,0,px+52,0);g.addColorStop(0,'rgba(8,7,16,0)');g.addColorStop(.5,'rgba(8,7,16,.6)');g.addColorStop(1,'rgba(8,7,16,0)');c.fillStyle=g;c.fillRect(px-52,CURB,104,540-CURB);c.drawImage(art.sill,px-32,CURB-3);}
       for(const [x,z]of piers){if(x<T.from!==(at==='start'))continue;const px=x-cam;if(px>-190&&px<W+190)c.drawImage(art.track,692,250,300,280,Math.round(px-150*z),Math.round(CURB+10-262*z),Math.round(300*z),Math.round(280*z));}
       return;}
       // Los coches se mecen en marcha; el suelo queda quieto para que nadie patine.

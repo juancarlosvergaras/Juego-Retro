@@ -77,7 +77,7 @@
     ...level.foes
   };
   // Un rival de otro nivel puede pelear como uno conocido (`like`) sin repetir sus reglas.
-  const role=n=>foes[n.kind].like||n.kind,FINAL=level.final||'lizard',isFinal=n=>n.kind==='scientist'||n.kind===FINAL;
+  const role=n=>foes[n.kind]?.like||n.kind,FINAL=level.final||'lizard',isFinal=n=>n.kind==='scientist'||n.kind===FINAL;
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   const zoneOf=wave=>Math.min(zones.length-1,Math.floor(wave/2));
   // Pixel span of a planted sole in the authored gait, before projection.
@@ -160,8 +160,8 @@
   function smash(s,f,damage,dir=1,push=0){
     if(f.hp<=0||f.roll)return;
     const spec=fixtures[f.kind],before=fixtureStage(f);f.hp=Math.max(0,f.hp-damage);f.hitAt=s.age;f.dir=dir;
-    spark(s,f.x,f.y-spec.height*.5,'hit');if(thing(f)!=='cask'||push>=36||!f.hp)learn(s,thing(f));
-    if(thing(f)==='cask'&&push>=36){f.hp=Math.max(1,f.hp);f.roll={t:0,vx:dir*400,struck:new Set()};s.events.push('roll');return;}
+    spark(s,f.x,f.y-spec.height*.5,'hit');if(thing(f)!=='cask'&&!spec.rolls||push>=36||!f.hp)learn(s,fixtures[f.kind].tip||thing(f));
+    if((thing(f)==='cask'||spec.rolls)&&push>=36){f.hp=Math.max(1,f.hp);f.roll={t:0,vx:dir*400,struck:new Set()};s.events.push('roll');return;}
     if(f.hp>0){fx(s,'wear',f.x,f.y,spec.height*.5,{kind:f.kind,worse:fixtureStage(f)!==before});s.events.push(fixtureStage(f)!==before&&['vending','tank','van'].includes(thing(f))?'glass':'boxHit');return;}
     wreckFixture(s,f);
   }
@@ -174,6 +174,7 @@
     if(thing(f)==='generator'){s.shake=8;near(170,62,n=>{strike(s,n,18,{dir:Math.sign(n.x-f.x)||1,push:10,source:'shock'});if(n.hp>0&&!foes[n.kind].boss){n.stun=Math.max(n.stun,1.5);}});}
     if(thing(f)==='tank')near(96,44,n=>strike(s,n,22,{dir:Math.sign(n.x-f.x)||1,push:46,launch:220,source:'glass'}));
     if(thing(f)==='van'){s.shake=12;gainFury(s,40);}
+    level.broken?.(s,f,tools);
   }
   // Todo lo que golpea una zona de la calle (cuerpos, motos, contenedores, bombas) pasa por aquí.
   function wreckArea(s,x,y,rx,ry,damage,dir=0,push=60){
@@ -367,7 +368,7 @@
     if(cornered(n))return;
     const p=s.player,boss=foes[n.kind].boss,dir=m.dir??p.face,own=m.source==null;
     const final=isFinal(n);
-    const armored=final||(role(n)==='gunner'&&!(n.overheat>0))||(role(n)==='blackWolf'&&!(n.exposed>0))||(n.kind==='lote'&&!(n.dazed>0))||
+    const armored=final||(role(n)==='gunner'&&!(n.overheat>0))||(role(n)==='blackWolf'&&!(n.exposed>0))||(role(n)==='lote'&&!(n.dazed>0))||
       (n.wind>0&&n.kind==='robot');
     if(n.kind==='warden'&&!n.stun&&!n.air&&n.act==='guard'&&(p.x-n.x)*n.face>0&&(m===moves.jab||m===moves.cross)){
       spark(s,n.x,n.y-45,'block');s.events.push('block');return;
@@ -550,7 +551,7 @@
         if(!m.solid&&(p.z>26&&(name==='airkick'||name==='slam')||m2&&p.attack.t>=m2.impact*.6&&(name==='batSwing'||name==='heavySwing'||name==='whirl'))){crash(s,m);continue;}
         if(p.z<r.reach&&!m.struck.has(p)){m.struck.add(p);hurt(s,{x:m.x-m.dir*40},r.damage,true);}
       }
-      for(const n of s.enemies)if(n.hp>0&&!n.entry&&!n.air&&!m.struck.has(n)&&Math.abs(n.x-m.x)<r.half-2&&Math.abs(n.y-m.y)<r.depth){m.struck.add(n);strike(s,n,r.foe,{dir:m.dir,push:60,launch:280,source:'bike'});}
+      for(const n of s.enemies)if(n.hp>0&&!n.entry&&!n.air&&!m.struck.has(n)&&Math.abs(n.x-m.x)<r.half-2&&Math.abs(n.y-m.y)<r.depth){m.struck.add(n);strike(s,n,r.foe,{dir:m.dir,push:60,launch:280,source:'bike'});if(role(n)==='lote'&&n.hp>0){n.raid=null;n.dash=n.wind=0;n.dazed=2.4;n.age=0;activity(n,'hurt');s.events.push('dazed');}}
       wreckArea(s,m.x,m.y,30,13,99,m.dir);
       for(const b of s.barrels)if(b.hp>0&&Math.abs(b.x-m.x)<50&&Math.abs(b.y-m.y)<18){if(m.solid)strikeBarrel(s,b,99);else{crash(s,m);break;}}
     }
@@ -834,7 +835,7 @@
   }
   const LEAP=.46;
   function aimLeap(s,n){n.leapX=clamp(s.player.x,s.arenaLeft+30,s.arenaLeft+742);n.leapY=s.player.y;}
-  // Lote 10: lento, pesado y sin freno. Si no te encuentra al embestir, se estrella y queda vendido.
+  // Lote 10 (y quien pelee como él): lento, pesado y sin freno. Si no te encuentra al embestir, se estrella y queda vendido.
   const LOTE={smash:{wind:.78,recover:.62,ahead:66,rx:88,ry:30,damage:17},rush:{wind:.74,speed:470,time:1.5,damage:19},gas:{wind:.82,recover:.55,damage:13}};
   function lote(s,n,dt){
     const p=s.player,dx=p.x-n.x,dy=p.y-n.y,mad=n.phase===2;n.stun=0;
@@ -871,7 +872,7 @@
       n.raid=null;n.cool=mad?.4:.65;activity(n,'idle');return;
     }
     n.face=dx<0?-1:1;n.cool-=dt/tune('bosses.reload');n.next??=order(s,n,['smash','rush','gas']);
-    const [reach,lane]={smash:[112,20],rush:[560,15],gas:[120,34]}[n.next],speed=foes.lote.speed*tune('bosses.speed')*(mad?1.3:1),ox=n.x,oy=n.y;
+    const [reach,lane]={smash:[112,20],rush:[560,15],gas:[120,34]}[n.next],speed=foes[n.kind].speed*tune('bosses.speed')*(mad?1.3:1),ox=n.x,oy=n.y;
     if(n.cool<=0&&Math.abs(dx)<reach&&Math.abs(dy)<lane){n.raid={kind:n.next,t:0,wind:LOTE[n.next].wind};n.wind=LOTE[n.next].wind;n.next=null;n.turn++;n.age=0;activity(n,'guard');s.events.push('wind');return;}
     if(Math.abs(dx)>74)n.x=clamp(n.x+n.face*speed*dt,s.arenaLeft+42,s.arenaLeft+728);
     if(Math.abs(dy)>5)n.y=clamp(n.y+Math.sign(dy)*speed*.72*dt,306,429);
@@ -893,7 +894,7 @@
     }
     if(n.rise>0){n.rise=Math.max(0,n.rise-dt);if(!n.rise)activity(n,'idle');return;}
     if(level.bosses?.[n.kind]){level.bosses[n.kind](s,n,dt,tools);return;}
-    if(n.kind==='lote'){lote(s,n,dt);return;}
+    if(role(n)==='lote'){lote(s,n,dt);return;}
     if(isFinal(n)){finalBoss(s,n,dt);return;}
     if(n.kind==='jet')n.z=13+Math.sin(n.hoverAge*6)*5;
     if(n.overheat>0)n.overheat-=dt;if(n.exposed>0)n.exposed-=dt;
@@ -1033,7 +1034,7 @@
   }
   function checkpoint(s){return {version:2,checkpoint:s.checkpoint,score:s.checkpointScore,supplies:s.checkpointSupplies,gear:s.checkpointGear};}
   // Herramientas que reciben los ganchos del nivel.
-  const tools={clamp,tune,hurt,strike,strikeBarrel,breakBox,wreckArea,explode,smash,fx,spark,activity,spawn,cornered,scaleAt,groundStep,launch,gainFury,lifeOf,moves,foes,waves};
+  const tools={clamp,tune,hurt,strike,strikeBarrel,breakBox,wreckArea,explode,smash,fx,spark,activity,spawn,cornered,scaleAt,groundStep,order,launch,gainFury,lifeOf,moves,foes,waves};
   return {make,thing,role,riders,span,fixtures,fixtureSpots,fixtureStage,JET,WHIRL,crowd,LOTE,barrelSpots,ventSpots,ventPhase,CRANE,rescale,launch,strike,grabbable,worldEnd,throwHand,zones,waves,moves,techniques,techPhase,fallTime,downTime,riseTime,foes,supplies,weapons,nearestDrop,stepSpan,armedRows,characterSprites,floorScale,scaleAt,maxCam,portal,zoneOf,create,update,checkpoint};
   }
   const api=make();

@@ -29,17 +29,19 @@
     {x:7300,jolt:true,cast:[left('robot'),roof('foreman'),left('warden'),roof('batter'),roof('knife')]},
     {x:8240,hazard:'cart',door:-140,cast:[right('rifle'),shutter('warden'),air(),right('batter')]},
     {x:8650,door:60,cast:[right('foreman'),shutter('robot'),left('knife'),air(),right('knife')]},
-    {x:9470,hazard:'loco',cast:[right('batter'),left('rifle'),air(),right('foreman'),left('knife')]},
+    {x:9470,hazard:'loco',cast:[right('batter'),left('rifle'),right('porter'),air(),left('knife')]},
     {x:9880,hazard:'loco',cast:[right('robot'),left('warden'),right('rifle'),air(),left('batter'),right('knife')]},
     {x:10660,hazard:'crane',door:20,cast:[shutter('robot'),right('foreman'),left('foreman'),roof('batter'),right('warden')]},
     {x:11080,cast:[{kind:'engineer',route:'cab'}]}
   ];
   const foes={
     inspector:{like:'blackWolf',hp:150,speed:168,wind:.52,reach:74,damage:14,boss:true},
+    porter:{like:'lote',hp:160,speed:104,wind:.78,reach:92,damage:17,boss:true},
     engineer:{hp:440,speed:132,wind:.5,reach:100,damage:14,boss:true}
   };
   const fixtures={
-    trolley:{label:'Carro de equipajes',like:'stack',hp:34,width:104,height:86,score:160},
+    brake:{label:'Freno de emergencia',like:'stack',tip:'brake',hp:14,width:40,height:100,score:120},
+    trolley:{label:'Carro de equipajes',like:'stack',tip:'trolley',rolls:true,hp:34,width:104,height:86,score:160},
     bench:{label:'Banco',like:'stack',hp:26,width:108,height:50,score:110},
     kiosk:{label:'Quiosco de prensa',like:'van',hp:140,width:190,height:150,score:1500,food:true},
     panel:{label:'Cuadro eléctrico',like:'generator',hp:42,width:76,height:112,score:250},
@@ -52,7 +54,8 @@
   const fixtureSpots=[
     [0,'trolley',-150],[0,'bench',190],[1,'vending',-40],[1,'bench',220],[2,'kiosk',30],[3,'trolley',-120],[3,'vending',120],[3,'bench',290],
     [4,'panel',-120],[4,'bench',20],[5,'hydrant',-190],[5,'trolley',30],
-    [6,'trolley',-240],[7,'trolley',190],
+    [6,'trolley',-240],[6,'brake',70],[7,'trolley',190],
+    [8,'brake',150],[10,'brake',-60],[12,'brake',190],
     [8,'table',-190],[8,'table',40],[8,'table',260],[9,'table',20],[9,'table',240],[9,'cask',-250,424],
     [10,'cask',-240,316],[10,'cage',160],[11,'cask',-260,420],[11,'cage',-60],
     [12,'cage',-240],[12,'cage',60],[12,'cask',290,420],[13,'cage',-130],[13,'cage',130],[13,'panel',10],
@@ -138,23 +141,31 @@
   // ── Frenazos: aviso, tirón y equipaje que cae ──
   const JOLT={every:8.4,warn:1.15,pull:.5,force:290};
   function jolts(s,dt,k){
-    const on=s.locked&&waves[s.wave]?.jolt&&moving(s),j=s.jolt;
-    if(!on){if(j.phase!=='calm')Object.assign(j,{phase:'calm',t:0});j.wait=3.4;return;}
+    const j=s.jolt,on=s.locked&&(waves[s.wave]?.jolt||j.pulled)&&moving(s);
+    if(!on){if(j.phase!=='calm')Object.assign(j,{phase:'calm',t:0});j.wait=3.4;j.pulled=false;return;}
     j.t+=dt;
     if(j.phase==='calm'){if(j.t>j.wait){Object.assign(j,{phase:'warn',t:0,dir:j.count%2?-1:1});s.events.push('screech');}}
     else if(j.phase==='warn'){
       if(j.t<JOLT.warn)return;
       Object.assign(j,{phase:'pull',t:0,count:j.count+1});s.shake=12;s.events.push('jolt');
       for(const f of s.fixtures)if(f.kind==='cask'&&f.hp>0&&!f.roll&&Math.abs(f.x-s.cam-480)<560)k.smash(s,f,1,j.dir,60);
-      const p=s.player;for(const [dx,y]of [[0,p.y],[j.dir*130,p.y>366?330:404]])drop(s,'case',clamp(p.x+dx,s.arenaLeft+40,s.arenaLeft+730),y,.75);
-      for(const n of s.enemies)if(n.hp>0&&!n.entry&&!n.air&&!n.held&&!foes[n.kind]&&!Base.foes[n.kind].boss&&n.kind!=='robot'&&!k.cornered(n)&&n.kind!=='jet'){n.wind=n.strike=0;n.stun=Math.max(n.stun,.7);k.activity(n,'hurt');n.age=0;}
+      // Si el freno lo tira Cap, el equipaje cae sobre los demás y él ya va agarrado.
+      const p=s.player;if(j.pulled)for(const n of s.enemies.filter(n=>n.hp>0&&!n.entry&&n.kind!=='jet').slice(0,4))drop(s,'case',n.x,n.y,.2);
+      else for(const [dx,y]of [[0,p.y],[j.dir*130,p.y>366?330:404]])drop(s,'case',clamp(p.x+dx,s.arenaLeft+40,s.arenaLeft+730),y,.75);
+      for(const n of s.enemies)if(n.hp>0&&!n.entry&&!n.air&&!n.held&&!foes[n.kind]&&!Base.foes[n.kind].boss&&n.kind!=='robot'&&!k.cornered(n)&&n.kind!=='jet'){n.wind=n.strike=0;n.stun=Math.max(n.stun,j.pulled?1.5:.7);k.activity(n,'hurt');n.age=0;}
     }else{
       const force=JOLT.force*(1-j.t/JOLT.pull)*dt*j.dir,p=s.player;
-      const steady=p.act==='guard'||p.z>0||p.roll||p.grab;
+      const steady=j.pulled||p.act==='guard'||p.z>0||p.roll||p.grab;
       if(!steady&&p.hp>0)p.x=clamp(p.x+force,...Q.span(s));
       for(const n of s.enemies)if(n.hp>0&&!n.entry&&!n.air&&!n.held&&n.kind!=='robot'&&n.kind!=='jet')n.x=clamp(n.x+force*.8,s.arenaLeft+27,s.arenaLeft+745);
-      if(j.t>=JOLT.pull)Object.assign(j,{phase:'calm',t:0,wait:JOLT.every});
+      if(j.t>=JOLT.pull)Object.assign(j,{phase:'calm',t:0,wait:JOLT.every,pulled:false});
     }
+  }
+
+  // Freno de emergencia: bajar la palanca clava el tren cuando a Cap le conviene.
+  function broken(s,f){
+    if(f.kind!=='brake'||!moving(s)||s.jolt.phase==='pull')return;
+    Object.assign(s.jolt,{phase:'warn',t:JOLT.warn-.28,dir:s.player.face||1,pulled:true});s.events.push('lever');
   }
 
   // ── Objetos en el aire: equipaje, llaves, ruedas, bidones y chatarra ──
@@ -248,7 +259,8 @@
     if(n.phase===2&&!n.called){n.called=true;s.events.push('whistle');s.enemies.push(k.spawn(s,left('batter'),0),k.spawn(s,right('foreman'),1));}
     const dx=p.x-n.x,dy=p.y-n.y;
     if(!n.tech){
-      const list=patterns[n.phase===2?1:0],kind=list[n.turn%list.length],m=techniques[kind];
+      // Primero enseña sus cinco ataques; luego los baraja, y en la segunda mitad con otro surtido.
+      n.next??=k.order(s,n,patterns[0],patterns[n.phase===2?1:0]);const kind=n.next,m=techniques[kind];
       n.face=dx<0?-1:1;n.cool-=dt/k.tune('bosses.reload');
       const near=kind==='hook'?m.range*.62:kind==='scrap'?90:210,far=kind==='hook'?m.range*.8:330,gap=Math.abs(dx),ox=n.x,oy=n.y;
       if(n.cool>0||gap>m.range||kind==='wheel'&&Math.abs(dy)>30){
@@ -257,7 +269,7 @@
         n.x=clamp(n.x,s.arenaLeft+30,s.arenaLeft+738);n.y=clamp(n.y,308,427);
         k.activity(n,ox!==n.x||oy!==n.y?'walk':'idle');return;
       }
-      n.tech={kind,t:0,toX:clamp(p.x,s.arenaLeft+30,s.arenaLeft+738),toY:p.y};n.turn++;n.age=0;k.activity(n,kind);s.events.push('wind');return;
+      n.tech={kind,t:0,toX:clamp(p.x,s.arenaLeft+30,s.arenaLeft+738),toY:p.y};n.turn++;n.next=null;n.age=0;k.activity(n,kind);s.events.push('wind');return;
     }
     const a=n.tech,m=techniques[a.kind];a.t+=dt;
     if(a.t<m.wind){if(a.kind!=='hook'){a.toX=clamp(p.x,s.arenaLeft+30,s.arenaLeft+738);if(a.t<m.wind*.7)a.toY=p.y;n.face=dx<0?-1:1;}return;}
@@ -273,11 +285,11 @@
   }
 
   const level={zones,waves,foes,fixtures,fixtureSpots,barrelSpots,ventSpots,riders,techniques,final:'engineer',
-    stepSpan:{inspector:32,engineer:34},bodyScale:{inspector:1.44,engineer:1.62},
+    stepSpan:{inspector:32,porter:28,engineer:34},bodyScale:{inspector:1.44,porter:1.78,engineer:1.62},
     start(s){Object.assign(s,{ride:rideFor(s.wave),jolt:{phase:'calm',t:0,wait:3.4,dir:1,count:0},props:[],slicks:[]});},
     step(s,input,dt,k){travel(s,dt,k);jolts(s,dt,k);props(s,dt,k);},
     cleared(s){s.props=s.props.filter(b=>b.mine);},
-    bounds,window,control,ready,swing,bosses:{engineer},
+    bounds,window,control,ready,swing,broken,bosses:{engineer},
     portal:(gate,route)=>route==='coach'?{x:DOOR,y:SILL+1,toY:334,duration:1.5}:route==='cover'?{x:gate.x+250,y:366}:route==='cab'?{x:gate.x+30,y:306}:null
   };
   const Q=Base.make(level);

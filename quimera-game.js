@@ -110,7 +110,7 @@
   // El último golpe de cada emboscada se ve despacio y de cerca.
   if(id==='finisher'){slow=.62;punch=.62;}
  }
- function watch(){for(const n of state.enemies){if(n.kind==='lote'&&!n.entry&&!n.met){n.met=true;presentation?.intro(...bosses.lote);}const before=health.get(n);if(before!==undefined&&n.hp<before){rival={n,at:state.age};if(n.hp<=0&&Q.foes[n.kind].boss&&n.kind!=='scientist')presentation?.defeat((bosses[n.kind]||['JEFE'])[0]+' HA CAÍDO',L.fallen?.[n.kind]||(n.kind==='lote'?'En la libreta de Inés faltaba el diez':n.kind==='lizard'?'Los golpes de la tubería siguen sonando':'El camino queda libre'));}health.set(n,n.hp);}}
+ function watch(){for(const n of state.enemies){if(Q.role(n)==='lote'&&!n.entry&&!n.met){n.met=true;presentation?.intro(...bosses[n.kind]);}const before=health.get(n);if(before!==undefined&&n.hp<before){rival={n,at:state.age};if(n.hp<=0&&Q.foes[n.kind].boss&&n.kind!=='scientist')presentation?.defeat((bosses[n.kind]||['JEFE'])[0]+' HA CAÍDO',L.fallen?.[n.kind]||(n.kind==='lote'?'En la libreta de Inés faltaba el diez':n.kind==='lizard'?'Los golpes de la tubería siguen sonando':'El camino queda libre'));}health.set(n,n.hp);}}
  const introCues=[[.3,'helicopterPass',0],[Stage.DROP-.1,'jump',.4],[Stage.LAND,'land',.7],[Stage.LAND+.05,'splash',.4],[Stage.LAND+.4,'scream',.24]];
  function endingCues(){const q=Stage.cues(from);return[[q.walk,'punch',.5],[q.walk+.3,'coverBreak',.45],[q.flash-.2,'thunder',.6],[q.flash,'orbital',.4],[q.beam,'plasma',.5],[q.beam+.7,'plasma',.45],[q.beam+1.4,'plasma',.45],[q.cut,'steelTear',.7],[q.swing+.1,'wave',.7],[q.swing+.3,'splash',.6],[q.rise,'wave',.3],[q.fly,'rocket',.4]];}
  function direct(dt){
@@ -160,7 +160,7 @@
  function missionProgress(){if(scene||state.mode!=='play')return null;const total=Q.waves.length,gate=Q.waves[state.wave],size=gate?gate.cast.length:1,left=state.locked?state.pending.length+state.enemies.filter(n=>n.hp>0).length:size,chief=boss();
   return{axis:'x',value:(state.wave+(state.locked?1-left/size:0))/total,label:Q.zones[Q.zoneOf(state.wave)].toUpperCase()+' · '+Math.min(total,state.wave+1)+' / '+total,
    objective:L.objective?.(state,chief,left)||(chief?'Derrota '+({blackWolf:'al Lobo Negro',gunner:'al artillero',lote:'al Lote 10',scientist:'al doctor Varela',lizard:'a la Quimera'})[chief.kind]:state.locked?'Despeja la emboscada: '+left+(left===1?' rival':' rivales'):'Avanza hacia el laboratorio'),
-   marks:[...(L.id==='tren'?[5,11]:[5,11,15]).map(w=>({at:(w+.5)/total,icon:'skull',done:state.wave>w})),...(L.flags||[2,8,14]).map(w=>({at:w/total,icon:'flag',done:state.checkpoint>=w})),{at:.985,icon:'skull',done:false}]};}
+   marks:[...(L.id==='tren'?[5,11,16]:[5,11,15]).map(w=>({at:(w+.5)/total,icon:'skull',done:state.wave>w})),...(L.flags||[2,8,14]).map(w=>({at:w/total,icon:'flag',done:state.checkpoint>=w})),{at:.985,icon:'skull',done:false}]};}
  function context(){
   const f=state.player,phone=touching();if(noticeAge>0)return notice;
   if(f.grab)return phone?'Golpe: rodillazo · Patada: lanzar':'Clic: rodillazo · E o clic derecho: lanzar hacia el puntero';

@@ -30,6 +30,7 @@
     {id:'arrive',who:nadia,text:'Terminal de la Sierra en un minuto. Hazme caso esta vez: cuando pare, no bajes.',when:s=>phase(s,'braking'),urgent:true,until:s=>phase(s,'alight','landing','open')},
     {id:'tower',who:nadia,text:'Bien. Sabía que bajarías. La torre está encima del taller, Cap, y la llave la tiene él. Lleva toda la noche oyéndome.',when:s=>s.wave>=14&&phase(s,'open'),until:s=>s.wave>16},
     {id:'towerCap',who:cap,text:'Entonces que oiga esto: ya voy.',when:s=>s.wave>=14&&phase(s,'open'),after:'tower',until:s=>s.wave>17},
+    {id:'porter',who:nadia,text:'Ese autómata mueve vagones él solo. No sabe esquivar, Cap. Espera al silbato y déjalo encima de los raíles.',when:s=>s.enemies.some(n=>n.kind==='porter'&&!n.entry),urgent:true,until:s=>s.wave>16},
     {id:'loco',who:vega,text:'¡Locomotora de maniobras! No se sale de sus raíles y no frena por nadie. Déjale delante a los suyos.',when:s=>s.wave>=16&&s.bikes.length>0,urgent:true,until:s=>s.wave>17},
     {id:'shop',who:hollin,text:'Límpiate los pies. Aquí entran los que ya no funcionan.',when:s=>s.wave===18,until:s=>s.wave>18},
     {id:'shopCap',who:cap,text:'Vengo por ella. Y por mi silueta.',when:s=>s.wave===18,after:'shop',until:s=>s.wave>19},

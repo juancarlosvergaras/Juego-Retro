@@ -179,12 +179,14 @@
       return false;
     }
     // Lote 10: levanta los dos puños, se vence hacia delante al embestir y se tambalea al chocar.
+    const brutes={lote:{fall:'loteFall',steps:'steps_lote',back:true,wind:['guard',3,1],hit:['jab',5,9]},...theme.brutes};
     function lotePose(a,hit){
-      if(a.down){actionSprite(0,1-clamp((Q.downTime-a.fall)/Q.fallTime),hit,art.loteFall);return true;}
+      const look=brutes[a.kind];
+      if(a.down){const u=clamp((Q.downTime-a.fall)/Q.fallTime);actionSprite(0,look.back?1-u:u,hit,art[look.fall]);return true;}
       if(a.dazed>0){tumble(.1*Math.sin(s.age*7),0);cell(a,'hurt',4+Math.sin(s.age*7)*2,hit);return true;}
       const r=a.raid;if(!r)return false;const u=clamp(r.t/r.wind),after=r.t-r.wind;
-      if(r.kind==='smash'){if(after<0){tumble(-.16*u,0);c.translate(Math.sin(time*50)*u*1.4,0);cell(a,'guard',3+(u>.6?1:0),hit);}else{tumble(.2*Math.max(0,1-after*3),0);cell(a,'jab',Math.min(11,5+after*9),hit);}}
-      else if(r.kind==='rush'){if(after<0){tumble(.1*u,0);c.translate(-6*u+Math.sin(time*46)*u*1.6,0);cell(a,'guard',1,hit);}else{tumble(.3,0);gait(c,art.steps_lote,after*2.6%1,1,hit);}}
+      if(r.kind==='smash'){if(after<0){tumble(-.16*u,0);c.translate(Math.sin(time*50)*u*1.4,0);cell(a,look.wind[0],look.wind[1]+(u>.6?look.wind[2]:0),hit);}else{tumble(.2*Math.max(0,1-after*3),0);cell(a,look.hit[0],Math.min(11,look.hit[1]+after*look.hit[2]),hit);}}
+      else if(r.kind==='rush'){if(after<0){tumble(.1*u,0);c.translate(-6*u+Math.sin(time*46)*u*1.6,0);cell(a,'guard',1,hit);}else{tumble(.3,0);gait(c,art[look.steps],after*2.6%1,1,hit);}}
       else{c.translate(Math.sin(time*54)*(after<0?u*2:0),0);cell(a,'hurt',after<0?3+u*3:5,hit);}
       return true;
     }
@@ -200,7 +202,7 @@
       const swap=theme.acts?.[a.kind],raw=tossing?'guard':({bash:'cross',slash:'jab',shoot:'throw',pulse:'throw',charge:'pounce'})[a.act]||a.act,act=swap?.[raw]||raw;
       if(a.kind==='fighter'&&carried&&!a.attack?.weapon&&(a.attack||a.roll)){c.save();c.translate(-10,-44);c.rotate(-1.02);c.drawImage(art.loot,Q.weapons[carried].icon*72,0,72,32,-21,-10,49,22);c.restore();}
       if(a.kind==='fighter'&&specialPose(a,hit))return;
-      if(a.kind==='lote'&&lotePose(a,hit))return;
+      if(Q.role(a)==='lote'&&lotePose(a,hit))return;
       if(set?.pose?.(a,hit,frame))return;
       if(a.pickup)return pickupPose(a);
       if(a.act==='taunt'){if(a.kind in Q.armedRows){tumble(.07*Math.sin(a.age*16),0);c.translate(0,-Math.abs(Math.sin(a.age*11))*4);c.drawImage(art.armed,(Math.floor(a.age*7)%2)*120,Q.armedRows[a.kind]*98,120,98,-53,-91,120,98);}else{c.translate(0,-Math.abs(Math.sin(a.age*11))*4);cell(a,'win',Math.min(11,a.age*15),hit);}return;}
@@ -444,7 +446,7 @@
         c.save();if(n.down&&!n.down.returns)c.globalAlpha=clamp(n.fall/.22);const life=n.hp/n.maxHp;
         c.fillStyle='#0b0f18';c.fillRect(center-18,y-1,36,7);c.fillStyle='#4a2f35';c.fillRect(center-16,y+1,32,3);c.fillStyle=life>.5?'#9bdb85':life>.24?'#f1bf6a':'#ff7868';c.fillRect(center-16,y+1,Math.round(32*life),3);
         if(n.wind>0||n.tech&&Q.techPhase(n)==='windup')text('!',center+25,y+8,17,'#ffcc63','center');
-        if((n.stun>.4||n.dazed>0&&n.kind==='lote')&&!n.held)for(let i=0;i<3;i++){const a=time*6+i*2.1;c.fillStyle='#ffe58a';c.beginPath();c.arc(center+Math.cos(a)*17,y+15+Math.sin(a)*4,2.4,0,7);c.fill();}
+        if((n.stun>.4||n.dazed>0&&Q.role(n)==='lote')&&!n.held)for(let i=0;i<3;i++){const a=time*6+i*2.1;c.fillStyle='#ffe58a';c.beginPath();c.arc(center+Math.cos(a)*17,y+15+Math.sin(a)*4,2.4,0,7);c.fill();}
         c.restore();
       }
       const p=s.player,drop=!p.pickup&&!p.attack&&!p.grab&&Q.nearestDrop(s),prey=!p.grab&&!p.attack&&Q.grabbable(s),keys=view.keys||{pick:'CLIC',grab:'E'};
@@ -454,7 +456,7 @@
       else if(!p.grab&&!p.attack&&!p.z&&s.locked){
         // Qué hace cada objeto de la calle, hasta que se usa por primera vez.
         let best=null,near=96;const look=(o,kind,lane,height)=>{const d=Math.abs(o.x-p.x)+Math.abs(lane-p.y);if(uses[kind]&&!s.known?.[kind]&&o.hp>0&&d<near&&Math.abs(lane-p.y)<44){near=d;best=[o,kind,height];}};
-        for(const b of s.barrels)look(b,'barrel',b.y,80);for(const f of s.fixtures)if(!f.roll)look(f,Q.thing(f),f.lane,Q.fixtures[f.kind].height);
+        for(const b of s.barrels)look(b,'barrel',b.y,80);for(const f of s.fixtures)if(!f.roll)look(f,Q.fixtures[f.kind].tip||Q.thing(f),f.lane,Q.fixtures[f.kind].height);
         if(best)text(uses[best[1]],clamp(sx(best[0].x),130,830),best[0].y+TOP-best[2]*Q.floorScale(best[0].y)-10,12,'#ffdf8c','center');
       }
       for(const w of words){const u=w.age/w.life,pop=1+.6*Math.max(0,1-w.age*9);text(w.word,clamp(sx(w.x),130,830),w.y+TOP-w.z-u*22,Math.round(w.size*pop),w.color,'center');}

@@ -81,7 +81,12 @@
     function fixture(f){
       const [a,b,w,h,ox,oy,sheet='fixtures']=cells[f.kind],pic=art[sheet],kind=thing(f),k=Q.floorScale(f.y),x=sx(f.x),y=f.y+TOP,stage=Q.fixtureStage(f),dt=s.age-f.hitAt,jolt=dt<.24&&f.hp>0?Math.sin(dt*85)*(kind==='van'?2:3.4)*(1-dt/.24):0,hum=kind==='generator'&&!theme.calm?.[f.kind]&&f.hp>0?Math.sin(time*46)*.6:0,half=Q.fixtures[f.kind].width*.52*k,age=f.brokenAt==null?0:s.age-f.brokenAt;
       if(f.roll){
-        const r=f.roll,hop=Math.abs(Math.sin(r.t*8))*13*Math.max(.25,1-r.t*.5);c.fillStyle='#05060e90';c.beginPath();c.ellipse(x,y,25*k,6*k,0,0,7);c.fill();
+        const r=f.roll;
+        if(Q.fixtures[f.kind].rolls){
+          // Lo que lleva ruedas no da tumbos: traquetea y se inclina hacia delante.
+          c.save();c.translate(x,y);c.fillStyle='#05060e90';c.beginPath();c.ellipse(0,1,half,7*k,0,0,7);c.fill();c.translate(0,-Math.abs(Math.sin(r.t*26))*3);c.rotate(.05*Math.sign(r.vx)+Math.sin(r.t*31)*.025);c.drawImage(pic,a+w*stage,b,w,h,-ox*k,-oy*k,w*k,h*k);c.restore();return;
+        }
+        const hop=Math.abs(Math.sin(r.t*8))*13*Math.max(.25,1-r.t*.5);c.fillStyle='#05060e90';c.beginPath();c.ellipse(x,y,25*k,6*k,0,0,7);c.fill();
         c.save();c.translate(x,y-27*k-hop);c.rotate(r.t*11*Math.sign(r.vx));c.scale(k,k);c.drawImage(pic,a+w*stage,b,w,h,-ox,-oy+27,w,h);c.restore();return;
       }
       c.fillStyle='rgba(5,6,14,'+(stage===2?.4:.6)+')';c.beginPath();c.ellipse(x,y+1,half,kind==='van'?17:7*k,0,0,7);c.fill();

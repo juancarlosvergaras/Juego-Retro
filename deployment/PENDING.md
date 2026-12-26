@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T211034Z
+
+Último vector suma el Ala Negra, un bombardero subjefe en la caldera, cápsulas que reparan o cargan el turbo y una vista cenital más cercana con el suelo apagado. Pasaron las 1.406 pruebas y se verificaron los 719 archivos públicos. [Cambios y verificación](releases/20261226T211034Z.md).
+
 ## Publicado en Mac mini · 20261226T210357Z
 
 Marea de hierro tiene puentes, torres de vigía, combustible y cajas de reparación en el río, y una torre petrolera con barriles, fugas, armarios, drones y luz propia. Pasaron las 1.397 pruebas y se verificaron los 715 archivos públicos. [Cambios y verificación](releases/20261226T210357Z.md).

@@ -21,7 +21,7 @@
    audio.loop('train',now>q.horn&&now<q.boom?.34:0,-.5,1.3);if(now>=q.end)endScene();
   }
  }
- window.ArcadeBrawlLevel={id:'tren',page:'tren.html',save:'cap-dollar.tren.v1',rules:Q,stage:Stage,art:ArcadeTrenRenderer,story:ArcadeTrenStory,finish:11000,final:'engineer',flags:[2,8,14,16],direct,
+ window.ArcadeBrawlLevel={id:'tren',page:'tren.html',save:'cap-dollar.tren.v1',rules:Q,stage:Stage,art:ArcadeTrenRenderer,story:ArcadeTrenStory,finish:11000,nook:{x:2137,y:176},final:'engineer',flags:[2,8,14,16],direct,
   prize:profile=>{profile.arsenalUnlocked=true;},
   text:{start:'Cruza el vestíbulo hasta el andén 13',pause:'El expreso queda detenido mientras consultas el menú.',unsaved:'El navegador bloqueó el guardado de las armas nuevas. Puedes volver a intentarlo.',arrival:'Estación Central · Llegada',rescue:'Taller del Expreso · Final',enter:'Entrar en la estación'},
   loops(audio,s){audio.loop('train',Q.moving(s)?.05+.17*Math.min(1,s.ride.v/500):0,0,Math.max(.25,s.ride.v/520));},

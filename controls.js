@@ -19,11 +19,13 @@
  const buttonNames=['A','B','X','Y','LB','RB','LT','RT','Vista','Menú','Stick izquierdo','Stick derecho','Cruceta ↑','Cruceta ↓','Cruceta ←','Cruceta →'];
  // mouse: 'free' apunta con el puntero; 'classic' dispara hacia donde apuntan las teclas.
  // rightButton: 'auto' usa el golpe o el poder según la forma; también puede ser gancho.
- const fresh=()=>({mode:'auto',deadzone:.24,mouse:'free',rightButton:'auto',keyboard:{},gamepad:{}});
+ // sensX y sensY: cuánto corre la mira por cada centímetro de mouse; stick: velocidad de la mira con el mando.
+ const fresh=()=>({mode:'auto',deadzone:.24,mouse:'free',sensX:1,sensY:1,stick:1,rightButton:'auto',keyboard:{},gamepad:{}});
  function clean(value){const result=fresh();if(!value||typeof value!=='object')return result;
   if(['auto','keyboard','gamepad'].includes(value.mode))result.mode=value.mode;
   if(['free','classic'].includes(value.mouse))result.mouse=value.mouse;if(['auto','power','kick','hook'].includes(value.rightButton))result.rightButton=value.rightButton;
   if(Number.isFinite(value.deadzone))result.deadzone=Math.max(.1,Math.min(.6,value.deadzone));
+  for(const id of ['sensX','sensY','stick'])if(Number.isFinite(value[id]))result[id]=Math.max(.25,Math.min(3,value[id]));
   for(const a of actions){const k=value.keyboard?.[a.id],b=value.gamepad?.[a.id];if(typeof k==='string'&&/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|Arrow(Up|Down|Left|Right)|Space|Shift(Left|Right)|Bracket(Left|Right)|Comma|Period|Semicolon|Quote|Slash|Backslash|Minus|Equal|Enter|Backspace)$/.test(k))result.keyboard[a.id]=k;if(b===null||Number.isInteger(b)&&b>=0&&b<16)result.gamepad[a.id]=b;}
   return result;
  }
@@ -52,9 +54,12 @@
  function bind(settings,kind,id,value){const map=settings[kind==='key'?'keyboard':'gamepad'],action=actions.find(a=>a.id===id);
   if(!action)return{ok:false,message:'Acción desconocida.'};
   const conflict=actions.find(a=>a.id!==id&&(kind==='key'?(map[a.id]?map[a.id]===value:a.keys.includes(value)):(Object.hasOwn(map,a.id)?map[a.id]:a.button)===value));
-  if(conflict&&value!==null){if(kind==='key')return{ok:false,message:'Ya está asignado a «'+conflict.label+'». Cambia esa asignación primero.'};map[conflict.id]=Object.hasOwn(map,id)?map[id]:action.button;}
-  map[id]=value;return{ok:true,message:conflict&&value!==null?'Botones intercambiados: '+action.label+' y '+conflict.label+'.':''};
+  // Lo que ya estaba ocupado se intercambia: ninguna acción se queda sin tecla ni sin botón.
+  if(conflict&&value!==null)map[conflict.id]=kind==='key'?map[id]||action.code:Object.hasOwn(map,id)?map[id]:action.button;
+  map[id]=value;return{ok:true,message:conflict&&value!==null?(kind==='key'?'Teclas intercambiadas: ':'Botones intercambiados: ')+action.label+' y '+conflict.label+'.':''};
  }
+ // Orden de la tabla de asignaciones: cada acción aparece una sola vez.
+ const groups=[['Movimiento',['left','right','up','down','jump','run','hook','jet']],['Combate',['fire','kick','aimUp','aimDown','diagonalUp','diagonalDown','diagonalRightUp','diagonalRightDown']],['Formas, poderes y armas',['form','power','cyclePower','nextWeapon','prevWeapon',...Array.from({length:9},(_,i)=>'weapon'+(i+1))]],['Partida',['pause','restart']]];
  // A controller has no native browser focus navigation. Keep an explicit selection,
  // including after a purchase replaces its button or a mouse click blurs the menu.
  function createMenuFocus(doc,visible){
@@ -84,14 +89,25 @@
   function close(){capture=null;dialog.hidden=true;reset();returnFocus?.focus();}
   function mount(){
    dialog=doc.createElement('section');dialog.className='controls-dialog';dialog.hidden=true;dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','controls-title');
-   dialog.innerHTML='<div class="controls-panel"><h2 id="controls-title">Mouse, teclado y mando</h2><p>Configuración compartida por todas las misiones.</p><label>Dispositivo <select id="control-device"><option value="auto">Teclado + mando (automático)</option><option value="keyboard">Solo teclado</option><option value="gamepad">Mando + teclado de respaldo</option></select></label><p id="controller-status" role="status"></p><label>Mouse <select id="control-mouse"><option value="free">Apuntar con el puntero</option><option value="classic">Solo disparar (apuntan las teclas)</option></select></label><label>Clic derecho <select id="control-right"><option value="auto">Automático: golpe o poder según la forma</option><option value="power">Usar poder</option><option value="kick">Golpe secundario</option><option value="hook">Gancho</option></select></label><p class="menu-tip">Clic izquierdo: disparar. Rueda: cambiar de arma. Clic de la rueda: cambiar de poder.</p><label>Zona muerta de los sticks <input id="control-deadzone" type="range" min="10" max="60" step="2"><output id="deadzone-value"></output></label><p class="menu-tip">Stick izquierdo: moverse. Stick derecho: apuntar en 8 direcciones. Cruceta: moverse y navegar. En menús: A aceptar, B volver, Menú continuar. En ajustes: ↑/↓ elegir y ←/→ cambiar valores. Conecta el mando por USB o Bluetooth y pulsa un botón para detectarlo.</p><p id="controls-notice" role="status">Selecciona una acción y pulsa la tecla o el botón del mando. Esc cancela. Supr elimina una asignación de mando.</p><div class="control-table"><div class="control-row control-head"><strong>Acción</strong><strong>Teclado</strong><strong>Xbox</strong></div><div id="control-rows"></div></div><div class="controls-footer"><button id="controls-reset" class="secondary">Restaurar controles</button><button id="controls-close" class="primary">Listo · Volver</button></div></div>';
-   doc.body.append(dialog);notice=doc.getElementById('controls-notice');statusNode=doc.getElementById('controller-status');const mode=doc.getElementById('control-device'),dead=doc.getElementById('control-deadzone'),out=doc.getElementById('deadzone-value');
+   const range=(id,label,min,max,step)=>'<label class="control-range"><span>'+label+'</span><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'"><output id="'+id+'-value"></output></label>';
+   dialog.innerHTML='<div class="controls-panel"><h2 id="controls-title">Mouse, teclado y mando</h2><p>Valen para las catorce misiones y se guardan al momento.</p>'
+    +'<fieldset><legend>Mouse</legend>'+range('control-sens-x','Sensibilidad horizontal',25,300,5)+range('control-sens-y','Sensibilidad vertical',25,300,5)
+    +'<label>Puntería <select id="control-mouse"><option value="free">Apuntar con el puntero</option><option value="classic">Solo disparar (apuntan las teclas)</option></select></label><label>Clic derecho <select id="control-right"><option value="auto">Automático: golpe o poder según la forma</option><option value="power">Usar poder</option><option value="kick">Golpe secundario</option><option value="hook">Gancho</option></select></label>'
+    +'<p class="menu-tip">Al 100 % la mira sigue al puntero del sistema. Con otro valor el juego toma el mouse al hacer clic; Esc lo suelta y pausa. Clic izquierdo: disparar. Rueda: cambiar de arma. Clic de la rueda: cambiar de poder.</p></fieldset>'
+    +'<fieldset><legend>Mando</legend><p id="controller-status" role="status"></p><label>Dispositivo <select id="control-device"><option value="auto">Teclado + mando (automático)</option><option value="keyboard">Solo teclado</option><option value="gamepad">Mando + teclado de respaldo</option></select></label>'
+    +range('control-deadzone','Zona muerta de los sticks',10,60,2)+range('control-stick','Velocidad de la mira en Puerto Cobalto',25,300,5)
+    +'<p class="menu-tip">Stick izquierdo: moverse. Stick derecho: apuntar. Cruceta: moverse y navegar. En menús: A aceptar, B volver, Menú continuar. En ajustes: ↑/↓ elegir y ←/→ cambiar valores. Conecta el mando por USB o Bluetooth y pulsa un botón para detectarlo.</p></fieldset>'
+    +'<fieldset><legend>Teclas y botones</legend><p id="controls-notice" role="status">Selecciona una acción y pulsa la tecla o el botón del mando. Esc cancela. Supr elimina una asignación de mando.</p><div class="control-table"><div class="control-row control-head"><strong>Acción</strong><strong>Teclado</strong><strong>Mando</strong></div><div id="control-rows"></div></div></fieldset>'
+    +'<div class="controls-footer"><button id="controls-reset" class="secondary">Restaurar controles</button><button id="controls-close" class="primary">Listo · Volver</button></div></div>';
+   doc.body.append(dialog);notice=doc.getElementById('controls-notice');statusNode=doc.getElementById('controller-status');const mode=doc.getElementById('control-device');
+   // Cada control deslizante guarda su ajuste en tanto por uno.
+   const sliders=[['control-sens-x','sensX'],['control-sens-y','sensY'],['control-deadzone','deadzone'],['control-stick','stick']].map(([id,name])=>({name,input:doc.getElementById(id),out:doc.getElementById(id+'-value')}));
    const mouse=doc.getElementById('control-mouse'),right=doc.getElementById('control-right');
-   const options=()=>{mouse.value=settings.mouse;right.value=settings.rightButton;mode.value=settings.mode;dead.value=Math.round(settings.deadzone*100);out.textContent=dead.value+'%';};options();mode.onchange=()=>{settings.mode=mode.value;save();};mouse.onchange=()=>{settings.mouse=mouse.value;save();};right.onchange=()=>{settings.rightButton=right.value;save();};dead.oninput=()=>{settings.deadzone=Number(dead.value)/100;out.textContent=dead.value+'%';save();};
-   for(const a of actions){const row=doc.createElement('div'),name=doc.createElement('span'),key=doc.createElement('button'),pad=doc.createElement('button');row.className='control-row';name.textContent=a.label;key.type=pad.type='button';key.setAttribute('aria-label','Teclado: '+a.label);pad.setAttribute('aria-label','Mando: '+a.label);key.onclick=()=>{capture={kind:'key',id:a.id};notice.textContent=a.label+': pulsa una tecla. Esc cancela.';};pad.onclick=()=>{capture={kind:'pad',id:a.id};notice.textContent=a.label+': suelta los botones y pulsa uno del mando. Esc cancela; Supr deja sin asignar.';};row.append(name,key,pad);doc.getElementById('control-rows').append(row);rows.push({a,key,pad});}
+   const options=()=>{mouse.value=settings.mouse;right.value=settings.rightButton;mode.value=settings.mode;for(const {name,input,out}of sliders){input.value=Math.round(settings[name]*100);out.textContent=input.value+' %';}};options();mode.onchange=()=>{settings.mode=mode.value;save();};mouse.onchange=()=>{settings.mouse=mouse.value;save();};right.onchange=()=>{settings.rightButton=right.value;save();};for(const {name,input,out}of sliders)input.oninput=()=>{settings[name]=Number(input.value)/100;out.textContent=input.value+' %';save();};
+   for(const [title,ids]of groups){const head=doc.createElement('h3');head.className='control-group';head.textContent=title;doc.getElementById('control-rows').append(head);for(const id of ids){const a=actions.find(a=>a.id===id),row=doc.createElement('div'),name=doc.createElement('span'),key=doc.createElement('button'),pad=doc.createElement('button');row.className='control-row';name.textContent=a.label;key.type=pad.type='button';key.setAttribute('aria-label','Teclado: '+a.label);pad.setAttribute('aria-label','Mando: '+a.label);key.onclick=()=>{capture={kind:'key',id:a.id};notice.textContent=a.label+': pulsa una tecla. Esc cancela.';};pad.onclick=()=>{capture={kind:'pad',id:a.id};notice.textContent=a.label+': suelta los botones y pulsa uno del mando. Esc cancela; Supr deja sin asignar.';};row.append(name,key,pad);doc.getElementById('control-rows').append(row);rows.push({a,key,pad});}}
    doc.getElementById('controls-reset').onclick=()=>{settings=fresh();capture=null;options();save();};doc.getElementById('controls-close').onclick=close;refresh();
    function open(){returnFocus=doc.activeElement;reset();dialog.hidden=false;doc.getElementById('controls-close').focus();}
-   for(const host of [doc.querySelector('[data-menu-page="settings"]'),doc.getElementById('pause-options')])if(host){const button=doc.createElement('button');button.type='button';button.className='secondary';button.textContent='Configurar mouse, teclado y mando';button.onclick=open;host.append(button);}
+   for(const host of [doc.querySelector('[data-controls-host]')||doc.querySelector('[data-menu-page="settings"]'),doc.getElementById('pause-options')])if(host){const button=doc.createElement('button');button.type='button';button.className='secondary';button.textContent='Configurar sensibilidad, teclas y mando';button.onclick=open;host.append(button);}
   }
   function assign(kind,id,value){const result=bind(settings,kind,id,value);capture=null;if(!result.ok){notice.textContent=result.message;return;}save();if(result.message)notice.textContent+=' '+result.message;
   }
@@ -124,7 +140,8 @@
    if(edges.has(9)){if(surface===dialog)close();else surface.querySelector('#resume:not([hidden]),#play-two:not([hidden]),#menu-play:not([disabled])')?.click();}
   }
   function poll(t){let pads=[],padError='';try{if(typeof root.navigator.getGamepads!=='function')padError='Este navegador no ofrece acceso a mandos. El teclado sigue disponible.';else pads=Array.from(root.navigator.getGamepads()||[]);}catch{padError='El navegador bloquea el mando. Abre el juego en HTTPS o localhost; el teclado sigue disponible.';}const pad=pads.find(p=>p?.connected&&p.index===padIndex)||pads.find(p=>p?.connected);padIndex=pad?.index??null;
-   const surface=menu();if(surface!==lastMenu){reset();lastMenu=surface;if(pad)previous=new Set(pad.buttons.flatMap((b,i)=>b.pressed||b.value>.5?[i]:[]));}
+   const surface=menu();if(surface&&doc.pointerLockElement)doc.exitPointerLock?.();
+   if(surface!==lastMenu){reset();lastMenu=surface;if(pad)previous=new Set(pad.buttons.flatMap((b,i)=>b.pressed||b.value>.5?[i]:[]));}
    if(statusNode&&dialog&&!dialog.hidden){const status=padError||(pad?(pad.mapping==='standard'?'Mando conectado: ':'Mando detectado; comprueba las asignaciones: ')+pad.id:'Sin mando detectado. Conéctalo y pulsa A.');if(status!==lastStatus){statusNode.textContent=status;lastStatus=status;}}
    if(!pad){menuFocus.clear();if(wasPad){reset();if(!surface&&settings.mode!=='keyboard')(doc.getElementById('pause-two')||doc.getElementById('pause'))?.click();}wasPad=false;return;}wasPad=true;
    if(doc.hidden||!focused||settings.mode==='keyboard'){menuFocus.clear();router.set('pad',[]);aim=null;return;}
@@ -133,8 +150,8 @@
    menuFocus.clear();const input=sample(pad,settings);if(neutral){if(!input.held.size&&Math.hypot(input.aim.x,input.aim.y)===0)neutral=false;previous=heldButtons;return;}
    aim=Math.hypot(input.aim.x,input.aim.y)>0?input.aim:null;router.set('pad',input.held);previous=heldButtons;
   }
-  mount();return{poll,reset,pointer:()=>({aim:settings.mouse,right:settings.rightButton}),setKeyFilter(filter){keyAllowed=filter;},reserveKeys(codes){raw=new Set(codes);},setTouch:(source,ids)=>router.set('touch:'+source,menu()?[]:ids),decorate:input=>decorateInput(input,router.held,aim)};
+  mount();return{poll,reset,pointer:()=>({aim:settings.mouse,right:settings.rightButton,x:settings.sensX,y:settings.sensY,stick:settings.stick}),setKeyFilter(filter){keyAllowed=filter;},reserveKeys(codes){raw=new Set(codes);},setTouch:(source,ids)=>router.set('touch:'+source,menu()?[]:ids),decorate:input=>decorateInput(input,router.held,aim)};
  }
- const api={actions,buttonNames,fresh,clean,load,sample,keyboardAction,createRouter,createMenuFocus,decorateInput,bind};
+ const api={actions,groups,buttonNames,fresh,clean,load,sample,keyboardAction,createRouter,createMenuFocus,decorateInput,bind};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeControls={...api,...install()};}
 })(typeof window!=='undefined'?window:globalThis);

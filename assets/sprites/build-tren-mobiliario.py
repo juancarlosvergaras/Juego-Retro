@@ -391,51 +391,97 @@ def cart(state):
 
 
 def loco():
-    """Locomotora diésel de maniobras mirando a la derecha."""
+    """Locomotora diésel de maniobras mirando a la derecha: capó con rejillas, cabina y dos bogies de verdad."""
     w, h = 460, 210
-    sc = Scene(w, h, (230, 190), yaw=11, pitch=10, **NIGHT)
-    hull, frame = paint((196, 88, 40), 60, rust=.5, seed=8), paint((62, 58, 70), 0, rust=.5, seed=4)
+    sc = Scene(w, h, (230, 188), yaw=11, pitch=10, **NIGHT)
+    hull, iron, dark = paint((176, 88, 46), 56, rust=.55, seed=8), paint((74, 72, 86), 0, rust=.45, seed=4), paint((48, 46, 58), 0, rust=.4, seed=5)
+    bright, rail = flat((178, 174, 188)), flat((206, 176, 104))
 
     def body(p, n):
         c = hull(p, n)
-        band = (p[:, 1] > 58) & (p[:, 1] < 70)
-        c = np.where(band[:, None], np.where((np.mod(p[:, 0] + p[:, 1], 26) < 13)[:, None], rgb(236, 200, 90), rgb(48, 40, 50)), c)
-        grille = (p[:, 0] > -10) & (p[:, 0] < 120) & (p[:, 1] > 80) & (p[:, 1] < 112)
-        return np.where((grille & (np.mod(p[:, 0], 8) < 4.4))[:, None], c * .3, c)
-    sc.box((-190, 196), (26, 42), (-42, 42), frame)
-    sc.box((-40, 176), (42, 122), (-32, 32), body, taper=2)
-    sc.box((-160, -40), (42, 156), (-38, 38), body)
-    sc.box((-168, -32), (155, 163), (-44, 44), frame)
-    sc.box((-186, -160), (42, 88), (-30, 30), body)
-    for x0, x1 in ((-150, -104), (-92, -52)):
-        glass(sc, [(x0, 104, 38.6), (x1, 104, 38.6), (x1, 146, 38.6), (x0, 146, 38.6)], (255, 214, 138))
-        sc.line([(x0, 104, 39), (x1, 104, 39), (x1, 146, 39), (x0, 146, 39), (x0, 104, 39)], 2, frame)
-    sc.quad((-39, 124, 30), (-39, 124, -30), (-39, 150, -30), (-39, 150, 30), glow((214, 180, 120)))
-    for x in (20, 74, 128):
-        sc.tube((x, 122, 0), (x, 138, 0), 8 if x == 74 else 5, frame, sides=12)
-    sc.box((60, 90), (136, 146), (-12, 12), frame)
-    sc.tube((176, 104, 0), (182, 104, 0), 12, flat(BRASS), sides=18)
-    sc.tube((182, 104, 0), (183, 104, 0), 10, glow((255, 246, 206)), sides=18)
+        band = (p[:, 1] > 60) & (p[:, 1] < 69)
+        c = np.where(band[:, None], np.where((np.mod(p[:, 0] + p[:, 1], 22) < 11)[:, None], rgb(222, 184, 84), rgb(48, 40, 50)) * (.8 + .3 * noise(p[:, 0] / 5, p[:, 1] / 4, 9))[:, None], c)
+        side = np.abs(n[:, 2]) > .6
+        # Puertas de registro del motor: junta, bisagras y rejilla de lamas en cada hoja.
+        u = np.mod(p[:, 0] + 34, 34)
+        on = side & (p[:, 0] > -34) & (p[:, 0] < 136) & (p[:, 1] > 73) & (p[:, 1] < 118)
+        c = np.where((on & ((u < 1.3) | (np.abs(p[:, 1] - 74) < .8) | (np.abs(p[:, 1] - 117) < .8)))[:, None], c * .42, c)
+        c = np.where((on & (u > 1.3) & (u < 4) & ((np.abs(p[:, 1] - 82) < 1.6) | (np.abs(p[:, 1] - 109) < 1.6)))[:, None], rgb(196, 188, 190), c)
+        slot = on & (u > 7) & (u < 29) & (p[:, 1] > 84) & (p[:, 1] < 112)
+        lam = np.mod(p[:, 1], 4)
+        c = np.where((slot & (lam < 2.2))[:, None], rgb(36, 30, 40), np.where((slot & (lam > 3.1))[:, None], c * 1.3, c))
+        return c
+    # Bastidor con depósito de combustible y placas de los extremos.
+    sc.box((-190, 196), (34, 46), (-42, 42), iron)
+    sc.box((-36, 30), (12, 34), (-36, 38), dark, taper=2)
+    sc.tube((-28, 24, 39), (22, 24, 39), 7, iron, sides=18)
+    # Capó largo achaflanado, cabina y capó corto.
+    prow = [(32, 46), (32, 110), (25, 121), (0, 125), (-25, 121), (-32, 110), (-32, 46)]
+    part = sc.grid([[(x, y, z) for z, y in prow] for x in (-40, 40, 110, 178)], body)
+    for (z0, y0), (z1, y1) in zip(prow, prow[1:]):
+        sc.quad((178, y0, z0), (178, y1, z1), (178, 46, 0), (178, 46, 0), body, part)
+    sc.box((-160, -40), (46, 152), (-37, 37), body)
+    sc.box((-188, -160), (46, 92), (-29, 29), body, taper=3)
+    sc.grid([[(x, 151 + 13 * math.cos(a * math.pi / 2), 44 * a) for a in np.linspace(-1, 1, 9)] for x in (-168, -130, -92, -32)], paint((78, 74, 90), 34, rust=.5, seed=4))
+    sc.box((-168, -32), (148, 152), (38, 45), dark)
+    # Ventanillas con marco, luz dentro y la silueta de los mandos.
+    for x0, x1 in ((-152, -122), (-114, -84), (-72, -50)):
+        door = x0 == -72
+        if door:
+            sc.line([(-76, 48, 37.6), (-76, 146, 37.6), (-46, 146, 37.6), (-46, 48, 37.6)], 1.2, dark)
+        inside = lambda p, n, x0=x0: blend(rgb(82, 52, 44) * np.ones((len(p), 1)), rgb(255, 198, 112), 1.05 - np.hypot((p[:, 0] + 108) / 58, (p[:, 1] - 142) / 34))
+        inside.lit = True
+        sc.quad((x0, 108, 37.8), (x1, 108, 37.8), (x1, 140, 37.8), (x0, 140, 37.8), inside)
+        sc.line([(x0, 108, 38.4), (x1, 108, 38.4), (x1, 140, 38.4), (x0, 140, 38.4), (x0, 108, 38.4)], 1.7, bright)
+        sc.line([(x0 + 5, 126, 38.2), (x0 + 13, 138, 38.2)], .8, glow((255, 236, 196)))
+    sc.box((-128, -120), (108, 122), (37.4, 38), dark)
+    sc.quad((-39.4, 128, 28), (-39.4, 128, -28), (-39.4, 146, -28), (-39.4, 146, 28), glow((214, 170, 104)))
+    for k in (-80, -42):
+        sc.line([(k, 50, 40), (k, 92, 40)], 1.3, rail)
+    # Escape, ventilador, bocina y foco.
+    for x, r, tall in ((4, 5, 14), (150, 5, 14)):
+        sc.tube((x, 120, 0), (x, 122 + tall, 0), r, dark, sides=14)
+        sc.tube((x, 122 + tall, 0), (x, 125 + tall, 0), r + 2, iron, sides=14)
+    sc.tube((78, 122, 0), (78, 129, 0), 24, iron, 22, sides=26)
+    sc.tube((78, 129, 0), (78, 130, 0), 19, dark, sides=26)
+    for z in (-5, 5):
+        sc.tube((-58, 168, z), (-40, 168, z), 2, flat(BRASS), 4, sides=10)
+    sc.tube((178, 106, 0), (184, 106, 0), 12, bright, sides=22)
+    sc.tube((184, 106, 0), (185, 106, 0), 9.6, glow((255, 240, 196)), sides=22)
     for z in (-22, 22):
-        sc.ball((179, 74, z), 5, glow((255, 92, 66)))
-    # Enganche, topes y rastrillo.
-    for z in (-24, 24):
-        sc.tube((196, 34, z), (210, 34, z), 6, frame, 11, sides=14)
-    sc.box((192, 200), (6, 30), (-40, 40), stripes((226, 176, 62), (44, 38, 46), 9))
-    sc.box((-198, -190), (10, 34), (-40, 40), stripes((226, 176, 62), (44, 38, 46), 9))
-    sc.line([(-160, 74, 44), (184, 74, 44)], 2, flat((226, 196, 110)))
-    for x in range(-28, 185, 42):
-        sc.line([(x, 42, 43), (x, 74, 44)], 1.8, flat((226, 196, 110)))
-    for x in (-140, -72, 58, 126):
-        sc.tube((x, 20, 30), (x, 20, 44), 20, paint((92, 88, 100), 0, rust=.6, seed=3), sides=24)
-        sc.ring((x, 20, 45), (0, 0, 1), 17, 3, flat((186, 184, 196)), steps=26)
-        for a in np.linspace(0, math.pi, 5)[:-1]:
-            sc.line([(x - 15 * math.cos(a), 20 - 15 * math.sin(a), 46), (x + 15 * math.cos(a), 20 + 15 * math.sin(a), 46)], 2, flat((70, 66, 78)))
-        sc.tube((x, 20, 45), (x, 20, 50), 5, flat(BRASS), sides=12)
-    for a, b in ((-140, -72), (58, 126)):
-        sc.box((a - 8, b + 8), (16, 23), (49, 53), flat((176, 172, 186)))
-    art = letters('M-13', 26, (255, 226, 150), None, 1)
-    sc.quad((128, 86, 33.4), (166, 86, 33.4), (166, 104, 33.4), (128, 104, 33.4), picture(art, (128, 104, 33.4), (38 / art.width, 0, 0), (0, -18 / art.height, 0), body))
+        sc.tube((178, 78, z), (182, 78, z), 5.4, bright, sides=14)
+        sc.tube((182, 78, z), (183, 78, z), 4, glow((255, 92, 66)), sides=14)
+    # Topes, enganche, faldón rayado y peldaños.
+    for z in (-26, 26):
+        sc.tube((196, 40, z), (206, 40, z), 5, iron, sides=14)
+        sc.tube((206, 40, z), (210, 40, z), 10, bright, 9, sides=20)
+    for x0, x1 in ((192, 199), (-199, -190)):
+        sc.box((x0, x1), (14, 46), (-42, 42), stripes((214, 166, 62), (44, 38, 46), 8))
+    for x in (-182, 176):
+        for y in (12, 24):
+            sc.box((x - 9, x + 9), (y, y + 2.4), (36, 46), iron)
+        for d in (-9, 9):
+            sc.line([(x + d, 12, 45), (x + d, 36, 43)], 1.2, iron)
+    sc.line([(-34, 80, 43), (186, 80, 43)], 1.4, rail)
+    for x in range(-28, 190, 53):
+        sc.line([(x, 46, 43), (x, 80, 43)], 1.2, rail)
+    # Bogies: ruedas macizas con llanta pulida, larguero, cajas de grasa, ballestas y arenero.
+    for mid in (-108, 92):
+        for d in (-32, 32):
+            x = mid + d
+            sc.tube((x, 20, 30), (x, 20, 35), 21, iron, sides=30)
+            sc.tube((x, 20, 35), (x, 20, 41), 19, bright, sides=30)
+            sc.tube((x, 20, 41), (x, 20, 41.6), 15.6, paint((96, 62, 54), 0, rust=.7, seed=3), sides=28)
+            sc.tube((x, 20, 41), (x, 20, 43), 5, iron, sides=14)
+        sc.box((mid - 52, mid + 52), (25, 33), (43, 47), iron)
+        sc.box((mid - 12, mid + 12), (12, 33), (43, 48), iron, taper=1)
+        for d in (-32, 32):
+            sc.box((mid + d - 7, mid + d + 7), (13, 28), (44, 50), iron)
+            sc.tube((mid + d, 20, 50), (mid + d, 20, 51.4), 3.4, flat(BRASS), sides=12)
+        for j in range(4):
+            sc.box((mid - 9 + j, mid + 9 - j), (14 + j * 4, 16.4 + j * 4), (48, 51), bright)
+    art = letters('M-13', 20, (246, 214, 138), None, 1)
+    sc.quad((140, 88, 33), (174, 88, 33), (174, 88 + 34 * art.height / art.width, 33), (140, 88 + 34 * art.height / art.width, 33), picture(art, (140, 88 + 34 * art.height / art.width, 33), (34 / art.width, 0, 0), (0, -34 / art.width, 0), body))
     im = sc.finish(170)
     return M.E.relight(im, [(110, 70, 200, M.WARM), (400, 100, 150, M.WARM), (260, 60, 190, M.WARM)], .74, 170)
 

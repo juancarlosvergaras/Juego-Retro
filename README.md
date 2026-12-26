@@ -13,6 +13,7 @@ También puedes servir esta carpeta con `node server.cjs` y visitar http://local
 - E: lanzar el gancho al anclaje azul disponible; E otra vez para soltarse. El anclaje seleccionado se ilumina.
 - Con el cable conectado, A / D impulsa el balanceo y W / S recoge o alarga el cable. Espacio suelta el gancho con impulso de salto.
 - Mouse: el puntero apunta, el clic izquierdo dispara, el derecho usa el poder o golpe secundario y la rueda cambia de arma.
+- Ajustes · Controles: sensibilidad horizontal y vertical del mouse, tecla y botón de cada acción, zona muerta de los sticks y velocidad de la mira con el mando. Si una tecla ya está ocupada, las dos acciones se intercambian.
 - J: disparar hacia donde miras; se puede mantener pulsado.
 - S o flecha abajo: agacharse; Shift + S: deslizarse.
 - R: volver al último checkpoint.
@@ -83,6 +84,10 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 **Conectar otra misión.** La misión 2 sirve de ejemplo. Se cargan `mouse-aim.js` y `combat-hud.js` después de `controls.js`. El juego enlaza el puntero con `ArcadeMouseAim.bind`, pasa las órdenes por `commands()` y entrega a `combat-hud.js` el estado del combate, los jefes y el recorrido con sus marcas. La salud de tropas y jefes se recalcula en `applyDifficulty`, que también atiende al panel de balance. Un aviso de radio puede llevar `until` para descartarse cuando lo que anuncia ya ocurrió y `urgent` para adelantarse a los que esperan.
 
+**Ventajas secretas.** `secrets.js` guarda la lista: una mejora permanente por mundo, que ninguna misión obliga a encontrar (la del mundo 2 es la mochila del Zepelín). Hay cinco corazones de salud, dos cartucheras, combustible, recarga de poderes, puntos, protección, daño y vidas. `spot` coloca el escondite en un mundo con suelo y `hold` sirve para los que tienen otra cámara. El perfil las guarda en `secrets` y `progression.js` las reparte. Las fichas del menú solo dicen cuántas hay. El modo desarrollador no las regala, para poder buscarlas. Los dibujos salen de `assets/sprites/build-secretos.py`.
+
+**Sensibilidad del mouse.** Al 100 % la mira sigue al puntero del sistema. Con otro valor, `mouse-aim.js` suma el movimiento de cada eje por su ajuste y toma el mouse con el primer clic para poder llegar a los bordes. Esc lo suelta y pausa.
+
 **Sitio de cada panel.** La radio va en la esquina superior derecha, bajo la rueda de poderes cuando la hay, y se aclara si el cazador pasa por detrás. En la misión 4 va arriba, entre los personajes y los poderes, porque la escolta entra volando por la derecha. El centro queda libre para trepar y volar. Con más de cuatro formas, las cartas de personaje pasan del abanico a una rejilla donde se ven todas.
 
 **Rejas del mausoleo.** `mausoleum-gate.js` guarda los tiempos de la apertura y `assets/sprites/build-mausoleum-gate.py` dibuja los 16 cuadros sobre el hueco real de la portada.
@@ -105,7 +110,7 @@ Soldado v2: hoja transparente de 48 poses completas, con cabeza y cuerpo unidos.
 
 **Barcos de la historia (misión 9).** El convoy se ve siempre sobre `delta-rio-v1.webp`. `afloat(y)`, en `delta-stage.js`, da el tamaño del casco según la altura a la que toca el agua, y ningún barco puede quedar por encima del horizonte de `RIVER`: una prueba lo comprueba. En la salida, el plano corta de la torre a la presa, la compuerta sube y los tres barcos salen navegando hacia la cámara.
 
-**Láminas de la historia.** `story-illustrations.js` reproduce las ilustraciones de las misiones 4 a 8 con 24 cuadros por plano. `assets/sprites/build-historia-24.py` los calcula a partir de las hojas de ocho poses siguiendo el movimiento entre una y otra. `build-cajas-lotes.py` pinta las cajas numeradas del Consorcio. En las escenas, Cap se dibuja con `calm` (anda, respira y saluda sin apuntar), la radio con `radio` y el humo con `puff`: están en `ArcadeStoryScenes.tools` y se reutilizan.
+**Un solo estilo en la historia.** Las escenas de entrada y salida se dibujan con las mismas hojas de la partida: personajes, vehículos y fondos. Lo que el juego no tenía (el acta, la báscula, la ventanilla, el teléfono, la mesa, el planeta) lo pinta `assets/sprites/build-utileria-historia.py`, que además escribe las medidas en `story-props.js`. `build-historia-piezas.py` genera la nave nodriza. No se usan láminas pintadas ni formas simples. `build-cajas-lotes.py` pinta las cajas numeradas del Consorcio. En las escenas, Cap se dibuja con `calm` (anda, respira y saluda sin apuntar), la radio con `radio` y el humo con `puff`: están en `ArcadeStoryScenes.tools` y se reutilizan.
 
 **Escenas de Nueva York (misión 8).** `new-york-stage.js` es un guion puro para la llegada, los cruces de distrito y el arresto del Comandante. Los distritos se cruzan con un paneo bajo el metro elevado o junto al pilono de la plaza, sin fundido. `assets/sprites/build-nueva-york.py` genera la marcha de ocho pasos de policías y soldados, el Comandante rendido, la patrulla con ruedas que giran, el metro, el pilono y los letreros.
 

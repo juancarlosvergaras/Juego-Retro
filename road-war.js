@@ -145,7 +145,7 @@
   else if(b.phase==='recover'&&b.age>2.4){b.phase='volley';b.age=0;}
   if(Math.abs(p.x-b.x)<b.w/2+40&&Math.abs(p.lane-b.y)<36&&s.jump<95)hurt(s,p,e,2,b.x);
  }
- function collect(s,p,e){for(const item of s.pickups){if(item.taken||Math.abs(item.x-p.x)>65||Math.abs(item.y-p.lane)>36||s.jump>80)continue;item.taken=true;s.taken.add(item.id);if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+3);event(s,'pickup',{text:'Botiquín · +3 salud'});}else if(item.type==='star'){s.collected.add(item.id);event(s,'points',{id:item.id,amount:250,text:'Estrella'});}else{const slot=item.slot||3;if(!e.inventory.owned.includes(slot))e.inventory.owned.push(slot);e.inventory.ammo[slot]=(e.inventory.ammo[slot]||0)+(A.weapons[slot].ammo||36);event(s,'pickup',{text:A.weapons[slot].name+' · Munición recogida'});}}}
+ function collect(s,p,e){for(const item of s.pickups){if(item.taken||Math.abs(item.x-p.x)>65||Math.abs(item.y-p.lane)>36||s.jump>80)continue;item.taken=true;s.taken.add(item.id);if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+3);event(s,'pickup',{text:'Botiquín · +3 salud'});}else if(item.type==='star'){s.collected.add(item.id);event(s,'points',{id:item.id,amount:250,text:'Estrella'});}else{const slot=item.slot||3;A.grantAmmo(e.inventory,slot,A.weapons[slot].ammo||36);event(s,'pickup',{text:A.weapons[slot].name+' · Munición recogida'});}}}
  function supply(s,type,slot,id,x=1060,y=414){if(s.taken.has(id))return;s.pickups.push({id,type,slot,x,y,taken:false});}
  // Integral of camera speed: brake to rest at impact, then accelerate once seated.
  function crashDistance(age,speed){

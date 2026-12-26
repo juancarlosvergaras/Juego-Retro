@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const Scenes=root.ArcadeStoryScenes;if(!Scenes)return;
-  const {FLOOR,lerp,ease,ramp,atlas,fill,shade,plate,cut,put,glow,radio,beam,seal,hash,flash,clamp,calm,smoke,shadow,vignette}=Scenes.tools,images=Scenes.images;
+  const {FLOOR,lerp,ease,ramp,atlas,fill,shade,plate,cut,put,glow,radio,beam,seal,hash,flash,clamp,calm,smoke,shadow,vignette,prop}=Scenes.tools,images=Scenes.images;
   const STREET=[920,FLOOR+12];
   const titan=()=>atlas('m8titan',4,4),boss=()=>atlas('m8boss',4,4),troops=()=>atlas('m8troops',4,4);
   // Coche patrulla (recorte de la hoja de tráfico) con su barra de luces.
@@ -31,11 +31,10 @@
       const red=Math.floor(t*5)%2,sheet=images.f8chief,x=v.cx-150,size=350+26*push;
       glow(c,x+20,300,290,red?'255,60,60':'70,120,255',.24);shadow(c,x,FLOOR+22,240,.6);if(sheet)cut(c,sheet,[sheet.width/2,0,sheet.width/2,142],x,FLOOR+24-size*142/152/2,size);
       // La hoja que ya firmó cae sobre la mesa de la plaza y se enciende sola, renglón a renglón.
-      const land=ease(ramp(t,.9,1.9)),px=v.cx+150,py=lerp(-260,96,land);c.save();c.translate(px,py);c.rotate((1-land)*.5+.05);c.fillStyle='rgba(0,0,0,.45)';c.fillRect(-88,8,200,246);c.fillStyle='#e6d9b8';c.fillRect(-96,0,200,246);c.fillStyle='#cdbd95';c.fillRect(-96,240,200,6);c.fillRect(99,0,5,246);
-      for(let i=0;i<60;i++){c.fillStyle=i%2?'rgba(120,92,60,.16)':'rgba(255,250,230,.3)';c.fillRect(-94+hash(i)*180,2+hash(i+70)*236,3+hash(i+5)*14,2);}
+      const land=ease(ramp(t,.9,1.9)),px=v.cx+150,py=lerp(-330,92,land);c.save();c.translate(px,py);c.rotate((1-land)*.5+.05);prop(c,'carta',4,148);
       seal(c,-70,28,15,'#8c2f2a');c.fillStyle='#33261c';c.font='bold 16px Consolas,monospace';c.textAlign='left';c.fillText('ORDEN DE CIERRE',-48,34);
-      for(let i=0;i<6;i++){const lit=ramp(t,2.6+i*.45,2.8+i*.45);c.fillStyle='#75614a';c.fillRect(-78,64+i*24,96+hash(i+2)*56,5);if(lit>0){c.fillStyle='#b3322b';c.fillRect(-84,65+i*24,168*lit,3);}}
-      c.strokeStyle='#23407a';c.lineWidth=3;c.beginPath();for(let i=0;i<=30;i++){const u=i/30;c[i?'lineTo':'moveTo'](-20+u*100,220+Math.sin(u*21)*8*(1-u*.5));}c.stroke();c.restore();
+      for(let i=0;i<6;i++){const lit=ramp(t,2.6+i*.45,2.8+i*.45);c.fillStyle='#75614a';for(let q=0,W=100+hash(i+2)*56;q<W;q+=2)if((q*5+i*7)%26<20)c.fillRect(-82+q,66+i*30,2,6);if(lit>0){c.fillStyle='#b3322b';c.fillRect(-88,68+i*30,Math.round(88*lit)*2,4);}}
+      c.strokeStyle='#23407a';c.lineWidth=3;c.beginPath();for(let i=0;i<=30;i++){const u=i/30;c[i?'lineTo':'moveTo'](-20+u*100,262+Math.sin(u*21)*8*(1-u*.5));}c.stroke();c.restore();
       glow(c,px,py+120,170,'255,90,60',.22*ramp(t,2.6,5.2));flash(c,v,.22*clamp(1-Math.abs(t-1.95)*7),'255,220,180');vignette(c,v,.85);
     }},
     {id:'senal',dur:4,draw(c,t,v){

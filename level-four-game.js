@@ -97,7 +97,10 @@
   if(past(at.roll))audio.play('debris',{gain:.4,pan:.3});if(past(at.parked))audio.play('brake',{gain:.2});
   if(p.form==='tank')return;if(past(at.off)||past(at.hop))audio.play('jump',{gain:.2});if(past(at.walk)||past(at.hatch))audio.play('land',{gain:.25});if(past(at.seated))audio.play('debris',{gain:.25});}
  function shake(amount){if(presentation)presentation.timeline.state.shake=Math.max(presentation.timeline.state.shake,amount);}
- function update(dt){ArcadeProgression.tickProtection(p,dt);ArcadeDeveloperMode.tick(p,e);const input=controls();p.roadBoost=input.run&&!locked();engine(input);narrate(dt);ArcadeZombieForm.tick(p,dt);p.transform=Math.max(0,(p.transform||0)-dt);noticeAge=Math.max(0,noticeAge-dt);
+ // Ventaja secreta de este mundo (secrets.js): cuelga de un pórtico, a la altura que da una rampa.
+ const GANTRY=6614*5,stash=window.ArcadeSecrets?.spot({id:'m4',profile,player:p,encounter:e,notify,play:(name,o)=>audio.play(name,o),save,x:GANTRY,y:196,touch:52,reveal:330,size:42,prop:{name:'portico',x:GANTRY-50,y:352}});
+ function roadside(dt){const shift=220-s.distance*5;s.roadside=c=>{if(s.ending<0&&Math.abs(GANTRY+shift-480)<700)stash?.draw(c,shift);};if(!locked())stash?.update(dt,{x:p.x-shift,y:p.y},null);}
+ function update(dt){roadside(dt);ArcadeProgression.tickProtection(p,dt);ArcadeDeveloperMode.tick(p,e);const input=controls();p.roadBoost=input.run&&!locked();engine(input);narrate(dt);ArcadeZombieForm.tick(p,dt);p.transform=Math.max(0,(p.transform||0)-dt);noticeAge=Math.max(0,noticeAge-dt);
   e.enemies=s.enemies;e.tank=s.boss.active?s.boss:null;e.bullets=s.bullets;
   audio.music?.follow?.(dt,p,s,{quiet:s.intro<ArcadeRoadWar.INTRO,boss:s.boss.active,victory:s.ending>=0,pressure:input.run||s.crash>0});
   if(s.intro>=5&&s.ending<0){const text=ArcadePowers.update(powers,e,p,profile,!locked()&&input.power,dt,[],{left:0,right:960,top:0,bottom:540});if(text)notify(text);}

@@ -2,6 +2,7 @@
   'use strict';
   // Puntería libre con el mouse para cualquier misión a pie: el personaje mira y
   // dispara hacia el cursor mientras las teclas solo lo mueven.
+  // La sensibilidad de cada eje llega en settings(): x e y, donde 1 es el puntero del sistema.
   //   clic izquierdo: disparar · clic derecho: ataque secundario o poder
   //   rueda: cambiar de arma    · clic de la rueda: cambiar de poder
   // El último dispositivo usado manda: al apuntar o disparar con el teclado o con
@@ -61,18 +62,36 @@
   // toWorld({x,y}) convierte píxeles del lienzo en coordenadas del mundo.
   function bind(canvas,options){
     const enabled=options.enabled||(()=>true),settings=options.settings||(()=>({aim:'free'}));
-    let cursor=null,source='none',fire=null,secondary=false,wheel=0;
+    let cursor=null,source='none',fire=null,secondary=false,wheel=0,asking=0,letting=false;
     const free=()=>settings().aim!=='classic';
+    // Sensibilidad: al 100 % la mira va con el puntero del sistema. Con otro valor cada eje avanza a su
+    // ritmo, y para llegar a los bordes el juego toma el mouse con el primer clic (pointer lock).
+    const doc=canvas.ownerDocument||root.document,gain=()=>{const s=settings();return{x:s.x||1,y:s.y||1};};
+    const tuned=()=>{const g=gain();return free()&&(g.x!==1||g.y!==1);},held=()=>!!doc&&doc.pointerLockElement===canvas;
+    function hold(){if(!tuned()||held()||!canvas.requestPointerLock)return;asking=Date.now();try{canvas.requestPointerLock()?.catch?.(()=>{asking=0;});}catch{asking=0;}}
+    function letGo(){if(held()){letting=true;doc.exitPointerLock?.();}}
+    // Con el mouse tomado el navegador no admite capturas del puntero, y no hacen falta.
+    const capture=canvas.setPointerCapture?.bind(canvas);if(capture)canvas.setPointerCapture=id=>{if(!held())try{capture(id);}catch{}};
+    doc?.addEventListener?.('pointerlockchange',()=>{asking=0;if(held()){letting=false;return;}const own=letting;letting=false;
+      // Esc suelta el mouse sin avisar al juego: aquí se convierte en la pausa de siempre.
+      // Se espera un instante por si el navegador sí entrega la tecla: así no se pausa y se reanuda.
+      if(!own&&source==='mouse')setTimeout(()=>{if(enabled()&&!held())(doc.getElementById('pause-two')||doc.getElementById('pause'))?.click();},120);});
     function show(on){canvas.classList?.toggle('aiming',!!on);}
     function place(event){
       const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)/(rect.width||1),y=(event.clientY-rect.top)/(rect.height||1);
       if(!Number.isFinite(x)||!Number.isFinite(y))return;
+      const fit=(v,size)=>Math.max(0,Math.min(size,v));
+      if(cursor&&source==='mouse'&&tuned()&&(held()||event.type==='pointermove')){
+        const g=gain();cursor={x:fit(cursor.x+(event.movementX||0)*canvas.width/(rect.width||1)*g.x,canvas.width),y:fit(cursor.y+(event.movementY||0)*canvas.height/(rect.height||1)*g.y,canvas.height)};
+        show(true);return;
+      }
+      if(cursor&&tuned()&&(held()||source==='mouse')){source='mouse';show(true);return;}
       // Al arrastrar fuera del lienzo la mira se queda en el borde: no se pierde el control.
       cursor={x:Math.max(0,Math.min(1,x))*canvas.width,y:Math.max(0,Math.min(1,y))*canvas.height};
       source='mouse';show(free());
     }
     function release(){if(fire!==null){fire=null;options.onRelease?.();}if(secondary){secondary=false;options.onSecondary?.(false);}}
-    function reset(){release();cursor=null;source='none';show(false);}
+    function reset(){release();letGo();cursor=null;source='none';show(false);}
     const mouse=e=>e.pointerType!=='touch'&&e.isPrimary!==false;
     canvas.addEventListener('pointermove',e=>{
       if(!mouse(e))return;place(e);
@@ -86,12 +105,13 @@
       if(!enabled())return;
       if(e.pointerType==='touch'){if(e.button===0){source='touch';show(false);cursor=null;fire=e.pointerId;options.onPrimary?.(e);}return;}
       if(Number.isFinite(e.clientX))place(e);
+      hold();
       if(e.button===0){fire=e.pointerId??1;options.onPrimary?.(e);}
       else if(e.button===2){e.preventDefault?.();secondary=true;canvas.focus?.({preventScroll:true});options.onSecondary?.(true);}
       else if(e.button===1){e.preventDefault?.();options.onMiddle?.();}
     });
-    for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,release);
-    canvas.addEventListener('pointerleave',e=>{if(mouse(e)&&fire===null){show(false);if(!secondary)cursor=null;}});
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>{if(type==='lostpointercapture'&&(held()||Date.now()-asking<600))return;release();});
+    canvas.addEventListener('pointerleave',e=>{if(mouse(e)&&fire===null&&!held()){show(false);if(!secondary)cursor=null;}});
     // El clic derecho es del juego; el menú del navegador queda para el resto de la página.
     canvas.addEventListener('contextmenu',e=>e.preventDefault());
     canvas.addEventListener('wheel',e=>{
@@ -103,7 +123,7 @@
     root.addEventListener?.('keydown',e=>{if(AIM_KEYS.has(e.code)&&source==='mouse'){source='keys';show(false);}});
     root.addEventListener?.('blur',reset);
     const aiming=()=>free()&&source==='mouse'&&!!cursor;
-    return{reset,release,
+    return{reset,release(){release();letGo();},
       get cursor(){return aiming()?cursor:null;},get active(){return aiming();},get source(){return source;},
       get target(){return aiming()?(options.toWorld?options.toWorld(cursor):cursor):null;},
       apply(input,p,slot){

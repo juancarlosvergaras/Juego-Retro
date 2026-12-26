@@ -45,7 +45,8 @@ test('las catorce fichas comparten formato: historia, qué se gana y ventajas se
   assert.ok(world.text.length>=120&&world.text.length<=190,world.title+': '+world.text.length+' letras');
   assert.doesNotMatch(world.text+' '+world.kind,/\bjefes?\b|gigantes|minijuegos/i,world.title+' habla del mundo, no de sus jefes');
  }
- assert.deepEqual(worlds.filter(w=>w.secrets).map(w=>[w.title,w.secrets]),[['El umbral del rey',1]],'la única ventaja secreta es la del nivel 2');
+ for(const world of worlds)assert.match(shell.card(world),/data-total="1"/,world.title+' esconde una ventaja');
+ for(const world of worlds)assert.doesNotMatch(world.text+' '+world.prize+' '+(world.help||''),/rejilla|andamio|globo|corazón|medalla|cartuchera|guantelete/i,world.title+' no revela su secreto');
  assert.equal(shell.secretText(0),'ninguna');assert.equal(shell.secretText(1,0),'0 de 1 encontrada');assert.equal(shell.secretText(1,1),'1 de 1 encontrada');
  assert.doesNotMatch(shell.card(shell.missions[1]),/jetpack|mochila|dirigible/i,'la ficha no revela el secreto');
 });

@@ -118,13 +118,16 @@
   const hero=script.hero;Object.assign(p,{vx:hero.vx,vy:hero.vy,grounded:hero.grounded,facing:hero.facing});ArcadeSoldierAnimation.advanceWalk(p,dt);
   if(script.done)endScene();
  }
+ // Ventaja secreta de este mundo (secrets.js): en el arcén, pegado a la roca y lejos de cualquier carril.
+ const VERGE={z:11830,x:5.62,h:.9},stash=window.ArcadeSecrets?.hold({id:'fuga',profile,player:p,encounter:e,notify,play:(name,o)=>audio.play(name,o),save,retune:()=>tuneUp()});
+ const crate={...VERGE,draw(c,at){const k=Math.min(1.5,at.k/62);if(k<.06)return;ArcadeSecrets.hide(c,'cofre',at.x,at.y,{scale:k});stash.draw(c,at.x,at.y-at.k*1.15,Math.max(12,46*k));}};
  function update(dt){
   ArcadeDeveloperMode.tick(p,e);const dev=ArcadeDeveloperMode.options?.();s.god=!!dev?.god;if(dev?.resources&&!scene){s.nitro=1;s.rocket=Math.min(s.rocket,.6);}noticeAge=Math.max(0,noticeAge-dt);
   const near=s.cars.some(n=>!n.crash&&!Combat.models[n.kind].civil&&Math.abs(n.z-s.z)<75);
   audio.music?.follow?.(dt,null,null,{quiet:opening(),boss:(s.duel||!!s.tanker)&&!scene,victory:ending(),pressure:!scene&&(s.boost||near||s.shots.length>0)});
   if(scene)direct(dt);
   else{
-   ArcadeProgression.tickProtection(s,dt);Road.update(s,orders(),dt);for(const id of s.events)react(id);
+   ArcadeProgression.tickProtection(s,dt);Road.update(s,orders(),dt);if(stash){s.extras=stash.gone?[]:[crate];stash.step(dt,Math.hypot((s.x-VERGE.x)*2.6,Math.max(0,Math.abs(s.z-VERGE.z)-3)),2.4,150);}for(const id of s.events)react(id);
    if(s.score>lifeScore){ArcadeProgression.addLifePoints(profile,s.score-lifeScore);lifeScore=s.score;}
    mirror();indicators?.update(dt,combatView());
    if(over()){s.lifeLost=false;ArcadeProgression.loseLife(profile,s,key);audio.loop('jeep',0);save();pause();return;}

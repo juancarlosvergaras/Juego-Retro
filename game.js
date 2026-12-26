@@ -26,7 +26,8 @@
   const combatHud=document.createElement('div');combatHud.className='combat-hud';
   const ammoHud=document.querySelector('.ammo-hud');ammoHud.before(combatHud);
   combatHud.append(ammoHud,ui.jumps.closest('.jump-hud'));
-  const platforms=createPlatforms(),ladders=createLadders(),anchors=[],keys=new Set(),touch=new Set();
+  const cradle={id:'andamio',x:662,y:1640,w:60,kind:'ledge',thickness:6,floor:-1};
+  const platforms=[...createPlatforms(),cradle],ladders=createLadders(),anchors=[],keys=new Set(),touch=new Set();
   let ambience=ArcadeAmbience.create(platforms,WORLD.ground);
   let difficulty=window.ArcadeDifficulty?.load(window.ArcadeDeveloperMode?.storage())||'normal';
   let player=createPlayer(),encounter=createEncounter(),camera={x:0,y:WORLD.height-canvas.height};
@@ -207,6 +208,8 @@
   // Radio and toast timers also run during the rescue, where update() returns early.
   function tickNarration(dt){story?.update({arrived:!!arrival&&!arrival.active,workersAlerted:!!ambience.workersAlerted,enemyAlert:encounter.enemies.some(n=>n.hp>0&&n.alert),hp:encounter.hp,floor:maxFloor,bossActive:encounter.boss.active&&encounter.boss.hp>0,won:encounter.won,transforming:player.transform>0,finalActive:encounter.finalBoss.active&&encounter.finalBoss.hp>0,finalStage:encounter.finalBoss.stage,extraction:!!encounter.extraction},dt);
     toastTimer=Math.max(0,toastTimer-dt);ui.message.style.opacity=toastTimer>0?'1':'0';}
+  // Ventaja secreta de este mundo (secrets.js): el andamio del limpiacristales, por fuera de la torre.
+  const stash=window.ArcadeSecrets?.spot({id:'m1',profile,player,encounter,notify,play:(name,o)=>sound.play(name,o),save(){fuelMax=player.fuelMax;persist();rememberLoadout();},x:cradle.x+30,y:cradle.y-26,touch:30,reveal:120,size:34,prop:{name:'andamio',y:cradle.y+12}});
   function update(dt){if(encounter.dead)return;window.ArcadeDeveloperMode?.tick(player,encounter);loadoutAge+=dt;if(loadoutAge>=2){loadoutAge=0;rememberLoadout();}
     const opponent=encounter.won?encounter.finalBoss:encounter.boss;
     sound.music?.follow?.(dt,player,encounter,{quiet:!!opening||arrival?.active,boss:opponent.active&&opponent.hp>0,victory:!!encounter.extraction||encounter.finalWon});
@@ -242,6 +245,7 @@
       return;
     }
     for(const tank of fuelTanks)if(!tank.taken&&player.form!=='wolf'&&player.fuel<fuelMax&&Math.abs(player.x-tank.x)<25&&Math.abs(player.y-tank.y)<28){tank.taken=true;player.fuel=fuelMax;notify('Gasolina repuesta · Depósito lleno');}
+    stash?.update(dt,player,encounter);
     const collected=ArcadeArsenal.collect(encounter.inventory,encounter.pickups,player);if(collected.length)notify(collected.join(', ')+' recogida');
     player.healGlow=Math.max(0,(player.healGlow||0)-dt);const healed=ArcadeMedkits.collect(encounter,player);if(healed)notify(healed.full?'Botiquín fluorescente · Vida al 100%':'Botiquín rojo · +'+healed.amount+' de vida');
     const wasFinalActive=encounter.finalBoss.active,wasFinalStage=encounter.finalBoss.stage,wasFinalWon=encounter.finalWon,wasActive=encounter.boss.active,wasDefeated=encounter.won;
@@ -419,7 +423,7 @@
       }
     }
     if(WORLD.ground>camera.y&&WORLD.ground-55<camera.y+canvas.height)window.ArcadeSceneryAnimation?.draw(ctx,'mixer',ambience.t,333,WORLD.ground,58);
-    window.ArcadeWorldLighting?.fixtures(ctx,1,{platforms},camera,canvas.width,canvas.height,ambience.t);ArcadeAmbience.crane(ctx,ambience,building);ArcadeAmbience.workers(ctx,ambience);ArcadeEncounter.drawEnvironment(ctx,encounter,player,platforms);ArcadeChallenges.draw(ctx,challenges);drawPickups();drawFuelTanks();ArcadeCheckpoints.draw(ctx,checkpoints,false,player.anim,{left:camera.x,right:camera.x+canvas.width,top:camera.y,bottom:camera.y+canvas.height});ArcadeMedkits.draw(ctx,encounter.medkits,player,camera,canvas.height);drawTraversal();drawEncounter();if(encounter.extraction)ArcadeExtraction.draw(ctx,encounter.extraction);if(arrival?.visible)ArcadeArrival.draw(ctx,arrival,player);if(!encounter.extraction?.boarded&&!arrival?.active)drawPlayerWithMarker();
+    window.ArcadeWorldLighting?.fixtures(ctx,1,{platforms},camera,canvas.width,canvas.height,ambience.t);ArcadeAmbience.crane(ctx,ambience,building);ArcadeAmbience.workers(ctx,ambience);ArcadeEncounter.drawEnvironment(ctx,encounter,player,platforms);ArcadeChallenges.draw(ctx,challenges);drawPickups();drawFuelTanks();stash?.draw(ctx);ArcadeCheckpoints.draw(ctx,checkpoints,false,player.anim,{left:camera.x,right:camera.x+canvas.width,top:camera.y,bottom:camera.y+canvas.height});ArcadeMedkits.draw(ctx,encounter.medkits,player,camera,canvas.height);drawTraversal();drawEncounter();if(encounter.extraction)ArcadeExtraction.draw(ctx,encounter.extraction);if(arrival?.visible)ArcadeArrival.draw(ctx,arrival,player);if(!encounter.extraction?.boarded&&!arrival?.active)drawPlayerWithMarker();
     const inCombat=!encounter.extraction&&!arrival?.active;
     if(inCombat){if(player.fighterImpact)ArcadeAdvancedForms.drawFighterImpact(ctx,player);ArcadeZombieForm.drawEffects(ctx,encounter);ArcadePowers.draw(ctx,powers,player,encounter,{top:camera.y,bottom:camera.y+canvas.height});window.ArcadePowerFx?.draw(ctx,powers,player,encounter);}if(inCombat&&player.jetpack){const ratio=Math.max(0,Math.min(1,player.fuel/fuelMax)),x=player.x+20,y=player.y-48;ctx.fillStyle='#10232e';ctx.fillRect(x-2,y-12,40,21);ctx.fillStyle='#e5f5ee';ctx.font='7px monospace';ctx.fillText('GAS '+Math.ceil(ratio*100)+'%',x,y-3);ctx.fillStyle='#364953';ctx.fillRect(x,y,35,5);ctx.fillStyle=ratio<.2?'#ff7257':'#f1c553';ctx.fillRect(x,y,35*ratio,5);}
     if(inCombat&&player.healGlow>0){ctx.save();ctx.globalAlpha=player.healGlow/.7;ctx.fillStyle='#c4ff84';const hy=player.y-58-(.7-player.healGlow)*24;ctx.fillRect(player.x-2,hy-5,4,12);ctx.fillRect(player.x-6,hy-1,12,4);ctx.restore();}

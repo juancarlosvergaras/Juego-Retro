@@ -158,6 +158,7 @@
     }
     for(let i=0;i<rig.platforms.length;i++)deck(c,rig.platforms[i],i);
     for(const l of rig.ladders)ladder(c,l);
+    s.corner?.(c);
     if(im.desk)c.drawImage(im.desk,(ending?.lever||0)*84,0,84,60,Stage.DESK-34,Stage.ROOF-48,67,48);
     if(!ending)danger(c,r,s,im);
     for(const n of r.guards){

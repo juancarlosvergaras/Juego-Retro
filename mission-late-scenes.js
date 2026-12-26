@@ -4,7 +4,7 @@
   // completa). Cada plano encuadra un fondo que la misión ya usa y le añade luz,
   // movimiento y los sprites del juego. Reglas del escenario en mission-one-scenes.js.
   const Scenes=root.ArcadeStoryScenes;if(!Scenes)return;
-  const {TOP,FLOOR,TAU,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,plate,cut,put,glow,beam,smoke,stars,shadow,boom,flash,vignette,hunter,heli,seal,calm}=Scenes.tools,images=Scenes.images;
+  const {TOP,FLOOR,TAU,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,plate,cut,put,glow,beam,smoke,stars,shadow,boom,flash,vignette,hunter,heli,seal,calm,silhouette,prop,desk,ringPx}=Scenes.tools,images=Scenes.images;
 
   function bubbles(c,v,t,count=40){
     c.fillStyle='#bfefff';
@@ -16,7 +16,7 @@
     for(let i=0;i<6;i++){const x=v.w*(.08+i*.17)+Math.sin(t*.3+i)*24,g=c.createLinearGradient(0,0,0,v.h*.9);g.addColorStop(0,'rgba(150,240,255,'+(.2*strength).toFixed(3)+')');g.addColorStop(1,'rgba(150,240,255,0)');c.fillStyle=g;c.beginPath();c.moveTo(x-12,0);c.lineTo(x+12,0);c.lineTo(x+120,v.h*.9);c.lineTo(x+30,v.h*.9);c.fill();}
     c.restore();
   }
-  function ping(c,x,y,t,rgb,reach=120){c.save();c.lineWidth=2;for(let i=0;i<3;i++){const u=(t*.45+i/3)%1;c.strokeStyle='rgba('+rgb+','+(.7*(1-u)).toFixed(3)+')';c.beginPath();c.arc(x,y,6+u*reach,0,TAU);c.stroke();}c.restore();}
+  function ping(c,x,y,t,color,reach=120){for(let i=0;i<3;i++){const u=(t*.45+i/3)%1;ringPx(c,x,y,8+u*reach,8+u*reach,color,.75*(1-u),{size:u>.6?2:4,gap:1.05+u*1.6});}}
   // Marco de cámara de seguridad: el centro comercial vigila a quien entra.
   function camera(c,v,t,label){
     shade(c,v,'rgba(8,14,22,.28)');c.fillStyle='rgba(180,220,255,.06)';for(let y=Math.floor(t*30)%5;y<v.h;y+=5)c.fillRect(0,y,v.w,2);
@@ -25,10 +25,11 @@
     if(Math.floor(t*2)%2){c.fillStyle='#ff5148';c.fillRect(m+14,top+12,10,10);}
     c.fillStyle='#e8f1f4';c.font='bold 15px Consolas, monospace';c.fillText('REC',m+32,top+22);c.textAlign='right';c.fillText(label,r-12,bottom-12);c.fillText('CONSORCIO · SEGURIDAD',r-12,top+22);c.textAlign='left';
   }
-  // La nave nodriza de perfil, centrada en (x, y) con ancho w.
+  // La nave nodriza de frente, centrada en (x, y) con ancho w. Su ojo queda en el centro y la
+  // tobera del haz, a w·0,08 por debajo.
   function mothership(c,x,y,w,t){
-    const sheet=images.ship;if(!sheet)return;const h=w*112/288;c.save();c.imageSmoothingEnabled=false;
-    c.drawImage(sheet,288*(Math.floor(t*4)%4),0,288,112,Math.round(x-w/2),Math.round(y-h/2),Math.round(w),Math.round(h));c.restore();
+    const sheet=images.ship;if(!sheet)return;const h=w*132/376,i=Math.floor(t*10)%16;c.save();c.imageSmoothingEnabled=false;
+    c.drawImage(sheet,376*(i%8),132*Math.floor(i/8),376,132,Math.round(x-w/2),Math.round(y-h/2),Math.round(w),Math.round(h));c.restore();
   }
   // La antena del Consorcio con su propia hoja: `x` es el eje del mástil; sin hoja, la torre dibujada.
   function tower(c,x,base,k,t,cell=Math.floor(t*5)%4){
@@ -47,34 +48,27 @@
     c.save();c.globalCompositeOperation='screen';const g=c.createLinearGradient(x-width,0,x+width,0);g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(.5,'rgba('+rgb+','+alpha+')');g.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=g;c.fillRect(x-width,top,width*2,bottom-top);
     c.fillStyle='rgba('+rgb+',.9)';for(let i=0;i<8;i++){const u=(t*.55+i/8)%1;c.fillRect(Math.round(x-2),Math.round(bottom-u*(bottom-top)),5,14);}c.restore();
   }
-  // Curva del planeta vista desde la órbita.
+  // Curva del planeta vista desde la órbita: gira muy despacio alrededor de su propio centro.
   function planet(c,v,t,y,glowAlpha=.5){
-    const r=v.w*1.6,cx=v.cx,cy=y+r;const g=c.createRadialGradient(cx,cy,r*.96,cx,cy,r*1.04);g.addColorStop(0,'#1d4f8a');g.addColorStop(.5,'#5fa8e8');g.addColorStop(1,'rgba(120,200,255,0)');
-    c.fillStyle=g;c.beginPath();c.arc(cx,cy,r*1.04,0,TAU);c.fill();c.fillStyle='#0d2a4c';c.beginPath();c.arc(cx,cy,r*.985,0,TAU);c.fill();
-    c.fillStyle='rgba(255,210,140,.5)';for(let i=0;i<40;i++){const a=-Math.PI/2+(hash(i)-.5)*.5,d=r*(.985-hash(i+3)*.004);c.fillRect(Math.round(cx+Math.cos(a)*d),Math.round(cy+Math.sin(a)*d),2,2);}
-    glow(c,cx,y,v.w*.6,'120,200,255',glowAlpha*.4);
+    const img=images.planet,[w,h,r,top]=root.ArcadeStoryProps?.planet||[760,220,750,30];if(!img)return;
+    c.save();c.imageSmoothingEnabled=false;c.translate(v.cx,y+r*2);c.rotate(-.028+.0055*Math.min(t,10));c.drawImage(img,-w,-(r+top)*2,w*2,h*2);c.restore();
+    glow(c,v.cx,y,v.w*.34,'120,200,255',glowAlpha*.22);
   }
   // Libro de cuentas abierto: una línea por lote, la del 09 casi en blanco, y una antena en la última página.
   function ledger(c,v,t){
     const x=v.cx,y=258,w=660,h=330;
-    c.save();c.translate(x,y);c.rotate(.02);
-    c.fillStyle='#3a1f18';c.fillRect(-w/2-14,-h/2-12,w+28,h+24);
-    for(const side of [-1,1]){c.fillStyle='#e6dcc0';c.fillRect(side<0?-w/2:4,-h/2,w/2-4,h);c.fillStyle='#b9ad8e';for(let i=0;i<12;i++)c.fillRect(side<0?-w/2+20:24,-h/2+30+i*24,w/2-48,1);
-      // Grano del papel y sombra hacia el lomo.
-      const left=side<0?-w/2:4;for(let i=0;i<130;i++){c.fillStyle=i%3?'rgba(120,92,60,.13)':'rgba(255,250,230,.3)';c.fillRect(left+hash(i+side*7)*(w/2-20),-h/2+hash(i+40)*(h-4),3+hash(i+3)*13,2);}
-      const fold=c.createLinearGradient(left,0,left+w/2-4,0);fold.addColorStop(side<0?0:1,'rgba(70,44,26,.22)');fold.addColorStop(side<0?.2:.8,'rgba(70,44,26,0)');fold.addColorStop(side<0?.86:.14,'rgba(50,30,18,.05)');fold.addColorStop(side<0?1:0,'rgba(50,30,18,.55)');c.fillStyle=fold;c.fillRect(left,-h/2,w/2-4,h);}
+    c.save();c.translate(x,y);c.rotate(.02);prop(c,'libro',6,4);
     c.fillStyle='#4a3a2a';c.font='bold 17px Consolas, monospace';
     const rows=[['07','UN REY','2 M'],['08','CENTINELA','9 M'],['09','','82 KG'],['10','TANQUE','4 M'],['11','SUERO','1 U']];
-    rows.forEach((row,i)=>{if(t>.3+i*.35){const at=-h/2+48+i*48;c.fillText(row[0],-w/2+26,at);c.fillText(row[1],-w/2+74,at);c.fillText(row[2],-w/2+226,at);}});
-    const nine=ease(ramp(t,1.7,2.5));if(nine>0){c.strokeStyle='rgba(176,32,24,.9)';c.lineWidth=4;c.strokeRect(-w/2+16,-h/2+124,276*nine,34);}
-    // La antena, dibujada a lápiz en la página derecha, se marca con un círculo rojo.
-    c.strokeStyle='#4a3a2a';c.lineWidth=3;c.beginPath();c.moveTo(130,120);c.lineTo(160,-60);c.lineTo(190,120);c.moveTo(142,40);c.lineTo(178,40);c.moveTo(150,-10);c.lineTo(170,-10);c.stroke();
-    c.fillStyle='#4a3a2a';c.fillRect(70,120,180,8);c.fillRect(90,128,140,26);
-    const mark=ease(ramp(t,2.4,3.6));if(mark>0){c.strokeStyle='rgba(176,32,24,.9)';c.lineWidth=5;c.beginPath();c.arc(160,40,110,0,TAU*mark);c.stroke();}
-    seal(c,-50,h/2-50,26,'#8a5a20',.8);
+    rows.forEach((row,i)=>{if(t>.3+i*.35){const at=-h/2+53+i*52;c.fillText(row[0],-w/2+44,at);c.fillText(row[1],-w/2+92,at);c.fillText(row[2],-w/2+236,at);}});
+    // La antena, estampada en tinta en la página derecha; el lápiz rojo la rodea a mano.
+    if(images.m6mast)silhouette(c,images.m6mast,[0,0,150,400,0,88],182,128,.62,'#4a3527',.86);
+    c.fillStyle='#4a3527';c.font='bold 13px Consolas, monospace';c.textAlign='center';c.fillText('AZOTEA',182,146);c.textAlign='left';
+    const nine=ease(ramp(t,1.7,2.5));if(nine>0){c.fillStyle='#b0201c';const x0=-w/2+34,y0=-h/2+134,W=262*nine;for(let i=0;i<W;i+=4){const j=Math.round(Math.sin(i*.07)*1.2)*2;c.fillRect(x0+i,y0+j,4,4);c.fillRect(x0+262-i,y0+34-j,4,4);}c.fillRect(x0,y0+34*(1-nine),4,34*nine);c.fillRect(x0+262,y0,4,34*nine);}
+    const mark=ease(ramp(t,2.4,3.6));if(mark>0)ringPx(c,176,8,92,122,'#b0201c',.92,{from:-1.9,to:-1.9+(TAU+.35)*mark,size:4,gap:.8});
     c.restore();
-    const lx=x+Math.sin(t*.5)*140,ly=y+Math.cos(t*.4)*40,dark=c.createRadialGradient(lx,ly,100,lx,ly,440);
-    dark.addColorStop(0,'rgba(10,4,6,0)');dark.addColorStop(1,'rgba(10,4,6,.9)');c.fillStyle=dark;c.fillRect(0,0,v.w,v.h);
+    const lx=x+Math.sin(t*.5)*140,ly=y+Math.cos(t*.4)*40,dark=c.createRadialGradient(lx,ly,120,lx,ly,460);
+    dark.addColorStop(0,'rgba(10,4,6,0)');dark.addColorStop(1,'rgba(10,4,6,.86)');c.fillStyle=dark;c.fillRect(0,0,v.w,v.h);
     glow(c,v.cx,v.h*.15,300,'255,60,50',.12+.08*Math.sin(t*3));
   }
   // Azotea del centro comercial al anochecer (mitad baja de centro-comercial-v1).
@@ -86,7 +80,7 @@
   }
 
   // ═════════════════════ MISIÓN 05 · BAJO EL ABISMO ═════════════════════
-  Scenes.register('five',{m5trench:'assets/worlds/mission-05/fosa-panoramica.webp',m5sub:'assets/worlds/mission-05/abismo-submarino-v1.png',m5captain:'assets/sprites/capitan-abismo-combate.webp',m5boats:'assets/sprites/submarinos-abismo-8.webp',m5divers:'assets/sprites/personajes-buceo-v1.png',m5roof:'assets/worlds/mission-06/centro-comercial-v1.png',m5lots:'assets/sprites/cajas-consorcio-v1.webp',m6mast:'assets/sprites/antena-consorcio-8.webp',ship:'assets/sprites/nave-nodriza-4.webp'},{
+  Scenes.register('five',{m5trench:'assets/worlds/mission-05/fosa-panoramica.webp',m5sub:'assets/worlds/mission-05/abismo-submarino-v1.png',m5captain:'assets/sprites/capitan-abismo-combate.webp',m5boats:'assets/sprites/submarinos-abismo-8.webp',m5divers:'assets/sprites/personajes-buceo-v1.png',m5roof:'assets/worlds/mission-06/centro-comercial-v1.png',m5lots:'assets/sprites/cajas-consorcio-v1.webp',m6mast:'assets/sprites/antena-consorcio-8.webp',ship:'assets/sprites/nave-nodriza-16.webp',planet:'assets/sprites/planeta-orbita.webp'},{
     intro:[
       // 1 · El mercado: de la luz de la superficie al fondo de la fosa.
       {id:'fosa',dur:8,draw(c,t,v){
@@ -105,7 +99,7 @@
         sunRays(c,v,t,.5);shade(c,v,'rgba(3,10,24,.38)');
         const boats=atlas('m5boats',8,3),x=v.cx+lerp(380,-80,ease(t/v.dur)),y=300+Math.sin(t*.8)*6;
         beam(c,x-150,y-90,-Math.PI/2-.1,430,60,'255,236,170',.24);put(c,boats,16+Math.floor(t*6)%8,x,y,180);
-        glow(c,x-150,y-90,70,'255,220,140',.5);ping(c,x,y-90,t,'120,255,214',200);
+        glow(c,x-150,y-90,70,'255,220,140',.5);ping(c,x,y-90,t,'#78ffd6',200);
         for(let i=0;i<3;i++)put(c,boats,Math.floor(t*8+i)%8,x+180+i*90,y-170+i*40,34);
         bubbles(c,v,t,30);vignette(c,v,.75);
       }},
@@ -132,7 +126,7 @@
     ],
     outro:[
       // 1 · Los libros de cuentas, a la luz de una linterna.
-      {id:'libros',dur:8,draw(c,t,v){fill(c,v,'#12080a','#050304');ledger(c,v,t);}},
+      {id:'libros',dur:8,draw(c,t,v){fill(c,v,'#12080a','#050304');desk(c,v);ledger(c,v,t);}},
       // 2 · La caja 11, abierta en la cámara inundada, con el hueco de la única dosis aún encendido.
       {id:'dosis',dur:8,draw(c,t,v){
         fill(c,v,'#0d2734','#04121c');const push=drift(t,v.dur);
@@ -142,7 +136,7 @@
         if(images.m5lots){c.save();c.imageSmoothingEnabled=false;c.drawImage(images.m5lots,6*278,0,278,199,x,floor-h+sway*.3,w,h);c.restore();}
         glow(c,x+w*.415,floor-h*.55,150,'255,150,60',.45+.12*Math.sin(t*2.6));
         // La báscula del armario repite el peso que decía el libro.
-        const read=ramp(t,1.6,3.8),kilos=Math.round(82*ease(read)),bx=v.cx+232,by=170;if(t>1){const on=ramp(t,1,1.3);c.globalAlpha=on;c.fillStyle='#070b10';c.fillRect(bx-86,by-46,172,104);c.fillStyle='#5a6b70';c.fillRect(bx-82,by-42,164,96);c.fillStyle='#93a5a4';c.fillRect(bx-82,by-42,164,3);c.fillStyle='#1c0d08';c.fillRect(bx-74,by-34,148,56);c.textAlign='center';c.font='bold 44px Consolas,monospace';c.fillStyle='rgba(255,120,50,.18)';c.fillText('88',bx-18,by+10);c.fillStyle=read>=1&&Math.sin(t*9)>-.3?'#ffd08a':'#ff8f4a';c.fillText(String(kilos).padStart(2,'0'),bx-18,by+10);c.font='bold 18px Consolas,monospace';c.fillText('KG',bx+48,by+10);c.font='bold 13px Consolas,monospace';c.fillStyle='#e8e0c8';c.fillText(read>=1?'DOSIS · LOTE 09':'DOSIS',bx,by+42);c.globalAlpha=1;glow(c,bx,by,110,'255,140,60',.2*on);}
+        const read=ramp(t,1.6,3.8),kilos=Math.round(82*ease(read)),bx=v.cx+232,by=170;if(t>1){const on=ramp(t,1,1.3);c.globalAlpha=on;prop(c,'bascula',bx,by+20);c.textAlign='center';c.font='bold 42px Consolas,monospace';c.fillStyle='rgba(255,120,50,.18)';c.fillText('88',bx-18,by+20);c.fillStyle=read>=1&&Math.sin(t*9)>-.3?'#ffd08a':'#ff8f4a';c.fillText(String(kilos).padStart(2,'0'),bx-18,by+20);c.font='bold 18px Consolas,monospace';c.fillText('KG',bx+36,by+20);c.font='bold 13px Consolas,monospace';c.fillStyle='#4a3826';c.fillText(read>=1?'DOSIS · LOTE 09':'DOSIS',bx,by+52);c.globalAlpha=1;glow(c,bx,by,110,'255,140,60',.2*on);}
         // Cap, reflejado en la vitrina: la dosis siempre fue para él.
         const me=ramp(t,4.2,6);if(me>0){c.save();c.globalAlpha=.9*me;shadow(c,v.cx-300,FLOOR+4,80,.5);calm(c,v.cx-300,FLOOR+4,176,t,v.data,{look:t<6});c.restore();}
         sunRays(c,v,t,.25);bubbles(c,v,t,40);vignette(c,v,.85);
@@ -184,7 +178,7 @@
       c.drawImage(image,cell*80,row*80,80,80,-40,-74,80,80);c.restore();
     }
   }
-  Scenes.register('six',{m6atrium:'assets/worlds/mission-06/atrio.webp',m6gallery:'assets/worlds/mission-06/galeria.webp',m6city:'assets/worlds/mission-06/ciudad.webp',m6giant:'assets/sprites/coloso-exterior.webp',m6shoppers:'assets/sprites/compradores-centro.webp',m6walk:'assets/sprites/pasos-compradores-centro.webp',m6roof:'assets/worlds/mission-06/centro-comercial-v1.png',m6case:'assets/sprites/vitrina-lote-09.webp',m6mast:'assets/sprites/antena-consorcio-8.webp',m6lots:'assets/sprites/cajas-consorcio-v1.webp',ship:'assets/sprites/nave-nodriza-4.webp'},{
+  Scenes.register('six',{m6atrium:'assets/worlds/mission-06/atrio.webp',m6gallery:'assets/worlds/mission-06/galeria.webp',m6city:'assets/worlds/mission-06/ciudad.webp',m6giant:'assets/sprites/coloso-exterior.webp',m6shoppers:'assets/sprites/compradores-centro.webp',m6walk:'assets/sprites/pasos-compradores-centro.webp',m6roof:'assets/worlds/mission-06/centro-comercial-v1.png',m6mast:'assets/sprites/antena-consorcio-8.webp',m6lots:'assets/sprites/cajas-consorcio-v1.webp',ship:'assets/sprites/nave-nodriza-16.webp',planet:'assets/sprites/planeta-orbita.webp'},{
     intro:[
       // 1 · El atrio: compradores bajo la cúpula, como si nada hubiera pasado.
       {id:'atrio',dur:8,draw(c,t,v){
@@ -208,9 +202,9 @@
         plate(c,images.m6gallery,v,{ground:[708,FLOOR],u:lerp(.5,.42,push),zoom:1.5});shade(c,v,'rgba(8,6,20,.74)');
         const floor=FLOOR+2;c.save();c.imageSmoothingEnabled=false;
         if(images.m6lots)for(const [i,cell]of [[-1,0],[1,3]]){const w=lerp(212,226,push),h=w*199/278,x=v.cx+i*lerp(262,276,push)-w/2;shadow(c,x+w/2,floor,w*.8,.6);c.drawImage(images.m6lots,cell*278,0,278,199,x,floor-h,w,h);c.fillStyle='rgba(8,6,20,.45)';c.fillRect(x+4,floor-h+6,w-8,h-10);}
-        const k=lerp(2.55,2.85,push),w=96*k,h=128*k,beat=Math.floor(t*3)%9;
+        const k=lerp(.86,.94,push),w=252*k,h=370*k;
         beam(c,v.cx,TOP-10,Math.PI,floor-TOP+14,150,'255,226,160',.2);shadow(c,v.cx,floor,w*.9,.7);
-        if(images.m6case)c.drawImage(images.m6case,96*(beat===7?2:beat%2),0,96,128,v.cx-w/2,floor-h,w,h);
+        prop(c,'vitrina',v.cx,floor+16*k,{i:Math.floor(t*7)%6,k,floor:true});
         c.restore();glow(c,v.cx,floor-h*.45,190,'255,206,130',.2+.05*Math.sin(t*2));vignette(c,v,.85);
       }},
       // 4 · La azotea: la antena al anochecer, y algo enorme que trepa por la fachada.
@@ -257,15 +251,14 @@
       // 3 · El último pedido, en la pantalla del pupitre: el 09 y la firma del Comandante.
       {id:'pedido',dur:8.5,draw(c,t,v){
         fill(c,v,'#1a0f1c','#050308');const push=drift(t,v.dur),k=lerp(1,1.05,push);
+        plate(c,images.m6gallery,v,{ground:[708,FLOOR+40],u:.72-.04*push,zoom:1.5});shade(c,v,'rgba(16,4,14,.82)');
         c.save();c.translate(v.cx-120,252);c.scale(k,k);c.imageSmoothingEnabled=false;
-        c.fillStyle='#0a0f14';c.fillRect(-262,-166,524,342);c.fillStyle='#3c4f5b';c.fillRect(-258,-162,516,334);c.fillStyle='#6d8794';c.fillRect(-258,-162,516,6);c.fillRect(-258,-162,6,334);
-        c.fillStyle='#0a0f14';c.fillRect(-234,-140,468,290);c.fillStyle='#2a0f12';c.fillRect(-228,-134,456,278);
+        prop(c,'consola',4,42);
         const rows=[['PEDIDO','LOTE 09'],['ESTADO','VIVO'],['PESO','82 KG'],['ENTREGA','NUEVA YORK'],['FIRMA','EL COMANDANTE']];
         c.font='bold 23px Consolas, monospace';
-        rows.forEach((row,i)=>{const at=t-.4-i*.55;if(at<=0)return;const y=-92+i*50;c.fillStyle='#a9584c';c.fillText(row[0],-204,y);c.fillStyle='#ffd0c0';c.fillText(row[1].slice(0,Math.ceil(at*22)),-68,y);});
-        const mark=ease(ramp(t,3.6,4.3));if(mark>0){c.strokeStyle='#ff4a3a';c.lineWidth=4;c.strokeRect(-84,-120,Math.round(152*mark),40);}
-        c.fillStyle='rgba(255,120,90,.07)';for(let y=-134+Math.floor(t*26)%6;y<144;y+=6)c.fillRect(-228,y,456,2);
-        c.fillStyle='#ff4a3a';if(Math.floor(t*2)%2)c.fillRect(214,-128,8,8);
+        rows.forEach((row,i)=>{const at=t-.4-i*.55;if(at<=0)return;const y=-92+i*48;c.fillStyle='#c4685a';c.fillText(row[0],-204,y);c.fillStyle='#ffd0c0';c.fillText(row[1].slice(0,Math.ceil(at*22)),-68,y);});
+        const mark=ease(ramp(t,3.6,4.3));if(mark>0){c.fillStyle='#ff4a3a';const W=Math.round(76*mark)*2;for(const y of [-120,-82])c.fillRect(-84,y,W,4);c.fillRect(-84,-120,4,40);if(mark===1)c.fillRect(66,-120,4,42);}
+        c.fillStyle='rgba(255,150,120,.1)';c.fillRect(-226,-136+Math.floor(t*70)%272,456,6);
         c.restore();
         // Quien firma escucha desde la sombra, al otro lado de la línea.
         const x=v.cx+Math.min(290,v.w*.5-90);c.save();c.globalAlpha=ease(ramp(t,2.6,4.2));shadow(c,x,FLOOR,150,.7);
@@ -276,7 +269,7 @@
   });
 
   // ═════════════════════ MISIÓN 07 · EL SOBERANO DEL VACÍO ═════════════════════
-  Scenes.register('seven',{ship:'assets/sprites/nave-nodriza-4.webp',m7tanks:'assets/sprites/tanques-lote-09.webp',m7city:'assets/worlds/mission-06/ciudad.webp',m7ship:'assets/worlds/mission-07/nave-alienigena-v1.png',m7boss:'assets/sprites/soberano-horror-v2.png',m7crew:'assets/sprites/aliens-tripulacion-v1.png',m7ny:'assets/worlds/mission-08/manhattan-v1.png'},{
+  Scenes.register('seven',{ship:'assets/sprites/nave-nodriza-16.webp',planet:'assets/sprites/planeta-orbita.webp',m7tanks:'assets/sprites/tanques-lote-09.webp',m7city:'assets/worlds/mission-06/ciudad.webp',m7ship:'assets/worlds/mission-07/nave-alienigena-v1.png',m7boss:'assets/sprites/soberano-horror-v2.png',m7crew:'assets/sprites/aliens-tripulacion-v1.png',m7ny:'assets/worlds/mission-08/manhattan-v1.png'},{
     intro:[
       // 1 · La respuesta: la señal vuelve del cielo y la nave aparece sobre la ciudad.
       {id:'respuesta',dur:8,draw(c,t,v){
@@ -285,8 +278,8 @@
         shade(c,v,'rgba(4,6,22,'+(.25+.45*climb).toFixed(3)+')');c.save();c.globalAlpha=climb;stars(c,v,t,60,v.h*.6);c.restore();
         // La nave baja al encuadre y dicta: cada pulso del haz es una palabra.
         const y=lerp(96,176,climb)+Math.sin(t*.8)*4,w=Math.min(v.w*.62,620);
-        shaft(c,v.cx,y+w*.06,v.h,24,t,'120,230,255');mothership(c,v.cx,y,w,t);
-        const pulse=(t*.6)%1;c.strokeStyle='rgba(150,240,255,'+(.8*(1-pulse)).toFixed(3)+')';c.lineWidth=3;c.beginPath();c.ellipse(v.cx,y+w*.1,40+pulse*280,8+pulse*40,0,0,TAU);c.stroke();
+        shaft(c,v.cx,y+w*.085,v.h,24,t,'120,230,255');mothership(c,v.cx,y,w,t);
+        for(let i=0;i<3;i++){const u=(t*.6+i/3)%1,at=y+w*.09+u*(v.h-y-w*.09);ringPx(c,v.cx,at,30+u*46,7+u*9,'#a8f4ff',.85*(1-u*.7),{size:4,gap:1.2});}
         vignette(c,v,.7);
       }},
       // 2 · Lo que bajó de ahí arriba: tanques con cosas dentro, en el vientre de la nave.
@@ -325,9 +318,11 @@
       {id:'traje',dur:8.5,draw(c,t,v){
         fill(c,v,'#140f26','#07060f');plate(c,images.m7ship,v,{band:[0,516,1536,508],ground:[860,FLOOR],u:lerp(.5,.62,drift(t,v.dur)),zoom:1.15});
         const off=ease(ramp(t,5,6.2)),flick=off>0&&off<1&&Math.floor(t*14)%2?.5:0;shade(c,v,'rgba(4,3,12,'+(.5+.3*off).toFixed(3)+')');
-        const sheet=atlas('m7tanks',4,4),tank=(kind,x,h,dark)=>{if(!sheet)return;c.save();c.globalAlpha=1-dark;put(c,sheet,kind*4+Math.floor(t*5)%4,x,FLOOR+4,h);c.restore();};
-        const main=v.cx+118;tank(0,main+250,250,.45+.35*off);tank(3,main-430,250,.45+.35*off);
-        glow(c,main,FLOOR-170,230,'90,240,255',(.34+.08*Math.sin(t*2))*(1-off)+flick*.2);tank(2,main,330,.72*off-flick*.4);
+        // Las cápsulas de la sala (112×190, doce cuadros por fila): esbozo, copia a medias, la 09-7 y la rota.
+        const tank=(kind,x,h,dark)=>{if(!images.m7tanks)return;const w=h*112/190,i=Math.floor(t*10+kind*3)%12;c.save();c.imageSmoothingEnabled=false;c.drawImage(images.m7tanks,112*i,190*kind,112,190,Math.round(x-w/2),Math.round(FLOOR+6-h),Math.round(w),Math.round(h));
+          if(dark>0){c.globalAlpha=dark;silhouette(c,images.m7tanks,[112*i,190*kind,112,190],x,FLOOR+6,h/190,'#06050e',1);}c.restore();};
+        const main=v.cx+118;tank(0,main+236,266,.35+.45*off);tank(3,main-440,266,.35+.45*off);
+        glow(c,main,FLOOR-190,230,'90,240,255',(.3+.08*Math.sin(t*2))*(1-off)+flick*.2);tank(2,main,342,.74*off-flick*.4);
         // Las luces dejan el perfil de Cap recortado contra el cristal.
         shadow(c,v.cx-96,FLOOR+4,70);hunter(c,v.cx-96,FLOOR+6,196,t);
         c.save();c.globalCompositeOperation='screen';c.fillStyle='rgba(90,240,255,'+(.1*(1-off)).toFixed(3)+')';c.fillRect(v.cx-60,FLOOR-190,120,196);c.restore();
@@ -338,7 +333,7 @@
         fill(c,v,'#0a1028','#1a1a2a');plate(c,images.m7ny,v,{u:.5,vy:lerp(.1,.45,drift(t,v.dur)),zoom:1.15});
         shade(c,v,'rgba(6,10,34,.62)');
         for(let i=0;i<40;i++){if(hash(i+1)>.55)continue;c.fillStyle=Math.floor(t*.5+i)%7?'#ffd98a':'#6a5a3a';c.fillRect(Math.round(v.w*hash(i)),Math.round(140+hash(i+9)*200),4,5);}
-        const tower=v.cx+40;glow(c,tower,190,90,'255,70,60',.3+.2*Math.sin(t*3));seal(c,tower,190,24,'#ff6a5a',.8);
+        const tower=v.cx+40;prop(c,'neon',tower,238,{i:Math.floor(t*6)%6,k:.62,floor:true});glow(c,tower,186,100,'255,70,60',.3+.12*Math.sin(t*3));
         heli(c,v.cx-300+drift(t,v.dur)*220,320+Math.sin(t*1.6)*5,240,t,{tilt:-.05});
         vignette(c,v,.75);
       }}
@@ -365,15 +360,14 @@
         glow(c,x+20,FLOOR-80,150,'255,190,130',.5);shadow(c,x,FLOOR,110,.6);if(!root.ArcadeStorySprites?.draw(c,'commander',t,x,FLOOR,158,false))put(c,atlas('m8boss',4,4),Math.floor(t*1.2)%4===3?3:0,x,FLOOR,lerp(132,142,drift(t,v.dur)));
         for(const [n,face] of ['capataz','rey',null,'cap'].entries()){
           const at=.5+n*.75,u=ease(ramp(t,at,at+.35));if(!u)continue;
-          const w=104,h=146,px=Math.round(v.cx-70+n*114),py=Math.round(lerp(-160,TOP+70+(n%2)*16,u));
-          c.fillStyle='rgba(0,0,0,.4)';c.fillRect(px+6,py+7,w,h);c.fillStyle='#0f1218';c.fillRect(px-2,py-2,w+4,h+4);c.fillStyle='#e6d9b8';c.fillRect(px,py,w,h);c.fillStyle='#8f2a2a';c.fillRect(px,py,w,12);
-          c.fillStyle='#2a2f3a';c.fillRect(px+20,py+22,64,64);
-          if(face)root.ArcadePixelKit?.portrait(c,face,px+20,py+22,64,0);
-          else{c.fillStyle='#6b4a2a';c.fillRect(px+30,py+44,44,32);c.fillStyle='#8a6238';c.fillRect(px+30,py+44,44,6);c.fillStyle='#120d0a';c.fillRect(px+34,py+52,36,20);c.fillStyle='#8a6238';c.fillRect(px+24,py+36,20,5);c.fillRect(px+60,py+36,20,5);}
-          c.fillStyle='#8a7a5c';for(const [row,wide] of [[96,70],[104,52],[112,62]])c.fillRect(px+16,py+row,wide,3);
+          const w=124,h=172,px=Math.round(v.cx-104+n*128),py=Math.round(lerp(-190,TOP+56+(n%2)*18,u)),sway=Math.sin(t*1.3+n)*.012+(1-u)*.2;
+          c.save();c.translate(px+w/2,py+h/2);c.rotate(sway);c.translate(-px-w/2,-py-h/2);prop(c,'ficha',px+w/2+4,py+h/2+4);
+          if(face)root.ArcadePixelKit?.portrait(c,face,px+24,py+28,64,0);
+          // La ficha en blanco solo guarda una silueta: el asiento que nadie ocupa.
+          else{const F=root.SOLDIER_V2_FRAMES?.[0]?.[0],sheet=atlas('soldier',6,8);if(F&&sheet){c.save();c.beginPath();c.rect(px+22,py+26,70,70);c.clip();silhouette(c,sheet.image,F,px+58,py+150,.98,'#8f7758',1);c.restore();}}
           const stamp=ramp(t,3.6+n*.6,3.75+n*.6);
-          if(n<3&&stamp>0)seal(c,px+w-28,py+h-28,lerp(34,18,stamp),'#b3262a',stamp);
-          if(n===3&&t>5.6&&Math.floor(t*2.5)%2){c.fillStyle='#b3262a';c.fillRect(px+14,py+h-26,w-28,3);c.fillRect(px+14,py+h-14,w-28,3);c.fillRect(px+14,py+h-26,3,15);c.fillRect(px+w-17,py+h-26,3,15);}
+          if(n<3&&stamp>0)seal(c,px+w-30,py+h-32,lerp(36,19,stamp),'#b3262a',stamp);
+          if(n===3&&t>5.6&&Math.floor(t*2.5)%2){c.fillStyle='#b3262a';for(const y of [h-30,h-14])c.fillRect(px+18,py+y,w-32,4);for(const x of [18,w-18])c.fillRect(px+x,py+h-30,4,20);}c.restore();
         }
         vignette(c,v,.7);
       }},

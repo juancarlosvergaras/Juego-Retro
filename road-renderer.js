@@ -107,6 +107,7 @@
   }
   function draw(c,s,p,e,powers,profile){s.inventory=e.inventory;c.save();c.imageSmoothingEnabled=false;background(c,s);s.boost=p.roadBoost?1:0;
    const posts=War?.CHECKPOINTS||[3200,7800],stations=posts.map((d,i)=>({id:'road-cp-'+i,x:220+(d-s.distance)*5,y:338,inside:false}));const active=Math.max(-1,posts.indexOf(s.checkpoint));root.ArcadeCheckpoints?.draw(c,{stations,active:active<0?null:'road-cp-'+active,visited:new Set(stations.filter((_,i)=>i<=active).map(p=>p.id)),flash:Math.max(0,2.8-(s.distance-s.checkpoint)/72)},false,s.time,{left:0,right:960,top:0,bottom:540});
+   s.roadside?.(c);
    for(const o of s.obstacles||[])if(o.x>-180&&o.x<1140&&obstacles){
     const ramp=o.type==='ramp',f=obstacles[(ramp?3:0)+Math.floor(s.time*(ramp?3:5))%3],w=ramp?200:116,h=ramp?65:34;
     // Potholes sit in the road plane; only the water changes frame, never their ground anchor.

@@ -91,8 +91,8 @@
  // En pantalla táctil basta con tocar al enemigo.
  const playable=()=>loaded&&!locked()&&!mainMenu?.isOpen();
  const spot=ev=>{const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(W,(ev.clientX-r.left)/(r.width||1)*W)),y:Math.max(0,Math.min(H,(ev.clientY-r.top)/(r.height||1)*H))};};
- pointer=window.ArcadeMouseAim?.bind(canvas,{enabled:playable,settings:()=>({aim:'free'}),toWorld:at=>at,
-  onPrimary(ev){ev.preventDefault?.();canvas.focus({preventScroll:true});try{canvas.setPointerCapture?.(ev.pointerId);}catch{}if(Number.isFinite(ev.clientX)){reticle=spot(ev);lastAim=ev.pointerType==='touch'?'touch':'mouse';}
+ pointer=window.ArcadeMouseAim?.bind(canvas,{enabled:playable,settings:()=>({...window.ArcadeControls?.pointer?.(),aim:'free'}),toWorld:at=>at,
+  onPrimary(ev){ev.preventDefault?.();canvas.focus({preventScroll:true});try{canvas.setPointerCapture?.(ev.pointerId);}catch{}if(Number.isFinite(ev.clientX)){const at=ev.pointerType!=='touch'&&pointer?.cursor;reticle=at?{x:at.x,y:at.y}:spot(ev);lastAim=ev.pointerType==='touch'?'touch':'mouse';}
    // Un disparo fuera del borde recarga, como en las recreativas.
    if(lastAim==='mouse'&&(reticle.x<3||reticle.x>W-3||reticle.y>H-3)){queue.add('reload');return;}
    firePointers.add('mouse');queue.add('fire');},
@@ -103,8 +103,8 @@
  // Con teclas, palanca o stick la mira se desliza y se frena sola al pasar por encima de un blanco.
  function targets(){const list=[];for(const n of s.enemies)if(n.hp>0&&!n.pinned)list.push(Rules.chest(n));for(const b of s.shells)if(b.hp>0)list.push([b.x,b.y,b.z]);if(s.boss&&!s.boss.dead&&s.boss.rise>=1){const v=Rules.bossPose(s);for(const id of Rules.STAGES[s.boss.stage]||[])if(!s.boss.parts[id].dead&&v?.spots[id])list.push(v.spots[id]);}if(Rules.giantOpen(s)&&!s.giant.gone){const h=Rules.giantPose(s)?.spots.head;if(h)list.push(h);}return list;}
  function glide(vx,vy,dt){
-  const m=Math.hypot(vx,vy);if(m<.12)return;if(m>1){vx/=m;vy/=m;}lastAim='pad';let speed=720,pullX=0,pullY=0;
-  for(const t of targets()){const q=Rules.screen(s,t[0],t[1],t[2]);if(!q)continue;const d=Math.hypot(q.x-reticle.x,q.y-reticle.y);if(d<46){speed=330;pullX=(q.x-reticle.x)*2.2;pullY=(q.y-reticle.y)*2.2;break;}}
+  const m=Math.hypot(vx,vy);if(m<.12)return;if(m>1){vx/=m;vy/=m;}lastAim='pad';const pace=window.ArcadeControls?.pointer?.().stick||1;let speed=720*pace,pullX=0,pullY=0;
+  for(const t of targets()){const q=Rules.screen(s,t[0],t[1],t[2]);if(!q)continue;const d=Math.hypot(q.x-reticle.x,q.y-reticle.y);if(d<46){speed=330*pace;pullX=(q.x-reticle.x)*2.2;pullY=(q.y-reticle.y)*2.2;break;}}
   reticle.x=Math.max(0,Math.min(W,reticle.x+(vx*speed+pullX)*dt));reticle.y=Math.max(0,Math.min(H,reticle.y+(vy*speed+pullY)*dt));
  }
  function orders(dt){
@@ -156,13 +156,17 @@
   audio.loop('helicopter',script.heli?.visible?(script.heli.noise??.2):0,0,1);
   if(script.done){s.dawn=ending()?1:0;s.swap=0;audio.loop('helicopter',0);endScene();}
  }
+ // Ventaja secreta de este mundo (secrets.js): un objeto pequeño que no se marca en la mira; hay que descubrirlo y acertarle.
+ const HIDEOUT=[9,{x:152.7,y:14.5,z:-172.4}],stash=window.ArcadeSecrets?.hold({id:'puerto',profile,player:p,encounter:e,notify,play:(name,o)=>audio.play(name,o),save,retune:()=>tuneUp()});
+ const spied=()=>{if(!stash||scene||s.stop!==HIDEOUT[0]||s.phase!=='fight'||stash.gone)return null;const at=HIDEOUT[1];return Rules.screen(s,at.x,at.y,at.z);};
+ function search(dt){const at=spied(),hit=at&&s.events.some(v=>v.id==='shot')&&Math.hypot(s.cursor.x-at.x,s.cursor.y-at.y)<Math.max(16,at.k*.4);if(stash&&(at||stash.found))stash.step(dt,hit?0:100,30,300);}
  function update(dt){
   ArcadeDeveloperMode.tick(p,e);const dev=ArcadeDeveloperMode.options?.();s.god=!!dev?.god;s.resources=!!dev?.resources;if(s.resources)s.grenades=9;noticeAge=Math.max(0,noticeAge-dt);
   const hot=s.enemies.some(n=>n.hp>0)||s.shells.length>0,chief=s.stop>=12||s.stop===5&&!s.giant?.dead;
   audio.music?.follow?.(dt,null,null,{quiet:opening(),boss:chief&&!scene,victory:ending(),pressure:!scene&&hot});
   if(scene)direct(dt);
   else{
-   ArcadeProgression.tickProtection(s,dt);Rules.update(s,orders(dt),dt);for(const v of s.events)react(v);film.tick(s,dt);
+   ArcadeProgression.tickProtection(s,dt);Rules.update(s,orders(dt),dt);search(dt);for(const v of s.events)react(v);film.tick(s,dt);
    if(s.score>lifeScore){ArcadeProgression.addLifePoints(profile,Math.floor((s.score-lifeScore)/2));lifeScore=s.score;}
    mirror();indicators?.update(dt,combatView());
    // El generador de los pasos: uno por zancada mientras Cap corre a la siguiente cobertura.
@@ -256,7 +260,7 @@
   if(scene&&!script)script=opening()?Stage.intro(0):Stage.ending(0);
   if(scene){const dt=Math.max(0,sceneTime-Math.max(0,drawn));drawn=sceneTime;if(opening())troupe.first(s,script);else troupe.last(s,script,Math.min(dt,.05));}else{drawn=-1;film.draw(s,Rules.pose(s));}
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.drawImage(film.engine.canvas,0,0);
-  if(!scene){film.overlay(ctx,s,{aim:tune('hud.sight')!==0});if(s.respawnProtection>0&&Math.sin(s.age*14)>0){ctx.strokeStyle='rgba(120,220,255,.35)';ctx.lineWidth=8;ctx.strokeRect(4,4,W-8,H-8);}}
+  if(!scene){const nook=spied();if(nook)stash.draw(ctx,nook.x,nook.y,Math.max(20,Math.min(60,nook.k*.75)));film.overlay(ctx,s,{aim:tune('hud.sight')!==0});if(s.respawnProtection>0&&Math.sin(s.age*14)>0){ctx.strokeStyle='rgba(120,220,255,.35)';ctx.lineWidth=8;ctx.strokeRect(4,4,W-8,H-8);}}
   bars();if(scene)window.ArcadePixelCinema?.finish(ctx,{overlay:true});else window.ArcadePixelCinema?.release?.();presentation?.draw(ctx,W,H);drawIndicators();}
  if(new URLSearchParams(location.search).has('debug'))window.__game=ArcadeMissionKit.debug({ctx,art,player:p,stats:e,profile,canvas,press,queue,keys,begin,endScene,revive,get film(){return film;},get reticle(){return reticle;},set reticle(v){reticle=v;lastAim='pad';},get state(){return s;},set state(v){s=v;tuneUp();},get mark(){return mark;},set mark(v){mark=v;},get scene(){return scene;},set scene(v){scene=v;},get sceneTime(){return sceneTime;},set sceneTime(v){sceneTime=v;},get script(){return script;},get paused(){return paused;}},{step(dt){presentation?.tick(dt);step(dt);},dead:()=>paused,redraw(){paint();ui();showIndicators();}});
 })();

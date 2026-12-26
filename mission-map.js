@@ -43,7 +43,9 @@
     return nodes.map(n=>!campaign.available(n.id,level,completed,fighterUnlocked,developer,all));
   }
   // Ventajas permanentes que ninguna misión obliga a encontrar, por mundo.
-  const secrets={m2:[profile=>profile.jetpackMk2]};
+  // La del mundo 2 es la mochila del Zepelín; las demás viven en secrets.js.
+  const gifts=typeof module!=='undefined'&&module.exports?require('./secrets'):root.ArcadeSecrets;
+  const secrets={m2:[profile=>profile.jetpackMk2],...Object.fromEntries((gifts?.list||[]).map(({id})=>[id,[profile=>gifts.has(profile,id)]]))};
   function secretsFound(profile,id){return profile?(secrets[id]||[]).filter(test=>test(profile)).length:0;}
   // Qué hay que completar para abrir un mundo, en una frase para su tarjeta.
   function requirement(id){
@@ -140,6 +142,6 @@
     refresh();
     return{refresh,select,get selected(){return selected;},get states(){return current;}};
   }
-  const api={lanes,upcoming,graph,route,states,locks,requirement,travelled};
+  const api={secretsFound,lanes,upcoming,graph,route,states,locks,requirement,travelled};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeMissionMap={...api,...(mount()||{})};
 })(typeof window!=='undefined'?window:globalThis);

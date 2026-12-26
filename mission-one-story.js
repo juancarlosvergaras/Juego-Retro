@@ -90,7 +90,7 @@
       let extraArt=null;try{extraArt=Scenes?.load(set+':'+kind);}catch{}
       const shots=Scenes?.sequence?.(set,kind)||[];
       if(!player||!Cinema||!shots.length||!list?.length){done();return false;}
-      const film=root.ArcadeStoryIllustrations?.decorate(set,shots)||shots;
+      const film=shots;
       const cues=Cinema.buildCues(list,film,options);
       if(!cues.length||!player.play({cues,label,musicMode:kind==='intro'?'explore':'victory',theme:extra.theme,data:extra.data,dissolve:kind!=='intro',ready:Promise.all([art,extraArt]),onDone:done})){done();return false;}
       return true;

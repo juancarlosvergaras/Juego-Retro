@@ -26,7 +26,6 @@
     const opening=Math.floor(camera/(2*tile))*2*tile,orbit=tile*(.94+.055*Math.sin(s.time*.15));
     for(const panel of [opening,opening+tile*2]){const x=panel+orbit-camera;if(x>-42&&x<1002)decor.draw(c,'satellite',s.time,x,308+Math.sin(s.time*.31)*8,68,.85);}
    }
-   for(let i=0;i<6;i++){const x=((i*317-s.time*24-camera*.08)%1900+1900)%1900-45;if(x>750&&x<980)art(c,images.aliens,aliens[8],x,26+i%3*17,.075);}
   }
   function enemy(c,n,still){
    const pilot=n.kind==='alienPilot',elite=n.kind==='alienElite',down=n.hp<=0;
@@ -81,9 +80,10 @@
   function tanks(c,s,camera){
    if(!images.tanks)return;
    for(const [i,t]of TANKS.slots.entries()){if(Math.abs(t.x-camera-480)>560)continue;
-    c.fillStyle='#07070f77';c.fillRect(t.x-50,TANKS.base-1,100,5);
-    if(t.kind!==3){c.fillStyle='rgba(70,220,230,'+(.05+.03*Math.sin(s.time*2+i)).toFixed(3)+')';c.fillRect(t.x-62,TANKS.base-150,124,152);}
-    c.drawImage(images.tanks,104*(Math.floor(s.time*5+i*1.7)%4),168*t.kind,104,168,t.x-52,TANKS.base-165,104,168);}
+    c.fillStyle='#07070f77';c.fillRect(t.x-54,TANKS.base-1,108,5);
+    c.drawImage(images.tanks,112*(Math.floor(s.time*10+i*3)%12),190*t.kind,112,190,t.x-56,TANKS.base-187,112,190);
+    // La luz del líquido cae en la cubierta, delante de la base.
+    if(t.kind!==3){const k=.1+.04*Math.sin(s.time*2+i);c.save();c.globalCompositeOperation='screen';c.fillStyle='#46dce6';for(let r=0;r<4;r++){c.globalAlpha=k*(1-r*.2);c.fillRect(t.x-46-r*9,TANKS.base+2+r*2,92+r*18,2);}c.restore();}}
   }
   // La pared entre dos salas: cada una enseña su mitad, y al cruzar se ve entera.
   function bulkhead(c,s,floor,camera){

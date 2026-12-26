@@ -38,7 +38,7 @@ function update(s,e,p,profile,pressed,dt,platforms=[],view={left:0,right:729,top
   else if(id==='cryo'){for(const n of targets(e))if(Math.hypot(n.x-p.x,n.y-p.y)<180)n.frozen=3;s.effects.push({x:p.x,y:p.y-30,r:180,life:.65,duration:.65,kind:'cryo',color:'#90eaff'});}
   else if(id==='heal'){if(e.hp<e.maxHp){e.hp=Math.min(e.maxHp,e.hp+3);p.healGlow=.7;s.effects.push({kind:'heal',x:p.x,y:p.y-28,r:45,life:.8,duration:.8});}else{used=false;message='Ya tienes la vida completa.';}}
   else if(id==='orbital'){s.beams.push({x:p.x,y:p.y,r:145,age:0,hits:new Set()});message='¡SUPER RAYO ORBITAL!';}
-  if(used)s.cooldowns[id]=c.cooldown;
+  if(used)s.cooldowns[id]=c.cooldown*(p.powerRecharge||1);
  }
  s.shake=0;
  ageBeams(s,dt);

@@ -61,11 +61,13 @@
     }
     return rolls;
   }
+  // Las cartucheras secretas agrandan cada recogida (secrets.js).
+  const Secrets=()=>typeof module!=='undefined'&&module.exports?require('./secrets.js'):root.ArcadeSecrets,load=amount=>Secrets()?.ammo(amount)??amount;
   function grantAmmo(inventory,slot,amount){
     if(!inventory.owned.includes(slot))inventory.owned.push(slot);
-    inventory.ammo[slot]=(inventory.ammo[slot]||0)+amount;
+    inventory.ammo[slot]=(inventory.ammo[slot]||0)+load(amount);
   }
-  function collect(inv,pickups,p){const found=[];for(const item of pickups){if(item.taken||Math.abs(p.x-item.x)>23||Math.abs(p.y-item.y)>24)continue;item.taken=true;const w=weapons[item.slot];if(!inv.owned.includes(item.slot))inv.owned.push(item.slot);if(w.ammo!==null)inv.ammo[item.slot]=(inv.ammo[item.slot]||0)+w.ammo;found.push(w.name);}return found;}
+  function collect(inv,pickups,p){const found=[];for(const item of pickups){if(item.taken||Math.abs(p.x-item.x)>23||Math.abs(p.y-item.y)>24)continue;item.taken=true;const w=weapons[item.slot];if(!inv.owned.includes(item.slot))inv.owned.push(item.slot);if(w.ammo!==null)inv.ammo[item.slot]=(inv.ammo[item.slot]||0)+load(w.ammo);found.push(w.name);}return found;}
   function controlCode(event){return /^Arrow(Left|Right|Up|Down)$/.test(event.key||'')?event.key:event.code;}
   const fireKeys=['KeyJ','KeyX','Numpad0','KeyQ','KeyC','KeyO','KeyM'];
   function triggerInput(keys,pointerHeld=false,queued=false){

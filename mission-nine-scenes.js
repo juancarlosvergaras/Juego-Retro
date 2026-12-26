@@ -3,7 +3,7 @@
   // Planos de la misión 09 (conjunto 'nine'): la orden, el convoy, la compuerta y la caja 13, y
   // al final los nombres, la etiqueta y el hangar. Personas, barcos y naves salen de las hojas del juego.
   const Scenes=root.ArcadeStoryScenes;if(!Scenes)return;
-  const {TOP,FLOOR,TAU,clamp,lerp,ease,ramp,hash,fill,shade,plate,cut,vessel,heli,glow,beam,rain,shadow,vignette,seal,crate,boards,calm,radio,flash}=Scenes.tools,images=Scenes.images;
+  const {TOP,FLOOR,TAU,clamp,lerp,ease,ramp,hash,fill,shade,plate,cut,vessel,heli,glow,beam,rain,shadow,vignette,seal,crate,boards,calm,radio,flash,prop,desk,ringPx,puff}=Scenes.tools,images=Scenes.images;
   const river=(c,v,u,zoom,ground)=>plate(c,images.n9river,v,{ground,u,zoom});
   // El agua: la pintura del delta con su horizonte (fila 440) a la altura H.
   const HORIZON=440;
@@ -21,10 +21,10 @@
     n9foreman:'assets/sprites/delta-contramaestre.webp',n9flag:'assets/sprites/patrullera-insignia-2.webp',n9faces:'assets/sprites/retratos-radio-v2.webp'},{intro:[
     // 1 · La última hoja: la firma del Comandante y una lista que se va tachando sola.
     {id:'orden',dur:5,draw(c,t,v){
-      fill(c,v,'#0c1220','#241a22');water(c,v,300,.2,1.3);shade(c,v,'rgba(8,10,20,.72)');
+      fill(c,v,'#0c1220','#241a22');desk(c,v);shade(c,v,'rgba(8,10,20,.3)');
       const x=Math.round(v.cx-150),y=Math.round(66+10*(1-ease(ramp(t,0,.9)))),w=300,h=350;
       glow(c,v.cx,150,330,'255,196,120',.24+.02*Math.sin(t*13));
-      c.fillStyle='#05070c';c.fillRect(x+8,y+8,w,h);c.fillStyle='#e6d9b8';c.fillRect(x,y,w,h);c.fillStyle='#cdbd95';c.fillRect(x,y+h-6,w,6);c.fillRect(x+w-5,y,5,h);
+      prop(c,'hoja',x+w/2+2,y+h/2-2);
       seal(c,x+46,y+44,20,'#8c2f2a');c.fillStyle='#33261c';c.font='bold 21px Consolas,monospace';c.textAlign='left';c.fillText('ORDEN DE CIERRE',x+78,y+42);c.font='11px Consolas,monospace';c.fillStyle='#75614a';c.fillText('Todo el que vio al Consorcio',x+79,y+60);
       ['Los obreros de la torre','La gente de La Fosa','La tripulación del tren','Los del centro comercial','La policía de la plaza','Vega · piloto','Lote 09'].forEach((name,i)=>{
         const py=y+100+i*29,done=ramp(t,1+i*.42,1.3+i*.42);c.fillStyle='#33261c';c.font='bold 14px Consolas,monospace';c.fillText(name,x+34,py);c.fillStyle='#75614a';c.fillRect(x+20,py-8,7,7);
@@ -66,7 +66,7 @@
       for(const [cell,x,w,up] of [[1,-352,118,0],[2,-238,112,0],[0,-296,108,83]]){shadow(c,v.cx+x,FLOOR-up,w,.5);crate(c,v.cx+x,FLOOR-up,w,cell,.62);}
       const x=v.cx+16,w=270,h=w*199/278;shadow(c,x,FLOOR,w*1.1,.6);crate(c,x,FLOOR,w,3);glow(c,x-20,FLOOR-h*.55,210,'255,190,110',.2);
       // Algo de aliento sale por los agujeros: la caja ya está pensada para alguien.
-      for(let i=0;i<6;i++){const u=(t*.5+i*.23)%1;c.globalAlpha=(1-u)*.3;c.fillStyle='#dfe9ea';c.beginPath();c.arc(x-w/2+(48+i*24)*w/278,FLOOR-h+50*w/278-u*34,3+u*8,0,TAU);c.fill();}c.globalAlpha=1;
+      for(let i=0;i<6;i++){const u=(t*.5+i*.23)%1;puff(c,'#dfe9ea',u,x-w/2+(48+i*24)*w/278,FLOOR-h+50*w/278-u*34,16+u*22,(1-u)*.4);}c.globalAlpha=1;
       // Un martillazo por segundo con la llave: levanta, golpea, chispa.
       const beat=(t*1.15)%1,col=beat<.5?3:beat<.62?4:beat<.8?5:6,hit=beat>.62&&beat<.76,px=x+w/2-6,py=FLOOR-112;
       shadow(c,v.cx+262,FLOOR,110,.6);foreman(c,1,col,v.cx+258,FLOOR+6,250);
@@ -82,7 +82,7 @@
       const go=t*13,list=[[2,-236+go*.5,302,'«Tomás Arrieta»',1.9],[1,236+go*.6,336,'«Elena Ruiz»',3.2],[0,-60+go,400,'«Rosa Medina»',.6]];
       for(const [i,dx,y,name,at] of list){const x=v.cx+dx,w=(y-sea.H)*1.95;boat(c,sea,i,x,y,t);
         const top=y-w*.62,on=ease(ramp(t,at,at+.35)),off=1-ramp(t,5.3,5.9);
-        for(let k=0;k<3;k++){const u=((t-at)*.6+k/3)%1;if(t<at)break;c.globalAlpha=(1-u)*.8*off;c.strokeStyle='#ffe3a0';c.lineWidth=2;c.beginPath();c.arc(x-w*.15,top,w*(.03+.13*u),-Math.PI*.85,-Math.PI*.15);c.stroke();}
+        for(let k=0;k<3;k++){const u=((t-at)*.6+k/3)%1;if(t<at)break;ringPx(c,x-w*.15,top,w*(.03+.13*u),w*(.03+.13*u),'#ffe3a0',(1-u)*.8*off,{from:-Math.PI*.85,to:-Math.PI*.15,size:2,gap:1});}
         if(on>0){const size=Math.round(17+w*.03);c.globalAlpha=on*off;c.font='bold '+size+'px Consolas,monospace';c.textAlign='center';const shown=name.slice(0,Math.ceil(name.length*ramp(t,at,at+.8)));c.fillStyle='rgba(12,12,30,.75)';c.fillText(shown,x+2,top-w*.12+2);c.fillStyle='#ffe9b8';c.fillText(shown,x,top-w*.12);}
         c.globalAlpha=1;}
       waves(c,v,t*1.2,412,'#c9efe2',12);vignette(c,v,.45);
@@ -92,12 +92,9 @@
       fill(c,v,'#2a2f52','#c4643f');water(c,v,250,.34,1.2);shade(c,v,'rgba(20,16,34,.36)');boards(c,v,FLOOR,v.h-FLOOR,'#6b4a33');
       const x=v.cx-230;shadow(c,x,FLOOR+6,100,.55);calm(c,x,FLOOR+6,200,t,data,{look:t<3.4});
       const tx=v.cx+50,split=ease(ramp(t,2.6,3.8)),fall=ramp(t,3,6),come=ease(ramp(t,0,.7));
-      for(const side of [-1,1]){c.save();c.globalAlpha=come;c.translate(tx+side*(split*50),226+(1-come)*40+fall**2*190*split);c.rotate(side*split*.34+Math.sin(t*1.4)*.012);c.beginPath();
-        if(side<0){c.moveTo(-126,-62);for(let i=0;i<=6;i++)c.lineTo((i%2?7:-6),-62+i*20.6);c.lineTo(-126,62);}else{c.moveTo(126,-62);for(let i=0;i<=6;i++)c.lineTo((i%2?7:-6),-62+i*20.6);c.lineTo(126,62);}
-        c.closePath();c.fillStyle='#e6d2a0';c.fill();c.strokeStyle='#4a3520';c.lineWidth=4;c.stroke();c.clip();
-        for(let i=0;i<70;i++){c.globalAlpha=come*.18;c.fillStyle=i%2?'#a5875a':'#fff3cf';c.fillRect((hash(i)-.5)*252,(hash(i+80)-.5)*124,3+hash(i+5)*16,2);}c.globalAlpha=come;
-        c.fillStyle='#4a3520';c.beginPath();c.arc(-106,-42,8,0,TAU);c.fill();
-        c.textAlign='center';c.font='bold 30px Consolas,monospace';c.fillText('VEGA',4,-14);c.font='bold 19px Consolas,monospace';c.fillText('PILOTO · VIVA',4,16);seal(c,86,40,12,'#8c2f2a');c.font='bold 15px Consolas,monospace';c.fillStyle='#8c2f2a';c.fillText('LOTE 13',-60,46);c.restore();}
+      for(const side of [-1,1]){c.save();c.globalAlpha=come;c.translate(tx+side*(split*50),226+(1-come)*40+fall**2*190*split);c.rotate(side*split*.34+Math.sin(t*1.4)*.012);prop(c,'etiqueta13',6,6,{i:side<0?0:1});c.beginPath();c.rect(side<0?-150:1,-70,149,140);c.clip();
+        c.fillStyle='#4a3520';c.textAlign='center';c.font='bold 30px Consolas,monospace';c.fillText('VEGA',4,-14);c.font='bold 19px Consolas,monospace';c.fillText('PILOTO · VIVA',4,16);seal(c,86,40,12,'#8c2f2a');c.font='bold 15px Consolas,monospace';c.fillStyle='#8c2f2a';c.fillText('LOTE 13',-60,46);c.restore();}
+      c.globalAlpha=1;
       // Trocitos de cartón al rasgarla.
       for(let i=0;i<18;i++){const u=ramp(t,2.62+hash(i)*.3,3.9+hash(i));if(u>0&&u<1){c.globalAlpha=1-u;c.fillStyle='#e6d2a0';c.fillRect(Math.round(tx+(hash(i+3)-.5)*160*u),Math.round(170+hash(i+6)*110+u*u*170),4,4);}}c.globalAlpha=1;
       radio(c,0,v.cx+300,166,112,t,t>.9&&t<2.5,'VEGA',ramp(t,.4,.7));

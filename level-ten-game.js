@@ -102,7 +102,14 @@
   if(ev.type==='checkpoint'){audio.play('pickup',{gain:.5});save();}
   if(ev.type==='won'){ArcadeCampaign.markCompleted(store,10);clear();s.ending=0;save();}
  }
+ // Ventaja secreta de este mundo (secrets.js): un globo a la deriva, en el borde del mapa y lejos de las antenas.
+ const BALLOON={x:-84,y:30,z:2310},stash=window.ArcadeSecrets?.hold({id:'m10',profile,player:p,encounter:e,notify,play:(name,o)=>audio.play(name,o),save});
+ function balloon(cam){
+  if(!stash||!cam||opening()||ending()||stash.gone||Math.abs(BALLOON.z-s.player.z)>260)return;const at=ArcadeHorizonRenderer.project(cam,BALLOON);if(!at)return;
+  const k=ctx.canvas.width/960,sway=Math.sin(s.t*1.3)*4*k;ctx.save();if(!stash.found)ArcadeSecrets.hide(ctx,'globo',at[0]+sway,at[1]+24*k,{scale:.62*k});stash.draw(ctx,at[0]+sway,at[1]+30*k,40*k);ctx.restore();
+ }
  function update(dt){
+  if(!locked())stash?.step(dt,s.blend<.4?Math.hypot(s.player.x-BALLOON.x,s.player.z-BALLOON.z):1e9,11,95);
   ArcadeProgression.tickProtection(p,dt);ArcadeDeveloperMode.tick(p,e);const dev=ArcadeDeveloperMode.options?.();s.god=!!dev?.god;if(dev?.resources){s.boost=1;s.usingBoost=false;}
   narrate(dt);noticeAge=Math.max(0,noticeAge-dt);s.kit=ArcadeProgression.vehicle(profile);const boss=carrier();
   audio.music?.follow?.(dt,p,e,{quiet:opening(),boss:!!boss&&!falling(),victory:ending(),pressure:s.boosting||s.enemies.some(n=>n.hp>0&&World.targetInfo(s.player,n).d<120)});
@@ -192,7 +199,7 @@
   ctx.save();ctx.setTransform(1,0,0,1,0,0);if(scene.dark>0){ctx.fillStyle='rgba(8,6,20,'+scene.dark+')';ctx.fillRect(0,0,960,540);}
   const top=Math.round(46*scene.bars),bottom=Math.round((ending()?22:58)*scene.bars);ctx.fillStyle='#05080d';ctx.fillRect(0,0,960,top);ctx.fillRect(0,540-bottom,960,bottom);
   if(scene.hint&&scene.bars>.9){ctx.fillStyle='#9fb4c4';ctx.font='10px monospace';ctx.textAlign='center';ctx.fillText('Espacio · Saltar la escena',480,540-Math.round(bottom/2)+3);}ctx.restore();}
- function paint(){renderer.draw(s,null,null);bars();
+ function paint(){balloon(renderer.draw(s,null,null));bars();
   if(opening()||ending())window.ArcadePixelCinema?.finish(ctx,{overlay:true});else window.ArcadePixelCinema?.release?.();
   presentation?.draw(ctx,960,540);drawIndicators();}
  if(window.ArcadeMissionKit&&new URLSearchParams(location.search).has('debug'))window.__game=ArcadeMissionKit.debug({ctx,images,player:p,stats:e,powers,profile,canvas,scope,get state(){return s;},set state(v){s=v;},get paused(){return paused;},get renderer(){return renderer;},revive},{step(dt){presentation?.tick(dt);update(dt);},dead:()=>paused||e.dead,redraw(){paint();ui();showIndicators();}});

@@ -80,7 +80,9 @@ def board(sc, x, y, w, h, lines, z=8, head=None):
         page.alpha_composite(art, ((page.width - art.width) // 2, 6))
         top = 34
     for i, (text, tone) in enumerate(lines):
-        page.alpha_composite(letters(text, 16, tone, None, 1), (10, top + i * 23))
+        # El recorte de cada letrero depende de sus tildes: se alinean por la línea de base.
+        art = letters(text, 16, tone, None, 1)
+        page.alpha_composite(art, (10, top + i * 23 + 20 - art.height))
     a = np.array(page)
     a[::2, :, :3] = a[::2, :, :3] * .86
     page = Image.fromarray(a)
@@ -309,63 +311,217 @@ def patio():
 
 
 # ── Taller ──
+def steel(base, seams=(), rivet=6.5, soot=.5, seed=1, y0=0, y1=1):
+    """Chapa de caldera: uniones con doble fila de remaches, hollín que escurre y brillo gastado."""
+    base = np.array(base, float)
+
+    def mat(p, n):
+        u, v = p[:, 0], p[:, 1]
+        c = base * (.86 + .26 * grain(u / 9, v / 7, seed))[:, None]
+        for s in seams:
+            d = np.abs(u - s)
+            c = np.where((d < 2.6)[:, None], c * 1.16, c)
+            c = np.where(((d >= 2.6) & (d < 3.6))[:, None], c * .5, c)
+            around = np.arctan2(v - y0, np.maximum(1e-6, np.abs(p[:, 2]) + 1e-6)) * y1
+            c = np.where(((np.abs(d - 5.6) < .8) & (np.mod(around, rivet) < 1.7))[:, None], c * 1.5 + 8, c)
+        run = noise(u / 2.4, v / 30, seed + 3) * .7 + noise(u / 7, v / 18, seed + 5) * .5
+        c = blend(c, rgb(26, 22, 30) * np.ones((len(u), 1)), (run - (.96 - .3 * soot)) * 3.4)
+        c = blend(c, rgb(120, 66, 40) * (.8 + .4 * grain(u / 3, v / 3, seed))[:, None], (noise(u / 2, v / 24, seed + 9) * .6 + noise(u / 11, v / 9, seed + 11) * .5 - .84) * 6)
+        return c
+    return mat
+
+
+def dome(sc, x, y, z, r, tall, mat):
+    """Domo bajo de caldera: faldón que nace de la curva y tapa redondeada."""
+    rows = []
+    for t in np.linspace(0, 1, 8):
+        high, wide = (y - 10 + (tall * .55 + 10) * t / .5, r) if t <= .5 else (y + tall * .55 + tall * .45 * math.sin((t - .5) * math.pi), r * math.cos((t - .5) * math.pi) ** .7 + .01)
+        wide += 5 * max(0, 1 - t * 4) ** 2
+        rows.append([(x + wide * math.cos(a), high, z + wide * math.sin(a)) for a in np.linspace(0, math.tau, 21)])
+    sc.grid(rows, mat)
+
+
+def spoked(sc, cx, cy, z, r, spokes, weight=None):
+    """Rueda de radios: llanta pulida, pestaña, aro y radios de fundición, cubo y contrapeso."""
+    cast, tyre = paint((104, 40, 40), 0, rust=.3, seed=6), flat((168, 164, 176))
+    sc.tube((cx, cy, z - 6), (cx, cy, z - 4), r + 1.6, flat((70, 66, 78)), sides=34)
+    sc.ring((cx, cy, z), (0, 0, 1), r - 1.6, 1.9, tyre, steps=34, squash=1.6)
+    sc.ring((cx, cy, z - .6), (0, 0, 1), r - 5, 2.2, cast, steps=30, squash=1.3)
+    for a in np.linspace(0, math.tau, spokes + 1)[:-1]:
+        sc.line([(cx + 4 * math.cos(a), cy + 4 * math.sin(a), z), (cx + (r - 5) * math.cos(a), cy + (r - 5) * math.sin(a), z - .6)], 1.15 if r > 24 else 1.0, cast)
+    sc.tube((cx, cy, z - 3), (cx, cy, z + 3), 5.6 if r > 24 else 4, flat((92, 84, 96)), sides=16)
+    if weight is not None:
+        arc = np.linspace(weight - .62, weight + .62, 9)
+        rows = [[(cx + q * math.cos(a), cy + q * math.sin(a), z + 1.8) for a in arc] for q in (r - 14, r - 6)]
+        sc.grid(rows, cast)
+
+
+def rod(sc, a, b, z, wide, mat):
+    """Biela de acero con cabezas redondas y acanaladura."""
+    (ax, ay), (bx, by) = a, b
+    length = math.hypot(bx - ax, by - ay)
+    nx, ny = -(by - ay) / length * wide / 2, (bx - ax) / length * wide / 2
+    sc.quad((ax - nx, ay - ny, z), (bx - nx, by - ny, z), (bx + nx, by + ny, z), (ax + nx, ay + ny, z), mat)
+    sc.quad((ax - nx * .3, ay - ny * .3, z + .8), (bx - nx * .3, by - ny * .3, z + .8), (bx + nx * .3, by + ny * .3, z + .8), (ax + nx * .3, ay + ny * .3, z + .8), flat((118, 114, 130)))
+
+
 def locomotive(sc, x, z):
-    """Vapor en reparación, mirando a la izquierda: caldera, cúpulas, cabina con la puerta abierta y ruedas."""
-    black, red, brass = paint((72, 74, 92), 46, rust=.35, seed=4), paint((150, 48, 42), 0, rust=.35, seed=6), flat((222, 172, 92))
-    sc.tube((x + 40, 104, z), (x + 366, 104, z), 43, black, sides=26)
-    sc.tube((x + 14, 104, z), (x + 40, 104, z), 45, paint((58, 58, 72), 0, rust=.4, seed=8), sides=26)
-    sc.tube((x + 11, 104, z), (x + 14, 104, z), 34, paint((92, 92, 108), 0, rust=.3, seed=9), 36, sides=22)
-    for k in (92, 176, 262, 340):
-        sc.tube((x + k, 104, z), (x + k + 6, 104, z), 44.6, brass, sides=26, cap=False)
-    sc.tube((x + 66, 140, z), (x + 66, 178, z), 14, black, 17, sides=16)
-    sc.tube((x + 66, 178, z), (x + 66, 186, z), 21, brass, 20, sides=16)
-    for k, r, tone in ((154, 21, brass), (232, 18, black)):
-        sc.tube((x + k, 140, z), (x + k, 160, z), r, tone, sides=18)
-        sc.ball((x + k, 160, z), r, tone)
-    sc.tube((x + 300, 146, z), (x + 300, 164, z), 4, brass, sides=8)
-    sc.ball((x + 300, 167, z), 5.6, brass)
-    # Faro, tope y rastrillo.
-    sc.box((x + 4, x + 24), (148, 170), (z - 12, z + 12), black)
-    sc.tube((x + 4, 159, z), (x + 1, 159, z), 9, glow((255, 238, 180)), sides=14)
-    sc.box((x + 4, x + 380), (46, 60), (z - 34, z + 44), red)
-    for i in range(6):
-        sc.line([(x + 6, 46, z + 42 - i * 12), (x - 20, 6, z + 46 - i * 14)], 2.8, red)
-    # Pasarela, barandilla y tubería.
-    sc.box((x + 24, x + 380), (74, 79), (z + 30, z + 50), brass)
-    sc.line([(x + 40, 124, z + 45), (x + 366, 124, z + 45)], 1.8, brass)
-    sc.line([(x + 78, 128, z + 32), (x + 150, 90, z + 45), (x + 330, 90, z + 45)], 3, flat((190, 116, 74)))
-    # Ruedas motrices con radios, biela y contrapeso.
-    for k, r in ((62, 17), (102, 17), (170, 34), (246, 34), (322, 34)):
-        cx, cy = x + k, r + 2
-        sc.ring((cx, cy, z + 48), (0, 0, 1), r - 4, 5, paint((150, 146, 158), 0, rust=.3, seed=3), steps=24, squash=1.3)
-        for a in np.linspace(0, math.tau, 13 if r > 20 else 9)[:-1]:
-            sc.line([(cx, cy, z + 48), (cx + (r - 5) * math.cos(a), cy + (r - 5) * math.sin(a), z + 48)], 1.9 if r > 20 else 1.4, red)
-        sc.tube((cx, cy, z + 44), (cx, cy, z + 55), 6 if r > 20 else 4, brass, sides=12)
-        if r > 20:
-            sc.quad((cx + 8, cy - 26, z + 51), (cx + 27, cy - 12, z + 51), (cx + 22, cy + 6, z + 51), (cx + 10, cy - 8, z + 51), red)
-    sc.box((x + 160, x + 334), (24, 33), (z + 56, z + 60), flat((206, 206, 218)))
-    sc.box((x + 104, x + 146), (24, 54), (z + 40, z + 60), black)
-    sc.box((x + 96, x + 152), (52, 58), (z + 38, z + 62), brass)
-    # Cabina: hueco de puerta iluminado, ventanilla y techo.
-    cab = paint((58, 88, 84), 40, rust=.35, seed=11)
-    a, b = x + 376, x + 486
-    sc.box((a, a + 34), (56, 176), (z - 36, z + 44), cab)
-    sc.box((b - 16, b), (56, 176), (z - 36, z + 44), cab)
-    sc.box((a + 34, b - 16), (152, 176), (z - 36, z + 44), cab)
-    sc.quad((a + 34, 56, z - 20), (b - 16, 56, z - 20), (b - 16, 152, z - 20), (a + 34, 152, z - 20), lambda p, n: blend(rgb(70, 40, 34) * np.ones((len(p), 1)), rgb(255, 156, 66), np.exp(-((p[:, 0] - a - 58) / 26) ** 2 - ((p[:, 1] - 84) / 34) ** 2)))
-    sc.box((a - 10, b + 14), (176, 184), (z - 44, z + 56), paint((66, 64, 78), 0, rust=.5, seed=7))
-    sc.box((a + 6, a + 28), (108, 142), (z + 43, z + 46), glow((255, 206, 128)))
-    sc.box((a - 2, b + 8), (44, 56), (z - 34, z + 48), red)
+    """Pacific de vapor del Expreso 13 mirando a la izquierda, con la librea de los coches.
+
+    Proporciones de una máquina real: caldera larga sobre tres ejes motores de 66 px, bogie delante,
+    cabina cerrada y ténder de ocho ruedas. `x` es la traviesa de topes y `z` el eje de la caldera.
+    """
+    black = steel((58, 60, 72), (92, 152, 216, 280), seed=4, y0=112, y1=43)
+    red, cream = paint((142, 46, 46), 58, rust=.42, seed=2), paint((200, 182, 144), 58, rust=.3, seed=9)
+    iron, dark = paint((74, 72, 86), 0, rust=.35, seed=4), paint((50, 48, 60), 0, rust=.4, seed=8)
+    bright, brass, line = flat((196, 194, 208)), flat((190, 142, 76)), flat((214, 170, 92))
+    Y, near = 112, z + 26
+    at = lambda f: (lambda p, n: f(p - np.array([x, 0, 0]), n))          # material en ejes de la máquina
+    black = at(black)
+    # Bastidor, cenicero y traviesa de topes.
+    sc.box((x + 10, x + 500), (34, 58), (z - 20, near - 8), dark)
+    sc.box((x + 330, x + 398), (26, 64), (z - 24, near + 4), iron, taper=2)
+    sc.box((x, x + 9), (34, 66), (z - 38, near + 18), at(paint((150, 42, 38), 0, rust=.4, seed=5)))
+    for side in (-30, 34):
+        sc.tube((x, 50, z + side), (x - 13, 50, z + side), 5, iron, sides=12)
+        sc.tube((x - 13, 50, z + side), (x - 17, 50, z + side), 10, bright, 9, sides=20)
+    sc.line([(x - 2, 44, z + 2), (x - 10, 40, z + 2), (x - 12, 30, z + 2), (x - 6, 26, z + 2)], 2, iron)
+    # Caja de humos, puerta abombada y caldera cónica con sus uniones remachadas.
+    sc.tube((x + 14, Y, z), (x + 6, Y, z), 39, dark, 25, sides=36)
+    sc.tube((x + 7, Y, z), (x + 1, Y, z), 5, bright, 2.5, sides=12)
+    sc.tube((x + 14, Y, z), (x + 92, Y, z), 41, at(steel((44, 44, 56), (18, 88), seed=7, y0=Y, y1=41, soot=.8)), sides=40)
+    sc.tube((x + 92, Y, z), (x + 290, Y, z), 41, black, 45, sides=40)
+    # Hogar de techo plano, con filas de virotillos.
+    wrap = [(44, 74), (46, 92), (46, 128), (43, 142), (34, 153), (18, 158), (0, 159), (-18, 158), (-34, 153)]
+    stays = steel((56, 58, 70), (292, 396), seed=12, y0=Y, y1=45)
+
+    def firebox(p, n):
+        q = p - np.array([x, 0, 0])
+        c = stays(q, n)
+        dot = (np.mod(q[:, 0] - 300, 12) < 1.8) & (np.mod(q[:, 1] - 84, 11) < 1.8) & (q[:, 1] < 146) & (q[:, 1] > 82)
+        return np.where(dot[:, None], c * 1.5 + 8, c)
+    sc.grid([[(x + a, h, z + d) for d, h in wrap] for a in (288, 326, 364, 402)], firebox)
+    # Chimenea corta, domos bajos, válvulas y silbato.
+    sc.tube((x + 52, 148, z), (x + 52, 156, z), 21, dark, 13.5, sides=24)
+    sc.tube((x + 52, 156, z), (x + 52, 178, z), 13, dark, 14.6, sides=24)
+    sc.tube((x + 52, 178, z), (x + 52, 183, z), 17.4, iron, 16, sides=24)
+    dome(sc, x + 128, 152, z, 13, 20, at(steel((60, 62, 74), (), seed=14)))
+    dome(sc, x + 206, 154, z, 17, 24, at(steel((62, 64, 76), (), seed=15)))
+    for k in (330, 344):
+        sc.tube((x + k, 156, z), (x + k, 170, z), 4.2, brass, 3.2, sides=12)
+        sc.tube((x + k, 170, z), (x + k, 173, z), 5, iron, sides=12)
+    sc.tube((x + 384, 156, z + 8), (x + 384, 168, z + 8), 1.6, brass, sides=8)
+    sc.tube((x + 384, 168, z + 8), (x + 384, 179, z + 8), 3, brass, sides=10)
+    # Tuberías, toma de agua, eyector y pasamanos con sus soportes.
+    sc.line([(x + 166, 152, z + 14), (x + 166, 138, z + 38), (x + 166, 112, z + 47), (x + 166, 92, z + 47), (x + 186, 84, z + 49), (x + 330, 84, z + 49)], 2.4, flat((150, 92, 62)))
+    sc.line([(x + 78, 118, z + 43), (x + 398, 122, z + 48)], 3.2, dark)
+    sc.line([(x + 20, 134, z + 39), (x + 398, 136, z + 45)], 1.3, bright)
+    for k in range(34, 396, 45):
+        sc.ball((x + k, 134, z + 40), 2.4, bright)
+    for k in (118, 250):
+        sc.tube((x + k, 100, z + 40), (x + k, 100, z + 46), 4, brass, sides=12)
+    # Chapa apartahumos con barandilla: solo cubre la caja de humos.
+    plateau = at(steel((52, 52, 64), (), seed=17, soot=.7))
+    sc.quad((x + 22, 82, z + 50), (x + 88, 82, z + 50), (x + 88, 138, z + 50), (x + 34, 138, z + 50), plateau)
+    sc.line([(x + 22, 82, z + 50.5), (x + 34, 138, z + 50.5), (x + 88, 138, z + 50.5), (x + 88, 82, z + 50.5)], 1.3, line)
+    sc.line([(x + 40, 112, z + 53), (x + 80, 112, z + 53)], 1.3, bright)
+    # Pasarela y faldón rojo con filete, escalonado sobre los cilindros.
+    for a, b, h in ((8, 128, 80), (128, 404, 80)):
+        sc.box((x + a, x + b), (h, h + 3.4), (z + 24, near + 22), iron)
+        sc.box((x + a, x + b), (h - 10, h), (near + 18, near + 20), at(red))
+        sc.line([(x + a, h - 7.4, near + 20.4), (x + b, h - 7.4, near + 20.4)], .8, line)
+    sc.box((x + 296, x + 324), (83, 97), (near + 4, near + 18), iron)
+    sc.tube((x + 232, 90, near + 12), (x + 262, 90, near + 12), 6, iron, sides=14)
+    # Ruedas: bogie, tres ejes motores acoplados y eje portante. Carril en y=0..6.
+    wheel, axle, turn = near + 14, 40, -1.36
+    drivers = (176, 250, 324)
+    for k in (30, 122):
+        spoked(sc, x + k, 23, wheel, 17, 9)
+    sc.box((x + 20, x + 132), (20, 27), (wheel - 5, wheel - 2), dark)
+    for k in drivers:
+        spoked(sc, x + k, axle, wheel, 34, 15, turn + math.pi)
+        sc.box((x + k - 13, x + k + 13), (72, 76), (wheel - 3, wheel + 2), dark)
+    spoked(sc, x + 396, 26, wheel, 20, 10)
+    # Cilindro, válvula, guías, cruceta y bielas.
+    sc.box((x + 50, x + 104), (32, 72), (near, wheel + 5), iron)
+    sc.tube((x + 46, 43, wheel + 5), (x + 108, 43, wheel + 5), 14, at(paint((112, 40, 42), 54, rust=.3, seed=6)), sides=28)
+    sc.tube((x + 42, 43, wheel + 5), (x + 46, 43, wheel + 5), 11, bright, sides=24)
+    sc.tube((x + 108, 43, wheel + 5), (x + 112, 43, wheel + 5), 11, bright, sides=24)
+    sc.tube((x + 48, 65, wheel + 3), (x + 116, 65, wheel + 3), 7.4, iron, sides=20)
+    for h in (36, 50):
+        sc.box((x + 110, x + 168), (h, h + 2.6), (wheel + 7, wheel + 10), bright)
+    sc.box((x + 146, x + 160), (37, 51), (wheel + 9, wheel + 12), flat((150, 146, 160)))
+    pins = [(x + k + 13 * math.cos(turn), axle + 13 * math.sin(turn)) for k in drivers]
+    rod(sc, pins[0], pins[2], wheel + 9, 6.4, bright)
+    rod(sc, (x + 153, 43.5), pins[1], wheel + 13, 6.4, bright)
+    for px, py in pins:
+        sc.tube((px, py, wheel + 2), (px, py, wheel + 14.5), 5.2, bright, sides=16)
+        sc.tube((px, py, wheel + 14.5), (px, py, wheel + 15.6), 2.4, brass, sides=10)
+    sc.line([(pins[1][0], pins[1][1], wheel + 16), (x + 238, 47, wheel + 16), (x + 214, 58, wheel + 15), (x + 214, 72, wheel + 14)], 1.9, bright)
+    sc.line([(x + 214, 66, wheel + 14), (x + 118, 65, wheel + 12)], 1.8, bright)
+    sc.line([(x + 152, 38, wheel + 13), (x + 146, 28, wheel + 13), (x + 132, 62, wheel + 13)], 1.5, bright)
+    # Cabina: faldón rojo, franja crema con ventanillas y techo curvo, como los coches.
+    a, b, face = x + 398, x + 492, near + 22
+    holes = [(a + 14, a + 42, 124, 154), (a + 50, a + 78, 124, 154)]
+
+    def side(p, n):
+        q = p - np.array([x, 0, 0])
+        c = np.where(((p[:, 1] > 116) & (p[:, 1] < 162))[:, None], cream(q, n), red(q, n))
+        return np.where(((np.abs(p[:, 1] - 116) < 1.2) | (np.abs(p[:, 1] - 162) < 1.2) | (np.abs(p[:, 1] - 72) < 1))[:, None], rgb(214, 170, 92), c)
+    for x0, x1, y0, y1 in ((a, b - 8, 66, 124), (a, b - 8, 154, 172), (a, a + 14, 124, 154), (a + 42, a + 50, 124, 154), (a + 78, b - 8, 124, 154)):
+        sc.quad((x0, y0, face), (x1, y0, face), (x1, y1, face), (x0, y1, face), side, part=9000)
+    sc.box((a, a + 3), (66, 172), (z - 40, face), dark)
+    warm = lambda p, n: blend(rgb(96, 46, 34) * np.ones((len(p), 1)), rgb(255, 186, 100), 1.15 - np.hypot((p[:, 0] - a - 40) / 52, (p[:, 1] - 128) / 40))
+    warm.lit = True
+    sc.quad((a + 4, 66, face - 16), (b, 66, face - 16), (b, 170, face - 16), (a + 4, 170, face - 16), warm)
+    sc.line([(a + 56, 126, face - 13), (a + 74, 146, face - 13)], 1.6, dark)
+    sc.tube((a + 28, 140, face - 13), (a + 28, 140, face - 11), 6, brass, sides=16)
+    for x0, x1, y0, y1 in holes:
+        C.rounded(sc, x0, x1, y0, y1, 5, 2.4, flat((150, 146, 158)), z=(face, face + 3))
+        sc.line([(x0 + 2, y0 - 3, face + 3), (x1 - 2, y0 - 3, face + 3)], 1.6, flat((150, 108, 74)))
+    sc.grid([[(k, 170 + 17 * math.sin(t), face + 5 - 66 * (1 - math.cos(t))) for t in np.linspace(0, 1.5, 6)] for k in (a - 9, a + 26, a + 62, b + 6)], at(paint((86, 82, 96), 34, rust=.4, seed=7)))
+    sc.box((a - 9, b + 6), (168, 171.4), (face, face + 6), flat((84, 40, 44)))
+    for k in (b - 5, b + 13):
+        sc.line([(k, 70, face + 2), (k, 128, face + 2)], 1.5, brass)
     for i in range(3):
-        sc.box((a + 38, b - 20), (8 + i * 15, 12 + i * 15), (z + 46, z + 62 - i * 3), brass)
-    plate(sc, '13', a + 5, 74, 15, (255, 220, 140), (124, 34, 36), z + 46, BRASS)
-    # Ténder con carbón.
-    sc.box((b + 18, b + 118), (40, 118), (z - 30, z + 42), cab)
-    sc.box((b + 14, b + 122), (114, 121), (z - 34, z + 46), brass)
-    for i in range(26):
-        sc.ball((b + 28 + 80 * rand(i), 120 + 13 * math.sin(math.pi * rand(i)), z - 16 + 46 * rand(i, 4)), 7 + 5 * rand(i, 6), flat((52, 48, 60), i, .5))
-    for k in (40, 92):
-        sc.ring((b + k, 19, z + 44), (0, 0, 1), 14, 5, paint((140, 136, 148), 0, rust=.4, seed=3), steps=20, squash=1.3)
+        sc.box((b - 12, b + 6), (12 + i * 17, 15 + i * 17), (face - 8, face + 6 - i), iron)
+    for k in (b - 11, b + 5):
+        sc.line([(k, 12, face), (k, 66, face - 2)], 1.4, iron)
+    plate(sc, '13', a + 27, 82, 21, (246, 214, 138), (96, 30, 34), face + 1, (190, 142, 76))
+    # Ténder remachado con carbón y dos bogies.
+    c0, c1 = b + 12, b + 226
+    tank = lambda p, n: np.where(((np.abs(p[:, 1] - 72) < 1) | (np.abs(p[:, 1] - 126) < 1))[:, None], rgb(214, 170, 92), red(p - np.array([x, 0, 0]), n))
+    sc.box((c0, c1), (58, 132), (z - 40, face), tank)
+    sc.box((c0 - 2, c1 + 2), (131, 135), (z - 42, face + 2), iron)
+    sc.box((c0 - 2, c1 + 4), (46, 58), (z - 36, face - 4), dark)
+    sc.box((c0 + 116, c1), (135, 146), (z - 34, face - 14), iron)
+    sc.tube((c1 - 40, 146, z), (c1 - 40, 152, z), 14, iron, sides=18)
+
+    def coal(p, n):
+        q = np.floor(p[:, 0] / 5.5 + noise(p[:, 0] / 3, p[:, 1] / 3, 4)) * 7.3 + np.floor(p[:, 1] / 4.4 + noise(p[:, 0] / 4, p[:, 2] / 4, 5)) * 3.1
+        lump = np.mod(np.sin(q) * 43.7, 1)
+        gap = np.mod(p[:, 0] / 5.5 + noise(p[:, 0] / 3, p[:, 1] / 3, 4), 1) < .16
+        c = rgb(50, 47, 60) * (.62 + .8 * lump)[:, None]
+        c = np.where((lump > .9)[:, None], rgb(112, 108, 130), c)
+        return np.where(gap[:, None], c * .5, c)
+    rows = []
+    for u in np.linspace(0, 1, 27):
+        tall = 30 * math.sin(math.pi * min(1, u * .92 + .05)) ** .7 * (1 - .34 * u)
+        rows.append([(c0 + 5 + 110 * u, 133 + (tall + 5 * rand(int(u * 26), j)) * math.sin(math.pi * v), z - 30 + (face - z + 24) * v) for j, v in enumerate(np.linspace(0, 1, 9))])
+    sc.grid(rows, coal)
+    for k in (c0 + 52, c1 - 50):
+        for d in (-22, 22):
+            spoked(sc, k + d, 22, wheel, 16, 9)
+        sc.box((k - 40, k + 40), (24, 31), (wheel + 3, wheel + 6), iron)
+        for d in (-22, 22):
+            sc.box((k + d - 7, k + d + 7), (15, 31), (wheel + 4, wheel + 9), iron)
+        for j in range(5):
+            sc.box((k - 15 + j * 1.4, k + 15 - j * 1.4), (33 + j * 2, 34.6 + j * 2), (wheel + 3, wheel + 7), dark)
+    sc.tube((c1 + 3, 50, z + 34), (c1 + 14, 50, z + 34), 5, iron, sides=12)
+    sc.tube((c1 + 14, 50, z + 34), (c1 + 18, 50, z + 34), 10, bright, 9, sides=20)
+    art = letters('EXPRESO', 20, (246, 214, 138), None, 1)
+    ox, oy = (c0 + c1) / 2 - art.width / 2, 98 + art.height / 2
+    sc.quad((ox, oy - art.height, face + .8), (ox + art.width, oy - art.height, face + .8), (ox + art.width, oy, face + .8), (ox, oy, face + .8), picture(art, (ox, oy, face + .8), (1, 0, 0), (0, -1, 0), tank))
 
 
 def taller():
@@ -373,7 +529,7 @@ def taller():
     sc = Scene(width, 330, (0, FOOT), yaw=0, pitch=8, **{**LOOK, 'warm': (1.14, .88, .66)})
     brick = masonry((132, 74, 62), (172, 104, 74), (15, 8), 0, 9)
     wins = [(34, 150), (196, 312), (358, 474), (520, 636), (682, 798), (844, 960), (1006, 1122)]
-    C.wall_with_windows(sc, [(a, b, 92, 196) for a, b in wins], 0, 250, brick, 0, width)
+    C.wall_with_windows(sc, [(a, b, 92, 196) for a, b in wins], 0, 322, brick, 0, width)
 
     # Cristaleras con el amanecer entrando.
     def dawn(p, n):
@@ -414,12 +570,18 @@ def taller():
     for i, (x, y) in enumerate(((70, 12), (98, 12), (126, 12), (84, 34), (112, 34))):
         sc.ring((x, y + 4, 26), (0, 0, 1), 11, 5, paint((130, 126, 138), 0, rust=.6, seed=30 + i), steps=18, squash=1.3)
         sc.tube((x, y + 4, 24), (x, y + 4, 30), 3.6, flat((90, 84, 96)), sides=10)
-    locomotive(sc, 494, 26)
+    # Carril sobre placas y máquina en reparación, calzada con cuñas.
+    for k in range(424, width, 26):
+        sc.box((k - 7, k + 7), (0, 2.4), (52, 80), paint((92, 78, 74), 0, rust=.7, seed=k))
+    sc.box((410, width), (2, 6), (62, 69), paint((128, 116, 122), 0, rust=.6, seed=21))
+    locomotive(sc, 440, 26)
+    for k in (578, 802):
+        sc.quad((k, 6, 72), (k + 15, 6, 72), (k + 15, 14, 72), (k + 2, 7, 72), planks((166, 118, 74), 5, 1, 40, 3))
     for x in (112, 330, 660, 984):
-        sc.tube((x, 250, 44), (x, 206, 44), 1.4, flat(DARK))
+        sc.tube((x, 322, 44), (x, 206, 44), 1.4, flat(DARK))
         sc.tube((x, 206, 44), (x, 196, 44), 4, paint((70, 98, 88), 0, rust=.3, seed=2), 17, sides=16)
         sc.ball((x, 194, 44), 6.5, glow((255, 226, 160)))
-    plate(sc, 'TALLER DEL EXPRESO', 352, 60, 11, (255, 226, 160), (54, 40, 46), 8, BRASS)
+    plate(sc, 'TALLER DEL EXPRESO', 404, 262, 17, (255, 226, 160), (54, 40, 46), 8, BRASS)
     # Suelo de hormigón manchado, con la vía embutida y bandas de seguridad.
     y, x = np.mgrid[FOOT:H, 0:width].astype(float)
     v = (y - FOOT) / (H - FOOT)
@@ -428,8 +590,10 @@ def taller():
     c = np.where(((np.mod(X, 236) < 1.6) | (np.abs(Z - 75) < .6))[:, None], c * .5, c)
     crack = np.abs(noise(X / 40 + noise(X / 9, Z / 6, 4), Z / 14, 17) - .5) < .008
     c = np.where(crack[:, None], c * .55, c)
-    c = blend(c, rgb(46, 38, 44) * np.ones_like(c), (grain(X / 38, Z / 11, 25) - .58) * 6)
-    band = ((Z > 27) & (Z < 32))
+    c = blend(c, rgb(66, 56, 60) * np.ones_like(c), np.minimum(.62, (grain(X / 46, Z / 12, 25) - .56) * 4))
+    under = np.clip((X - 424) / 16, 0, 1) * np.clip((44 - Z) / 26, 0, 1)
+    c = c * (1 - .74 * under)[:, None]
+    band = ((Z > 48) & (Z < 53))
     c = np.where((band & (grain(X / 9, Z / 3, 9) > .34))[:, None], np.where((np.mod(X + Z, 26) < 13)[:, None], rgb(206, 156, 60), rgb(64, 54, 56)), c)
     c = c.reshape(H - FOOT, width, 3) * (.5 + .5 * np.clip(v * 5, 0, 1))[..., None]
     lamps = [(a + 58 + 40, 420, 150, (.5, .3, .12)) for a, b in wins] + [(x, 150, 170, (.34, .24, .12)) for x in (112, 330, 660, 984)] + [(916, 330, 120, (.6, .3, .1))]

@@ -113,6 +113,9 @@
   Object.assign(p,{x:h.x,y:h.y,vx:h.vx,vy:h.vy,facing:h.facing,grounded:h.grounded,ground:s.geometry.platforms[0],jetpack:false,heroFlight:false,rope:null,ladder:null,burrow:null,crouching:false,sprinting:p.form==='wolf'&&Math.abs(h.vx)>170,slide:0,claw:0,kick:0,ram:null,wolfAttack:null,jumpTurn:null,hurt:0});
   p.aim={x:p.facing,y:0};
  }
+ // Ventaja secreta de este mundo (secrets.js).
+ const stash=window.ArcadeSecrets?.spot({id:'m8',profile,player:p,encounter:e,notify,play:(name,o)=>audio.play(name,o),save,x:4000,y:120,touch:38,cable:[-40,72],prop:{name:'gancho',y:140}});
+ const stashHere=()=>s.floor===1&&s.ending<0&&s.travel<0;
  function update(dt){ArcadeProgression.tickProtection(p,dt);ArcadeDeveloperMode.tick(p,e);const input=controls();narrate(dt);ArcadeZombieForm.tick(p,dt);for(const k of ['transform','claw','kick','healGlow'])p[k]=Math.max(0,(p[k]||0)-dt);noticeAge=Math.max(0,noticeAge-dt);
   audio.music?.follow?.(dt,p,e,{quiet:s.intro<City.INTRO||s.travel>=0,boss:s.boss.active,victory:s.ending>=0});
   if(queue.has('interact')){interact();queue.delete('interact');}
@@ -125,6 +128,7 @@
    if(s.ending>=0)runEnding();else if(s.travel>=0&&Stage){p.vx=Stage.crossing(s.travel,s.travelX-City.widths[s.travelFrom]+960).vx;p.facing=1;p.grounded=true;}
    ArcadeSoldierAnimation.advanceWalk(p,dt);sceneSounds(...ages);
   }
+  if(stashHere()&&acting())stash?.update(dt,p,e);
   // El aviso de cada ataque del jefe y lo que lanza.
   soundEvents?.boss?.(s.boss?.active?s.boss:null,s.hazards,p,['armorImpact',.4]);
   indicators?.update(dt,combatView());for(const ev of events){
@@ -193,7 +197,7 @@
 
  function frame(t){ArcadeDeveloperMode.poll();ArcadeControls.poll(t);const plan=budget.plan(t,{paused,hidden:document.hidden,width:960,height:540}),dt=Math.min(.08,(t-last)/1000||0);last=t;if(loaded){if(!paused&&!window.__hold){acc+=dt*(presentation?presentation.tick(dt):1)*(window.ArcadeBalance?.pace()??1);while(acc>=1/120){update(1/120);acc-=1/120;if(paused){acc=0;break;}}}else acc=0;if(plan.render)paint(dt);story?.render(paused||s.intro<City.INTRO);if(plan.hud){ui();showIndicators();}}requestAnimationFrame(frame);}requestAnimationFrame(frame);
  // Con el mouse la cámara no se adelanta: se centra, para que la mira no la arrastre al girar.
- function paint(dt){view.update(closeUp()?view.limit:1,dt);view.draw(ctx,960,540,p.x-s.camera.x,p.y-s.camera.y-30,pointer?.cursor?0:p.facing||1,dt,()=>renderer.draw(ctx,s,p,e,powers,profile));renderer.overlay?.(ctx,s,p);
+ function paint(dt){view.update(closeUp()?view.limit:1,dt);view.draw(ctx,960,540,p.x-s.camera.x,p.y-s.camera.y-30,pointer?.cursor?0:p.facing||1,dt,()=>{renderer.draw(ctx,s,p,e,powers,profile);if(stashHere())stash?.draw(ctx,-s.camera.x,-s.camera.y);});renderer.overlay?.(ctx,s,p);
   if(s.intro<City.INTRO||s.ending>=0)window.ArcadePixelCinema?.finish(ctx,{overlay:true});else window.ArcadePixelCinema?.release?.();
   presentation?.draw(ctx,960,540);drawIndicators();}
  if(window.ArcadeMissionKit&&new URLSearchParams(location.search).has('debug'))window.__game=ArcadeMissionKit.debug({ctx,images,player:p,stats:e,powers,profile,canvas,get state(){return s;},get paused(){return paused;},get renderer(){return renderer;},get view(){return view;}},{step(dt){presentation?.tick(dt);update(dt);},dead:()=>paused||e.dead,redraw(){paint(1/60);ui();showIndicators();}});

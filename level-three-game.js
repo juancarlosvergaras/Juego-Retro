@@ -195,6 +195,7 @@
     const beforeScore=score.total;
     player.healGlow=Math.max(0,(player.healGlow||0)-dt);
     if(!state.inside&&!stats.dead){
+      stash?.update(dt,player,stats);
       const supplies=ArcadeMissionTwoLoot.collectSupplies(loot,player,stats);
       if(supplies.healed)notify('Botiquín rojo · +'+supplies.healed.amount+' de vida');
       if(supplies.fuel)notify('Gasolina repuesta · Depósito lleno');
@@ -243,7 +244,10 @@
     ctx.restore();
   }
   state.boarding=drawBoarding;
+  // Ventaja secreta de este mundo (secrets.js): un globo cautivo por encima de las azoteas.
+  const stash=window.ArcadeSecrets?.spot({id:'m3',profile,player,encounter:stats,notify,play:(name,o)=>audio.play(name,o),save,x:2700,y:-428,touch:42,reveal:260,size:44,cable:[-392,560],prop:{name:'globo',x:2700,y:-384}});
   function drawLoadout(entering=false,ending=false){
+    if(!state.inside)stash?.draw(ctx);
     ArcadeCheckpoints.draw(ctx,checkpoints,false,state.time,{left:camera.x,right:camera.x+canvas.width,top:camera.y,bottom:camera.y+canvas.height});ArcadeMissionTwoLoot.draw(ctx,loot,state.time,{left:camera.x,right:camera.x+canvas.width},player);ArcadeMedkits.draw(ctx,loot.medkits,player,camera,canvas.height);drawEnemies();
     if(!entering&&!ending)ArcadeMissionKit.drawShooter(ctx,player,mode,stats,images,powers,state.geometry.platforms);
     if(!entering&&!ending){ArcadeMissionCombat.draw(ctx,stats,powers,player,{top:camera.y,bottom:camera.y+canvas.height});window.ArcadePowerFx?.draw(ctx,powers,player,stats);}

@@ -3,7 +3,7 @@
   // Planos del especial 03 (conjunto 'tren'), hechos con las hojas del propio nivel: el andén que no
   // figura en el tablero, Nadia en su torre, los pasajeros junto a la caja y el taller de Hollín.
   const Scenes=root.ArcadeStoryScenes;if(!Scenes)return;
-  const {clamp,ease,hash,shade,plate,cut,glow,vignette,flash,smoke}=Scenes.tools,images=Scenes.images;
+  const {clamp,ease,hash,shade,plate,cut,glow,vignette,flash,smoke,prop}=Scenes.tools,images=Scenes.images;
   const {person,gait}=root.ArcadeQuimeraScenes||{person(){},gait(){}};
   const floorShade=(c,x,y,w)=>{c.fillStyle='rgba(6,8,16,.6)';c.beginPath();c.ellipse(x,y,w,w*.16,0,0,7);c.fill();};
   const box=root.ArcadeArsenalPrize?.rects||{},prize=(c,name,x,y,w)=>{const r=box[name];if(r)cut(c,images.tPrize,r,x,y,w);};
@@ -33,9 +33,11 @@
       const floor=v.h*.92,run=ease(clamp((t-1.2)/5)),k=1.15,x=v.w*1.25-run*v.w*2.1;
       for(let i=0;i<3;i++)if(images.tCoach)c.drawImage(i%2?images.tDiner:images.tCoach,0,70,1200,250,Math.round(x+i*700*k),v.h*.34,Math.round(700*k),Math.round(146*k));
       for(let i=0;i<9;i++)glow(c,x+90+i*230,v.h*.34+90,90,'255,206,130',.34);
-      // Marco de la ventana y consola con las palancas, delante.
-      c.fillStyle='#0c0e18';c.fillRect(0,0,v.w,v.h*.10);c.fillRect(0,v.h*.80,v.w,v.h*.2);for(const at of [.02,.5,.97]){c.fillStyle='#0c0e18';c.fillRect(v.w*at-13,0,26,v.h);c.fillStyle='#2b3042';c.fillRect(v.w*at-13,0,4,v.h);}c.fillStyle='#343a50';c.fillRect(0,v.h*.80,v.w,5);
-      const pull=ease(clamp((t-3.2)/.5));for(let i=0;i<7;i++){const lx=v.w*(.50+i*.07),lean=(i===2?-.5+pull:.34)*.7,ly=v.h*.84;c.strokeStyle='#0a0c14';c.lineWidth=13;c.lineCap='round';c.beginPath();c.moveTo(lx,ly);c.lineTo(lx+Math.sin(lean)*104,ly-Math.cos(lean)*104);c.stroke();c.strokeStyle=i===2?'#d8a24c':'#7d8498';c.lineWidth=6;c.stroke();c.fillStyle=i===2?'#e2543c':'#3c4258';c.beginPath();c.arc(lx+Math.sin(lean)*108,ly-Math.cos(lean)*108,10,0,7);c.fill();}
+      // Marco de madera de la torre y, delante, el bastidor de palancas.
+      prop(c,'dintel',v.w/2,v.h*.10);for(const at of [.02,.5,.97])prop(c,'ventana',v.w*at,v.h*.5);
+      const pull=ease(clamp((t-3.2)/.5)),back=clamp((t-3.7)/.35),deck=v.h*.80;
+      for(let i=0;i<7;i++){const move=i===2?11*pull-Math.sin(back*Math.PI*2)*(1-back)*1.4:9;prop(c,'palanca',v.w*(.50+i*.07),deck+26,{floor:true,k:.84,i:Math.max(0,Math.min(11,Math.round(move)))});}
+      prop(c,'bastidor',v.w/2,deck+142,{floor:true});c.fillStyle='#14141f';c.fillRect(0,deck+124,v.w,v.h);
       // Nadia respira, se inclina sobre la palanca y tira de ella con todo el cuerpo.
       const lean=Math.sin(Math.PI*ease(clamp((t-2.5)/1.3)));c.save();c.translate(v.w*.37+pull*14,floor+96);c.rotate(.07*lean-.03*pull);c.scale(1,1+.008*Math.sin(t*2.6)-.02*lean);root.ArcadeStorySprites?.draw(c,'nadia',1/11+.01,0,0,v.h*.74);c.restore();
       glow(c,v.w*.64,v.h*.66,120,pull>.5?'120,255,150':'255,80,60',.7);vignette(c,v,.95);}},

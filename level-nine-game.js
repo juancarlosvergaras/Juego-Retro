@@ -144,7 +144,10 @@
   if(ev.type==='checkpoint'){audio.play('pickup',{gain:.5});save();}
   if(ev.type==='won'){s.ending=0;s.exit={x:p.x,y:p.y,facing:p.facing};s.rig.hazards=[];s.rig.shots=[];e.bullets=[];for(const id of ['beams','drones','turrets','effects'])powers[id]=[];audio.loop('jetpack',0);audio.loop('flame',0);save();}
  }
+ // Ventaja secreta de este mundo (secrets.js): cuelga bajo la cubierta, en el extremo contrario a la escalera.
+ const stash=window.ArcadeSecrets?.spot({id:'m9',profile,notify,play:(name,o)=>audio.play(name,o),save,retune(){profile.shield=p.shield;ArcadeProgression.apply(profile,p,e);},x:664,y:478,touch:28,reveal:120,size:32,cable:[422,440],prop:{name:'gancho',y:496,scale:.72}});
  function update(dt){
+  if(s.rig){s.corner=c=>{if(!ending())stash?.draw(c);};if(aboard())stash?.update(dt,p,null);}
   ArcadeProgression.tickProtection(p,dt);ArcadeDeveloperMode.tick(p,e);const dev=ArcadeDeveloperMode.options?.();s.god=!!dev?.god;if(dev?.resources&&!s.rig){s.boost=1;s.usingBoost=false;}
   narrate(dt);noticeAge=Math.max(0,noticeAge-dt);if(!s.rig)s.kit=ArcadeProgression.vehicle(profile);
   audio.music?.follow?.(dt,p,e,{quiet:opening()||boarding(),boss:!!leader()||!!s.rig?.boss.active,victory:ending(),pressure:!s.rig&&(s.boosting||s.rivals.some(n=>n.hp>0&&Math.abs(n.z-s.route)<42))});

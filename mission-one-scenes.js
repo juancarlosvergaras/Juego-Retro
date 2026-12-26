@@ -20,7 +20,7 @@
   const hash=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};
 
   // ───────────────────────── Imágenes ─────────────────────────
-  const shared={soldier:'assets/sprites/soldado-v2.png',heli:'assets/sprites/helicoptero-piezas-v1.webp',fx:'assets/sprites/ambiente-animado-v1.png',boom:'assets/sprites/explosion-impacto-v1.png',lotes:'assets/sprites/cajas-lotes-v1.webp',faces:'assets/sprites/retratos-radio-v2.webp',capSalute:'assets/sprites/cine-cap-saludo-12.webp'};
+  const shared={soldier:'assets/sprites/soldado-v2.png',heli:'assets/sprites/helicoptero-piezas-v1.webp',fx:'assets/sprites/ambiente-animado-v1.png',boom:'assets/sprites/explosion-impacto-v1.png',lotes:'assets/sprites/cajas-lotes-v1.webp',faces:'assets/sprites/retratos-radio-v2.webp',capSalute:'assets/sprites/cine-cap-saludo-12.webp',props:'assets/sprites/utileria-historia.webp',desk:'assets/sprites/mesa-historia.webp'};
   const sources={},scenes={},images={},pending={};
   // Cada imagen se pide una sola vez; si falla o tarda, el plano dibuja lo que haya.
   function fetchImage(id,src){
@@ -257,6 +257,31 @@
     // Veta ondulada, nudos y clavos.
     for(let g=0;g<9;g++){const gy=top+6+g*4.4;c.globalAlpha=.2+.2*hash(g+r*9);for(let q=0;q<26;q++)c.fillRect(x+q*20,Math.round(gy+Math.sin(q*.55+g*.7+r*2)*1.7),20,1);}
     c.globalAlpha=.5;const kx=x+60+Math.floor(hash(r*11+i)*380);c.beginPath();c.ellipse(kx,top+24,9,5,0,0,TAU);c.fill();c.globalAlpha=.35;c.strokeStyle='#160c08';c.lineWidth=1;c.beginPath();c.ellipse(kx,top+24,15,9,0,0,TAU);c.stroke();c.globalAlpha=.8;for(const n of [8,506]){c.fillStyle='#160c08';c.fillRect(x+n,top+10,4,4);c.fillStyle='#c9b7a0';c.fillRect(x+n,top+10,2,2);}}c.globalAlpha=1;}
+  // Utilería (story-props.js): la pieza queda centrada en (x, y) o, con o.floor, apoyada en y.
+  // k escala las dos unidades de escenario que mide cada píxel; o.i es el cuadro.
+  const Props=root.ArcadeStoryProps||{rects:{},planet:[760,220,750,30]};
+  function prop(c,id,x,y,o={}){
+    const r=Props.rects[id],img=images.props;if(!r||!img)return false;
+    const k=2*(o.k||1),w=r[2]*k,h=r[3]*k;
+    c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));if(o.rotate)c.rotate(o.rotate);if(o.flip)c.scale(-1,1);if(o.alpha!=null)c.globalAlpha*=o.alpha;
+    c.drawImage(img,r[0]+(o.i||0)*r[2],r[1],r[2],r[3],Math.round(-w/2),Math.round(o.floor?-h:-h/2),w,h);c.restore();return true;
+  }
+  // Mesa de despacho vista desde arriba, con la luz de la lámpara ya puesta.
+  function desk(c,v){const img=images.desk;if(img)c.drawImage(img,Math.round(v.cx-img.width),0,img.width*2,img.height*2);else boards(c,v,0,v.h);}
+  // Aro de píxeles: ondas de radio, sonar, marcas y salpicaduras. Va de `from` a `to` en radianes.
+  function ringPx(c,x,y,rx,ry,color,alpha=1,o={}){
+    const from=o.from??0,to=o.to??TAU,s=o.size||4,n=Math.max(6,Math.round((rx+ry)/2*(to-from)/(s*(o.gap||1.05))));if(!(alpha>0))return;
+    c.save();c.globalAlpha*=alpha;c.fillStyle=color;
+    for(let i=0;i<=n;i++){const a=from+(to-from)*i/n;c.fillRect(Math.round((x+Math.cos(a)*rx)/2)*2-s/2,Math.round((y+Math.sin(a)*ry)/2)*2-s/2,s,s);}c.restore();
+  }
+  // Burbuja de píxeles con su brillo.
+  function bubble(c,x,y,s,alpha=1){
+    x=Math.round(x/2)*2;y=Math.round(y/2)*2;const n=Math.max(2,Math.round(s/4)),r=n+.35;c.save();c.globalAlpha*=alpha;
+    // Celda a celda: aro redondo, interior con un velo de agua y brillo arriba a la izquierda.
+    for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const d=Math.hypot(i,j);if(d>r)continue;
+      c.fillStyle=d>r-1.05?(i+j<0?'#cdf4f8':'#7cc3d4'):n>2&&i===j&&i===1-n+(n>3?1:0)?'#f4ffff':'rgba(169,228,238,.16)';c.fillRect(x+i*2,y+j*2,2,2);}
+    c.restore();
+  }
   // Barco del convoy (hoja de 3 barcos × 8 cuadros de 300×210) a flote en (x, y). Su eslora sale
   // de lo que baja del horizonte: más abajo, más cerca y más grande; nunca sobre el cielo.
   function vessel(c,image,horizon,i,x,y,t,flip=false){
@@ -379,8 +404,9 @@
         shade(c,v,'rgba(6,9,26,.5)');
         if(bg){
           const mx=bg.px(283),my=bg.py(140);
-          glow(c,mx,my,45*k,'196,208,235',.27);
-          c.fillStyle='rgba(207,218,238,.57)';c.beginPath();c.arc(mx,my,19*k,0,TAU);c.fill();
+          glow(c,mx,my,96*k,'196,208,235',.3);prop(c,'luna',mx,my,{alpha:.9});
+          // Nubes bajas que cruzan por delante del disco.
+          for(let i=0;i<4;i++){const nx=mx+((t*(7+i*3)+i*71)%260)-130,ny=my-26+i*17;puff(c,'#1a2342',.3+i*.12,nx,ny,120+i*18,.5);}
         }
         const walking=t<3.6&&images.wolfWalk&&root.WOLF_WALK_FRAMES;
         const img=walking?images.wolfWalk:images.wolf;
@@ -561,8 +587,8 @@
         c.save();c.translate(v.cx,floor);c.scale(push,push);c.translate(-v.cx,-floor);
         for(const [side,cell] of [[-1,1],[1,2]]){shadow(c,v.cx+side*206,floor,w,.7);crate(c,v.cx+side*206,floor,w,cell);}
         // La etiqueta del comprador cuelga entre las dos.
-        const tag=ease(ramp(t,3.9,4.7));if(tag>0){c.save();c.globalAlpha=tag;c.translate(v.cx,lerp(120,150,tag));c.rotate(Math.sin(t*1.6)*.03);c.strokeStyle='#8a7a5c';c.lineWidth=3;c.beginPath();c.moveTo(0,-90);c.lineTo(0,-34);c.stroke();c.fillStyle='rgba(0,0,0,.5)';c.fillRect(-124,-28,260,108);c.fillStyle='#e6d2a0';c.fillRect(-130,-36,260,108);c.fillStyle='#fff0c4';c.fillRect(-130,-36,260,3);c.fillStyle='#b99f68';c.fillRect(-130,68,260,4);
-          for(let i=0;i<60;i++){c.fillStyle=i%2?'rgba(120,92,60,.18)':'rgba(255,250,230,.3)';c.fillRect(-126+hash(i)*240,-32+hash(i+70)*98,3+hash(i+5)*14,2);}seal(c,-92,18,26,'#8c2f2a');c.textAlign='left';c.fillStyle='#75614a';c.font='bold 13px Consolas, monospace';c.fillText('COMPRADOR',-52,-4);c.fillStyle='#33261c';c.font='bold 29px Consolas, monospace';c.fillText('CONSORCIO',-54,26);c.fillStyle='#75614a';c.font='bold 13px Consolas, monospace';c.fillText('PAGADO POR ADELANTADO',-54,50);c.restore();}
+        const tag=ease(ramp(t,3.9,4.7));if(tag>0){c.save();c.globalAlpha=tag;c.translate(v.cx,lerp(120,150,tag));c.rotate(Math.sin(t*1.6)*.03);c.strokeStyle='#8a7a5c';c.lineWidth=3;c.beginPath();c.moveTo(0,-90);c.lineTo(0,-34);c.stroke();prop(c,'tarjeta',2,20);
+          seal(c,-92,18,26,'#8c2f2a');c.textAlign='left';c.fillStyle='#75614a';c.font='bold 13px Consolas, monospace';c.fillText('COMPRADOR',-52,-4);c.fillStyle='#33261c';c.font='bold 29px Consolas, monospace';c.fillText('CONSORCIO',-54,26);c.fillStyle='#75614a';c.font='bold 13px Consolas, monospace';c.fillText('PAGADO POR ADELANTADO',-54,50);c.restore();}
         c.restore();
         // Todo a oscuras salvo donde apunta la linterna: el 07, el 06 y la etiqueta.
         const left=ease(ramp(t,1.8,2.8)),home=ease(ramp(t,3.7,4.5)),lx=lerp(lerp(v.cx+190,v.cx-216,left),v.cx,home)+Math.sin(t*1.3)*14,ly=lerp(300,190,home)+Math.cos(t*1.1)*9,dark=c.createRadialGradient(lx,ly,lerp(80,130,home),lx,ly,lerp(300,400,home));
@@ -732,16 +758,11 @@
       }},
       // La etiqueta de la caja 09, en la mano de quien debía viajar dentro.
       {id:'etiqueta',dur:7.5,draw(c,t,v){
-        fill(c,v,'#10151c','#05070a');
+        fill(c,v,'#10151c','#05070a');desk(c,v);
         const zoom=1+drift(t,v.dur)*.07,x=v.cx,y=246;
         c.save();c.translate(x,y);c.scale(zoom,zoom);c.rotate(-.02+Math.sin(t*.8)*.006);c.translate(-x,-y);
-        c.fillStyle='rgba(0,0,0,.5)';c.fillRect(x-262,y-146,540,308);
-        c.fillStyle='#d9a63f';c.fillRect(x-270,y-154,540,308);c.fillStyle='#f3cf7c';c.fillRect(x-270,y-154,540,4);c.fillStyle='#9a6c1f';c.fillRect(x-270,y+150,540,4);
-        // Cartón: fibras, desgaste en los cantos y una esquina doblada.
-        for(let i=0;i<260;i++){c.fillStyle=i%3?'rgba(120,76,22,.16)':'rgba(255,232,170,.22)';c.fillRect(x-268+hash(i)*520,y-150+hash(i+300)*298,4+hash(i+5)*18,2);}
-        for(let i=0;i<70;i++){c.fillStyle='rgba(92,58,18,.4)';const s=hash(i+8)*8;if(i%2)c.fillRect(x-270+hash(i)*536,y+(i%4>1?146:-154),6,2+s*.6);else c.fillRect(x+(i%4?266:-270),y-150+hash(i)*298,2+s*.5,6);}
-        c.fillStyle='#8a5f1c';c.beginPath();c.moveTo(x+270,y+112);c.lineTo(x+270,y+154);c.lineTo(x+228,y+154);c.fill();c.fillStyle='#e9bf66';c.beginPath();c.moveTo(x+270,y+112);c.lineTo(x+232,y+118);c.lineTo(x+228,y+154);c.fill();
-        c.fillStyle='#1c140a';c.fillRect(x-258,y-142,516,44);seal(c,x-230,y-120,15,'#f3cf7c');
+        prop(c,'cartel',x+2,y+2);
+        c.fillStyle='#2a1c0e';c.fillRect(x-258,y-142,516,44);for(let i=0;i<70;i++){c.fillStyle=i%3?'rgba(208,158,74,.35)':'rgba(10,6,4,.5)';c.fillRect(x-256+Math.floor(hash(i)*256)*2,y-142+Math.floor(hash(i+50)*21)*2,2+Math.floor(hash(i+9)*4)*2,2);}seal(c,x-230,y-120,15,'#f3cf7c');
         c.textAlign='left';c.font='bold 23px Consolas, monospace';c.fillStyle='#f3cf7c';c.fillText('CONSORCIO',x-202,y-112);c.textAlign='right';c.font='bold 30px Consolas, monospace';c.fillText('LOTE 09',x+246,y-110);
         // Fotografía de la azotea, tomada desde el aire.
         const px=x-250,py=y-84,pw=218,ph=222;
@@ -784,7 +805,7 @@
   // Registrar dos veces el mismo conjunto suma sus secuencias (el final de la 08 vive aparte).
   function register(set,files,list){sources[set]={...shared,...sources[set],...files};scenes[set]={...scenes[set],...(Array.isArray(list)?{intro:list}:list)};api.sets=Object.keys(scenes);}
   function sequence(set,kind='intro'){return scenes[set]?.[kind]||[];}
-  const tools={TOP,BOTTOM,FLOOR,TAU,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,plate,strip,cut,put,frame,silhouette,hunter,cityHunter,heli,huey,fx,boom,glow,beam,searchlights,rain,stars,smoke,dust,shadow,bolt,flash,vignette,flak,clouds,seal,crate,vessel,boards,calm,radio,puff};
+  const tools={TOP,BOTTOM,FLOOR,TAU,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,plate,strip,cut,put,frame,silhouette,hunter,cityHunter,heli,huey,fx,boom,glow,beam,searchlights,rain,stars,smoke,dust,shadow,bolt,flash,vignette,flak,clouds,seal,crate,vessel,boards,prop,desk,ringPx,bubble,calm,radio,puff};
   const api={register,sequence,load,images,sources,tools,span,sets:[]};
   register('one',files.one,one);register('two',files.two,two);register('three',files.three,three);
   sources['one:outro']={ruins:'assets/worlds/mission-02/city-day-v1.png',transformation:'assets/sprites/soldado-transformacion-v2.png',wolfActions:'assets/sprites/lobo-reposo-patadas-v2.png'};

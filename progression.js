@@ -1,6 +1,7 @@
 (function(root){
 'use strict';
 const gold=()=>typeof module!=='undefined'&&module.exports?require('./arsenal-key.js'):root.ArcadeGoldenKey;
+const Secrets=()=>typeof module!=='undefined'&&module.exports?require('./secrets.js'):root.ArcadeSecrets;
 const catalog=[
 {id:'cloak',name:'Invisibilidad',kind:'power',cost:0,rewardOnly:true,rewardHint:'Alcanza al fugitivo en Fuga del Sol',rewardLabel:'Recompensa · Fuga del Sol',cooldown:18,text:'Durante 6 s los enemigos pierden tu rastro y las balas te atraviesan. Recarga: 18 s.'},
 {id:'alien',name:'Pulso del Vacío',cost:0,rewardOnly:true,kind:'power',cooldown:9,text:'Recompensa del Soberano: energía alienígena que alcanza hasta tres enemigos, los inmoviliza brevemente y causa daño. Recarga: 9 s.'},
@@ -27,7 +28,7 @@ const START_HP=6,WOLF_HP=8;
 const REPEAT_FACTOR=.25;
 const pages={'index.html':1,'level-two.html':2,'level-three.html':3,'level-four.html':4,'level-five.html':5,'level-six.html':6,'level-seven.html':7,'level-eight.html':8,'level-nine.html':9,'level-ten.html':10};
 const Difficulty=()=>typeof module!=='undefined'&&module.exports?require('./difficulty.js'):root.ArcadeDifficulty;
-function rewardFactor({repeat=false,difficulty='normal'}={}){return(repeat?REPEAT_FACTOR:1)*(Difficulty()?.get(difficulty).points??1)*(root.ArcadeBalance?.get?.('game.points')??1);}
+function rewardFactor({repeat=false,difficulty='normal'}={}){return(repeat?REPEAT_FACTOR:1)*(Difficulty()?.get(difficulty).points??1)*(root.ArcadeBalance?.get?.('game.points')??1)*Secrets().points();}
 // La repetición se decide en el primer abono de cada partida: completar la misión
 // no rebaja lo que aún quede por cobrar en esa misma partida. beginWorld la reinicia.
 let run=null;
@@ -49,10 +50,12 @@ function rewardNote(context=rewardContext()){
 }
 const START_LIVES=3, LIFE_INTERVAL=5000, RESPAWN_SECONDS=5;
 const gameOver={title:'Fin de la partida',message:'Has usado todas tus vidas. Puedes comenzar esta misión de nuevo.',action:'Reiniciar misión · 3 vidas'};
+// La placa de repuesto (ventaja secreta de Fuga del Sol) acerca la vida extra.
+const lifeInterval=profile=>LIFE_INTERVAL-1000*Secrets().total(profile).lives;
 function addLifePoints(profile,amount){
   if(!Number.isSafeInteger(amount)||amount<=0)return 0;
-  const total=(profile.lifePoints||0)+amount,bonus=Math.floor(total/LIFE_INTERVAL);
-  profile.lifePoints=total%LIFE_INTERVAL;
+  const interval=lifeInterval(profile),total=(profile.lifePoints||0)+amount,bonus=Math.floor(total/interval);
+  profile.lifePoints=total%interval;
   profile.lives=(profile.lives??START_LIVES)+bonus;
   return bonus;
 }
@@ -95,8 +98,8 @@ function showLives(doc,profile){
   const counter=doc.getElementById('life-count');
   if(counter&&counter.textContent!==String(profile.lives))counter.textContent=String(profile.lives);
 }
-function fresh(){return{version:1,jetpackMk2:false,tankUnlocked:false,heroUnlocked:false,arsenalUnlocked:false,goldenKey:false,fighterUnlocked:false,robotUnlocked:false,zombieUnlocked:false,wallet:0,earned:0,lives:START_LIVES,gameOver:null,lifePoints:0,levels:Object.fromEntries(catalog.filter(c=>c.kind==='upgrade').map(c=>[c.id,0])),owned:[],equipped:null,shield:0};}
-function load(storage){const p=fresh();try{const r=JSON.parse(storage.getItem('obra10.progress.v1'));if(!r)return p;p.tankUnlocked=r.tankUnlocked===true;p.heroUnlocked=r.heroUnlocked===true;p.arsenalUnlocked=r.arsenalUnlocked===true;p.goldenKey=r.goldenKey===true;p.fighterUnlocked=r.fighterUnlocked===true;p.robotUnlocked=r.robotUnlocked===true;p.zombieUnlocked=r.zombieUnlocked===true;p.jetpackMk2=r.jetpackMk2===true;p.wallet=Math.max(0,Math.floor(Number(r.wallet)||0));p.earned=Math.max(p.wallet,Math.floor(Number(r.earned)||0));p.lives=Number.isSafeInteger(r.lives)&&r.lives>=0?r.lives:START_LIVES;p.gameOver=p.lives===0&&typeof r.gameOver==='string'?r.gameOver:null;p.lifePoints=Number.isSafeInteger(r.lifePoints)&&r.lifePoints>=0?r.lifePoints%LIFE_INTERVAL:p.earned%LIFE_INTERVAL;for(const c of catalog.filter(c=>c.kind==='upgrade'))p.levels[c.id]=Math.max(0,Math.min(c.max,Math.floor(Number(r.levels?.[c.id])||0)));p.owned=catalog.filter(c=>c.kind==='power'&&r.owned?.includes(c.id)).map(c=>c.id);p.equipped=p.owned.includes(r.equipped)?r.equipped:p.owned[0]||null;p.shield=Math.max(0,Math.min(10,Math.floor(Number(r.shield)||0)));}catch{}return p;}
+function fresh(){return{version:1,secrets:[],jetpackMk2:false,tankUnlocked:false,heroUnlocked:false,arsenalUnlocked:false,goldenKey:false,fighterUnlocked:false,robotUnlocked:false,zombieUnlocked:false,wallet:0,earned:0,lives:START_LIVES,gameOver:null,lifePoints:0,levels:Object.fromEntries(catalog.filter(c=>c.kind==='upgrade').map(c=>[c.id,0])),owned:[],equipped:null,shield:0};}
+function load(storage){const p=fresh();try{const r=JSON.parse(storage.getItem('obra10.progress.v1'));if(!r){Secrets().set(p);return p;}p.secrets=Secrets().clean(r.secrets);p.tankUnlocked=r.tankUnlocked===true;p.heroUnlocked=r.heroUnlocked===true;p.arsenalUnlocked=r.arsenalUnlocked===true;p.goldenKey=r.goldenKey===true;p.fighterUnlocked=r.fighterUnlocked===true;p.robotUnlocked=r.robotUnlocked===true;p.zombieUnlocked=r.zombieUnlocked===true;p.jetpackMk2=r.jetpackMk2===true;p.wallet=Math.max(0,Math.floor(Number(r.wallet)||0));p.earned=Math.max(p.wallet,Math.floor(Number(r.earned)||0));p.lives=Number.isSafeInteger(r.lives)&&r.lives>=0?r.lives:START_LIVES;p.gameOver=p.lives===0&&typeof r.gameOver==='string'?r.gameOver:null;p.lifePoints=Number.isSafeInteger(r.lifePoints)&&r.lifePoints>=0?r.lifePoints%LIFE_INTERVAL:p.earned%LIFE_INTERVAL;for(const c of catalog.filter(c=>c.kind==='upgrade'))p.levels[c.id]=Math.max(0,Math.min(c.max,Math.floor(Number(r.levels?.[c.id])||0)));p.owned=catalog.filter(c=>c.kind==='power'&&r.owned?.includes(c.id)).map(c=>c.id);p.equipped=p.owned.includes(r.equipped)?r.equipped:p.owned[0]||null;p.shield=Math.max(0,Math.min(10,Math.floor(Number(r.shield)||0)));}catch{}Secrets().set(p);return p;}
 function save(p,storage){try{storage.setItem('obra10.progress.v1',JSON.stringify(p));return true;}catch{return false;}}
 function beginWorld(p){run=null;if(p.goldenKey){p.shield=10;return;}p.shield=0;if(p.equipped==='shield')p.equipped=p.owned[0]||null;}
 // Llave de oro (Puerto Cobalto): mejoras al máximo, todos los poderes y formas, y la tienda deja de cobrar.
@@ -109,7 +112,7 @@ const price=(p,cost)=>p.goldenKey?0:cost;
 // Abona `amount` ponderado por la misión y la dificultad en curso; devuelve lo abonado.
 function credit(p,amount,context=rewardContext()){if(!(amount>0)||!Number.isFinite(amount))return 0;const paid=Math.floor(amount*rewardFactor(context||{}));addLifePoints(p,Math.floor(amount));p.wallet+=paid;p.earned+=paid;return paid;}
 function buy(p,id){const c=catalog.find(c=>c.id===id);if(!c)return{ok:false,message:'Mejora desconocida.'};if(c.rewardOnly&&!p.owned.includes(id))return{ok:false,message:c.rewardHint||'Derrota al Soberano en la misión 7 para desbloquear este poder.'};if(c.kind==='upgrade'&&(p.levels[id]||0)>=c.max||c.kind==='power'&&p.owned.includes(id)||c.kind==='shield'&&p.shield>=10)return{ok:false,message:'Ya tienes el máximo.'};const cost=price(p,c.cost);if(p.wallet<cost)return{ok:false,message:'Faltan '+(cost-p.wallet)+' puntos.'};p.wallet-=cost;if(c.kind==='upgrade')p.levels[id]=(p.levels[id]||0)+1;else if(c.kind==='shield')p.shield=10;else{p.owned.push(id);p.equipped=id;}return{ok:true,message:c.name+' comprado. −'+cost.toLocaleString('es-CO')+' puntos. Saldo: '+p.wallet.toLocaleString('es-CO')+' puntos.'};}
-function apply(profile,p,e,fill=false){p.tankUnlocked=!!profile.tankUnlocked;p.heroUnlocked=!!profile.heroUnlocked;p.arsenalUnlocked=!!profile.arsenalUnlocked;root.ArcadeArsenalPrize?.set(p.arsenalUnlocked);p.goldenKey=!!profile.goldenKey;gold()?.set(p.goldenKey);gold()?.sustain(p,e);p.fighterUnlocked=!!profile.fighterUnlocked;p.robotUnlocked=!!profile.robotUnlocked;p.zombieUnlocked=!!profile.zombieUnlocked;p.jetpackMk2=!!profile.jetpackMk2;const l=profile.levels,oldMax=e.maxHp,oldFuel=p.fuelMax||676;p.maxJumps=2+(l.jump||0);p.fuelMax=676+(l.jet||0)*800;p.speedBonus=1+(l.speed||0)*.08;p.damageBonus=1+(l.damage||0)*.1;p.rateBonus=1+(l.rate||0)*.1;p.regenLevel=l.regen||0;p.healthBonus=l.life||0;p.shield=profile.shield;const startHp=root.ArcadeBalance?.get?.('player.health')??START_HP;e.maxHp=(e.won?WOLF_HP-START_HP:0)+startHp+p.healthBonus;e.hp=fill?e.maxHp:Math.min(e.maxHp,e.hp+Math.max(0,e.maxHp-oldMax));p.fuel=fill?p.fuelMax:Math.min(p.fuelMax,(p.fuel??oldFuel)+Math.max(0,p.fuelMax-oldFuel));}
+function apply(profile,p,e,fill=false){p.tankUnlocked=!!profile.tankUnlocked;p.heroUnlocked=!!profile.heroUnlocked;p.arsenalUnlocked=!!profile.arsenalUnlocked;root.ArcadeArsenalPrize?.set(p.arsenalUnlocked);p.goldenKey=!!profile.goldenKey;gold()?.set(p.goldenKey);gold()?.sustain(p,e);p.fighterUnlocked=!!profile.fighterUnlocked;p.robotUnlocked=!!profile.robotUnlocked;p.zombieUnlocked=!!profile.zombieUnlocked;p.jetpackMk2=!!profile.jetpackMk2;const l=profile.levels,found=Secrets().set(profile),oldMax=e.maxHp,oldFuel=p.fuelMax||676;p.maxJumps=2+(l.jump||0);p.fuelMax=676+((l.jet||0)+found.fuel)*800;p.speedBonus=1+(l.speed||0)*.08;p.damageBonus=1+((l.damage||0)+found.damage)*.1;p.rateBonus=1+(l.rate||0)*.1;p.regenLevel=l.regen||0;p.healthBonus=(l.life||0)+found.life;p.powerRecharge=1-.15*found.power;p.shield=profile.shield;const startHp=root.ArcadeBalance?.get?.('player.health')??START_HP;e.maxHp=(e.won?WOLF_HP-START_HP:0)+startHp+p.healthBonus;e.hp=fill?e.maxHp:Math.min(e.maxHp,e.hp+Math.max(0,e.maxHp-oldMax));p.fuel=fill?p.fuelMax:Math.min(p.fuelMax,(p.fuel??oldFuel)+Math.max(0,p.fuelMax-oldFuel));}
 // Las dos bifurcaciones tienen el mismo coste en ambas rutas. Cada nivel
 // comprado y cada poder de pago cuentan una vez, nunca la munición o el escudo.
 const requirements=[0,0,1,2,2,3,4,4,5,6,7];
@@ -128,8 +131,8 @@ function equipment(profile,mission){
   return {required,count,missing,minimum,shortfall:Math.max(0,minimum-profile.wallet)};
 }
 function vehicle(profile){
-  const {life=0,speed=0,rate=0,damage=0}=profile.levels;
-  return {armor:1+life*.1,engine:1+speed*.025,rate:1+rate*.1,damage:1+damage*.1};
+  const {life=0,speed=0,rate=0,damage=0}=profile.levels,found=Secrets().set(profile);
+  return {armor:1+(life+found.life)*.1,engine:1+speed*.025,rate:1+rate*.1,damage:1+(damage+found.damage)*.1};
 }
-const api={unlockAll,price,equipment,vehicle,START_LIVES,LIFE_INTERVAL,RESPAWN_SECONDS,addLifePoints,loseLife,restartLives,protect,tickProtection,respawnAlpha,showLives,showGameOver,gameOver,START_HP,WOLF_HP,REPEAT_FACTOR,rewardFactor,rewardContext,rewardNote,beginWorld,catalog,fresh,load,save,credit,buy,apply};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeProgression=api;
+const api={lifeInterval,unlockAll,price,equipment,vehicle,START_LIVES,LIFE_INTERVAL,RESPAWN_SECONDS,addLifePoints,loseLife,restartLives,protect,tickProtection,respawnAlpha,showLives,showGameOver,gameOver,START_HP,WOLF_HP,REPEAT_FACTOR,rewardFactor,rewardContext,rewardNote,beginWorld,catalog,fresh,load,save,credit,buy,apply};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeProgression=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -9,7 +9,7 @@ test('all campaign and special pages load the pixel renderer before the story',(
     'level-seven','level-eight','level-nine','level-ten','fuga','quimera','tren','puerto']){
     const html=read(name+'.html');
     const at=html.indexOf('src="pixel-cinema.js"');
-    assert.ok(at>=0&&at<html.indexOf('src="story-illustrations.js"'),name);
+    assert.ok(at>=0&&at<html.indexOf('src="story-props.js"'),name);
   }
 });
 

@@ -18,8 +18,8 @@
     // 1 · Las grúas trabajan sobre el barco mientras cae el sol; la cámara cruza por encima de los contenedores.
     shot('gruas',7.4,(c,t,v)=>{const u=ease(clamp(t/7.4)),s=stageAt(3,t);
       shoot(c,v,s,mix([10,18,-120],[45,10.4,-119.5],u),mix([60,8,-150],[62,7,-149],u),{fov:.82});flash(c,v,clamp(1-t*1.6)*.5,'24,16,40');}),
-    // 2 · Los lotes esperan en fila; un foco los enciende uno a uno.
-    shot('lotes',7.4,(c,t,v)=>{const s=stageAt(2,t),lots=[['soldado',-3.6],['alien',-1.2],['zombi',1.2],['robot',3.6]],walk=clamp((t-.6)/6.2),x=lerp(-4.4,4.2,ease(walk)*.5+walk*.5);
+    // 2 · Los lotes esperan en fila (x > 0: más a la izquierda un contenedor tapa la cámara); un foco los enciende uno a uno.
+    shot('lotes',7.4,(c,t,v)=>{const s=stageAt(2,t),lots=[['soldado',.2],['alien',2.4],['zombi',4.6],['robot',6.8]],walk=clamp((t-.6)/6.2),x=lerp(.3,6.4,ease(walk)*.5+walk*.5);
       shoot(c,v,s,[x+.4,1.55,-52.4],[x-.1,1.55,-58],{fov:.74,extra(A){lots.forEach(([kind,at],i)=>{const on=ease(clamp((t-.5-i*1.35)/.25)),z=-57.2;A.engine.spark(7,at,.03,z,1.5,[.02,.02,.05],.7,{flat:true,add:false});A.person(kind,kind==='zombi'?'advance':'aim',s.age*(kind==='zombi'?.35:.7)+i,at,0,z,{tint:mix([.16,.17,.30],[1.12,1.06,1],on)});
         if(on>0){A.stage.lamp(at,3.6,z+1.4,5.5,[1,.86,.62],1.3*on,0);A.engine.beam([at,6.4,z+.2],[at,.1,z+.2],1.5,[1,.88,.62],.10*on);A.engine.spark(7,at,.05,z,2.2,[1,.86,.6],.5*on,{flat:true});}});}});
       for(let i=0;i<4;i++){const b=clamp(1-(t-.5-i*1.35)/.18);if(t>.5+i*1.35)flash(c,v,b*.16,'255,232,190');}}),

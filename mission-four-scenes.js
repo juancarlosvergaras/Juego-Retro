@@ -4,7 +4,7 @@
   // arte de la carretera: el convoy que huye, la moto del cazador y el Devorador.
   // Escenario: 540 de alto y v.w de ancho; ver las reglas en mission-one-scenes.js.
   const Scenes=root.ArcadeStoryScenes;if(!Scenes)return;
-  const {FLOOR,TOP,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,strip,put,fx,glow,beam,smoke,dust,shadow,boom,vignette,cityHunter,calm,heli,stars,cut}=Scenes.tools,images=Scenes.images;
+  const {FLOOR,TOP,clamp,lerp,ease,ramp,drift,hash,atlas,fill,shade,strip,put,fx,glow,beam,smoke,dust,shadow,boom,vignette,cityHunter,calm,heli,stars,cut,prop,desk}=Scenes.tools,images=Scenes.images;
   // Autopista al atardecer: la franja del cielo corre despacio y la calzada deprisa.
   // La línea del horizonte queda en HORIZON; los carriles, en LANE[0] (lejos) y LANE[1] (cerca).
   const HORIZON=250,LANE=[352,414],SKY=[0,0,2172,345],ROAD=[0,345,2172,379];
@@ -30,13 +30,13 @@
     c.restore();
     const px=v.cx+58,py=104,w=236,h=316;
     c.save();c.translate(px,py);c.rotate(.025);
-    c.fillStyle='#0d0a08';c.fillRect(5,6,w,h);c.fillStyle='#d6c8a4';c.fillRect(0,0,w,h);c.fillStyle='#b9a981';c.fillRect(0,h-5,w,5);c.fillRect(w-4,0,4,h);
-    c.fillStyle='#3a2f22';c.fillRect(0,0,w,34);c.fillStyle='#e8d9b0';c.font='bold 14px Consolas,monospace';c.fillText('HOJA DE RUTA',14,22);
+    prop(c,'carta',w/2,h/2);
+    c.fillStyle='#3a2a1c';c.font='bold 16px Consolas,monospace';c.fillText('HOJA DE RUTA',18,26);for(const y of [32,36])c.fillRect(16,y,w-40,2);
     [['06','LOBO BLANCO'],['07','REY'],['08','ENTREGADO'],['',''],['10','CARRETERA']].forEach(([n,label],i)=>{
       const ry=46+i*50,show=ease(ramp(t,.5+i*.45,.9+i*.45));c.save();c.globalAlpha=show;
       c.fillStyle='#a8976f';c.fillRect(14,ry+40,w-32,2);
       if(n){c.fillStyle='#2b2118';c.font='bold 26px Consolas,monospace';c.fillText(n,18,ry+30);c.font='bold 13px Consolas,monospace';c.fillText(label,68,ry+27);}
-      else{const blink=.45+.35*Math.sin(t*4);c.fillStyle='rgba(172,40,26,'+blink+')';c.fillRect(16,ry+3,w-36,33);c.fillStyle='#d6c8a4';c.fillRect(19,ry+6,w-42,27);}
+      else{const blink=.45+.35*Math.sin(t*4);c.fillStyle='rgba(172,40,26,'+blink+')';c.fillRect(16,ry+3,w-36,33);c.fillStyle='#d9caa2';c.fillRect(20,ry+7,w-44,25);}
       c.restore();});
     c.restore();
     // Luz de una linterna sobre los papeles: primero el renglón vacío, después el puerto.
@@ -104,7 +104,7 @@
         vignette(c,v,.65);
       }},
       // 2 · Los papeles: la hoja de ruta con el renglón que falta y el puerto en el mapa.
-      {id:'papeles',dur:8,draw(c,t,v){fill(c,v,'#1a120c','#0a0806');papers(c,v,t);}}
+      {id:'papeles',dur:8,draw(c,t,v){fill(c,v,'#1a120c','#0a0806');desk(c,v);papers(c,v,t);}}
     ]
   });
 })(typeof window!=='undefined'?window:globalThis);

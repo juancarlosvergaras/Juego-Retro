@@ -18,7 +18,7 @@
  const art={},keys=new Set(),queue=new Set(),firePointers=new Set(),staged={},shown=new WeakMap(),health=new WeakMap(),attacks={KeyK:'uppercut',KeyT:'uppercut',KeyQ:'uppercut',KeyO:'uppercut',KeyL:'kick',KeyI:'sweep',KeyH:'sweep',KeyC:'sweep',KeyM:'sweep'};
  const opening=()=>scene==='intro',ending=()=>scene==='ending',locked=()=>paused||!!scene||state.mode!=='play',boss=()=>state.enemies.find(n=>Q.foes[n.kind].boss&&(n.hp>0||n.morph>0));
  // Dificultad, balance y mejoras permanentes llegan juntas a las reglas, también a media pelea.
- const kit=()=>({life:4*(profile.levels.life||0),speed:1+.08*(profile.levels.speed||0),damage:1+.1*(profile.levels.damage||0)});
+ const kit=()=>{const gift=window.ArcadeSecrets?.total(profile)||{};return{life:4*((profile.levels.life||0)+(gift.life||0)),speed:1+.08*(profile.levels.speed||0),damage:1+.1*((profile.levels.damage||0)+(gift.damage||0))};};
  function tuneUp(id=difficulty.id){difficulty=ArcadeDifficulty.get(id);Q.rescale(state,{health:difficulty.health,bossHealth:difficulty.bossHealth??difficulty.health,damage:difficulty.damage,grace:difficulty.grace/1.2},kit());}
  tuneUp();window.ArcadeBalance?.subscribe(()=>tuneUp(ArcadeDifficulty.load(store)));window.__arcadeSlot=()=>null;
  function save(){if(leaving||!started)return;try{ArcadeProgression.save(profile,store);const done=state.mode==='won';store.setItem(key,JSON.stringify({...Q.checkpoint(state),lifeScore,dead:state.mode==='down',respawnProtection:state.player.respawnProtection,...(done?{ending:true,finalScore:state.score}:{})}));}catch{notify('El navegador no ha podido guardar este puesto.');}}
@@ -126,6 +126,16 @@
    audio.loop('helicopter',.09*Math.min(1,Math.max(0,sceneTime-q.people)),0,1);if(sceneTime>=q.end)endScene();
   }
  }
+ // Ventaja secreta de este mundo (secrets.js): detrás de una rejilla de la pared que solo se alcanza saltando.
+ const nook=L.nook||{x:6044,y:174},stash=window.ArcadeSecrets?.spot({id:L.id||'quimera',profile,notify,play:(name,o)=>audio.play(name,o),save,retune:()=>tuneUp(),x:nook.x,y:nook.y,touch:46,reveal:190,size:40,grate:{max:3}});
+ let blow=null;
+ function rummage(dt){
+  if(!stash)return;const f=state.player,a=f.attack,m=a&&Q.moves[a.name];
+  // Pecho del luchador en la pared del fondo: cuenta el carril y la altura del salto.
+  const high=f.y-45-(f.z||0);
+  if(m&&a!==blow&&a.t>=m.impact&&high-nook.y<76&&Math.abs(f.x-nook.x)<Math.min(110,m.reach)+8){blow=a;stash.strike();}
+  stash.update(dt,{x:f.x,y:high+24},null);
+ }
  function update(dt){
   const f=state.player;ArcadeDeveloperMode.tick(p,e);const dev=ArcadeDeveloperMode.options?.();state.god=!!dev?.god;state.resources=!!dev?.resources;noticeAge=Math.max(0,noticeAge-dt);
   audio.music?.follow?.(dt,f,null,{quiet:opening(),boss:!!boss()&&!scene,victory:ending(),pressure:!scene&&state.locked});
@@ -134,7 +144,7 @@
    L.loops?L.loops(audio,state):audio.loop('helicopter',0);ArcadeProgression.tickProtection(f,dt);
    const events=Q.update(state,orders(dt),dt);for(const id of events)react(id);watch();
    if(state.score>lifeScore){ArcadeProgression.addLifePoints(profile,state.score-lifeScore);lifeScore=state.score;}
-   story.update(state,dt);mirror();indicators?.update(dt,combatView());
+   rummage(dt);story.update(state,dt);mirror();indicators?.update(dt,combatView());
    if(state.mode==='down'){state.lifeLost=false;ArcadeProgression.loseLife(profile,state,key);save();pause();return;}
    if(state.mode==='won'){prizeSaved=savePrize();ArcadeCampaign.markCompleted?.(store,L.id||'quimera');save();begin('ending');}
   }
@@ -203,6 +213,6 @@
   // El remate acerca el plano hacia el golpe y vuelve sin salto al seguimiento normal.
   return{zoom:Stage.PLAY*(1+near),fx:at&&near?look+(at.x-state.cam-look)*Math.min(1,near*4):look,fy:lift,keys:touching()?{pick:'AGARRAR',grab:'AGARRAR',hold:'LANZAR'}:{pick:'E',grab:'E',hold:'E'}};
  }
- function paint(){view=framing();renderer.draw(state,view);bars();if(scene)window.ArcadePixelCinema?.finish(ctx,{overlay:true});else window.ArcadePixelCinema?.release?.();presentation?.draw(ctx,960,540);drawIndicators();}
+ function paint(){view=framing();view.wall=(c,sx)=>{if(!ending())stash?.draw(c,sx(nook.x)-nook.x,TOP);};renderer.draw(state,view);bars();if(scene)window.ArcadePixelCinema?.finish(ctx,{overlay:true});else window.ArcadePixelCinema?.release?.();presentation?.draw(ctx,960,540);drawIndicators();}
  if(new URLSearchParams(location.search).has('debug'))window.__game=ArcadeMissionKit.debug({ctx,art,player:p,stats:e,profile,canvas,press,queue,keys,begin,endScene,get state(){return state;},set state(v){state=v;tuneUp();},get scene(){return scene;},set scene(v){scene=v;},get sceneTime(){return sceneTime;},set sceneTime(v){sceneTime=v;},get paused(){return paused;},get renderer(){return renderer;}},{step(dt){presentation?.tick(dt);update(dt);},dead:()=>paused,redraw(){paint();ui();showIndicators();}});
 })();

@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T183907Z
+
+El Soberano del Vacío tiene casco abierto a la Tierra, baterías, celdas, incubadoras con crías, luz nueva y un jefe menos previsible. Pasaron las 1.379 pruebas y se verificaron los 699 archivos públicos. [Cambios y verificación](releases/20261226T183907Z.md).
+
 ## Publicado en Mac mini · 20261226T182431Z
 
 El último centro une sus plantas con un pórtico, el detector da la alarma, llega el escudero y cambian la luz, el tamaño y el salón Arcade. Pasaron las 1.370 pruebas y se verificaron los 688 archivos públicos. [Cambios y verificación](releases/20261226T182431Z.md).

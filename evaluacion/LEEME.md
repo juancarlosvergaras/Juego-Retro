@@ -11,6 +11,7 @@ con capturas y confirma las correcciones. Cada entrega queda lista para corregir
 - `../evaluacion-juego.js`: lo que el juego hace cuando se abre desde la evaluación. Abre la misión con el
   equipo justo, guarda la partida aparte y, con F8, envía la foto, los tres segundos anteriores y los
   datos de la partida.
+  También mide el tiempo jugado, con las escenas de historia y sin pausas, menús, carga ni otra ventana delante.
 - `revision.py`: lectura y respuesta de los problemas, dentro del Mac mini.
 - `pruebas.py`: `python evaluacion/pruebas.py`.
 

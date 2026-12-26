@@ -225,10 +225,12 @@ async function mision(n){
   /* Partida */
   const motivo=h('div',{hidden:D.partida.termino!=='no'},campo('¿Qué te lo impidió?',null,h('textarea',{oninput:e=>{D.partida.motivo=e.target.value;cambia();}},D.partida.motivo)));
   const pp=k=>v=>{D.partida[k]=v;if(k==='termino')motivo.hidden=v!=='no';cambia();},num=(k,t)=>campo(t,null,h('input',{type:'number',min:'0',max:'999',value:D.partida[k],oninput:e=>pp(k)(e.target.value)}));
+  // El tiempo lo cuenta el juego. Lo que se escribió a mano antes de medirlo se conserva.
+  const reloj_=h('output',{clase:'medido'}),pintaTiempo=()=>{const s=S.evaluaciones[n.id]?.segundos??ev.segundos,m=D.partida.minutos;reloj_.textContent=s?(s>=60?Math.floor(s/60)+' min ':'')+s%60+' s':m?m+' min, anotado por ti':'Aún sin medir. Empieza a contar con «Jugar la misión».';};pintaTiempo();
   const partida=sec('partida','Tu partida',null,h('div',{clase:'campos'},pregunta('¿Con qué jugaste?',null,opciones('mando',S.catalogo.mandos,D.partida.mando,pp('mando'))),
     n.tipo!=='general'&&pregunta('Dificultad',null,opciones('dificultad',S.catalogo.dificultades,D.partida.dificultad,pp('dificultad'))),
     n.tipo!=='general'&&pregunta('¿Terminaste la misión?',null,opciones('termino',[{id:'si',nombre:'Sí'},{id:'no',nombre:'No'}],D.partida.termino,pp('termino'))),motivo,
-    n.tipo!=='general'&&h('div',{clase:'dos'},num('minutos','Minutos que tardaste'),num('intentos','Veces que perdiste')),
+    n.tipo!=='general'&&h('div',{clase:'dos'},h('div',{clase:'campo'},h('span',{},'Tiempo de juego'),h('small',{},'Se mide solo, sin contar las pausas ni los menús.'),reloj_),num('intentos','Veces que perdiste')),
     campo('Equipo','Lo detectamos solo. Corrígelo si jugaste en otro.',h('input',{type:'text',value:D.partida.equipo,maxlength:'400',oninput:e=>pp('equipo')(e.target.value)}))));
   /* Recorrido */
   const zonas=h('ul',{clase:'zonas'}),filas={};
@@ -267,7 +269,7 @@ async function mision(n){
     h('div',{},enviar,h('p',{clase:'ayuda'},'Al enviarla empieza la corrección. Después puedes evaluarla otra vez.'))));
   pon(caja,cabeza(n,ev),h('div',{clase:'hoja'},indice,h('div',{},partida,sec('recorrido','Recorrido',n.tipo==='general'?'Marca cómo encontraste cada parte.':'Marca cómo encontraste cada tramo, del principio al fin.',zonas),problemas,notas,cierre)));
   pintaProblemas();
-  vista={pegar:f=>registrar({archivos:f}),async refrescar(){await cargar();pintaProblemas();n.zonas.forEach(pintaZona);pintarBarra();},sale(){clearTimeout(pend);if(guarda.leer(clave)?.sucio)sube();}};
+  vista={pegar:f=>registrar({archivos:f}),async refrescar(){await cargar();pintaTiempo();pintaProblemas();n.zonas.forEach(pintaZona);pintarBarra();},sale(){clearTimeout(pend);if(guarda.leer(clave)?.sucio)sube();}};
 }
 function cabeza(n,ev,...mas){
   return h('div',{clase:'cabeza'},h('img',{src:'/img/'+n.imagen+'.webp',alt:''}),h('div',{},h('p',{clase:'suave'},n.numero+(ev.ronda>1?', ronda '+ev.ronda:'')),h('h1',{},n.nombre),

@@ -185,3 +185,4 @@ td.listo{background:#20402f;color:#d5f7da}td.medio{background:#3f3a26;color:#ffe
 }
 @media(max-width:480px){.pasos{grid-template-columns:1fr}.mapa{grid-template-columns:1fr 1fr;gap:10px}.monedas output{display:none}.monedas .novi{margin-left:2px}#barra .cuenta>span{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.monedas label:hover i{transform:none}}
+.medido{display:flex;align-items:center;min-height:44px;font-weight:650;font-variant-numeric:tabular-nums}

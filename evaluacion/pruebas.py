@@ -204,6 +204,30 @@ class Pruebas(unittest.TestCase):
         self.assertEqual(p('DELETE', '/api/captura/' + s[0]['id'])[0], 200)
         self.assertEqual(p('GET', '/api/yo')[1]['sueltas'], [])
 
+    def test_tiempo_medido_por_el_juego(self):
+        p, otra = persona('Cronómetro Uno'), persona('Cronómetro Dos')
+        manda = lambda c, v, s, n='m4': c('POST', '/api/juego/tiempo', dict(nivel=n, visita=v * 24, segundos=s), Origin='http://juego.test')[0]
+        mide = lambda: p('GET', '/api/evaluacion/m4')[1]['segundos']
+        self.assertEqual(manda(p, 'a', 30), 200, 'puede jugar antes de abrir la ficha')
+        e = p('GET', '/api/evaluacion/m4')[1]
+        self.assertEqual(e['segundos'], 30)
+        for v, s in (('a', 90), ('a', 60), ('b', 35)):
+            manda(p, v, s)
+        manda(otra, 'a', 9000)
+        manda(p, 'c', 500, 'm5')
+        self.assertEqual(mide(), 125)
+        self.assertEqual(p('GET', '/api/yo')[1]['evaluaciones']['m4']['segundos'], 125)
+        self.assertEqual([manda(p, 'd', s) for s in (-1, 1e9, '5', True, None)], [400] * 5)
+        self.assertEqual(manda(p, 'z', 5), 400)
+        self.assertEqual(manda(Cliente(), 'e', 5), 401)
+        self.assertEqual(p('POST', '/api/evaluacion/%d/completar' % e['id'], dict(datos=completa('m4')))[0], 200)
+        manda(p, 'a', 4000)
+        self.assertEqual(mide(), 125, 'lo enviado no cambia')
+        self.assertIn('Jugó 2 min 05 s, sin pausas.', servicio('paquete/m4')[1]['informe'])
+        self.assertEqual(p('POST', '/api/evaluacion/m4/ronda', {})[1]['segundos'], 0)
+        manda(p, 'f', 12)
+        self.assertEqual(mide(), 12)
+
     def test_servicio_cerrado_a_internet(self):
         c = Cliente()
         self.assertEqual(c('GET', '/api/servicio/pendientes')[0], 404)

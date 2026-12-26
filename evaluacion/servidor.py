@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS capturas(id TEXT PRIMARY KEY, persona INTEGER NOT NUL
   archivo TEXT NOT NULL, mime TEXT NOT NULL, ancho INTEGER, alto INTEGER, bytes INTEGER, base TEXT, grupo TEXT, contexto TEXT, version TEXT, creada TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS historial(id INTEGER PRIMARY KEY, hallazgo INTEGER NOT NULL, cuando TEXT NOT NULL, quien TEXT NOT NULL,
   estado TEXT NOT NULL, nota TEXT NOT NULL DEFAULT '', version TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS tiempos(visita TEXT PRIMARY KEY, persona INTEGER NOT NULL, nivel TEXT NOT NULL, evaluacion INTEGER,
+  segundos INTEGER NOT NULL, creada TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS i_hallazgos ON hallazgos(nivel,estado);
 CREATE INDEX IF NOT EXISTS i_capturas ON capturas(hallazgo);
 '''
@@ -351,9 +353,14 @@ def paquete(b, nivel):
             c['archivo'] = archivos[c['id']]
     hs.sort(key=lambda h: (ORDEN.get(h['datos']['gravedad'], 9), h['id']))
     return dict(nivel=n['id'], numero=n['numero'], nombre=n['nombre'], pagina=n['pagina'], modulos=n['modulos'], version_publicada=version_actual(),
-                evaluaciones=[dict(id=e['id'], persona=nombres[e['persona']], ronda=e['ronda'], completada=e['completada'], version=e['version'],
+                evaluaciones=[dict(id=e['id'], persona=nombres[e['persona']], ronda=e['ronda'], completada=e['completada'], version=e['version'], segundos=tiempo(b, e),
                                    **{k: v for k, v in json.loads(e['datos']).items() if k != 'notas'}) for e in evs],
                 criterios=crit, hallazgos=hs)
+
+
+def duracion(e):
+    s, m = e['segundos'], e['partida']['minutos']
+    return ' Jugó %d min %02d s, sin pausas.' % divmod(s, 60) if s else ' Dijo que tardó %s minutos.' % m if m else ''
 
 
 def informe(p, solo=None, raiz=''):
@@ -366,7 +373,7 @@ def informe(p, solo=None, raiz=''):
         q, c = e['partida'], e['cierre']
         L.append('- E-%d de %s, ronda %d, versión %s. Nota general %s de 5. %s, %s. %s%s' % (
             e['id'], e['persona'], e['ronda'], e['version'] or 'sin dato', c['nota'], q['mando'], q['dificultad'] or 'sin dificultad',
-            {'si': 'Terminó la misión.', 'no': 'No la terminó: «%s».' % q['motivo']}.get(q['termino'], ''), (' Equipo: ' + q['equipo'] + '.') if q['equipo'] else ''))
+            {'si': 'Terminó la misión.', 'no': 'No la terminó: «%s».' % q['motivo']}.get(q['termino'], '') + duracion(e), (' Equipo: ' + q['equipo'] + '.') if q['equipo'] else ''))
         for k, t in (('mejor', 'Lo mejor'), ('peor', 'Lo peor'), ('cambio', 'Cambiaría primero')):
             if c[k]:
                 L.append('  - %s: «%s»' % (t, c[k]))
@@ -636,13 +643,22 @@ def entrar(r, b, d, q):
     return nueva_sesion(r, b, p['id'])
 
 
+def tiempo(b, e):
+    """Segundos jugados que midió el juego para esta evaluación, sin pausas."""
+    if e['estado'] == 'completada':
+        c, v = 'evaluacion=?', (e['id'],)
+    else:
+        c, v = 'evaluacion IS NULL AND persona=? AND nivel=? AND (?=1 OR creada>=?)', (e['persona'], e['nivel'], e['ronda'], e['creada'])
+    return b.execute('SELECT COALESCE(SUM(segundos),0) FROM tiempos WHERE ' + c, v).fetchone()[0]
+
+
 def resumen(e, b):
     d = json.loads(e['datos'])
     total = 4 + len(NIVELES[e['nivel']]['zonas']) + len(criterios(e['nivel']))
     hs = b.execute('SELECT * FROM hallazgos WHERE evaluacion=?', (e['id'],)).fetchall()
     limpio = limpiar_evaluacion(e['nivel'], d)
     f = [x for x in faltantes(e['nivel'], limpio, hs) if x['seccion'] != 'problemas']
-    return dict(id=e['id'], nivel=e['nivel'], ronda=e['ronda'], estado=e['estado'], completada=e['completada'], actualizada=e['actualizada'],
+    return dict(id=e['id'], nivel=e['nivel'], ronda=e['ronda'], estado=e['estado'], completada=e['completada'], actualizada=e['actualizada'], segundos=tiempo(b, e),
                 avance=100 if e['estado'] == 'completada' else max(0, min(99, round(100 * (1 - len(f) / total)))) if d else 0)
 
 
@@ -712,6 +728,8 @@ def completar(r, b, d, q, i):
                       (e['id'], p['id'], nivel, json.dumps(h, ensure_ascii=False), v, t, t, 'nota-%d-%s' % (e['id'], c['id'])))
     for h in b.execute("SELECT id FROM hallazgos WHERE evaluacion=? AND estado='borrador'", (e['id'],)).fetchall():
         anotar(b, h['id'], p['nombre'], 'enviado')
+    b.execute('UPDATE tiempos SET evaluacion=? WHERE evaluacion IS NULL AND persona=? AND nivel=?' + ('' if e['ronda'] == 1 else ' AND creada>=?'),
+              (e['id'], p['id'], nivel) + (() if e['ronda'] == 1 else (e['creada'],)))
     b.execute("UPDATE evaluaciones SET estado='completada',completada=?,actualizada=?,version=? WHERE id=?", (t, t, v, e['id']))
     b.commit()
     entregar(b, nivel, 'E%d' % e['id'])
@@ -854,6 +872,17 @@ def juego_captura(r, b, d, q):
     return dict(ok=True, total=b.execute('SELECT COUNT(DISTINCT grupo) FROM capturas WHERE persona=? AND nivel=? AND hallazgo IS NULL AND grupo IS NOT NULL', (p['id'], nivel)).fetchone()[0])
 
 
+def juego_tiempo(r, b, d, q):
+    p = r.quien(b)
+    nivel, v, s = nivel_ok(d.get('nivel')), d.get('visita'), d.get('segundos')
+    if not isinstance(v, str) or not re.fullmatch(r'[0-9a-f]{24}', v) or not isinstance(s, int) or isinstance(s, bool) or not 0 <= s <= 86400:
+        raise Aviso('No se entendió lo enviado.')
+    # Llega el total de la visita: repetirlo o recibirlo desordenado no suma dos veces.
+    b.execute('''INSERT INTO tiempos(visita,persona,nivel,segundos,creada) VALUES(?,?,?,?,?) ON CONFLICT(visita) DO UPDATE
+                 SET segundos=MAX(segundos,excluded.segundos) WHERE persona=excluded.persona AND nivel=excluded.nivel AND evaluacion IS NULL''', (v, p['id'], nivel, s, ahora()))
+    return dict(ok=True)
+
+
 # Coordinación
 def coord(r, b):
     p = r.quien(b)
@@ -959,7 +988,7 @@ RUTAS = [(m, re.compile(p), f) for m, p, f in [
     ('POST', '/api/hallazgos', crear_hallazgo), ('PUT', '/api/hallazgos/' + N, editar_hallazgo), ('DELETE', '/api/hallazgos/' + N, borrar_hallazgo),
     ('POST', '/api/hallazgos/' + N + '/verificar', verificar), ('POST', '/api/hallazgos/' + N + '/responder', responder),
     ('POST', '/api/captura', subir), ('DELETE', '/api/captura/([0-9a-f]{20})', borrar_captura), ('GET', '/captura/([0-9a-f]{20})', captura),
-    ('GET', '/api/juego/estado', juego_estado), ('POST', '/api/juego/captura', juego_captura),
+    ('GET', '/api/juego/estado', juego_estado), ('POST', '/api/juego/captura', juego_captura), ('POST', '/api/juego/tiempo', juego_tiempo),
     ('GET', '/api/coordinacion', coordinacion), ('GET', '/api/coordinacion/exportar', exportar), ('POST', '/api/coordinacion/hallazgos/' + N, coord_hallazgo),
     ('GET', '/api/servicio/pendientes', pendientes), ('GET', '/api/servicio/paquete/([a-z0-9]+)', serv_paquete), ('POST', '/api/servicio/hallazgos/' + N, serv_hallazgo)]]
 

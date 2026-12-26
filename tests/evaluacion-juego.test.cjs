@@ -34,3 +34,10 @@ test('el resumen de la partida es corto, sin imágenes, funciones ni ciclos',()=
  assert.equal(out.x,1.23);assert.equal(out.name.length,80);assert.equal(out.enemies.total,40);assert.equal(out.enemies.primeros.length,6);assert.equal(out.enemies.primeros[0].x,.12);assert.equal(out.enemies.primeros[0].go,undefined);assert.deepEqual(out.seen,['a']);
  assert.ok(text.length<4000,text.length);
 });
+test('el tiempo de juego deja fuera las pausas y los saltos',()=>{
+ const w=Evaluation.stopwatch();
+ for(let t=0;t<=10000;t+=250)w.tick(t,true);assert.equal(w.seconds,10);
+ for(let t=10250;t<=40000;t+=250)w.tick(t,false);assert.equal(w.seconds,10,'en pausa no suma');
+ w.tick(40250,true);for(let t=40500;t<=45250;t+=250)w.tick(t,true);assert.equal(w.seconds,15);
+ w.tick(900000,true);assert.equal(w.seconds,16,'el equipo suspendido no cuenta como juego');
+});

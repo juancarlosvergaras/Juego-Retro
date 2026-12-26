@@ -26,6 +26,11 @@
   for(const key of Object.keys(value)){let v;try{v=digest(value[key],depth-1);}catch{continue;}if(v!==undefined&&!(typeof v==='object'&&v&&!Object.keys(v).length)){out[key]=v;if(++n>=most)break;}}
   return out;
  }
+ // Tiempo jugado: solo suma entre dos momentos seguidos de juego, así que una pausa o un salto no cuentan.
+ function stopwatch(){
+  let last=0,on=false,total=0;
+  return{tick(now,playing){if(on&&playing)total+=Math.min(1000,Math.max(0,now-last));last=now;on=playing;return total;},get seconds(){return Math.floor(total/1000);}};
+ }
  // Equipo que un jugador llevaría al llegar a esta misión: formas de las anteriores y mejoras exigidas.
  function equip(store,id,P=root.ArcadeProgression){
   const profile=P.load(store),level=Number(id.slice(1))||({quimera:6,fuga:5,tren:9,puerto:10})[id]||1;
@@ -72,6 +77,17 @@
    try{slot.c.getContext('2d').drawImage(target,0,0,w,h);slot.t=Date.now();ring.push(slot);}catch{}
   }
   root.requestAnimationFrame(watch);
+  // Se cuenta la misión con sus escenas de historia. No cuentan la pausa, los menús, la carga, los
+  // resultados ni el rato con otra ventana delante.
+  const shown=sel=>[...doc.querySelectorAll(sel)].some(e=>e.getClientRects().length&&root.getComputedStyle(e).visibility!=='hidden');
+  const playing=()=>!doc.hidden&&doc.hasFocus()&&!shown('#level-loading,#main-menu,#mission-results,.controls-dialog,.overlay .overlay-panel')&&(!root.__game?.paused||shown('.story-cinema'));
+  const watchTime=stopwatch(),visit=[...root.crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');let sent=0,due=0;
+  function sendTime(){
+   const s=watchTime.seconds;if(s<=sent)return;const before=sent;sent=s;due=Date.now()+15000;
+   root.fetch(server+'/api/juego/tiempo',{method:'POST',credentials:'include',keepalive:true,headers:{'Content-Type':'application/json','X-Evaluacion':'1'},body:JSON.stringify({nivel:level,visita:visit,segundos:s})}).then(r=>{if(!r.ok)sent=before;}).catch(()=>{sent=before;});
+  }
+  root.setInterval(()=>{const now=playing();watchTime.tick(root.performance.now(),now);if(Date.now()>=due||!now)sendTime();},250);
+  root.addEventListener('pagehide',sendTime);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)sendTime();});
   function sheet(now){
    if(ring.length<2)return null;
    const {width:w,height:h}=ring[ring.length-1].c,cols=w>h?5:8,rows=Math.ceil(ring.length/cols),out=doc.createElement('canvas'),c=out.getContext('2d');out.width=w*cols;out.height=rows*(h+20);
@@ -122,8 +138,8 @@
    root.fetch(server+'/api/juego/estado',{credentials:'include'}).then(r=>r.json()).then(d=>{if(!d.persona)say('Entra en la evaluación para guardar capturas','mal');}).catch(()=>say('No hay conexión con la evaluación','mal'));
   }
   mount();
-  return{report,context:()=>context(Date.now()),level};
+  return{report,context:()=>context(Date.now()),level,playing,time:watchTime};
  }
- const active=!!root.document&&turnedOn(),api={active,storage:store=>active&&store?isolated(store):store,equip,digest,pages,isolated};
+ const active=!!root.document&&turnedOn(),api={active,storage:store=>active&&store?isolated(store):store,equip,digest,pages,isolated,stopwatch};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeEvaluation=api;if(active)Object.assign(api,install());}
 })(typeof window!=='undefined'?window:globalThis);

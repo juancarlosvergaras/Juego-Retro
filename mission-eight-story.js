@@ -19,6 +19,9 @@
     {id:'traffic',who:VEGA,text:'¡Cuidado en los cruces! Ese tráfico no frena: espera la señal o salta los carros.',when:c=>c.traffic,until:up(2)},
     {id:'soldiers',who:VEGA,text:'Soldados en la avenida. Los granaderos tiran por encima de las barricadas.',when:c=>c.soldiers>0,until:up(2)},
     {id:'police',who:CAP,text:'Policías tras una barricada. Por una vez, no me apuntan a mí.',when:c=>c.policeNear,until:up(2)},
+    {id:'drone',who:VEGA,text:'Drones de asalto. Te marcan con un láser rojo: cuando se quede quieto, muévete.',when:c=>c.drone,until:up(2)},
+    {id:'truck',who:VEGA,text:'¡Un blindado cierra la avenida! Sal de las marcas y salta cuando embista.',when:c=>c.truck,urgent:true,until:c=>c.truckDown||c.floor>=2},
+    {id:'truckDown',who:LEY,text:'Llevamos una semana delante de esa cosa. La plaza es toda tuya, cazador.',when:c=>c.truckDown,after:'truck',until:up(2)},
     {id:'joined',who:LEY,text:'¡Vamos contigo, cazador! A ese hombre le debemos unas esposas desde hace años.',when:c=>c.allies>0,until:up(2)},
     {id:'hurt',who:VEGA,text:'Estás sangrando. Hay botiquines en la acera: no pases de largo.',when:c=>c.hp<=3&&c.hp>0},
     {id:'offer',who:JEFE,text:'Cada lote que cazaste salió de mi bolsillo. Técnicamente, cazador, llevas años en mi nómina.',when:c=>c.floor===0&&c.x>3200,until:up(1)},
@@ -46,7 +49,7 @@
       {text:'Luego se ríe. «Esa no es la última que firmé. La última ya se cumple sola, y no la para nadie. Ni yo».'},
       {text:'Vega por radio. «Están cerrando la presa del delta. Cap, te espero en el muelle».'}];
   }
-  const config={briefing,beats,eyebrow:'MISIÓN 08 · NUEVA YORK · LA PLAZA DEL COMANDANTE',scenes:'eight',startLabel:'Entrar en Nueva York',ambient:/^(welcome|welcomeCap|traffic|soldiers|police|joined|hurt|offer|offerCap|midtown|seat|seatCap)$/,series:/^(offer|seat)/,
+  const config={briefing,beats,eyebrow:'MISIÓN 08 · NUEVA YORK · LA PLAZA DEL COMANDANTE',scenes:'eight',startLabel:'Entrar en Nueva York',ambient:/^(welcome|welcomeCap|traffic|soldiers|police|drone|truckDown|joined|hurt|offer|offerCap|midtown|seat|seatCap)$/,series:/^(offer|seat)/,
     finale:{label:'Nueva York · Rumbo al delta',theme:'nueva-york',script:finaleScript},
     epilogue:'El Titán de Acero se apaga en mitad de la plaza. El Comandante sale de la cabina con las manos en alto y la policía le pone las esposas que le debía.'};
   const api={briefing,beats,config,finale,finaleScript,mount:host=>root.ArcadeMissionOneStory?.mount(host,config)};

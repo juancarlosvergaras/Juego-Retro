@@ -32,8 +32,8 @@
     if(n.kind==='mallGiant'||n.kind==='alienBoss'||n.kind==='cityBoss')return false;
     if(n.kind==='mecha')return n.active&&(Math.abs(n.x-p.x)<64&&Math.abs(n.y-p.y)<145||n.waves.some(w=>Math.abs(w.x-p.x)<23&&p.y>n.y-24&&p.y<=n.y+8));
     if(n.kind==='bat')return Bat.contact(n,p);
-    // El escudero solo golpea al embestir (mall-watch.js).
-    if(n.kind==='squire')return false;
+    // El escudero (mall-watch.js) y el blindado (new-york-war.js) solo golpean al embestir.
+    if(n.kind==='squire'||n.kind==='armored')return false;
     if(n.kind==='zombie')return n.phase==='active'&&Math.abs(n.x-p.x)<24&&Math.abs(n.y-p.y)<38&&!platforms.some(s=>segmentHit(n.x,n.y-25,p.x-n.x,p.y-n.y,{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null);
     // A fighter can step inside a gunner's guard. Its shots still hit normally.
     if(p.form==='fighter'&&['rifle','turret','warden','jetSoldier','alien','alienElite','alienPilot','cityAssault','cityGrenadier'].includes(n.kind))return false;

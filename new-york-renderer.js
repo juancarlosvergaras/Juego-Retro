@@ -1,6 +1,7 @@
-(function(root){'use strict';const paths={"expansion": "assets/sprites/enemigos-expansion-v1.png", "zombieCast": "assets/sprites/zombi-disparo-direcciones-v1.png", "jetMk2": "assets/sprites/jetpack-mk2-v1.png", "zombieRun": "assets/sprites/zombi-carrera-v2.png", "shock": "assets/sprites/electrocucion-v1.png", "checkpointPc": "assets/sprites/checkpoint-pc-v1.png", "wolfJump": "assets/sprites/lobo-salto-carrera-v1.png", "formTransition": "assets/sprites/transformaciones-jugador-v4.png", "zombieIdle": "assets/sprites/zombi-soldado-reposo-v1.png", "zombieSoldier": "assets/sprites/zombi-soldado-v1.png", "zombieSoldierExtra": "assets/sprites/zombi-soldado-extra-v1.png", "zombiePlayer": "assets/sprites/zombi-electrico-v1.png", "zombieExtra": "assets/sprites/zombi-electrico-extra-v1.png", "wolfActions": "assets/sprites/lobo-reposo-patadas-v2.png", "wolfCombos": "assets/sprites/lobo-combos-v1.png", "wolfRam": "assets/sprites/lobo-cabezazo-v1.png", "ramHit": "assets/sprites/enemigos-embestida-v1.png", "wolfWalk": "assets/sprites/lobo-caminata-v2.png", "crouch": "assets/sprites/soldado-agachado-pasos-v1.png", "turret": "assets/sprites/enemigo-torreta-v1.png", "knife": "assets/sprites/enemigo-cuchillo-v1.png", "impact": "assets/sprites/explosion-impacto-v1.png", "wolfSprint": "assets/sprites/lobo-carrera-cuatro-patas-v1.png", "enemy": "assets/sprites/soldado-enemigo-v1.png", "melee": "assets/sprites/soldado-cuchillo-hacha-v1.png", "kicks": "assets/sprites/lobo-patadas-v1.png", "powerSheet": "assets/sprites/poderes-v1.png", "orbitalSheet": "assets/sprites/orbital-superrayo-v1.png", "soldier": "assets/sprites/soldado-v2.png", "climb": "assets/sprites/soldado-escalada-v2.png", "walk": "assets/sprites/soldado-pasos-v3.png", "slide": "assets/sprites/soldado-deslizamiento-v1.png", "wolf": "assets/sprites/soldado-lobo-v1.png", "wolfClimb": "assets/sprites/lobo-escalada-v1.png", "transformation": "assets/sprites/soldado-transformacion-v2.png", "city": "assets/worlds/mission-08/manhattan-v1.png", "midtown": "assets/worlds/mission-08/midtown-v1.png", "plaza": "assets/worlds/mission-08/plaza-final-v1.png", "nyProps": "assets/sprites/nueva-york-trafico-v1.png", "carDamage": "assets/sprites/ny-cruce-impactos.webp", "patrolDamage": "assets/sprites/ny-patrulla-impactos.webp", "streetCars": "assets/sprites/nueva-york-cruce-v2.webp", "nyTroops": "assets/sprites/nueva-york-policias-soldados-v1.png", "commander": "assets/sprites/comandante-nueva-york-v1.png", "robotBoss": "assets/sprites/titan-nueva-york-v1.png", "troopWalk": "assets/sprites/tropa-marcha-nueva-york.webp", "surrender": "assets/sprites/comandante-rendido-2.webp", "patrolRun": "assets/sprites/patrulla-marcha-4.webp", "viaduct": "assets/sprites/viaducto-metro-4.webp", "pylon": "assets/sprites/pilono-plaza.webp", "streetSigns": "assets/sprites/letreros-calle-2.webp", "heli": "assets/sprites/helicoptero-piezas-v1.webp"};function create(images){let ctx,player,stats,mode,state;
+(function(root){'use strict';const paths={"scaffold":"assets/worlds/mission-08/andamio.webp","street":"assets/sprites/calle-objetos.webp","drone":"assets/sprites/dron-asalto.webp","truck":"assets/sprites/blindado.webp","truckGun":"assets/sprites/blindado-torre.webp","rubble":"assets/sprites/escombros-calle.webp","expansion": "assets/sprites/enemigos-expansion-v1.png", "zombieCast": "assets/sprites/zombi-disparo-direcciones-v1.png", "jetMk2": "assets/sprites/jetpack-mk2-v1.png", "zombieRun": "assets/sprites/zombi-carrera-v2.png", "shock": "assets/sprites/electrocucion-v1.png", "checkpointPc": "assets/sprites/checkpoint-pc-v1.png", "wolfJump": "assets/sprites/lobo-salto-carrera-v1.png", "formTransition": "assets/sprites/transformaciones-jugador-v4.png", "zombieIdle": "assets/sprites/zombi-soldado-reposo-v1.png", "zombieSoldier": "assets/sprites/zombi-soldado-v1.png", "zombieSoldierExtra": "assets/sprites/zombi-soldado-extra-v1.png", "zombiePlayer": "assets/sprites/zombi-electrico-v1.png", "zombieExtra": "assets/sprites/zombi-electrico-extra-v1.png", "wolfActions": "assets/sprites/lobo-reposo-patadas-v2.png", "wolfCombos": "assets/sprites/lobo-combos-v1.png", "wolfRam": "assets/sprites/lobo-cabezazo-v1.png", "ramHit": "assets/sprites/enemigos-embestida-v1.png", "wolfWalk": "assets/sprites/lobo-caminata-v2.png", "crouch": "assets/sprites/soldado-agachado-pasos-v1.png", "turret": "assets/sprites/enemigo-torreta-v1.png", "knife": "assets/sprites/enemigo-cuchillo-v1.png", "impact": "assets/sprites/explosion-impacto-v1.png", "wolfSprint": "assets/sprites/lobo-carrera-cuatro-patas-v1.png", "enemy": "assets/sprites/soldado-enemigo-v1.png", "melee": "assets/sprites/soldado-cuchillo-hacha-v1.png", "kicks": "assets/sprites/lobo-patadas-v1.png", "powerSheet": "assets/sprites/poderes-v1.png", "orbitalSheet": "assets/sprites/orbital-superrayo-v1.png", "soldier": "assets/sprites/soldado-v2.png", "climb": "assets/sprites/soldado-escalada-v2.png", "walk": "assets/sprites/soldado-pasos-v3.png", "slide": "assets/sprites/soldado-deslizamiento-v1.png", "wolf": "assets/sprites/soldado-lobo-v1.png", "wolfClimb": "assets/sprites/lobo-escalada-v1.png", "transformation": "assets/sprites/soldado-transformacion-v2.png", "city": "assets/worlds/mission-08/manhattan-v1.png", "midtown": "assets/worlds/mission-08/midtown-v1.png", "plaza": "assets/worlds/mission-08/plaza-final-v1.png", "nyProps": "assets/sprites/nueva-york-trafico-v1.png", "carDamage": "assets/sprites/ny-cruce-impactos.webp", "patrolDamage": "assets/sprites/ny-patrulla-impactos.webp", "streetCars": "assets/sprites/nueva-york-cruce-v2.webp", "nyTroops": "assets/sprites/nueva-york-policias-soldados-v1.png", "commander": "assets/sprites/comandante-nueva-york-v1.png", "robotBoss": "assets/sprites/titan-nueva-york-v1.png", "troopWalk": "assets/sprites/tropa-marcha-nueva-york.webp", "surrender": "assets/sprites/comandante-rendido-2.webp", "patrolRun": "assets/sprites/patrulla-marcha-4.webp", "viaduct": "assets/sprites/viaducto-metro-4.webp", "pylon": "assets/sprites/pilono-plaza.webp", "streetSigns": "assets/sprites/letreros-calle-2.webp", "heli": "assets/sprites/helicoptero-piezas-v1.webp"};function create(images){let ctx,player,stats,mode,state;
   const World=root.ArcadeNewYorkWorld,Stage=root.ArcadeNewYorkStage,Cars=root.ArcadeWreckedCars,Kit=root.ArcadeMissionKit,{INTRO,FLOOR}=Stage;
   const props={3:[1089,140,341,154],5:[395,536,330,119]},troops=ArcadeAdvancedForms.atlas(images.nyTroops,4,4),commander=ArcadeAdvancedForms.atlas(images.commander,4,4),robot=ArcadeAdvancedForms.atlas(images.robotBoss,4,4,{y:[0,.25,.5,756/1024,1],x:{1:[0,.25,.48,.75,1]}});
+  const fx=root.ArcadeNewYorkFx.create(images);
   const hunter=(c,powers)=>Kit.drawShooter(c,player,mode,stats,images,powers||{},state.geometry.platforms);
   function art(c,img,frames,index,x,y,k,flip=false,anchor=false,hit=0){const f=frames[index];c.save();c.translate(Math.round(x),Math.round(y));c.scale(flip?-1:1,1);root.ArcadeImpact.hitSprite(c,hit,img,...f,Math.round(anchor?(f[0]-(index%4+.5)*img.width/4)*k:-f[2]*k/2),-Math.round(f[3]*k),Math.round(f[2]*k),Math.round(f[3]*k));c.restore();}
   const trafficFrames=[[209,125,416,397],[813,125,422,397],[199,635,434,361],[807,635,436,361]];
@@ -65,7 +66,7 @@
    c.restore();
   }
   function background(c,floor,camera){
-   const img=[images.city,images.midtown,images.plaza][floor];
+   const img=fx.backdrop(floor);
    if(floor===2){const height=Math.round(img.height*960/img.width);c.drawImage(img,-Math.round(camera),FLOOR-Math.round(893*height/1024),960,height);return;}
    const {width,height,top,origin}=World.panorama(floor),left=Math.round(camera),first=Math.floor((left-origin)/width),last=Math.floor((left+960-origin)/width);
    for(let i=first;i<=last;i++)c.drawImage(img,origin+i*width-left,top,width,height);
@@ -88,6 +89,7 @@
    c.drawImage(images.troopWalk,Math.floor(n.march||0)%8*192,row*128,192,128,-Math.round(192*k),-Math.round(252*k),Math.round(384*k),Math.round(256*k));c.restore();
   }
   function troop(c,n,ally=false,still=false){
+   if(n.kind==='drone'||n.kind==='armored'){fx[n.kind==='drone'?'drone':'truck'](c,n,state.time);if(n.kind==='drone'&&n.hp>0&&!still)Kit.enemyBar(c,n,46);return;}
    const down=n.hp<=0;if(down&&n.death<=0)return;
    if(!ally&&!RANK[n.kind]){
     if(ArcadeEnemySpecialists.drawRam(c,n,images.ramHit))return;
@@ -188,13 +190,14 @@
     }
     for(let x=358;x<World.widths[floor]-300;x+=1680)if(visible(x))decor?.draw(c,'steam',time,x,445,48,.92,x%8);
    }
-   seams(c,floor,left,time);
+   fx.war(c,s,left,time);seams(c,floor,left,time);
    if(floor<2){
     const sign=World.widths[floor]-330;if(visible(sign)&&images.streetSigns)c.drawImage(images.streetSigns,112*floor,0,112,108,sign-56,s.geometry.curb-104,112,108);
     for(const car of s.traffic)if(visible(car.center))crossing(c,car,floor);
     for(const car of s.parked)if(visible(car.x))parkedPatrol(c,car,time);
     for(const barrier of s.barriers)if(visible(barrier.x))barricade(c,barrier);
     for(const car of s.traffic)if(!car.front)vehicle(c,car,left);
+    fx.props(c,s,left,time);fx.water(c,s,time);fx.drops(c,s,player,time);
     if(s.activePickup&&!still)ArcadePickupRenderer.draw(c,s.activePickup,time,player);
     const stations=World.checkpoints.map(x=>({id:x,x,y:FLOOR,inside:false}));ArcadeCheckpoints.draw(c,{stations,active:s.checkpointX,visited:new Set(stations.filter(v=>v.x<=s.checkpointX).map(v=>v.id)),flash:0},false,time,{left,right:left+960,top:-240,bottom:540});
    }else boss(c,s);
@@ -264,15 +267,19 @@
    if(scene){
     player=calm(p,s);mode={};
     if(s.ending>=0)closing(c,s,powers);else if(crossing)passage(c,s,powers);else arrival(c,s,powers);
+    // La penumbra de la partida entra y sale con la escena, sin salto de brillo.
+    const dusk=Math.max(0,Math.min(1,s.ending>=0?1-s.ending/1.2:crossing?1:(s.intro-INTRO+1.6)/1.6));if(dusk>0){c.globalAlpha=.13*dusk;c.fillStyle='#060a18';c.fillRect(0,0,960,540);c.globalAlpha=1;}
     c.restore();return;
    }
    const x=s.camera.x;district(c,s,x);c.save();c.translate(-Math.round(x),0);
-   if(s.floor===2&&s.boss.active)warning(c,s,p);
+   if(s.floor===2&&s.boss.active)warning(c,s,p);fx.warnings(c,s,p,s.time);
    hunter(c,powers);c.restore();front(c,s,x);c.save();c.translate(-Math.round(x),0);
    ArcadeMissionCombat.draw(c,e,powers,p,{left:x,right:x+960,top:0,bottom:540});root.ArcadePowerFx?.draw(c,powers,p,e);
    hazards(c,s);
    for(const d of s.debris)ArcadeBossAttackSprites.draw(c,'blast',d.age,d.x,d.y,140,110,{ground:true,duration:1,loop:false});
-   c.restore();c.restore();
+   c.restore();fx.ash(c,x,s.time);fx.light(c,s,p,e,powers,false);
+   if(World.atExit(s,p)){c.save();c.translate(-Math.round(x),0);root.ArcadeKeyPrompt?.draw(c,p,s.time,s.floor?'A LA PLAZA':'SEGUIR');c.restore();}
+   c.restore();
   }
   // Lo que va por encima del encuadre: franjas de cine y fundido de la salida.
   function overlay(c,s,p){

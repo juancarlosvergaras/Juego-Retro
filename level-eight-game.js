@@ -89,6 +89,7 @@
   story.update({playing,floor:s.floor,x:p.x,hp:e.hp,
    traffic:street&&s.traffic.some(car=>car.warn&&Math.abs(p.x-car.center)<420),
    soldiers:street?s.enemies.filter(n=>n.hp>0&&Math.abs(n.x-p.x)<480).length:0,
+   drone:playing&&s.enemies.some(n=>n.kind==='drone'&&n.hp>0),truck:street&&s.enemies.some(n=>n.kind==='armored'&&n.hp>0),truckDown:street&&s.awarded.has('ny-truck'),
    policeNear:street&&s.allies.some(a=>!a.joined&&Math.abs(a.x-p.x)<420),allies:s.recruited.size,
    bossActive:plaza&&b.active&&b.stage===1&&!b.invulnerable&&b.phase!=='arrival',retreat:plaza&&!!b.invulnerable,
    titan:plaza&&b.stage===2&&b.phase!=='robotArrival',titanHalf:plaza&&b.stage===2&&b.hp>0&&b.hp<=b.maxHp/2,
@@ -135,6 +136,12 @@
    if(ev.type==='streetSound'){const pos=ArcadeSoundEvents.spatial({x:ev.x,y:p.y},p);audio.play(ev.name,{...pos,gain:pos.gain*(ev.gain??1)});}
    if(ev.type==='collapseSound')audio.play(ev.name,{gain:ev.gain,pan:.12});
    if(ev.type==='trafficHorn')audio.play('carHorn',{gain:.48,pan:Math.max(-1,Math.min(1,(ev.x-p.x)/240))});if(ev.type==='phase'){notify(ev.text);save();if(ev.titan){presentation?.phase('FASE 2 · TITÁN DE ACERO','El asiento era para el lote 09');shake(.8);}}
+   if(ev.type==='crack')audio.play(ev.kind==='cart'?'coverHit':'armorImpact',{gain:.3});
+   if(ev.type==='shatter'){audio.play({gas:'explosion',hydrant:'splash',cart:'coverBreak'}[ev.kind],{gain:.45});if(ev.kind==='gas')shake(.35);if(ev.kind==='hydrant'&&!staged.jet){staged.jet=true;notify('Agua a presión · Súbete al chorro para llegar al andamio');}}
+   if(ev.type==='jet')audio.play('splash',{gain:.4});if(ev.type==='crash')audio.play('explosion',{gain:.3});
+   if(ev.type==='drone'){audio.play('uiMove',{gain:.4});if(!staged.drone){staged.drone=true;notify('Dron de asalto · Muévete cuando el láser se quede fijo');}}
+   if(ev.type==='swarm'){audio.play('drone',{gain:.4});notify('El Titán suelta drones');}
+   if(ev.type==='truck'){if(ev.act==='enter'){presentation?.intro('EL BLINDADO','Subjefe · Cierra la avenida hacia la plaza');audio.play('carHorn',{gain:.5,pan:.6});}if(ev.act==='ram')audio.play('brake',{gain:.4});if(ev.act==='bash'){audio.play('coverHit',{gain:.6});shake(.5);}if(ev.act==='burst'){audio.play('explosion',{gain:.4});shake(.25);}if(ev.act==='down'){presentation?.defeat('EL BLINDADO CAE','La avenida queda libre');audio.play('steelTear',{gain:.6});}}
    if(ev.type==='boss'){presentation?.intro('EL COMANDANTE','Firmó cada contrato · Quiere vivo al último');audio.play('distant',{gain:.4});}
    if(ev.type==='rage'){presentation?.phase('EL TITÁN PIERDE BLINDAJE','El Comandante ya no guarda distancia');audio.play('steelTear',{gain:.6});shake(.6);}
    if(ev.type==='points'){score.total+=ev.amount;ArcadeProgression.credit(profile,ev.amount);notify(ev.text+' · +'+ev.amount);save();}if(ev.type==='checkpoint'){if(!ev.keepPowers){powers.beams=[];powers.drones=[];powers.turrets=[];powers.effects=[];}notify(ev.text);audio.play('pickup',{gain:.5});save();}if(ev.type==='pickup'){notify(ev.text);save();}if(ev.type==='ending'){pointer?.release();presentation?.defeat('EL TITÁN HA CAÍDO','El Comandante se queda sin su última pieza');powers.beams=[];powers.drones=[];powers.turrets=[];powers.effects=[];audio.loop('jetpack',0);audio.loop('flame',0);save();}if(ev.type==='complete')finish();}
@@ -142,21 +149,31 @@
   queue.clear();queuedAim=null;if(e.dead){p.jetpack=false;pause();return;}age+=dt;if(age>2){age=0;save();}
  }
  // Lo que los indicadores comunes necesitan saber de esta misión.
- function combatView(){const b=s.boss,plaza=s.floor===2;return{player:p,encounter:e,enemies:plaza?[]:s.enemies,bosses:plaza&&b.active&&!b.invulnerable&&b.phase!=='arrival'&&b.phase!=='robotArrival'?[{unit:b,name:b.stage===1?'El Comandante':'Titán de Acero'}]:[]};}
+ function combatView(){const b=s.boss,plaza=s.floor===2;const van=s.enemies.find(n=>n.kind==='armored'&&n.hp>0&&n.state!=='enter');return{player:p,encounter:e,enemies:s.enemies.filter(n=>n.kind!=='armored'),bosses:van?[{unit:van,name:'Blindado del Consorcio'}]:plaza&&b.active&&!b.invulnerable&&b.phase!=='arrival'&&b.phase!=='robotArrival'?[{unit:b,name:b.stage===1?'El Comandante':'Titán de Acero'}]:[]};}
  function missionProgress(){
   if(s.intro<City.INTRO||s.ending>=0||e.dead)return null;
   // Las dos avenidas son dos tercios del camino; el Comandante y el Titán ocupan el final de la barra.
   const b=s.boss,plaza=s.floor===2,at=[0,.36,.7,1],left=1-b.hp/b.maxHp,part=plaza?b.stage===1?left*.35:.35+left*.65:Math.max(0,Math.min(1,p.x/(City.widths[s.floor]-260)));
   return{axis:'x',value:at[s.floor]+(at[s.floor+1]-at[s.floor])*part,label:['MANHATTAN','MIDTOWN','LA PLAZA'][s.floor],
-   objective:plaza?!b.active?'Entra en la plaza':b.invulnerable?'El Comandante sube al Titán':b.stage===1?'Derriba al Comandante':b.rage?'Remata al Titán: perdió blindaje':'Derriba al Titán de Acero':s.travel>=0?'Cruza al siguiente distrito':s.floor?'Llega a la plaza del Comandante':'Cruza la avenida hasta Midtown',
-   marks:[1,2].map(i=>({at:at[i],icon:'flag',done:s.floor>=i})).concat({at:.985,icon:'skull',done:b.stage===2&&b.hp<=0})};
+   objective:plaza?!b.active?'Entra en la plaza':b.invulnerable?'El Comandante sube al Titán':b.stage===1?'Derriba al Comandante':b.rage?'Remata al Titán: perdió blindaje':'Derriba al Titán de Acero':s.travel>=0?'Cruza al siguiente distrito':s.floor?s.enemies.some(n=>n.kind==='armored'&&n.hp>0)?'Destruye el blindado':'Llega a la plaza del Comandante':'Cruza la avenida hasta Midtown',
+   marks:[1,2].map(i=>({at:at[i],icon:'flag',done:s.floor>=i})).concat({at:.64,icon:'skull',done:s.awarded.has('ny-truck')},{at:.985,icon:'skull',done:b.stage===2&&b.hp<=0})};
  }
  const acting=()=>started&&s.intro>=City.INTRO&&s.travel<0&&s.ending<0&&!e.dead;
+ // Letrero de avance: al entrar en cada distrito y cuando alguien se queda parado sin saber adónde ir.
+ let goAge=-1,goX=0,goFloor=-1,still=0;
+ function drawGo(dt){
+  if(!acting()||s.floor>1||ArcadeNewYorkWorld.atExit(s,p)){goAge=-1;still=0;return;}
+  if(goFloor!==s.floor){goFloor=s.floor;goAge=0;goX=p.x;}
+  if(Math.abs(p.x-goX)>60){goX=p.x;still=0;}else still+=dt;if(still>7&&goAge<0)goAge=0;
+  // Con una amenaza delante no se invita a avanzar.
+  if(goAge<0||s.enemies.some(n=>n.hp>0&&Math.abs(n.x-p.x)<360))return;goAge+=dt;if(goAge>4&&still<7){goAge=-1;return;}
+  window.ArcadeGoSign?.draw(ctx,{word:'GO',dir:1,age:goAge,width:960,y:196});
+ }
  function drawIndicators(){if(!acting())return;const v=lens();indicators?.draw(ctx,{...combatView(),camera:{x:s.camera.x+v.x,y:s.camera.y+v.y},zoom:v.zoom,pointer:pointer?.cursor||null});}
  function showIndicators(){indicators?.panels({player:p,encounter:e});indicators?.progress(missionProgress());}
  const hints={arrival:'El Comandante te espera junto al robot.',rifleWarn:'Ráfaga · Salta o sal de la línea.',rifle:'Ráfaga · Salta o sal de la línea.',grenadeWarn:'Granada · Sal de la marca.',grenade:'Granada · Sal de la marca.',slideWarn:'Barrida · Salta por encima.',slide:'Barrida · Salta por encima.',retreat:'El Comandante corre hacia el robot.',climb:'Está subiendo al robot.',cockpit:'La cabina se cierra.',robotArrival:'El Titán de Acero despierta.',gatlingWarn:'Ametralladora · Cambia de altura.',gatling:'Ametralladora · Cambia de altura.',missileWarn:'Misiles · Sal de las marcas.',missile:'Misiles · Sal de las marcas.',stompWarn:'Pisotón · Salta las ondas.',stomp:'Pisotón · Salta las ondas.',sweepWarn:'Barrido · Sal de la zona marcada.',sweep:'Barrido · Sal de la zona marcada.',recover:'Recarga: es el momento de atacar.'};
  function ui(){const cinematic=s.intro<City.INTRO||s.travel>=0||s.ending>=0;document.querySelector('.viewport').classList.toggle('road-cinematic',cinematic);hud.update(locked());dock();wheel.update(p.form,true,locked(),p.zombieUnlocked,p.formCooldown,p.robotUnlocked,p.tankUnlocked,p.fighterUnlocked,p.heroUnlocked);
-  $('stars-two').textContent='★ '+s.stars.size+' / 4';$('region-two').textContent=ArcadeNewYorkWorld.names[s.floor];$('route-two').max=3;$('route-two').value=s.ending>=0?3:s.floor+(s.floor===2?s.boss.stage===1?.35*(1-s.boss.hp/s.boss.maxHp):.35+.65*(1-s.boss.hp/s.boss.maxHp):p.x/ArcadeNewYorkWorld.widths[s.floor]);$('distance-two').textContent=s.floor===2?'PLAZA FINAL':'SECTOR '+(s.floor+1)+' / 3';const stairs=ArcadeNewYorkWorld.atExit(s,p);const button=$('mall-interact');button.hidden=locked()||!stairs;button.textContent=s.floor===0?'↑ Hacia Midtown':'↑ Entrar a la plaza';$('context-two').textContent=noticeAge>0?notice:stairs?'↑ Avanza al siguiente distrito':s.floor===2?s.boss.active&&hints[s.boss.phase]||'La plaza está en silencio. Alguien espera junto al robot.':s.traffic.some(car=>car.warn&&Math.abs(p.x-car.center)<300)?'Viene un carro · Espera la señal o salta':s.allies.some(a=>!a.joined&&a.hp>0&&Math.abs(a.x-p.x)<420)?'Un agente resiste · Llega hasta su puesto':'Avanza por la avenida →';$('state').textContent=ArcadeZombieForm.label(p.form);$('hook-status').textContent=p.form==='soldier'?'E · GANCHO / F · JETPACK':'T · CAMBIAR FORMA';$('boss-hud').hidden=!s.boss.active||s.ending>=0;$('boss-title').textContent=s.boss.invulnerable?'TRANSICIÓN · ABORDANDO EL ROBOT':s.boss.stage===1?'JEFE · EL COMANDANTE':'JEFE · TITÁN DE ACERO';$('boss-value').textContent=Math.ceil(s.boss.hp)+' / '+Math.ceil(s.boss.maxHp);$('boss-fill').style.width=100*s.boss.hp/s.boss.maxHp+'%';const bar=$('boss-fill').parentElement;bar.setAttribute('aria-label',s.boss.stage===1?'Vida del Comandante':'Vida del Titán de Acero');bar.setAttribute('aria-valuemax',s.boss.maxHp);bar.setAttribute('aria-valuenow',s.boss.hp);
+  $('stars-two').textContent='★ '+s.stars.size+' / 4';$('region-two').textContent=ArcadeNewYorkWorld.names[s.floor];$('route-two').max=3;$('route-two').value=s.ending>=0?3:s.floor+(s.floor===2?s.boss.stage===1?.35*(1-s.boss.hp/s.boss.maxHp):.35+.65*(1-s.boss.hp/s.boss.maxHp):p.x/ArcadeNewYorkWorld.widths[s.floor]);$('distance-two').textContent=s.floor===2?'PLAZA FINAL':'SECTOR '+(s.floor+1)+' / 3';const stairs=ArcadeNewYorkWorld.atExit(s,p);const button=$('mall-interact');button.hidden=locked()||!stairs;button.textContent=s.floor===0?'↑ Hacia Midtown':'↑ Entrar a la plaza';$('context-two').textContent=noticeAge>0?notice:stairs?'↑ Avanza al siguiente distrito':s.floor===2?s.boss.active&&hints[s.boss.phase]||'La plaza está en silencio. Alguien espera junto al robot.':s.enemies.some(n=>n.kind==='armored'&&n.hp>0)?({gunWarn:'Ametralladora · Salta o agáchate.',gun:'Ametralladora · Salta o agáchate.',mortarWarn:'Morteros · Sal de las marcas.',mortar:'Morteros · Sal de las marcas.',ramWarn:'Embestida · Salta o retrocede.',ram:'Embestida · Salta o retrocede.',rest:'Recarga: dispara ahora.'}[s.enemies.find(n=>n.kind==='armored').state]||'Un blindado cierra la avenida.'):s.traffic.some(car=>car.warn&&Math.abs(p.x-car.center)<300)?'Viene un carro · Espera la señal o salta':s.allies.some(a=>!a.joined&&a.hp>0&&Math.abs(a.x-p.x)<420)?'Un agente resiste · Llega hasta su puesto':'Avanza por la avenida →';$('state').textContent=ArcadeZombieForm.label(p.form);$('hook-status').textContent=p.form==='soldier'?'E · GANCHO / F · JETPACK':'T · CAMBIAR FORMA';$('boss-hud').hidden=!s.boss.active||s.ending>=0;$('boss-title').textContent=s.boss.invulnerable?'TRANSICIÓN · ABORDANDO EL ROBOT':s.boss.stage===1?'JEFE · EL COMANDANTE':'JEFE · TITÁN DE ACERO';$('boss-value').textContent=Math.ceil(s.boss.hp)+' / '+Math.ceil(s.boss.maxHp);$('boss-fill').style.width=100*s.boss.hp/s.boss.maxHp+'%';const bar=$('boss-fill').parentElement;bar.setAttribute('aria-label',s.boss.stage===1?'Vida del Comandante':'Vida del Titán de Acero');bar.setAttribute('aria-valuemax',s.boss.maxHp);bar.setAttribute('aria-valuenow',s.boss.hp);
  }
  const paths=ArcadeNewYorkRenderer.paths;
  function loadLevel(){if(loaded)return Promise.resolve(true);if(loading)return loading;const useZombie=p.zombieUnlocked||p.form==='zombie';
@@ -193,12 +210,14 @@
   }).catch(error=>{console.error(error);loading=null;ArcadeLoading.fail();mainMenu.fail();return false;});return loading;}
  mainMenu.defer(loadLevel);if(entry)loadLevel();const budget=ArcadeFrameBudget.create();
  // Cámara cercana: personajes más grandes fuera de cinemáticas y jefes.
- const view=ArcadeFrameBudget.createView?.(1.55)||{limit:1,update(){},draw(c,w,h,x,y,f,d,paint){paint();}},stage=document.querySelector('.viewport'),closeUp=()=>!stage?.classList?.contains?.('road-cinematic')&&!!$('boss-hud')?.hidden;
+ const view=ArcadeFrameBudget.createView?.(1.75)||{limit:1,update(){},draw(c,w,h,x,y,f,d,paint){paint();}},stage=document.querySelector('.viewport'),closeUp=()=>!stage?.classList?.contains?.('road-cinematic')&&!!$('boss-hud')?.hidden&&!window.ArcadeNewYorkWar?.fighting(s);
+ // Con el blindado la cámara se aparta lo justo para que quepan los dos.
+ const zoomTo=view.update.bind(view);view.update=(target,dt)=>zoomTo(target===1&&window.ArcadeNewYorkWar?.fighting(s)?1.4:target,dt);
 
  function frame(t){ArcadeDeveloperMode.poll();ArcadeControls.poll(t);const plan=budget.plan(t,{paused,hidden:document.hidden,width:960,height:540}),dt=Math.min(.08,(t-last)/1000||0);last=t;if(loaded){if(!paused&&!window.__hold){acc+=dt*(presentation?presentation.tick(dt):1)*(window.ArcadeBalance?.pace()??1);while(acc>=1/120){update(1/120);acc-=1/120;if(paused){acc=0;break;}}}else acc=0;if(plan.render)paint(dt);story?.render(paused||s.intro<City.INTRO);if(plan.hud){ui();showIndicators();}}requestAnimationFrame(frame);}requestAnimationFrame(frame);
  // Con el mouse la cámara no se adelanta: se centra, para que la mira no la arrastre al girar.
  function paint(dt){view.update(closeUp()?view.limit:1,dt);view.draw(ctx,960,540,p.x-s.camera.x,p.y-s.camera.y-30,pointer?.cursor?0:p.facing||1,dt,()=>{renderer.draw(ctx,s,p,e,powers,profile);if(stashHere())stash?.draw(ctx,-s.camera.x,-s.camera.y);});renderer.overlay?.(ctx,s,p);
   if(s.intro<City.INTRO||s.ending>=0)window.ArcadePixelCinema?.finish(ctx,{overlay:true});else window.ArcadePixelCinema?.release?.();
-  presentation?.draw(ctx,960,540);drawIndicators();}
+  presentation?.draw(ctx,960,540);drawIndicators();drawGo(dt);}
  if(window.ArcadeMissionKit&&new URLSearchParams(location.search).has('debug'))window.__game=ArcadeMissionKit.debug({ctx,images,player:p,stats:e,powers,profile,canvas,get state(){return s;},get paused(){return paused;},get renderer(){return renderer;},get view(){return view;}},{step(dt){presentation?.tick(dt);update(dt);},dead:()=>paused||e.dead,redraw(){paint(1/60);ui();showIndicators();}});
 })();

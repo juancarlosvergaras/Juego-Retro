@@ -50,7 +50,9 @@
         frames.push({image,x:l,y:t,w:r-l+1,h:b-t+1,pivot:(left+right)/2});
       }
       const [from,to]=PAIRS[row],start=HEIGHTS[from]/frames[0].h,end=HEIGHTS[to]/frames[5].h;
-      frames.forEach((f,i)=>{const t=i/5;f.scale=start+(end-start)*t;});rows.push(frames);
+      // Hacia el lobo, los tres últimos cuadros son los de su propia hoja: van a su escala exacta, y el
+      // cuerpo de soldado o zombi conserva la suya. Así no hay salto al terminar el cambio.
+      frames.forEach((f,i)=>{const t=i/5;f.scale=to==='wolf'?(i>2?end:start+(.24-start)*t):start+(end-start)*t;});rows.push(frames);
     }
     atlas=rows;return rows;
   }

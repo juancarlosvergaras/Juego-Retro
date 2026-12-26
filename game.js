@@ -471,7 +471,7 @@
     [shockSheet,'assets/sprites/electrocucion-v1.png'],
     [checkpointPc,'assets/sprites/checkpoint-pc-v1.png'],
     [wolfJump,'assets/sprites/lobo-salto-carrera-v1.png'],
-    [formTransition,'assets/sprites/transformaciones-jugador-v3.png'],
+    [formTransition,'assets/sprites/transformaciones-jugador-v4.png'],
     [wolfActions,'assets/sprites/lobo-reposo-patadas-v2.png'],
     [wolfCombos,'assets/sprites/lobo-combos-v1.png'],
     [wolfRam,'assets/sprites/lobo-cabezazo-v1.png'],

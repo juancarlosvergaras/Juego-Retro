@@ -18,9 +18,20 @@ test('visual transitions preserve the five second lock, health, ammunition and w
 });
 test('both missions preload and route the shared transformation sprites',()=>{
  for(const page of ['index.html','level-two.html','level-three.html']){const source=fs.readFileSync(page,'utf8');assert.ok(source.indexOf('form-transition.js')<source.indexOf('zombie-form.js'));}
- for(const runtime of ['game.js','level-two-game.js','level-three-game.js']){const source=fs.readFileSync(runtime,'utf8');assert.match(source,/transformaciones-jugador-v3\.png/);assert.match(source,/ArcadeFormTransition\??\.setSheet/);assert.match(source,runtime==='game.js'?/ArcadeZombieForm.drawPlayer/:/ArcadeMissionKit.drawShooter/);}
+ for(const runtime of ['game.js','level-two-game.js','level-three-game.js']){const source=fs.readFileSync(runtime,'utf8');assert.match(source,/transformaciones-jugador-v4\.png/);assert.match(source,/ArcadeFormTransition\??\.setSheet/);assert.match(source,runtime==='game.js'?/ArcadeZombieForm.drawPlayer/:/ArcadeMissionKit.drawShooter/);}
  assert.match(fs.readFileSync('mission-kit.js','utf8'),/ArcadeZombieForm.drawPlayer/);
  const main=fs.readFileSync('game.js','utf8');
  assert.match(main,/ArcadeLoading\?\.begin\(levelArt\.length,loadLevel\)/);
  assert.match(main,/levelArt\.map\(\(\[image,path\]\)=>imageLoad\(image,path\)\)/);
+});
+test('el lobo de la transformación es el del juego: mismos cuadros y misma escala que en reposo',()=>{
+ const A=require('../soldier-animation'),build=fs.readFileSync('assets/sprites/build-transformaciones-lobo.py','utf8');
+ // Los recortes del guion que genera la lámina salen de la hoja con la que se juega.
+ for(const [name,row,col]of [['IDLE',0,0],['HOWL',0,3],['CROUCH',1,4]])assert.ok(build.includes('('+A.wolfActionFrames[row][col].slice(0,4).join(', ')+')'),name);
+ const oldDocument=global.document,W=600,H=1024,pixels=new Uint8ClampedArray(W*H*4);
+ // Lámina de mentira: cada figura mide 213 de alto.
+ for(const floor of [370,700,994])for(let col=0;col<6;col++)for(let y=floor-213;y<floor;y++)for(let x=col*100+30;x<col*100+70;x++)pixels[(y*W+x)*4+3]=255;
+ let rows;try{global.document={createElement:()=>({getContext:()=>({drawImage(){},getImageData:()=>({data:pixels})})})};rows=T.setSheet({width:W,height:H});}finally{global.document=oldDocument;}
+ for(const row of [1,2])for(const i of [3,4,5])assert.ok(Math.abs(rows[row][i].scale-A.wolfActionScale)<.001,'fila '+row+' cuadro '+i);
+ for(const dir of fs.readdirSync('.').filter(f=>f.endsWith('.js')))assert.ok(!fs.readFileSync(dir,'utf8').includes('transformaciones-jugador-v3'),dir);
 });

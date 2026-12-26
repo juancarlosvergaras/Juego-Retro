@@ -24,6 +24,7 @@
     {id:'pumps',who:ines,text:'¡Las bombas se han parado! El agua ya no sube. Pero la compuerta está torcida: aquí no hay fuerza humana que la abra.',when:s=>s.wave===12,until:s=>s.wave>14},
     {id:'traje',who:ines,text:'Yo misma probé un traje de rescate: Centella. Corta acero con la mirada. Varela lo tiene en su cámara, de trofeo.',when:s=>s.wave===12,after:'pumps',until:s=>s.wave>15},
     {id:'grua',who:vega,text:'Alguien maneja la grúa del muelle. No te quedes quieto debajo del contenedor… o deja a ellos debajo.',when:s=>!!s.crane,urgent:true,until:s=>s.wave>14},
+    {id:'lote',who:ines,text:'El lote diez. En la libreta alguien lo tachó. No sabe frenar, Cap: que embista contra un bidón.',when:s=>s.enemies.some(n=>n.kind==='lote'&&!n.entry),urgent:true,until:s=>s.wave>15},
     {id:'puerta',who:varela,text:'El luchador funciona mejor de lo que anoté. Lástima. Los ensayos no vuelven a casa.',when:s=>s.wave===15,until:last},
     {id:'puertaCap',who:cap,text:'Este sí.',when:s=>s.wave===15,after:'puerta',until:last},
     {id:'lab',who:varela,text:'Me pidieron un arma y les di cuatro. La quinta la guardé para mí.',when:s=>on(s,17),urgent:true},

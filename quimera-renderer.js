@@ -7,11 +7,11 @@
   function build(Q,theme={}){
   const W=960,H=540,TOP=90,CURB=305,OVERLAP=46,own=!theme.scene;
   const rows=['idle','walk','guard','jump','jab','cross','kick','uppercut','sweep','airkick','hurt','fall','win','throw','pounce','morph','fly','beam'];
-  const labels={batter:'MATÓN DEL MUELLE',foreman:'CAPATAZ',rifle:'FUSILERO',knife:'CUCHILLERO',warden:'GUARDIÁN',jet:'AEROSOLDADO',infected:'INFECTADO',robot:'AUTÓMATA',blackWolf:'LOBO NEGRO',gunner:'ARTILLERO DEL DIQUE',scientist:'DR. VARELA',lizard:'QUIMERA',...theme.labels};
-  const stance={batter:73,foreman:76,fighter:74,knife:65,rifle:73,warden:74,jet:55,infected:73,robot:73,gunner:69,blackWolf:74,scientist:73,lizard:74,...theme.stance};
-  const fallenRows={infected:1,lizard:2,batter:8,foreman:9,jet:10,robot:11};
+  const labels={batter:'MATÓN DEL MUELLE',foreman:'CAPATAZ',rifle:'FUSILERO',knife:'CUCHILLERO',warden:'GUARDIÁN',jet:'AEROSOLDADO',infected:'INFECTADO',robot:'AUTÓMATA',lote:'LOTE 10',blackWolf:'LOBO NEGRO',gunner:'ARTILLERO DEL DIQUE',scientist:'DR. VARELA',lizard:'QUIMERA',...theme.labels};
+  const stance={batter:73,foreman:76,fighter:74,knife:65,rifle:73,warden:74,jet:55,infected:73,lote:73,robot:73,gunner:69,blackWolf:74,scientist:73,lizard:74,...theme.stance};
+  const fallenRows={lote:0,infected:1,lizard:2,batter:8,foreman:9,jet:10,robot:11};
   // Rutas completas: el empaquetador solo publica las que encuentra escritas enteras.
-  const paths=()=>theme.paths?theme.paths():({...Q.characterSprites(),city:'assets/worlds/distrito-quimera.png',waterfront:'assets/worlds/quimera-vista-del-muelle.webp',facades:'assets/worlds/quimera-fachadas.webp',
+  const paths=()=>theme.paths?theme.paths():({...Q.characterSprites(),loteFall:'assets/sprites/quimera-lote-caida.webp',city:'assets/worlds/distrito-quimera.png',waterfront:'assets/worlds/quimera-vista-del-muelle.webp',facades:'assets/worlds/quimera-fachadas.webp',
     tug:'assets/sprites/quimera-remolcador.webp',access:'assets/sprites/quimera-accesos.webp',pillars:'assets/sprites/quimera-pilares.webp',hull:'assets/sprites/quimera-casco.webp',front:'assets/sprites/quimera-frente.webp',objects:'assets/sprites/quimera-objetos.webp',chamber:'assets/sprites/quimera-camara.webp',fixtures:'assets/sprites/quimera-mobiliario.webp',fauna:'assets/sprites/quimera-fauna.webp',
     supplies:'assets/sprites/quimera-suministros.png',actions:'assets/sprites/quimera-acciones.webp',armed:'assets/sprites/quimera-armados-claves.webp',loot:'assets/sprites/quimera-armas-suelo.webp',
     blast:'assets/sprites/explosion-cenit-8.webp',smoke:'assets/sprites/humo-cenit-8.webp',steam:'assets/sprites/vapor-torre-8.webp',bike:'assets/sprites/motos-carretera-v3.webp',heli:'assets/sprites/helicoptero-piezas-v1.webp',workers:'assets/sprites/trabajadores-carrera-v4.png'});
@@ -143,7 +143,7 @@
       c.fillStyle='rgba(5,6,14,'+.6*alpha+')';c.beginPath();c.ellipse(x,y+1,(23+13*contact-7*altitude)*k,(5+1.5*contact)*k,0,0,7);c.fill();
     }
     // ── Figuras ──
-    function actionSprite(row,progress,hit=0){const cell=Math.round(12*clamp(progress));root.ArcadeImpact.hitSprite(c,hit,art.actions,164*cell,112*row,164,112,-82,-102,164,112);}
+    function actionSprite(row,progress,hit=0,sheet=art.actions){const cell=Math.round(12*clamp(progress));root.ArcadeImpact.hitSprite(c,hit,sheet,164*cell,112*row,164,112,-82,-102,164,112);}
     // El matón y el capataz solo tienen hoja de armados: sujetos, se dibujan encogidos con ella.
     const cell=(a,row,frame,hit)=>!art[a.kind]?armedPose({...a,act:'hurt',attack:null},a.kind,frame):root.ArcadeImpact.hitSprite(c,hit,art[a.kind],clamp(Math.floor(frame),0,11)*120,rows.indexOf(row)*98,120,98,-53,-91,120,98);
     // Gira el cuerpo alrededor de la cintura y no de los pies.
@@ -178,6 +178,16 @@
       if(a.grab&&a.act==='grab'){cell(a,'cross',5,hit);return true;}
       return false;
     }
+    // Lote 10: levanta los dos puños, se vence hacia delante al embestir y se tambalea al chocar.
+    function lotePose(a,hit){
+      if(a.down){actionSprite(0,1-clamp((Q.downTime-a.fall)/Q.fallTime),hit,art.loteFall);return true;}
+      if(a.dazed>0){tumble(.1*Math.sin(s.age*7),0);cell(a,'hurt',4+Math.sin(s.age*7)*2,hit);return true;}
+      const r=a.raid;if(!r)return false;const u=clamp(r.t/r.wind),after=r.t-r.wind;
+      if(r.kind==='smash'){if(after<0){tumble(-.16*u,0);c.translate(Math.sin(time*50)*u*1.4,0);cell(a,'guard',3+(u>.6?1:0),hit);}else{tumble(.2*Math.max(0,1-after*3),0);cell(a,'jab',Math.min(11,5+after*9),hit);}}
+      else if(r.kind==='rush'){if(after<0){tumble(.1*u,0);c.translate(-6*u+Math.sin(time*46)*u*1.6,0);cell(a,'guard',1,hit);}else{tumble(.3,0);gait(c,art.steps_lote,after*2.6%1,1,hit);}}
+      else{c.translate(Math.sin(time*54)*(after<0?u*2:0),0);cell(a,'hurt',after<0?3+u*3:5,hit);}
+      return true;
+    }
     function pose(a,hit){
       let frame=a.act==='walk'&&a.kind!=='jet'?Math.floor(a.stride*12):Math.floor(a.age*13)%12;
       if(a.attack)frame=Math.min(11,Math.floor(12*a.attack.t/Q.moves[a.attack.name].duration));
@@ -190,6 +200,7 @@
       const swap=theme.acts?.[a.kind],raw=tossing?'guard':({bash:'cross',slash:'jab',shoot:'throw',pulse:'throw',charge:'pounce'})[a.act]||a.act,act=swap?.[raw]||raw;
       if(a.kind==='fighter'&&carried&&!a.attack?.weapon&&(a.attack||a.roll)){c.save();c.translate(-10,-44);c.rotate(-1.02);c.drawImage(art.loot,Q.weapons[carried].icon*72,0,72,32,-21,-10,49,22);c.restore();}
       if(a.kind==='fighter'&&specialPose(a,hit))return;
+      if(a.kind==='lote'&&lotePose(a,hit))return;
       if(set?.pose?.(a,hit,frame))return;
       if(a.pickup)return pickupPose(a);
       if(a.act==='taunt'){if(a.kind in Q.armedRows){tumble(.07*Math.sin(a.age*16),0);c.translate(0,-Math.abs(Math.sin(a.age*11))*4);c.drawImage(art.armed,(Math.floor(a.age*7)%2)*120,Q.armedRows[a.kind]*98,120,98,-53,-91,120,98);}else{c.translate(0,-Math.abs(Math.sin(a.age*11))*4);cell(a,'win',Math.min(11,a.age*15),hit);}return;}
@@ -288,6 +299,10 @@
     function dangers(){
       for(const n of s.enemies){
         if(Q.role(n)==='blackWolf'&&n.wind>0&&n.move==='charge')lane(n.x,n.y,n.face,250,'#ff9a5c');
+        if(n.leap||n.wind>0&&n.move==='pounce'&&Q.role(n)==='blackWolf')zone(n.leap?.toX??n.leapX,n.leap?.toY??n.leapY,70,26,'#ff9a5c',.8);
+        const raid=n.raid&&!n.raid.done&&n.raid.kind;
+        if(raid==='smash')zone(n.x+Q.LOTE.smash.ahead*n.face,n.y,Q.LOTE.smash.rx,Q.LOTE.smash.ry,'#ff9a5c',.55+.4*clamp(n.raid.t/n.raid.wind));
+        else if(raid==='rush')lane(n.x,n.y,n.face,430,'#ff6a48');else if(raid==='gas')zone(n.x,n.y,98,26,'#ffba5a',.8);
         if(!n.tech)continue;const a=n.tech,phase=Q.techPhase(n),m=Q.techniques[a.kind];if(phase==='recovery')continue;const pulse=.65+.23*Math.sin(a.t*15);
         if(set?.danger?.(n,a,phase,pulse))continue;
         if(a.kind==='leap'||a.kind==='flask')zone(a.toX,a.toY,a.kind==='leap'?73:46,a.kind==='leap'?26:21,a.kind==='leap'?'#ffc076':'#b1ef76',pulse);
@@ -419,6 +434,7 @@
       }
     }
     // ── Marcadores sobre la escena ──
+    const uses={barrel:'GOLPÉALO Y APÁRTATE · EXPLOTA',cask:'PATADA · ÉCHALA A RODAR',fish:'RÓMPELO · COMIDA',vending:'RÓMPELA · COMIDA',hydrant:'RÓMPELO · EL CHORRO LOS LEVANTA',generator:'RÓMPELO · DESCARGA ALREDEDOR',tank:'RÓMPELO · REVIENTA',van:'RÓMPELO · FURIA',...theme.uses};
     function meters(){
       const used=[];
       for(const n of [...s.enemies].sort((a,b)=>b.y-a.y||a.id-b.id)){
@@ -428,13 +444,19 @@
         c.save();if(n.down&&!n.down.returns)c.globalAlpha=clamp(n.fall/.22);const life=n.hp/n.maxHp;
         c.fillStyle='#0b0f18';c.fillRect(center-18,y-1,36,7);c.fillStyle='#4a2f35';c.fillRect(center-16,y+1,32,3);c.fillStyle=life>.5?'#9bdb85':life>.24?'#f1bf6a':'#ff7868';c.fillRect(center-16,y+1,Math.round(32*life),3);
         if(n.wind>0||n.tech&&Q.techPhase(n)==='windup')text('!',center+25,y+8,17,'#ffcc63','center');
-        if(n.stun>.4&&!n.held)for(let i=0;i<3;i++){const a=time*6+i*2.1;c.fillStyle='#ffe58a';c.beginPath();c.arc(center+Math.cos(a)*17,y+15+Math.sin(a)*4,2.4,0,7);c.fill();}
+        if((n.stun>.4||n.dazed>0&&n.kind==='lote')&&!n.held)for(let i=0;i<3;i++){const a=time*6+i*2.1;c.fillStyle='#ffe58a';c.beginPath();c.arc(center+Math.cos(a)*17,y+15+Math.sin(a)*4,2.4,0,7);c.fill();}
         c.restore();
       }
       const p=s.player,drop=!p.pickup&&!p.attack&&!p.grab&&Q.nearestDrop(s),prey=!p.grab&&!p.attack&&Q.grabbable(s),keys=view.keys||{pick:'CLIC',grab:'E'};
       if(drop)text(keys.pick+' · '+Q.weapons[drop.kind].label.toUpperCase(),clamp(sx(drop.x),103,856),drop.y+TOP+19,13,'#ffdf8c','center');
       else if(prey&&prey.stun>0)text(keys.grab+' · AGARRAR',clamp(sx(prey.x),80,880),prey.y+TOP+19,12,'#bfe9ff','center');
       else if(p.grab&&!p.attack)text(keys.hold||'CLIC RODILLAZO · CLIC DERECHO LANZAR',clamp(sx(p.x),190,770),p.y+TOP+19,12,'#bfe9ff','center');
+      else if(!p.grab&&!p.attack&&!p.z&&s.locked){
+        // Qué hace cada objeto de la calle, hasta que se usa por primera vez.
+        let best=null,near=96;const look=(o,kind,lane,height)=>{const d=Math.abs(o.x-p.x)+Math.abs(lane-p.y);if(uses[kind]&&!s.known?.[kind]&&o.hp>0&&d<near&&Math.abs(lane-p.y)<44){near=d;best=[o,kind,height];}};
+        for(const b of s.barrels)look(b,'barrel',b.y,80);for(const f of s.fixtures)if(!f.roll)look(f,Q.thing(f),f.lane,Q.fixtures[f.kind].height);
+        if(best)text(uses[best[1]],clamp(sx(best[0].x),130,830),best[0].y+TOP-best[2]*Q.floorScale(best[0].y)-10,12,'#ffdf8c','center');
+      }
       for(const w of words){const u=w.age/w.life,pop=1+.6*Math.max(0,1-w.age*9);text(w.word,clamp(sx(w.x),130,830),w.y+TOP-w.z-u*22,Math.round(w.size*pop),w.color,'center');}
     }
     function badge(){
@@ -481,11 +503,11 @@
       c.restore();
       if(!options.quiet){badge();signal();set?.notice?.();}
     }
-    function ventJet(v){const now=Q.ventPhase(v,s.age);if(now.state==='calm')return;if(now.state==='warn'){steam(v[0],v[1],.45,.3+.3*now.t);return;}const k=1.35*Math.min(1,now.t*7)*(now.t>.9?1-(now.t-.9)/.2:1);for(const o of [-26,0,26])steam(v[0]+o,v[1]+4,Math.max(.1,k),.8,o);}
+    function ventJet(v){const now=Q.ventPhase(v,s.age);if(now.state==='calm')return;if(now.state==='warn'){steam(v[0],v[1],.45,.3+.3*now.t);return;}const k=1.35*Math.min(1,now.t*7)*(now.t>.9?1-(now.t-.9)/.2:1);for(const o of [-26,0,26])steam(v[0]+o,v[1]+4,Math.max(.1,k),.5,o);}
     function whirlwind(p){const t=p.attack.t,x=sx(p.x),y=p.y+TOP-34,fade=Math.min(1,t*9,(Q.moves.whirl.duration-t)*7);c.save();c.globalCompositeOperation='lighter';c.lineCap='round';for(let i=0;i<5;i++){const a=time*17+i*1.26,r=60+i*15;c.globalAlpha=fade*(.62-i*.08);c.strokeStyle=i%2?'#ffb552':'#fff0c4';c.lineWidth=6-i*.8;c.beginPath();c.ellipse(x,y-18+i*13,r,r*.3,0,a,a+1.9);c.stroke();}c.restore();}
     function tailArc(n){const m=Q.techniques.tail,u=clamp((n.tech.t-m.wind)/m.active);c.save();c.translate(sx(n.x),n.y+TOP-31);c.scale(n.face,1);c.globalCompositeOperation='lighter';c.globalAlpha=Math.sin(u*Math.PI)*.85;c.lineCap='round';for(const [w,color]of [[9,'#a8d34e'],[3,'#f7ffd4']]){c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.ellipse(17,0,131,24,-.1,-1.05,Math.min(1.16,-1.04+3*u));c.stroke();}c.restore();}
     // Ficha del rival golpeado, con su retrato.
-    function portrait(target,kind,size=36){const g=target.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,target.width,target.height);const box={lizard:[52,12,48,48],jet:[34,18,42,42],blackWolf:[40,14,46,46],scientist:[34,12,44,44],infected:[30,14,44,44],...theme.portraits}[kind]||[31,14,43,43];const sheet=art[kind]||art.armed;if(art[kind])g.drawImage(sheet,...box,0,0,target.width,target.height);else g.drawImage(art.armed,31,Q.armedRows[kind]*98+10,46,46,0,0,target.width,target.height);}
+    function portrait(target,kind,size=36){const g=target.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,target.width,target.height);const box={lizard:[52,12,48,48],jet:[34,18,42,42],blackWolf:[40,14,46,46],scientist:[34,12,44,44],infected:[30,14,44,44],lote:[30,14,44,44],...theme.portraits}[kind]||[31,14,43,43];const sheet=art[kind]||art.armed;if(art[kind])g.drawImage(sheet,...box,0,0,target.width,target.height);else g.drawImage(art.armed,31,Q.armedRows[kind]*98+10,46,46,0,0,target.width,target.height);}
     return{update,draw,portrait,sprite:cell,pose,text,smoke,add,say,light:(x,y,r,tone,life)=>lights.push({x,y,r,tone,life,age:0}),halo:(c2,tone,x,y,r,a=1)=>{c2.save();c2.globalCompositeOperation='lighter';c2.globalAlpha=a;c2.drawImage(halos[tone],x-r,y-r,r*2,r*2);c2.restore();},reset(){particles=[];flashes=[];trail=[];words=[];lights=[];},get time(){return time;}};
   }
   return{paths,create,labels,ranks,rankOf,gait,storm,TOP,CURB,sections,landmarks,front};

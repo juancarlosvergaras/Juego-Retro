@@ -23,7 +23,7 @@
     {x:5490,door:385,hazard:'crane',cast:[shutter('warden'),right('batter'),left('knife'),right('foreman'),left('rifle')]},
     {x:5915,hazard:'crane',cast:[air(),hatch('infected'),air(),hatch('infected'),right('robot')]},
     {x:6350,door:20,hazard:'bike',cast:[shutter('robot'),left('rifle'),right('knife'),left('foreman'),right('batter')]},
-    {x:6770,cast:[hatch('infected'),air(),right('foreman'),hatch('infected'),left('knife')]},
+    {x:6770,cast:[hatch('infected'),right('lote'),air(),left('knife'),hatch('infected')]},
     {x:7200,door:20,cast:[left('knife'),shutter('robot'),right('rifle'),left('warden'),air(),right('robot')]},
     {x:7620,door:-125,cast:[shutter('scientist')]}
   ];
@@ -71,6 +71,7 @@
     robot:{hp:52,speed:102,wind:.58,reach:170,damage:12},
     blackWolf:{hp:138,speed:178,wind:.49,reach:70,damage:14,boss:true},
     gunner:{hp:152,speed:0,wind:.66,reach:900,damage:11,boss:true},
+    lote:{hp:132,speed:112,wind:.78,reach:92,damage:17,boss:true},
     scientist:{hp:220,speed:105,wind:.59,reach:185,damage:9,boss:true},
     lizard:{hp:365,speed:158,wind:.48,reach:100,damage:16,boss:true},
     ...level.foes
@@ -80,7 +81,7 @@
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   const zoneOf=wave=>Math.min(zones.length-1,Math.floor(wave/2));
   // Pixel span of a planted sole in the authored gait, before projection.
-  const stepSpan={batter:34,foreman:34,fighter:36,knife:33,rifle:30,warden:32,infected:25,robot:28,...level.stepSpan};
+  const stepSpan={batter:34,foreman:34,fighter:36,knife:33,rifle:30,warden:32,infected:25,lote:25,robot:28,...level.stepSpan};
   const armedRows={batter:0,foreman:1,capBat:2,capAlloy:3,capRifle:4,capPistol:5};
   // El paquete publicado renombra las hojas con su hash (deployment/build.py).
   const published=path=>(typeof ARCADE_ASSETS!=='undefined'&&ARCADE_ASSETS[path])||path;
@@ -92,7 +93,7 @@
       paths['steps_'+kind]=published('assets/sprites/quimera-pasos-'+kind+'.webp');
     return paths;
   }
-  const bodyScale={batter:1.27,foreman:1.32,fighter:1.28,knife:1.34,rifle:1.22,warden:1.29,jet:1.63,infected:1.28,robot:1.28,
+  const bodyScale={batter:1.27,foreman:1.32,fighter:1.28,knife:1.34,rifle:1.22,warden:1.29,jet:1.63,infected:1.28,lote:1.8,robot:1.28,
     scientist:1.29,lizard:1.59,blackWolf:1.53,gunner:1.34,...level.bodyScale};
   // El fondo de la calle está pintado a la escala de su borde: nadie encoge más al salir de una puerta.
   function floorScale(y){return (Math.max(306,y)-80)/(366-80);}
@@ -136,6 +137,8 @@
     ...level.fixtures
   };
   const thing=f=>fixtures[f.kind].like||f.kind;
+  // El primer uso de cada objeto apaga su rótulo de ayuda.
+  const learn=(s,kind)=>{s.known[kind]=true;};
   // [encuentro, tipo, distancia a su centro]. El mobiliario va contra las fachadas, fuera del camino;
   // se golpea desde el carril alto. En la calle solo quedan unas pocas barricas, pegadas a los bordes.
   const BACK=268,fixtureSpots=(level.fixtureSpots||[
@@ -157,7 +160,7 @@
   function smash(s,f,damage,dir=1,push=0){
     if(f.hp<=0||f.roll)return;
     const spec=fixtures[f.kind],before=fixtureStage(f);f.hp=Math.max(0,f.hp-damage);f.hitAt=s.age;f.dir=dir;
-    spark(s,f.x,f.y-spec.height*.5,'hit');
+    spark(s,f.x,f.y-spec.height*.5,'hit');if(thing(f)!=='cask'||push>=36||!f.hp)learn(s,thing(f));
     if(thing(f)==='cask'&&push>=36){f.hp=Math.max(1,f.hp);f.roll={t:0,vx:dir*400,struck:new Set()};s.events.push('roll');return;}
     if(f.hp>0){fx(s,'wear',f.x,f.y,spec.height*.5,{kind:f.kind,worse:fixtureStage(f)!==before});s.events.push(fixtureStage(f)!==before&&['vending','tank','van'].includes(thing(f))?'glass':'boxHit');return;}
     wreckFixture(s,f);
@@ -246,7 +249,7 @@
       drops:floor.map(d=>({...d,readyAt:0})),tracers:[],goSince:-10,checkpointGear:{weapon,floor,fury,barrels:gone,fixtures:smashed},fixtures:createFixtures(smashed),wrecked:0,
       supplies:objects,checkpointSupplies:supplySnapshot(objects),
       player:{kind:'fighter',weapon:weapon&&{...weapon},x:wave?waves[wave].x-290:145,y:366,z:0,vz:0,face:1,hp:100,maxHp:100,act:'idle',stride:0,stepping:false,gaitWeight:0,age:0,stun:0,immune:0,attack:null,pickup:null,chain:0,chainTime:0,fury,guardAge:0,roll:null,grab:null,land:0},
-      enemies:[],shots:[],grenades:[],chemicals:[],sparks:[],food:[],score:Number.isFinite(saved.score)?Math.max(0,saved.score):0,
+      enemies:[],shots:[],grenades:[],chemicals:[],sparks:[],food:[],known:{},score:Number.isFinite(saved.score)?Math.max(0,saved.score):0,
       checkpointScore:Number.isFinite(saved.score)?Math.max(0,saved.score):0,combo:0,comboTime:0,hitstop:0,shake:0,serial:0,events:[]};
     level.start?.(state);const [from,to]=level.window?.(state)||[0,maxCam];state.cam=clamp(state.cam,from,to);return state;
   }
@@ -302,6 +305,7 @@
   }
   // Un bidón tocado de muerte chisporrotea un instante antes de estallar: da tiempo a apartarse.
   function strikeBarrel(s,b,damage){
+    learn(s,'barrel');
     b.hp=Math.max(0,b.hp-damage);b.hitAt=s.age;spark(s,b.x,b.y-34,'hit');fx(s,'chips',b.x,b.y,34,{kind:'metal'});s.events.push('boxHit');
     if(!b.hp)b.fuse=.42;
   }
@@ -334,7 +338,7 @@
     n.air=null;n.held=false;n.prone=0;
     n.fall=downTime;n.down={fromX:n.x,toX:clamp(n.x+push,s.arenaLeft+27,s.arenaLeft+745),fromZ:n.z||0,height,
       returns:n.kind==='infected'&&!n.revived,landed:false};
-    n.wind=n.strike=n.stun=n.dash=0;n.tech=null;n.evade=null;n.age=0;activity(n,'fall');
+    n.wind=n.strike=n.stun=n.dash=0;n.tech=n.leap=n.raid=null;n.evade=null;n.age=0;activity(n,'fall');
     s.events.push(n.down.returns?'knockdown':'knockout');if(!n.down.returns)s.score+=150;
   }
   function settle(s,n,dt){
@@ -363,7 +367,7 @@
     if(cornered(n))return;
     const p=s.player,boss=foes[n.kind].boss,dir=m.dir??p.face,own=m.source==null;
     const final=isFinal(n);
-    const armored=final||(role(n)==='gunner'&&!(n.overheat>0))||(role(n)==='blackWolf'&&!(n.exposed>0))||
+    const armored=final||(role(n)==='gunner'&&!(n.overheat>0))||(role(n)==='blackWolf'&&!(n.exposed>0))||(n.kind==='lote'&&!(n.dazed>0))||
       (n.wind>0&&n.kind==='robot');
     if(n.kind==='warden'&&!n.stun&&!n.air&&n.act==='guard'&&(p.x-n.x)*n.face>0&&(m===moves.jab||m===moves.cross)){
       spark(s,n.x,n.y-45,'block');s.events.push('block');return;
@@ -392,7 +396,7 @@
   }
   // Segunda mitad de cada jefe: aviso, un respiro y reglas nuevas.
   function rouse(s,n){
-    n.phase=2;n.howl=1;n.wind=n.strike=n.volley=n.dash=0;n.overheat=n.exposed=0;n.tech=null;n.evade=null;n.stun=0;n.z=0;n.recoil=0;n.age=0;activity(n,'guard');
+    n.phase=2;n.howl=1;n.wind=n.strike=n.volley=n.dash=0;n.overheat=n.exposed=n.dazed=n.rain=0;n.tech=n.leap=n.raid=null;n.evade=null;n.stun=0;n.z=0;n.recoil=0;n.age=0;activity(n,'guard');
     s.shots=[];s.events.push('phase');s.shake=9;fx(s,'howl',n.x,n.y,50,{kind:n.kind});
     if(role(n)==='blackWolf')[left('knife'),right('knife')].forEach((entry,i)=>s.enemies.push(spawn(s,entry,i)));
   }
@@ -679,9 +683,26 @@
     collectSupplies(s);
     for(const f of s.food)if(!f.used&&Math.abs(p.x-f.x)<32&&Math.abs(p.y-f.y)<22){f.used=true;p.hp=Math.min(p.maxHp,p.hp+(f.amount||28));fx(s,'heal',p.x,p.y,40);s.events.push('heal');}
   }
+  // Los jefes enseñan primero sus ataques en orden; después los barajan sin repetir el último.
+  function order(s,n,first,bag=first){
+    if(n.turn<first.length)return n.last=first[n.turn];
+    if(!n.bag?.length){
+      const seed=Math.floor(s.age*60)+n.turn*7;n.bag=bag.map((kind,i)=>[kind,Math.sin((seed+i*31)*12.9898)*43758.5453%1]).sort((a,b)=>a[1]-b[1]).map(v=>v[0]);
+      if(n.bag[0]===n.last)n.bag.push(n.bag.shift());
+    }
+    return n.last=n.bag.shift();
+  }
   function gunner(s,n,dt){
     const p=s.player;
     if(n.overheat>0){activity(n,'hurt');return;}
+    // Lluvia de granadas: cada círculo sale donde pisa Cap, así que hay que seguir andando.
+    if(n.rain>0){
+      activity(n,'throw');n.shotTimer-=dt;
+      if(n.shotTimer<=0){n.shotTimer+=.36;n.rain--;s.events.push('grenade');
+        s.grenades.push(Grenades.lob(n.x+20*n.face,n.y,66,clamp(p.x+(n.rain%2?26:-26),s.arenaLeft+30,s.arenaLeft+740),p.y,56,{depth:.52,rise:92}));
+        if(!n.rain){n.overheat=1.6;n.cool=.35*tune('bosses.reload');n.turn++;n.next=null;s.events.push('overheat');}
+      }return;
+    }
     if(n.volley>0){
       n.volley-=dt;n.shotTimer-=dt;
       if(n.shotTimer<=0){
@@ -690,13 +711,13 @@
         s.shots.push({kind:'shoot',x,y:n.y,dir:n.face,vx:500*Math.cos(angle)*tune('enemies.bullet'),vy:500*Math.sin(angle)*tune('enemies.bullet'),age:0,damage:11});
         n.shotTimer+=.13;n.round++;s.events.push('shot');
       }
-      if(n.volley<=0){n.overheat=n.phase===2?1.45:1.7;n.cool=.35*tune('bosses.reload');n.turn++;s.events.push('overheat');
+      if(n.volley<=0){n.overheat=n.phase===2?1.45:1.7;n.cool=.35*tune('bosses.reload');n.turn++;n.next=null;s.events.push('overheat');
         if(n.phase===2)for(const side of [-70,70]){s.grenades.push(Grenades.lob(n.x+20*n.face,n.y,60,p.x+side,clamp(p.y+side*.3,310,424),56,{depth:.52,rise:58}));}
       }return;
     }
-    if(n.wind>0){n.wind-=dt;if(n.wind<=0){n.volley=n.phase===2?1.15:.90;n.shotTimer=0;n.round=0;activity(n,'throw');}return;}
+    if(n.wind>0){n.wind-=dt;if(n.wind<=0&&n.next==='rain'){n.rain=n.phase===2?5:4;n.shotTimer=0;activity(n,'throw');}else if(n.wind<=0){n.volley=n.phase===2?1.15:.90;n.shotTimer=0;n.round=0;activity(n,'throw');}return;}
     n.face=p.x<n.x?-1:1;n.cool-=dt;activity(n,'idle');
-    if(n.cool<=0){n.wind=foes.gunner.wind;n.aimX=p.x;n.aimY=p.y;activity(n,'guard');s.events.push('wind');}
+    if(n.cool<=0){n.next??=order(s,n,['volley','rain']);n.wind=foes.gunner.wind;n.aimX=p.x;n.aimY=p.y;activity(n,'guard');s.events.push('wind');}
   }
   const techniques={
     flask:{label:'Frasco de suero',row:3,wind:.62,active:.28,recover:.56,range:430,damage:12},
@@ -704,9 +725,11 @@
     tail:{label:'Latigazo de cola',row:5,wind:.53,active:.31,recover:.48,range:150,damage:17},
     leap:{label:'Salto de caza',row:6,wind:.58,active:.53,recover:.65,range:380,damage:21},
     acid:{label:'Escupitajo ácido',row:7,wind:.56,active:.32,recover:.56,range:480,damage:14},
+    call:{label:'Abrir una celda',row:3,wind:.6,active:.3,recover:.9,range:430,damage:0},
     ...level.techniques
   };
   const bossPatterns={scientist:['flask','gas'],lizard:['tail','leap','acid']};
+  const bossBags={scientist:['flask','gas','call'],lizard:['tail','leap','acid']};
   function techPhase(n){
     const a=n.tech,m=techniques[a.kind];
     return a.t<m.wind?'windup':a.t<m.wind+m.active?'active':'recovery';
@@ -751,7 +774,8 @@
       return;
     }
     if(!n.tech){
-      const dx=p.x-n.x,dy=p.y-n.y,kind=pattern[n.turn%pattern.length],m=techniques[kind],cfg={speed:foes[n.kind].speed*tune('bosses.speed')*(n.phase===2?1.25:1)};
+      const dx=p.x-n.x,dy=p.y-n.y;n.next??=order(s,n,pattern,bossBags[n.kind]);if(n.next==='call'&&s.enemies.length>2)n.next='flask';
+      const kind=n.next,m=techniques[kind],cfg={speed:foes[n.kind].speed*tune('bosses.speed')*(n.phase===2?1.25:1)};
       n.face=dx<0?-1:1;n.cool-=dt/tune('bosses.reload');
       if(n.cool>0||Math.abs(dx)>m.range||Math.abs(dy)>25){
         const ox=n.x,oy=n.y;
@@ -760,13 +784,17 @@
         activity(n,ox!==n.x||oy!==n.y?'walk':'idle');return;
       }
       n.tech={kind,t:0,fromX:n.x,fromY:n.y,toX:clamp(p.x,s.arenaLeft+22,s.arenaLeft+748),toY:p.y};
-      n.turn++;n.age=0;activity(n,kind);s.events.push('wind');return;
+      n.turn++;n.next=null;n.age=0;activity(n,kind);s.events.push('wind');return;
     }
     const a=n.tech,m=techniques[a.kind];a.t+=dt;
     const t=clamp((a.t-m.wind)/m.active,0,1);
     if(a.t>=m.wind&&!a.released){
       a.released=true;s.events.push(a.kind);
       if(a.kind==='flask')newChemical(s,'flask',n.x+n.face*36,n.y,a.toX,a.toY,m.damage);
+      if(a.kind==='call'){
+        // Lo que sale de la celda ya cayó una vez: no vuelve a levantarse.
+        const guest=spawn(s,p.x<n.x?left('infected'):right('infected'),n.turn);guest.revived=true;guest.hp=Math.ceil(guest.maxHp*.6);s.enemies.push(guest);
+      }
       if(a.kind==='gas')newChemical(s,'gas',n.x+20*n.face,n.y,n.x,n.y,m.damage);
       if(a.kind==='acid'){
         const start=n.x+n.face*43,end=n.x+n.face*515;
@@ -804,6 +832,51 @@
     const shoulder=(n.z||0)+(n.kind==='jet'?37:49)*scale;
     return {x:n.x+n.face*scale*(3+16*Math.cos(angle)),height:shoulder-16*scale*Math.sin(angle),shoulder};
   }
+  const LEAP=.46;
+  function aimLeap(s,n){n.leapX=clamp(s.player.x,s.arenaLeft+30,s.arenaLeft+742);n.leapY=s.player.y;}
+  // Lote 10: lento, pesado y sin freno. Si no te encuentra al embestir, se estrella y queda vendido.
+  const LOTE={smash:{wind:.78,recover:.62,ahead:66,rx:88,ry:30,damage:17},rush:{wind:.74,speed:470,time:1.5,damage:19},gas:{wind:.82,recover:.55,damage:13}};
+  function lote(s,n,dt){
+    const p=s.player,dx=p.x-n.x,dy=p.y-n.y,mad=n.phase===2;n.stun=0;
+    const daze=time=>{n.raid=null;n.dash=0;n.wind=0;n.dazed=time;n.cool=.3;n.age=0;activity(n,'hurt');s.shake=10;s.events.push('slam','dazed');fx(s,'slam',n.x,n.y,0,{radius:96});};
+    if(n.dazed>0){n.dazed-=dt;if(n.dazed<=0){n.dazed=0;activity(n,'idle');}return;}
+    const a=n.raid;
+    if(a){
+      const m=LOTE[a.kind];a.t+=dt;n.wind=Math.max(0,a.wind-a.t);
+      if(a.t<a.wind)return;
+      if(!a.done){
+        a.done=true;n.age=0;
+        if(a.kind==='smash'){
+          const x=n.x+m.ahead*n.face,inside=o=>((o.x-x)/m.rx)**2+((o.y-n.y)/m.ry)**2<1;s.shake=9;s.events.push('slam');fx(s,'slam',x,n.y,0,{radius:m.rx});
+          if(inside(p)&&p.z<40)hurt(s,n,m.damage);
+          for(const o of s.enemies)if(o!==n&&o.hp>0&&!o.entry&&!o.air&&inside(o))strike(s,o,14,{dir:n.face,push:40,launch:230,source:'lote'});
+          wreckArea(s,x,n.y,m.rx*.7,m.ry,40,n.face);for(const b of s.barrels)if(b.hp>0&&inside(b))strikeBarrel(s,b,99);
+        }else if(a.kind==='gas'){newChemical(s,'gas',n.x,n.y,n.x,n.y,m.damage);s.events.push('gas');}
+        else s.events.push('charge');
+      }
+      if(a.kind==='rush'){
+        n.dash=.1;n.x+=n.face*m.speed*tune('bosses.speed')*dt;
+        if(a.t%.09<dt)fx(s,'dust',n.x-n.face*26,n.y);
+        if(!a.hit&&Math.abs(dx)<52&&Math.abs(dy)<24&&p.z<40){a.hit=true;hurt(s,n,m.damage);}
+        for(const o of s.enemies)if(o!==n&&o.hp>0&&!o.entry&&!o.air&&!cornered(o)&&Math.abs(o.x-n.x)<48&&Math.abs(o.y-n.y)<24)strike(s,o,16,{dir:n.face,push:56,launch:250,source:'lote'});
+        wreckArea(s,n.x+n.face*22,n.y,24,20,60,n.face);
+        const keg=s.barrels.find(b=>b.hp>0&&Math.abs(b.x-n.x)<44&&Math.abs(b.y-n.y)<24);
+        if(keg){strikeBarrel(s,keg,99);daze(2);return;}
+        if(n.x<s.arenaLeft+42||n.x>s.arenaLeft+728){n.x=clamp(n.x,s.arenaLeft+42,s.arenaLeft+728);daze(1.5);if(mad)newChemical(s,'gas',n.x,n.y,n.x,n.y,LOTE.gas.damage);return;}
+        if(a.t>a.wind+m.time){n.raid=null;n.dash=0;n.cool=.6;activity(n,'idle');}
+        return;
+      }
+      if(a.t<a.wind+m.recover)return;
+      if(a.kind==='smash'&&mad&&!a.again){n.face=dx<0?-1:1;n.raid={kind:'smash',t:0,wind:.5,again:true};n.age=0;s.events.push('wind');return;}
+      n.raid=null;n.cool=mad?.4:.65;activity(n,'idle');return;
+    }
+    n.face=dx<0?-1:1;n.cool-=dt/tune('bosses.reload');n.next??=order(s,n,['smash','rush','gas']);
+    const [reach,lane]={smash:[112,20],rush:[560,15],gas:[120,34]}[n.next],speed=foes.lote.speed*tune('bosses.speed')*(mad?1.3:1),ox=n.x,oy=n.y;
+    if(n.cool<=0&&Math.abs(dx)<reach&&Math.abs(dy)<lane){n.raid={kind:n.next,t:0,wind:LOTE[n.next].wind};n.wind=LOTE[n.next].wind;n.next=null;n.turn++;n.age=0;activity(n,'guard');s.events.push('wind');return;}
+    if(Math.abs(dx)>74)n.x=clamp(n.x+n.face*speed*dt,s.arenaLeft+42,s.arenaLeft+728);
+    if(Math.abs(dy)>5)n.y=clamp(n.y+Math.sign(dy)*speed*.72*dt,306,429);
+    activity(n,ox!==n.x||oy!==n.y?'walk':'idle');
+  }
   function enemy(s,n,dt){
     n.age+=dt;if(n.kind==='jet')n.hoverAge+=dt;
     if(n.entry){arrive(s,n,dt);return;}
@@ -820,9 +893,18 @@
     }
     if(n.rise>0){n.rise=Math.max(0,n.rise-dt);if(!n.rise)activity(n,'idle');return;}
     if(level.bosses?.[n.kind]){level.bosses[n.kind](s,n,dt,tools);return;}
+    if(n.kind==='lote'){lote(s,n,dt);return;}
     if(isFinal(n)){finalBoss(s,n,dt);return;}
     if(n.kind==='jet')n.z=13+Math.sin(n.hoverAge*6)*5;
     if(n.overheat>0)n.overheat-=dt;if(n.exposed>0)n.exposed-=dt;
+    if(n.leap){
+      const l=n.leap;l.t+=dt;const u=Math.min(1,l.t/LEAP);n.x=l.fromX+(l.toX-l.fromX)*u;n.y=l.fromY+(l.toY-l.fromY)*u;n.z=96*4*u*(1-u);
+      if(u<1)return;
+      n.leap=null;n.z=0;s.shake=7;fx(s,'slam',n.x,n.y,0,{radius:70});s.events.push('land');
+      if(((s.player.x-n.x)/70)**2+((s.player.y-n.y)/26)**2<1&&s.player.z<38)hurt(s,n,foes[n.kind].damage+2);
+      if(n.phase===2&&!n.again){n.again=true;n.move='pounce';n.wind=.42;aimLeap(s,n);activity(n,'guard');s.events.push('wind');return;}
+      n.again=false;n.stun=.52;n.exposed=.82;activity(n,'hurt');n.age=0;return;
+    }
     if(n.stun>0){n.stun-=dt;return;}
     if(role(n)==='gunner'){gunner(s,n,dt);return;}
     const p=s.player,spec=foes[n.kind],pace=spec.boss?tune('bosses.speed')*(n.phase===2?1.25:1):tune('enemies.speed'),cfg={...spec,speed:spec.speed*pace},dx=p.x-n.x,dy=p.y-n.y;
@@ -840,6 +922,7 @@
           s.grenades.push(Grenades.lob(hand.x,n.y,hand.height,n.throwX,n.throwY,56,{depth:.52,rise:58}));
           s.events.push('grenade');
         }else if(n.move==='charge'){n.dash=.45;n.connected=false;}
+        else if(n.move==='pounce'){n.strike=0;n.leap={t:0,fromX:n.x,fromY:n.y,toX:n.leapX,toY:n.leapY};s.events.push('leap');}
         else if(n.move==='shoot'||n.move==='pulse'){
           const count=role(n)==='warden'?3:1;
           for(let j=0;j<count;j++)s.shots.push({kind:n.move,x:n.x+28*n.face,y:n.y,dir:n.face,age:-j*.095,damage:cfg.damage});
@@ -855,12 +938,13 @@
     const ranged=n.kind==='jet'||(n.kind==='rifle'||role(n)==='warden')&&n.turn%2===0;
     // Dos atacan y los demás rodean a Cap a la espera de su hueco, repartidos a ambos lados.
     const busy=s.enemies.filter(o=>o!==n&&(o.wind>0||o.strike>0||o.dash>0||o.volley>0)).length,turnFree=spec.boss||busy<(s.level.damage>1.4?3:2);
-    const range=(n.kind==='jet'||n.kind==='rifle')&&n.turn%3===1?260:role(n)==='blackWolf'&&n.turn%2===0?210:ranged?168:cfg.reach;
+    if(role(n)==='blackWolf')n.next??=order(s,n,['charge','jab','pounce']);
+    const range=(n.kind==='jet'||n.kind==='rifle')&&n.turn%3===1?260:n.next==='charge'?210:n.next==='pounce'?330:ranged?168:cfg.reach;
     if(turnFree&&Math.abs(dx)<range&&Math.abs(dy)<19&&n.cool<=0){
       if((n.kind==='jet'||n.kind==='rifle')&&n.turn%3===1&&!s.grenades.length){
         n.move='throw';n.throwX=p.x;n.throwY=p.y;
       }else switch(role(n)){
-        case 'blackWolf':n.move=n.turn%2?'jab':'charge';break;
+        case 'blackWolf':n.move=n.next;n.next=null;if(n.move==='pounce')aimLeap(s,n);break;
         case 'batter':case 'foreman':n.move='batStrike';break;
         case 'robot':n.move='pulse';break;
         default:n.move=ranged?'shoot':role(n)==='warden'?'bash':role(n)==='knife'?'slash':'jab';
@@ -950,7 +1034,7 @@
   function checkpoint(s){return {version:2,checkpoint:s.checkpoint,score:s.checkpointScore,supplies:s.checkpointSupplies,gear:s.checkpointGear};}
   // Herramientas que reciben los ganchos del nivel.
   const tools={clamp,tune,hurt,strike,strikeBarrel,breakBox,wreckArea,explode,smash,fx,spark,activity,spawn,cornered,scaleAt,groundStep,launch,gainFury,lifeOf,moves,foes,waves};
-  return {make,thing,role,riders,span,fixtures,fixtureSpots,fixtureStage,JET,WHIRL,crowd,barrelSpots,ventSpots,ventPhase,CRANE,rescale,launch,strike,grabbable,worldEnd,throwHand,zones,waves,moves,techniques,techPhase,fallTime,downTime,riseTime,foes,supplies,weapons,nearestDrop,stepSpan,armedRows,characterSprites,floorScale,scaleAt,maxCam,portal,zoneOf,create,update,checkpoint};
+  return {make,thing,role,riders,span,fixtures,fixtureSpots,fixtureStage,JET,WHIRL,crowd,LOTE,barrelSpots,ventSpots,ventPhase,CRANE,rescale,launch,strike,grabbable,worldEnd,throwHand,zones,waves,moves,techniques,techPhase,fallTime,downTime,riseTime,foes,supplies,weapons,nearestDrop,stepSpan,armedRows,characterSprites,floorScale,scaleAt,maxCam,portal,zoneOf,create,update,checkpoint};
   }
   const api=make();
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeQuimera=api;

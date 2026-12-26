@@ -103,10 +103,11 @@ document.addEventListener('paste',e=>{
 });
 
 /* ── Entrada ── */
-// Sin registro: el enlace personal (#/entrar/…) deja abierta la evaluación en este navegador.
+// Sin registro: el enlace personal (/entrar#…) deja abierta la evaluación en este navegador.
 async function porEnlace(){
-  const m=location.hash.match(/^#\/entrar\/([\w-]+)$/);if(!m)return;
-  history.replaceState(null,'','#/');
+  const m=location.pathname==='/entrar'?location.hash.match(/^#([\w-]{8,})$/):location.hash.match(/^#\/entrar\/([\w-]+)$/);
+  if(location.pathname!=='/'||m)history.replaceState(null,'',m?'/#/':'/'+location.hash);
+  if(!m)return;
   try{await api('POST','entrar',{enlace:m[1]});}catch(e){avisar(e.message,true);}
 }
 function puerta(){
@@ -305,6 +306,8 @@ function seguimiento(){
 let fresco=true;
 const pintar=intenta(async()=>{
   vista?.sale?.();vista=null;
+  // Una pestaña que quedó abierta antes de una actualización se pone al día sola.
+  const vieja=S.sello&&S.sello!==document.documentElement.dataset.sello&&S.sello!==sessionStorage.getItem('sello');if(vieja){sessionStorage.setItem('sello',S.sello);return location.reload();}
   if(!S.persona)return puerta();
   if(!fresco)await cargar();fresco=false;if(!S.persona)return puerta();
   pintarBarra();const r=(location.hash.split('?')[0]||'#/').slice(2),n=S.catalogo.niveles.find(x=>x.id===r);

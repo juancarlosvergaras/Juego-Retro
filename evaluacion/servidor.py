@@ -445,6 +445,21 @@ def cuidar():
         time.sleep(3600)
 
 
+def sello():
+    """Marca de la página publicada: cambia cuando cambia cualquiera de sus archivos."""
+    h = hashlib.sha256()
+    for a in sorted(SITIO.glob('*.*')):
+        h.update(a.read_bytes())
+    return h.hexdigest()[:12]
+
+
+def portada():
+    """Cloudflare hace guardar los .js y .css cuatro horas: con la marca en la dirección, cada versión se pide de nuevo."""
+    s = sello()
+    t = re.sub(r'((?:src|href)="/\w+\.(?:js|css))"', r'\1?v=%s"' % s, (SITIO / 'index.html').read_text(encoding='utf-8'))
+    return t.replace('<html lang="es">', '<html lang="es" data-sello="%s">' % s).encode()
+
+
 # ── Servicio web ──
 class Peticion(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
@@ -576,8 +591,8 @@ class Peticion(BaseHTTPRequestHandler):
     do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = do_OPTIONS = atender
 
     def estatico(self, p):
-        if p in ('/', '/coordinacion'):
-            p = '/index.html'
+        if p in ('/', '/entrar', '/coordinacion', '/index.html'):
+            return self.manda(portada(), tipo=MIME['.html'], cache='no-store')
         raiz, resto = (MINIATURAS, p[4:]) if p.startswith('/img/') else (SITIO, p)
         a = (raiz / resto.lstrip('/')).resolve()
         if not a.is_relative_to(raiz.resolve()) or not a.is_file() or a.suffix not in MIME:
@@ -634,13 +649,13 @@ def resumen(e, b):
 def yo(r, b, d, q):
     p = r.quien(b, False)
     if not p:
-        return dict(persona=None, catalogo=CATALOGO, juego=JUEGO)
+        return dict(persona=None, catalogo=CATALOGO, juego=JUEGO, sello=sello())
     evs = {}
     for e in b.execute('SELECT * FROM evaluaciones WHERE persona=? ORDER BY ronda', (p['id'],)):
         evs[e['nivel']] = resumen(e, b)
     hs = [ver_hallazgo(b, h) for h in b.execute('SELECT * FROM hallazgos WHERE persona=? ORDER BY id', (p['id'],))]
     sueltas = [dict(ver_captura(c), nivel=c['nivel']) for c in b.execute('SELECT * FROM capturas WHERE persona=? AND hallazgo IS NULL AND grupo IS NOT NULL ORDER BY creada', (p['id'],))]
-    return dict(persona=dict(id=p['id'], nombre=p['nombre'], rol=p['rol']), catalogo=CATALOGO, juego=JUEGO, version=version_actual(),
+    return dict(persona=dict(id=p['id'], nombre=p['nombre'], rol=p['rol']), catalogo=CATALOGO, juego=JUEGO, version=version_actual(), sello=sello(),
                 evaluaciones=evs, hallazgos=hs, sueltas=sueltas)
 
 

@@ -19,7 +19,7 @@ con capturas y confirma las correcciones. Cada entrega queda lista para corregir
     EV_ENLACE=enlace-local-evaluador EV_ENLACE_COORDINACION=enlace-local-coordina EV_SERVICIO=ficha EV_JUEGO=http://localhost:4324 \
     EV_DATOS=/ruta/temporal python evaluacion/servidor.py
 
-y el juego en `http://localhost:4324`. Se entra por `http://localhost:8081/#/entrar/enlace-local-evaluador`.
+y el juego en `http://localhost:4324`. Se entra por `http://localhost:8081/entrar#enlace-local-evaluador`.
 
 ## En el Mac mini
 
@@ -29,7 +29,7 @@ y el juego en `http://localhost:4324`. Se entra por `http://localhost:8081/#/ent
 - `datos/`: base SQLite, capturas, entregas (`datos/entregas/<misión>/<fecha>/informe.md` y
   `evaluacion.json`) y una copia diaria de la base en `respaldos/` durante 60 días.
   No abrir `evaluacion.db` desde macOS con el servicio encendido: usar `revision.py` o las entregas.
-- No hay registro ni claves. Quien evalúa abre una vez `https://evaluacionjuego.proyectoia.org/#/entrar/<EV_ENLACE>`
+- No hay registro ni claves. Quien evalúa abre una vez `https://evaluacionjuego.proyectoia.org/entrar#<EV_ENLACE>`
   y ese navegador queda dentro; quien coordina usa `EV_ENLACE_COORDINACION`. Los enlaces y los nombres
   (`EV_EVALUADOR`, `EV_COORDINADOR`) están en `.env` (600) y no se suben al repositorio.
 - Los servicios de corrección (`/api/servicio/…`) responden solo dentro del Mac mini.

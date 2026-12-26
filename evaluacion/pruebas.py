@@ -116,6 +116,18 @@ class Pruebas(unittest.TestCase):
         for r in ('/../servidor.py', '/%2e%2e/servidor.py', '/img/../../../README.md', '/.env', '/niveles.json', '/datos/evaluacion.db'):
             self.assertEqual(c('GET', r)[0], 404, r)
 
+    def test_cada_version_de_la_pagina_se_pide_de_nuevo(self):
+        c = Cliente()
+        for ruta in ('/', '/entrar'):
+            e, b = c('GET', ruta)
+            self.assertEqual((e, c.cabeceras['Cache-Control']), (200, 'no-store'))
+            pedidos = re.findall(r'(?:src|href)="(/\w+\.(?:js|css)[^"]*)"', b.decode())
+            self.assertEqual(len(pedidos), 4)
+            for p in pedidos:
+                self.assertTrue(p.endswith('?v=' + S.sello()), p)
+                self.assertEqual(c('GET', p)[0], 200)
+        self.assertEqual(c('GET', '/api/yo')[1]['sello'], S.sello())
+
     def test_capturas(self):
         p, otra = persona('Capta Uno'), persona('Capta Dos')
         e, c = p('POST', '/api/captura?nivel=m1', png())

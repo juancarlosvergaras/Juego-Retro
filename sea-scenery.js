@@ -20,7 +20,7 @@
   return canvas;
  }
  function hash(x,y){const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);}
- function create(images,sprites){
+ function create(images,sprites,fx=null){
   const reef=root.ArcadeSeaWar.reef;
   const cave=plate(images.grotto,1520,810);
   const species=['fish','ray','jelly','turtle'];
@@ -71,6 +71,15 @@
    const caveX=(cx-cam.x-W/2)*.84+W/2-cave.width/2;
    const caveY=(cy-cam.y-H/2)*.80+H/2-cave.height/2;
    if(caveX<W&&caveX+cave.width>0&&caveY<H&&caveY+cave.height>0)c.drawImage(cave,Math.round(caveX),Math.round(caveY));
+   // Cada tramo del fondo tiñe el agua y trae su propia lejanía; los pesos se cruzan para que no haya costura.
+   const abyss=root.ArcadeSeaAbyss,focus=cam.x+W/2;
+   if(abyss){
+    const veil=(id,top,bottom)=>{const k=abyss.weight(id,focus);if(k<=.01)return 0;const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba('+top+','+(.3*k).toFixed(3)+')');g.addColorStop(1,'rgba('+bottom+','+(.5*k).toFixed(3)+')');c.fillStyle=g;c.fillRect(0,0,W,H);return k;};
+    veil('naufragio','10,58,66','8,40,44');
+    const lava=abyss.weight('chimeneas',focus);
+    if(lava>.01)for(const wx of [14300,15700]){const x=(wx-focus)*.5+W/2-cave.width/2,y=(abyss.BED-300-cam.y-H/2)*.5+H/2-cave.height/2;c.globalAlpha=.85*lava;c.drawImage(cave,Math.round(x),Math.round(y));c.globalAlpha=1;}
+    veil('chimeneas','20,10,34','92,22,10');veil('estacion','6,34,62','10,52,78');
+   }
    faunaLayer(c,s,.28);
    // These arches are on the back wall. The sharper rock lips in front delimit each passage.
    for(const gate of [reef.left+155,reef.right-140]){
@@ -92,6 +101,7 @@
   }
   function terrain(c,s){
    const cam=s.camera,sheet=images.reef;
+   fx?.landmarks(c,s);
    for(const rock of reef.rocks){
     if(rock.start>cam.x+W||rock.end<cam.x)continue;
     const length=rock.end-rock.start,base=reef.seabed(rock.start);

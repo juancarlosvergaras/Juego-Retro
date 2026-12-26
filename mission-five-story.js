@@ -32,6 +32,10 @@
     {id:'ledger',who:CAPITAN,text:'Llevo la cuenta de todo lo que el Consorcio compra. A ti también te tengo apuntado… nueve.',when:c=>c.x>7000,until:inside},
     {id:'ledgerAsk',who:VEGA,text:'Cap… ¿te acaba de llamar… por un número?',when:c=>c.x>7000,after:'ledger',until:inside},
     {id:'trench',who:VEGA,text:'Ya casi… no te oigo. La esclusa está al fondo… a tu derecha.',when:c=>c.x>8900&&!c.inside,until:inside},
+    {id:'wreck',who:VEGA,text:'Un carguero… partido en dos. Llevaba la bandera del Consorcio. Ellos tampoco cuidan lo suyo.',when:c=>c.x>11200&&!c.inside,until:inside},
+    {id:'vents',who:CAP,text:'El fondo hierve. Si una grieta burbujea, no paso por encima.',when:c=>c.x>13850&&!c.inside,until:c=>c.x>16200||inside(c)},
+    {id:'station',who:VEGA,text:'Hay luces… es una estación entera. No te quedes en los focos, Cap.',when:c=>c.x>16250&&!c.inside,until:inside},
+    {id:'stationCaptain',who:CAPITAN,text:'Hacía años que no encendía los focos por nadie. Qué honor, nueve.',when:c=>c.x>16250&&!c.inside,after:'station',until:inside},
     {id:'airlock',who:CAP,text:'Esclusa abierta. Entro.',when:c=>c.airlock&&!c.inside,urgent:true,until:c=>c.inside},
     {id:'chamber',who:CAPITAN,text:'Por fin, el nueve. Tu asiento sigue vacío, ¿sabes? Y no me gusta entregar tarde.',when:c=>c.chamber,urgent:true,until:c=>c.bossHalf||over(c)},
     {id:'boss',who:VEGA,text:'¡…el Capitán del Abismo! Salta la ametralladora… y sal de las marcas rojas.',when:c=>c.bossActive,after:'chamber',until:c=>c.bossHalf||over(c)},
@@ -41,7 +45,7 @@
     {id:'down',who:CAPITAN,text:'Ochenta y dos kilos… ni uno más. Pésate, nueve.',when:c=>c.bossDown,urgent:true},
     {id:'next',who:VEGA,text:'¡Cap, el casco se parte! Llévate su libro… ¡y sal nadando!',when:c=>c.reward,after:'down'}
   ];
-  const config={briefing,outro,beats,eyebrow:'MISIÓN 05 · BAJO EL ABISMO',scenes:'five',startLabel:'Sumergirse',ambient:/^(hull|mines|shark|squid|hurt|sonar|reef|trench)$/,series:/^(reef|trench)$/,
+  const config={briefing,outro,beats,eyebrow:'MISIÓN 05 · BAJO EL ABISMO',scenes:'five',startLabel:'Sumergirse',ambient:/^(hull|mines|shark|squid|hurt|sonar|reef|trench|wreck|vents)$/,series:/^(reef|trench|wreck|vents)$/,
     epilogue:'El Capitán ha caído y el lote 11 corre por las venas de Cap: ahora también es Luchador. Su libro señala los dos extremos de la transmisión. Puedes tomar la antena del centro comercial o abordar la nave en órbita.'};
   const api={briefing,beats,config,mount:host=>root.ArcadeMissionOneStory?.mount(host,config)};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeMissionFiveStory=api;

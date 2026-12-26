@@ -6,7 +6,7 @@ function rig(){
 }
 const strike=(kind,o={})=>({type:'hit',unit:{kind,maxHp:5,...o.unit},name:o.name||kind,boss:!!o.boss,amount:1,x:200,y:470,...o});
 test('cada enemigo suena según de qué está hecho',()=>{
-  for(const [unit,matter] of [[{kind:'rifle'},'human'],[{kind:'zombie'},'undead'],[{kind:'turret'},'metal'],[{type:'jeep',kind:'road'},'metal'],[{type:'shark'},'beast'],[{kind:'bat'},'bat'],[{kind:'centinela'},'metal'],[{kind:'soldado'},'human'],[{kind:'capitan'},'alien'],[{kind:'electrico'},'undead'],[{kind:'foreman'},'human'],[{kind:'batter'},'human'],[{kind:'robot'},'metal'],[{kind:'jetSoldier'},'human']])assert.equal(Feel.matter(unit),matter,JSON.stringify(unit));
+  for(const [unit,matter] of [[{kind:'rifle'},'human'],[{kind:'zombie'},'undead'],[{kind:'turret'},'metal'],[{type:'jeep',kind:'road'},'metal'],[{type:'shark'},'sea'],[{kind:'bat'},'bat'],[{kind:'centinela'},'metal'],[{kind:'soldado'},'human'],[{kind:'capitan'},'alien'],[{kind:'electrico'},'undead'],[{kind:'foreman'},'human'],[{kind:'batter'},'human'],[{kind:'robot'},'metal'],[{kind:'jetSoldier'},'human']])assert.equal(Feel.matter(unit),matter,JSON.stringify(unit));
   for(const [name,matter] of [['El Capataz','beast'],['Lobo Negro','beast'],['El Coloso','stone'],['El Soberano','alien'],['Titán de Acero','metal'],['El Comandante','human'],['Tanque de asedio','metal'],['El Rey Putrefacto','undead'],['Devorador de Asfalto','metal'],['Centinela Aéreo','metal'],['El Contramaestre','human']])assert.equal(Feel.matter({},name,true),matter,name);
   const f=rig();f.feel.hit(strike('turret'),f.state);assert.ok(f.names().includes('armorImpact'));f.calls.length=0;f.feel.hit(strike('zombie',{type:'kill'}),f.state);assert.ok(f.names().includes('zombieHurt')&&f.names().includes('killMark'));
 });

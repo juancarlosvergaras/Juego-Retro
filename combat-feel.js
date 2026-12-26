@@ -13,7 +13,8 @@
     ['stone',/mallgiant|coloso$|piedra/i],
     ['undead',/zomb|zombi|infected|king|rey |heraldo|mausoleo|obrero|electrico/i],
     ['alien',/alien|sovereign|soberano|capitan$|leviat/i],
-    ['beast',/wolf|lobo|capataz$|shark|squid|lizard|quimera|coloso/i],
+    ['sea',/shark|squid|tibur|calamar/i],
+    ['beast',/wolf|lobo|capataz$|lizard|quimera|coloso/i],
     ['metal',/turret|drone|dron|sentinel|centinela|robot|mecha|tank|tanque|jeep|bike|sidecar|sedan|guncar|truck|tanker|patrol|gunboat|patrullera|insignia|titan|titán|devorador|c[ée]nit|sub$|cityboss|boss$|convoy|site|battery|relay|fighter$/i]
   ];
   function matter(unit={},name='',boss=false){
@@ -29,6 +30,8 @@
     human:['fleshHit',.42,'enemyHurt',.4,'enemyDeath',.6],
     undead:['fleshHit',.45,'zombieHurt',.42,'zombieHurt',.7],
     alien:['fleshHit',.4,'alienHurt',.42,'alienHurt',.7],
+    // Los animales del mar no gritan: el golpe y un remolino de agua.
+    sea:['fleshHit',.3,'splash',.12,'splash',.3],
     beast:['fleshHit',.45,'wolfHurt',.42,'wolfDeath',.6],
     metal:['armorImpact',.36,'robotHurt',.22,'robotHurt',.6],
     stone:['coverHit',.5,'coverBreak',.3,'coverBreak',.7],
@@ -36,12 +39,12 @@
   };
   const CHIPS={
     human:['#fff1cf','#f0b981','#b5493c','#7d2a28'],undead:['#d9f0a6','#8fb04e','#5d6f3a','#6d2f33'],
-    alien:['#e4ffd2','#8df0b0','#3fb59a','#5a3f8c'],beast:['#fff1cf','#d8b48c','#9c4a3a','#5b3a2e'],
+    alien:['#e4ffd2','#8df0b0','#3fb59a','#5a3f8c'],sea:['#e4fbff','#8fd6e4','#3f7f96','#6d2f3f'],beast:['#fff1cf','#d8b48c','#9c4a3a','#5b3a2e'],
     metal:['#fffbe0','#ffd35c','#ff8f2e','#9aa6b4'],stone:['#efe6d2','#b3a88f','#7f7565','#554d43'],bat:['#e9d9f2','#8c6ba0','#4b3659','#7d2a28']
   };
 
   // Humo de cada materia: sombra, cuerpo y luz.
-  const SMOKE={human:['#4a3a34','#8a6d5b','#cfb295'],undead:['#2f3a26','#5d7040','#a9bd72'],alien:['#2a3452','#3f7f86','#93dcc0'],beast:['#43352f','#84695a','#c9b29c'],metal:['#2b2e36','#5f6470','#b9b2a4'],stone:['#4b463e','#8d8474','#d2c8b4'],bat:['#2f2638','#5b4869','#9d86ad']};
+  const SMOKE={human:['#4a3a34','#8a6d5b','#cfb295'],undead:['#2f3a26','#5d7040','#a9bd72'],alien:['#2a3452','#3f7f86','#93dcc0'],sea:['#17384a','#4a8499','#bfe9f2'],beast:['#43352f','#84695a','#c9b29c'],metal:['#2b2e36','#5f6470','#b9b2a4'],stone:['#4b463e','#8d8474','#d2c8b4'],bat:['#2f2638','#5b4869','#9d86ad']};
   const LAYERS=[[0,0,.06,1.08,1],[1,-.08,-.1,.84,.92],[2,-.24,-.34,.44,.62]];
   // Mancha redonda de píxeles; cada tamaño y color se pinta una vez y después solo se estampa.
   const blobs=new Map();

@@ -4,7 +4,7 @@ const read=file=>fs.readFileSync(file,'utf8');
 // Las cuatro misiones tardías: módulo, página, motor y un contexto que dispara cada aviso de radio.
 const missions=[
  {n:5,name:'five',page:'level-five.html',game:'level-five-game.js',story:require('../mission-five-story.js'),eyebrow:/^MISIÓN 05 · BAJO EL ABISMO$/,
-  fire:{start:{diving:true},warn:{x:1800},warnCap:{x:1800},squid:{squid:true},ledger:{x:7100},ledgerAsk:{x:7100},chamber:{chamber:true},halfCap:{bossHalf:true},low:{bossLow:true},down:{bossDown:true},hull:{diving:true,submersible:true},mines:{mines:true},shark:{shark:true},hurt:{hp:3},sonar:{checkpoint:0,inside:false},reef:{x:5000,inside:false},trench:{x:9000,inside:false},airlock:{airlock:true},boss:{bossActive:true},half:{bossHalf:true},next:{reward:true}}},
+  fire:{start:{diving:true},warn:{x:1800},warnCap:{x:1800},squid:{squid:true},ledger:{x:7100},ledgerAsk:{x:7100},chamber:{chamber:true},halfCap:{bossHalf:true},low:{bossLow:true},down:{bossDown:true},hull:{diving:true,submersible:true},mines:{mines:true},shark:{shark:true},hurt:{hp:3},sonar:{checkpoint:0,inside:false},reef:{x:5000,inside:false},trench:{x:9000,inside:false},wreck:{x:11300},vents:{x:13900},station:{x:16300},stationCaptain:{x:16300},airlock:{airlock:true},boss:{bossActive:true},half:{bossHalf:true},next:{reward:true}}},
  {n:6,name:'six',page:'level-six.html',game:'level-six-game.js',story:require('../mission-six-story.js'),eyebrow:/^MISIÓN 06 · EL ÚLTIMO CENTRO$/,
   fire:{start:{playing:true,floor:0},welcome:{scanned:true},welcomeCap:{scanned:true},antenna:{scanned:true},guards:{guards:2},rear:{rear:true},arcade:{arcade:true},hurt:{hp:2},floor2:{floor:1},showcase:{showcase:true},showcaseVoice:{showcase:true},floor3:{floor:2},kitchen:{floor:2},demo:{bossActive:true},roof:{floor:3},boss:{bossActive:true},half:{bossHalf:true},halfVoice:{bossHalf:true},order:{bossDown:true},orbit:{bossDown:true}}},
  {n:7,name:'seven',page:'level-seven.html',game:'level-seven-game.js',story:require('../mission-seven-story.js'),eyebrow:/^MISIÓN 07 · EL SOBERANO DEL VACÍO$/,
@@ -215,7 +215,8 @@ test('la radio acompaña al jefe y cierra cada misión antes del parte, que sust
    g.view.s.boss.hp=0;g.survive(1);assert.ok(g.view.s.boss.invulnerable);g.survive(6);assert.equal(g.view.s.boss.stage,2);assert.ok(story.state.shown.has('retreat'));g.survive(9);assert.ok(story.state.shown.has('titan'),'Vega presenta al Titán');}
   g.view.s.boss.hp=g.view.s.boss.maxHp*.4;g.survive(9);assert.ok(story.state.shown.has('half'),'misión '+m.n+': aviso de media vida');
   g.view.s.boss.hp=0;
-  g.tick(.3);assert.ok(g.view.s.ending>=0);assert.equal(story.state.blocked,false,'la radio cierra la misión durante el final');
+  // En la 05 el Capitán cae a la vista antes de que empiece la salida.
+  g.tick(m.n===5?4.4:.3);assert.ok(g.view.s.ending>=0);assert.equal(story.state.blocked,false,'la radio cierra la misión durante el final');
   g.tick(ending[m.n]+.3);
   for(const id of closing[m.n])assert.ok(story.state.shown.has(id),'misión '+m.n+': se llega a oír «'+id+'»');
   assert.equal(story.state.blocked,true,'sin radio en la victoria');

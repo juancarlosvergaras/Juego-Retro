@@ -89,7 +89,8 @@
      }
     }
    }
-   animal(c,name,frame,n.x,cy,n.type==='shark'?159:110,direction>0,(n.pitch||0)*direction);
+   if(name==='squid'&&n.attack){const k=n.attack==='warn'?Math.min(1,n.attackAge/.6):1;if(n.attack==='warn'){c.save();c.textAlign='center';c.font='bold 16px monospace';c.fillStyle='#ff9ac4';c.fillText('!',n.x,n.y-n.h-14);c.restore();}else for(let i=0;i<6;i++){c.strokeStyle='#b9ecf5a0';c.strokeRect(Math.round(n.x-(n.dx||0)*(40+i*17)),Math.round(cy-(n.dy||0)*(40+i*17)+Math.sin(i*5+n.stroke)*8),2+i%3,2+i%3);}c.save();c.translate(n.x,cy);c.scale(1+.16*(n.attack==='dash'?1:-k),1-.14*(n.attack==='dash'?1:-k));c.translate(-n.x,-cy);animal(c,name,frame,n.x,cy,120,direction>0,(n.pitch||0)*direction);c.restore();return;}
+   animal(c,name,frame,n.x,cy,n.type==='shark'?172:110,direction>0,(n.pitch||0)*direction);
   }
   function player(c,p,e){
    const form=p.form||'soldier',tank=form==='tank',facing=p.facing||1,pitch=angle(p);

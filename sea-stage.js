@@ -6,7 +6,7 @@
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u);return u*u*(3-2*u);};
  const INTRO=5,SEAL=2.6,AIRLOCK=5.6,ENDING=14;
  // Centro de la esclusa del casco, y la caja del lote 11 dentro de la cámara.
- const HATCH={x:11280,y:2907},LOCKER={x:842,stop:780},LEAKS=[253,707];
+ const HATCH={x:18880,y:2907},LOCKER={x:842,stop:780},LEAKS=[253,707];
 
  // Zambullida: entra por arriba envuelto en burbujas, frena y queda flotando donde empieza a jugar.
  // El mini tanque llega con las orugas y se pliega en submarino mientras se hunde.

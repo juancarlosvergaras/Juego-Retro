@@ -11,7 +11,7 @@ test('la zambullida es continua y termina en el punto exacto donde empieza el co
  const end=Stage.intro(Stage.INTRO,p);assert.ok(Math.hypot(end.x-180,end.y-300)<1);assert.ok(Math.abs(end.pitch)<.02);assert.equal(end.morph,1);assert.ok(end.bars<.02,'las franjas ya se han ido');
 });
 test('la esclusa cambia de escenario con el iris cerrado y devuelve el control en seco',()=>{
- const from={x:11220,y:2900};let last=Stage.airlock(0,from);
+ const from={x:18820,y:2900};let last=Stage.airlock(0,from);
  for(let t=step;t<Stage.SEAL;t+=step){const now=Stage.airlock(t,from);assert.equal(now.inside,false);assert.ok(Math.hypot(now.x-last.x,now.y-last.y)<8);assert.ok(Math.abs(now.iris-last.iris)<.12);last=now;}
  assert.ok(Stage.airlock(Stage.SEAL-.01,from).iris<.03&&Stage.airlock(Stage.SEAL+.01,from).iris<.03,'el cambio no se ve');
  const end=Stage.airlock(Stage.AIRLOCK,from);assert.ok(end.inside&&end.iris===1&&end.water<.01&&end.bars<.02);

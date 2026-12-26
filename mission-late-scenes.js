@@ -147,7 +147,7 @@
         const rise=ease(ramp(t,3.6,6.4)),lift=rise*660,x=v.cx+120;
         fill(c,v,'#02030a','#141034');
         if(rise>0){c.save();c.translate(0,lift-660);stars(c,v,t,80);c.restore();stars(c,v,t,70);}
-        if(rise<1){c.save();c.translate(0,lift);roof(c,v,t,'m5roof',{u:lerp(.3,.6,drift(t,v.dur))});shade(c,v,'rgba(26,16,46,.3)');
+        if(rise<1){c.save();c.translate(0,lift);roof(c,v,t,'m5roof',{u:.45});shade(c,v,'rgba(26,16,46,.3)');
           if(rise>0){const veil=c.createLinearGradient(0,0,0,190);veil.addColorStop(0,'#141034');veil.addColorStop(1,'rgba(20,16,52,0)');c.fillStyle=veil;c.fillRect(0,-2,v.w,192);}
           tower(c,x,FLOOR-20,.86,t);c.restore();}
         if(rise>.35)planet(c,v,t,FLOOR+110-90*ramp(rise,.35,1),.6);

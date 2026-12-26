@@ -8,9 +8,10 @@
   function sprite(c,img,f,x,y,scale,flip=false,angle=0){c.save();c.translate(Math.round(x),Math.round(y));c.scale(flip?-1:1,1);c.rotate(angle);c.drawImage(img,...f,-Math.round(f[2]*scale/2),-Math.round(f[3]*scale),Math.round(f[2]*scale),Math.round(f[3]*scale));c.restore();}
   const Stage=root.ArcadeSeaStage,K=()=>root.ArcadePixelKit,ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
   const sprites=root.ArcadeSeaSprites.create(images),FLOOR=root.ArcadeSeaWar.FLOOR;
+  const fx=root.ArcadeSeaFx?.create(images);
   let scenery;
   function background(c,s){
-   if(!s.inside){scenery??=root.ArcadeSeaScenery.create(images,sprites);scenery.water(c,s);return;}
+   if(!s.inside){scenery??=root.ArcadeSeaScenery.create(images,sprites,fx);scenery.water(c,s);return;}
    const img=images.sea,half=Math.floor(img.height/2);
    c.drawImage(img,0,half,img.width,half,0,0,960,540);
    locker(c,s);alarm(c,s);
@@ -120,12 +121,14 @@
   function boss(c,s){
    const b=s.boss,phase=b.phase,war=root.ArcadeSeaWar;
    const pose=war.captainPose(b,s.ending);
-   c.save();c.translate(Math.round(b.x),Math.round(b.y));c.scale(b.facing>0?-1:1,1);
-   root.ArcadeImpact.hitSprite(c,b.hit,images.captainMotion,pose.frame*200,pose.row*144,200,144,-100,-139,200,144);c.restore();
-   if(s.ending>=0)return;
-   if(phase==='gun'&&b.shot>.16){
+   const step=fx?.gait(b,s,s.ending>=0)||{x:0,y:0,sx:1,sy:1,turn:0};
+   const paint=(ox,oy)=>{c.save();c.translate(Math.round(b.x+ox+step.x*b.facing),Math.round(b.y+oy+step.y));c.rotate(step.turn*b.facing);c.scale((b.facing>0?-1:1)*step.sx,step.sy);
+    root.ArcadeImpact.hitSprite(c,b.hit,images.captainMotion,pose.frame*200,pose.row*144,200,144,-100,-139,200,144);c.restore();};
+   if(fx){fx.deck(c,s);fx.captain(c,s,paint);}else paint(0,0);
+   if(s.ending>=0||phase==='dying')return;
+   if(phase==='gun'&&b.shot>.16||phase==='sweep'&&b.shot>.03){
     const muzzle=war.captainSocket(b,'muzzle');
-    root.ArcadeBossAttackSprites.draw(c,'blast',.24-b.shot,muzzle.x+b.facing*9,muzzle.y,26,14);
+    root.ArcadeBossAttackSprites.draw(c,'blast',.24-b.shot,muzzle.x+b.facing*12,muzzle.y,40,24);
    }
    if(phase==='dash'&&b.age<.30)root.ArcadeBossAttackSprites.draw(c,'shock',b.age,b.x-b.facing*34,b.y,49,14,{ground:true});
    if(phase==='grenadeWarn')landingMark(c,b.targetX,76,.5+.5*Math.sin(b.age*10));
@@ -133,21 +136,24 @@
    // Aviso corto sobre la gorra; el texto de qué hacer va en la línea de contexto.
    if(/Warn$/.test(phase)&&Math.floor(b.age*8)%2===0)K()?.draw(c,'alert',b.x,b.y-138,{scale:2});
   }
-  function effects(c,s,p){for(const f of s.effects){const age=f.max-f.life,fx=root.ArcadeBossAttackSprites;if(f.color==='ray'){if(f.swimFacing&&(p.form!=='zombie'||p.facing!==f.swimFacing))continue;
+  function effects(c,s,p){for(const f of s.effects){const age=f.max-f.life,sprites=root.ArcadeBossAttackSprites;if(fx?.effect(c,s,f))continue;if(f.color==='ray'){if(f.swimFacing&&(p.form!=='zombie'||p.facing!==f.swimFacing))continue;
     const follows=f.swimFacing||f.turning&&p.form==='zombie';
     const palm=f.swimFacing?root.ArcadeSeaSprites.muzzle(p):follows?root.ArcadeSeaWar.weaponOrigin(s,p):f;
     const dx=follows&&!f.fixedTarget?palm.x-f.x:0,dy=follows&&!f.fixedTarget?palm.y-f.y:0;
-    fx?.beam(c,'lightning',s.time,palm.x,palm.y,f.tx+dx,f.ty+dy,20);continue;}fx?.draw(c,f.color==='plasma'?'plasma':f.color==='dust'?'shock':f.color==='claw'?'slash':'blast',age,f.x,f.y,Math.max(20,f.size*2),Math.max(20,f.size*1.5),{loop:false,duration:f.max,alpha:Math.min(1,f.life*5)});}}
+    sprites?.beam(c,'lightning',s.time,palm.x,palm.y,f.tx+dx,f.ty+dy,20);continue;}sprites?.draw(c,f.color==='plasma'?'plasma':f.color==='dust'?'shock':f.color==='claw'?'slash':'blast',age,f.x,f.y,Math.max(20,f.size*2),Math.max(20,f.size*1.5),{loop:false,duration:f.max,alpha:Math.min(1,f.life*5)});}}
   function draw(c,s,p,e,powers,profile){s.inventory=e.inventory;c.save();c.imageSmoothingEnabled=false;
    background(c,s);c.save();c.translate(-Math.round(s.camera.x),-Math.round(s.camera.y));const visible=(x,y,margin=160)=>x>s.camera.x-margin&&x<s.camera.x+960+margin&&y>s.camera.y-margin&&y<s.camera.y+540+margin;
    if(!s.inside){
     scenery.terrain(c,s);
     // Full hull is visible before the entry trigger: the boss is inside this ship.
-    if(visible(11200,3060,700)){sprite(c,images.naval,naval[8],11180,3080,900/naval[8][2]);if(s.airlock<0)hatch(c,0);c.fillStyle='#b8eeeb';c.textAlign='center';c.font='bold 14px monospace';c.fillText('ESCLUSA →',11280,2802);}
-    for(let i=0;i<3;i++){const cp=root.ArcadeSeaWar.stations[i];if(visible(cp.x,cp.y)){sprite(c,images.naval,naval[11],cp.x,cp.y,60/naval[11][3]);c.fillStyle=i<=s.checkpoint?'#a3f2ba':'#d5eaf0';c.textAlign='center';c.font='10px monospace';c.fillText(i<=s.checkpoint?'CHECK POINT ✓':'CHECK POINT',cp.x,cp.y-66);}}
+    if(visible(Stage.HATCH.x-80,3060,700)){sprite(c,images.naval,naval[8],Stage.HATCH.x-100,3080,900/naval[8][2]);if(s.airlock<0)hatch(c,0);c.fillStyle='#b8eeeb';c.textAlign='center';c.font='bold 14px monospace';c.fillText('ESCLUSA ↓',Stage.HATCH.x,2802);}
+    fx?.vents(c,s);
+    for(let i=0;i<root.ArcadeSeaWar.INSIDE;i++){const cp=root.ArcadeSeaWar.stations[i];if(visible(cp.x,cp.y)){sprite(c,images.naval,naval[11],cp.x,cp.y,60/naval[11][3]);c.fillStyle=i<=s.checkpoint?'#a3f2ba':'#d5eaf0';c.textAlign='center';c.font='10px monospace';c.fillText(i<=s.checkpoint?'CHECK POINT ✓':'CHECK POINT',cp.x,cp.y-66);}}
     for(const item of s.pickups)if(!s.taken.has(item.id)&&visible(item.x,item.y))root.ArcadePickupRenderer.draw(c,{...item,amount:3,y:item.y+Math.sin(s.time*3)*4},s.time,p);
-    for(const m of s.mines)if(m.active&&visible(m.x,m.y)){sprite(c,images.naval,naval[6],m.x,m.y+25+Math.sin(s.time*2+m.x)*3,48/naval[6][2]);}
-    for(const n of s.enemies)if(visible(n.x,n.y)&&n.deadAge<.7){c.save();if(n.hit>0)c.filter='brightness(1.7)';if(n.hp<=0)c.globalAlpha=Math.max(0,1-n.deadAge/.7);if(n.type==='shark'||n.type==='squid')sprites.predator(c,n);else sprites.enemy(c,n);c.restore();}
+    for(const m of s.mines)if(m.active&&visible(m.x,m.y)){sprite(c,images.naval,naval[6],m.x,m.y+25+Math.sin(s.time*2+m.x)*3+(m.fuse>=0?Math.sin(m.fuse*70)*2:0),(m.fuse>=0?54:48)/naval[6][2]);
+     // La cadena la sujeta al fondo, y el corazón parpadea cuando se arma.
+     c.fillStyle='#22323c';for(let k=0;k<9;k++)c.fillRect(Math.round(m.x-1+Math.sin(k*.7+s.time+m.x)*1.5),Math.round(m.y+28+k*8),k%2?2:3,6);if(m.fuse>=0&&Math.sin(m.fuse*46)>0){c.fillStyle='#fff0c8';c.fillRect(Math.round(m.x-3),Math.round(m.y-3),6,6);c.strokeStyle='rgba(255,90,70,.55)';c.lineWidth=2;c.beginPath();c.arc(m.x,m.y,30+(.6-m.fuse)*60,0,Math.PI*2);c.stroke();}}
+    for(const n of s.enemies)if(visible(n.x,n.y)&&n.deadAge<1.1){c.save();if(n.hit>0)c.filter='brightness(1.7)';if(n.hp<=0){c.globalAlpha=Math.max(0,1-n.deadAge/1.1);const k=n.deadAge/1.1;c.translate(n.x,n.y-n.h/2+k*k*46);c.rotate((n.facing||1)*k*(n.type==='sub'?.5:1.25));c.translate(-n.x,-(n.y-n.h/2));}if(n.type==='shark'||n.type==='squid')sprites.predator(c,n);else sprites.enemy(c,n);c.restore();}
    }else boss(c,s);
    for(const pool of s.pools){c.globalAlpha=Math.min(.7,pool.life);c.fillStyle='#67dd8b';for(let i=0;i<10;i++)c.fillRect(pool.x-50+i*10,pool.y-6+Math.sin(i+s.time*4)*2,12,6);c.globalAlpha=1;}
    for(const g of s.grenades||[])if(visible(g.tx,g.ty,700)){
@@ -160,7 +166,8 @@
    if(s.intro<Stage.INTRO&&!s.inside)diving(c,s,p,e);
    else if(end)leaving(c,s,p,e,end);
    else if(!cut||cut.inside){c.save();if(p.respawnProtection>0&&!s.inside)c.globalAlpha*=root.ArcadeProgression.respawnAlpha(p);player(c,s,cut?calm(p,{facing:1,grounded:true,swimming:false,aim:{x:1,y:0},anim:s.time}):p,e);c.restore();}
-   for(const b of s.bullets){if(root.ArcadeBossAttackSprites?.projectile(c,b,s.time)||root.ArcadeArsenalPrize?.projectile(c,b))continue;c.save();c.translate(Math.round(b.x),Math.round(b.y));c.rotate(Math.atan2(b.vy,b.vx));c.fillStyle=b.plasma?'#8bf396':b.enemy?'#ff705d':'#c4fcff';c.fillRect(-8,-2,b.slot===6||b.type==='missile'||b.type==='torpedo'?22:11,b.superCannon?7:4);c.fillStyle='#fff5d0';c.fillRect(5,-1,4,2);if(!s.inside){c.strokeStyle='#a4f4ff66';for(let j=1;j<5&&10+j*9<=(b.waterDistance??Infinity);j++)c.strokeRect(-10-j*9,-2+j%2,3,3);}c.restore();}
+   if(!s.inside){fx?.ink(c,s);fx?.lamps(c,s);fx?.current(c,s,p);}
+   for(const b of s.bullets){if(fx?.shot(c,s,b)||root.ArcadeBossAttackSprites?.projectile(c,b,s.time)||root.ArcadeArsenalPrize?.projectile(c,b))continue;c.save();c.translate(Math.round(b.x),Math.round(b.y));c.rotate(Math.atan2(b.vy,b.vx));c.fillStyle=b.plasma?'#8bf396':b.enemy?'#ff705d':'#c4fcff';c.fillRect(-8,-2,b.slot===6||b.type==='missile'||b.type==='torpedo'?22:11,b.superCannon?7:4);c.fillStyle='#fff5d0';c.fillRect(5,-1,4,2);if(!s.inside){c.strokeStyle='#a4f4ff66';for(let j=1;j<5&&10+j*9<=(b.waterDistance??Infinity);j++)c.strokeRect(-10-j*9,-2+j%2,3,3);}c.restore();}
    if(p.fighterImpact&&s.ending<0)root.ArcadeAdvancedForms.drawFighterImpact(c,p);
    effects(c,s,p);if(powers&&s.ending<0&&s.intro>=5&&s.airlock<0){
     const underwaterShield=s.inside?null:sprites.shield;
@@ -168,6 +175,8 @@
    }
    if(s.inside){const water=end?end.water:cut?cut.water*440:0,leak=end?end.leak:s.boss.rage?.55:0;leaks(c,s,leak,FLOOR+4-water);flood(c,s,water);}
    c.restore();
+   // Luz: rayos de sol y faro primero, después la oscuridad con todo lo que alumbra.
+   if(fx){fx.beams(c,s,p);fx.light(c,s,p);}
    c.restore();
   }
   // Lo que va por encima del encuadre cercano: franjas de cine, iris de la esclusa y destellos.

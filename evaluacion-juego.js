@@ -34,7 +34,7 @@
  // Equipo que un jugador llevaría al llegar a esta misión: formas de las anteriores y mejoras exigidas.
  function equip(store,id,P=root.ArcadeProgression){
   const profile=P.load(store),level=Number(id.slice(1))||({quimera:6,fuga:5,tren:9,puerto:10})[id]||1;
-  if(level>2)profile.zombieUnlocked=true;if(level>3)profile.robotUnlocked=true;if(level>4)profile.tankUnlocked=true;if(level>5)profile.fighterUnlocked=true;
+  if(level>2)profile.zombieUnlocked=true;if(level>3)profile.robotUnlocked=true;/* El mini tanque solo se gana en la 04, que tiene ruta alternativa: a la 05 se puede llegar sin él. */if(level>5)profile.tankUnlocked=true;if(level>5)profile.fighterUnlocked=true;
   const upgrades=P.catalog.filter(c=>c.kind==='upgrade');
   for(let guard=0;guard<40&&P.equipment(profile,Math.min(10,level)).missing;guard++){
    const next=upgrades.filter(c=>(profile.levels[c.id]||0)<c.max).sort((a,b)=>(profile.levels[a.id]||0)-(profile.levels[b.id]||0))[0];

@@ -3,6 +3,7 @@
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
   const Route=typeof module!=='undefined'&&module.exports?require('./fuga-route'):root.FugaRoute;
   const Combat=typeof module!=='undefined'&&module.exports?require('./fuga-combat'):root.FugaCombat;
+  const Tabano=typeof module!=='undefined'&&module.exports?require('./fuga-tabano'):root.FugaTabano;
   const {sectors,finish}=Route,tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const lanes=[-3.4,0,3.4],kinds=['sedan','traffic','truck','turret','traffic','sedan','truck','sedan','turret'];
@@ -24,7 +25,7 @@
     s.wrecks=Number.isInteger(save.wrecks)?Math.max(0,save.wrecks):0;
     s.score=Number.isFinite(save.score)?Math.max(0,save.score):0;
     s.boss.z=s.z+clamp(Number(save.gap)||280,200,430);
-    s.next=Math.ceil((s.z+60)/136);s.banner=2.4;
+    s.next=Math.ceil((s.z+60)/136);s.banner=2.4;s.heliDone=s.z>Tabano.SPAN.last;
     return s;
   }
   function create(scale={}){return Combat.arm({mode:'launch',stage:0,banner:0,impacts:[],age:0,time:0,z:0,x:0,vx:0,speed:0,hp:100,nitro:1,boost:false,
@@ -34,7 +35,7 @@
   function spawn(s){
     const i=s.next++,kind=kinds[i%kinds.length],lane=lanes[(i*7+Math.floor(i/3))%3],z=105+i*136;
     // Durante el duelo final y frente a la cisterna solo queda la mitad de la escolta.
-    if((s.duel||s.tanker)&&i%2)return;
+    if((s.duel||s.tanker||s.heli)&&i%2)return;
     s.cars.push(Combat.car(s,{id:i,kind,z,lane,speed:kind==='truck'?34:kind==='traffic'?41:47+i%6,shot:1.4+i%3}));
     // Pasado el viaducto, la escolta viaja por parejas.
     if(z>9700&&i%3===0&&!s.duel)s.cars.push(Combat.car(s,{id:'par'+i,kind:i%2?'sedan':'turret',z:z+34,lane:lanes[(lanes.indexOf(lane)+1)%3],speed:49,shot:2.1}));
@@ -75,7 +76,7 @@
         p.officerX+=p.side*step;p.steps+=step;
         if(Math.abs(p.officerX)>=9.59)p.phase='safe';
       }
-      if(hitsBarrier(p,oldX,oldZ,s.x,s.z,.94)){
+      if(!Tabano.airborne(s)&&hitsBarrier(p,oldX,oldZ,s.x,s.z,.94)){
         p.hitAt=s.time;p.impactSpeed=s.speed;s.speed*=.80;s.vx-=p.side*2.8;hurt(s,7,'Valla',p.side);s.events.push('barrier');
       }
     }
@@ -83,7 +84,8 @@
   function drive(s,i,dt){
     s.braking=!!i.brake;
     const steer=Number(!!i.right)-Number(!!i.left),off=Math.abs(s.x)>5.55;
-    const handbrake=!!(i.drift||(i.brake&&steer));
+    // En el aire no hay ruedas que frenen ni derrapen: solo se corrige el rumbo.
+    const handbrake=!s.h&&!!(i.drift||(i.brake&&steer));
     if(steer)s.lastSteer=steer;
     if(i.driftTap||(handbrake&&!s.driftHeld))s.driftBuffer=1.05;
     s.driftHeld=handbrake;s.slideTime=Math.max(0,s.slideTime-dt);
@@ -118,7 +120,7 @@
     if(touching&&s.x*s.vx>0)s.vx=0;
     s.scrape=touching&&(Route.rail(s.z,side)||Route.tunnelAt(s.z,0))?(s.scrape||0)+dt:0;
     if(s.scrape&&(s.scrape<=dt||Math.floor(s.scrape/.55)!==Math.floor((s.scrape-dt)/.55)))s.events.push('scrape');
-    if(Math.abs(s.slip)>.11&&!off){
+    if(Math.abs(s.slip)>.11&&!off&&!s.h){
       const last=s.skids.at(-1);
       if(!s.marking||!last||s.z-last.z>=.54){
         s.skids.push({x:s.x,z:s.z,yaw:s.slip,join:s.marking});s.marking=true;
@@ -132,6 +134,7 @@
       const oldZ=n.z,oldX=n.x;
       n.z+=n.speed*dt;n.flash=Math.max(0,n.flash-dt);n.bump=Math.max(0,n.bump-dt);n.hit=Math.max(0,n.hit-dt);
       if(n.crash){Combat.roll(s,n,dt);continue;}
+      if(n.air){Tabano.step(s,n,dt,Combat);continue;}
       if(n.kind==='tanker')Combat.tanker(s,n,dt);
       n.x+=n.vx*dt;n.vx*=Math.exp(-1.8*dt);
       const delta=n.z-s.z,armed=n.kind==='sedan'||n.kind==='turret';
@@ -155,7 +158,7 @@
           n.flash=0;n.justLobbed=true;s.events.push('grenade');
         }else{n.justLobbed=false;Combat.enemyShot(s,n);}
       }
-      if(Math.abs(delta)<5.1&&Math.abs(n.x-s.x)<n.width+1&&!n.bump){
+      if(Math.abs(delta)<5.1&&Math.abs(n.x-s.x)<n.width+1&&!n.bump&&!Tabano.airborne(s)){
         const dir=Math.abs(s.vx)>1?Math.sign(s.vx):(n.x>=s.x?1:-1);
         const heavy=n.kind==='truck'||n.kind==='tanker';
         n.bump=1.2;n.vx=dir*(heavy?n.kind==='tanker'?1.5:5:12);if(n.kind!=='tanker')n.lane=clamp(n.x+dir*2.6,-5.7,5.7);
@@ -164,7 +167,7 @@
       }
     }
     for(let i=0;i<s.cars.length;i++)for(let j=i+1;j<s.cars.length;j++){
-      const a=s.cars[i],b=s.cars[j];if(a.crash||b.crash||(a.bump&&b.bump)||Math.abs(a.z-b.z)>5||Math.abs(a.x-b.x)>a.width+b.width)continue;
+      const a=s.cars[i],b=s.cars[j];if(a.crash||b.crash||a.air||b.air||(a.bump&&b.bump)||Math.abs(a.z-b.z)>5||Math.abs(a.x-b.x)>a.width+b.width)continue;
       // La cisterna no frena por nadie: aparta lo que encuentra.
       if(a.kind==='tanker'||b.kind==='tanker'){const n=a.kind==='tanker'?b:a;n.vx=(n.x>=0?1:-1)*9;Combat.strike(s,n,99);continue;}
       const dir=a.x>=b.x?1:-1;a.vx=dir*8;b.vx=-dir*8;a.bump=b.bump=1.1;
@@ -174,13 +177,13 @@
     s.cars=s.cars.filter(n=>n.z>s.z-26&&!n.away);
     for(const g of s.grenades){
       if(Grenades.advance(g,dt)){s.events.push('blast');Combat.explode(s,g.tx,g.ty,3.4,8);}
-      if(!g.hit&&g.age>=g.flight+g.fuse&&!Grenades.spent(g)&&Grenades.inside(g,s.x,s.z)){
+      if(!g.hit&&g.age>=g.flight+g.fuse&&!Grenades.spent(g)&&!Tabano.airborne(s)&&Grenades.inside(g,s.x,s.z)){
         g.hit=true;hurt(s,13,'Granada',g.tx-s.x);
       }
     }
     s.grenades=s.grenades.filter(g=>!Grenades.spent(g));
     Combat.stray(s,dt);
-    for(const b of s.shots){const before=b.z-s.z;b.z+=b.speed*dt;b.x+=b.vx*dt;if(before>=-4&&b.z-s.z<=3&&Math.abs(b.x-s.x)<1.1){hurt(s,5,'Disparo',b.x-s.x);b.hit=true;}}
+    for(const b of s.shots){const before=b.z-s.z;b.z+=b.speed*dt;b.x+=b.vx*dt;if(before>=-4&&b.z-s.z<=3&&!Tabano.airborne(s)&&Math.abs(b.x-s.x)<1.1){hurt(s,5,'Disparo',b.x-s.x);b.hit=true;}}
     s.shots=s.shots.filter(b=>!b.hit&&b.z>s.z-6&&b.z<s.z+200);
   }
   function update(s,i={},dt){
@@ -189,7 +192,7 @@
       if(s.age>=2.6){s.mode='race';s.events.push('go');}return;}
     s.time+=dt;s.immune=Math.max(0,s.immune-dt);s.shake=Math.max(0,s.shake-dt);
     const oldX=s.x,oldZ=s.z;
-    drive(s,i,dt);patrols(s,oldX,oldZ,dt);
+    drive(s,i,dt);Tabano.fly(s,oldZ,dt,Combat);patrols(s,oldX,oldZ,dt);
     // La escolta cubre la huida hasta el puerto. Allí el coupé planta cara, y en la recta
     // final pierde su ventaja y se puede interceptar.
     const gap=s.boss.z-s.z,home=s.z>=finish-1700;
@@ -199,11 +202,12 @@
       clamp(78+Math.sin(s.z/320)*3+(275-gap)*.055,67,110);
     let pace=chase*(home?1:tune('bosses.speed'));
     if(!s.duel&&gap<150)pace=Math.max(s.speed+(gap<85?9:5),pace);
-    s.boss.speed+=clamp(pace-s.boss.speed,-34*dt,34*dt);
+    const stop=Tabano.ramPace(s,gap);if(stop!=null)pace=stop;
+    s.boss.speed+=clamp(pace-s.boss.speed,-(stop!=null?52:34)*dt,34*dt);
     s.banner=Math.max(0,s.banner-dt);
     s.boss.z+=s.boss.speed*dt;
     const lane=(s.duel?3.5:2.8)*Math.sin(s.boss.z/(s.duel?118:175)),was=s.boss.x;
-    s.boss.x+=(passingLane(s.posts,s.boss.z,lane)-s.boss.x)*(1-Math.exp(-2.4*dt));
+    s.boss.x+=(passingLane(s.posts,s.boss.z,s.boss.ram?s.boss.ram.x:lane)-s.boss.x)*(1-Math.exp(-(s.boss.ram?4.6:2.4)*dt));
     s.boss.vx=(s.boss.x-was)/dt;
     traffic(s,dt);Combat.update(s,i,dt,hurt);
     if(s.hp>0){
@@ -220,7 +224,7 @@
       if(s.z>=finish-1700&&oldZ<finish-1700)s.events.push('chase');
     }
     if(s.hp<=0)s.mode='wrecked';
-    else if(s.boss.hp<=0||s.stage===gates.length&&s.boss.z-s.z<=4){s.boss.hp=0;s.boss.down=true;s.boss.cloak=0;s.mode='caught';}
+    else if(!s.h&&(s.boss.hp<=0||s.stage===gates.length&&s.boss.z-s.z<=4)){s.boss.hp=0;s.boss.down=true;s.boss.cloak=0;s.mode='caught';}
     else if(s.boss.z>=finish||s.boss.z-s.z>960)s.mode='escaped';
     if(s.mode!=='race')s.grenades=[];
   }

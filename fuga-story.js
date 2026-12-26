@@ -21,6 +21,7 @@
     {id:'bridge',who:NOTARIO,text:'¿Cazador? Le hablo por la radio de la escolta. Se lo pido por favor: dé la vuelta. Todavía no está en la lista de hoy.',when:s=>s.z>5000,until:s=>s.z>7600},
     {id:'bridgeCap',who:CAP,text:'Llevas una página que me falta.',when:s=>s.z>5000,after:'bridge',until:s=>s.z>8200},
     {id:'bridgeEnd',who:NOTARIO,text:'No le falta. La arranqué para que no la leyera nadie.',when:s=>s.z>5000,after:'bridgeCap',until:s=>s.z>9000},
+    {id:'heli',who:VEGA,text:'¡Es el Tábano! Vuela de espaldas para verte la cara. Apunta arriba, y si el asfalto se pone rojo, cambia de carril.',when:s=>!!s.heli,urgent:true,until:s=>!s.heli},
     {id:'canyon',who:VEGA,text:'Entras en el cañón. Las paredes están sueltas: si ves una marca roja en el asfalto, ahí cae la siguiente roca.',when:s=>s.z>9750,urgent:true,until:s=>s.z>11200},
     {id:'tunnel',who:VEGA,text:'Un túnel. Ahí dentro te pierdo un momento. Sigue las luces.',when:s=>s.z>13650&&s.z<14100,until:s=>s.z>14300},
     {id:'tanker',who:VEGA,text:'¡Cisterna del Consorcio! Suelta bidones a la calzada. Dispárales de lejos o esquívalos, y quémale la cuba.',when:s=>!!s.tanker,urgent:true,until:s=>!s.tanker},

@@ -3,7 +3,7 @@
   // Fuga del Sol en perspectiva. Cada objeto se dibuja según el metro de carretera en que está
   // (fuga-route.js): el paisaje se funde de un escenario al siguiente y los túneles tienen
   // paredes y techo propios, así que no hay un «cambio de tramo» en pantalla.
-  const R=root.FugaRoad,T=root.FugaRoute,B=root.FugaCombat,A=root.FugaArt,W=960,H=540,{clamp,span}=T;
+  const Tabano=root.FugaTabano,R=root.FugaRoad,T=root.FugaRoute,B=root.FugaCombat,A=root.FugaArt,W=960,H=540,{clamp,span}=T;
   const paths={
     cars:'assets/sprites/fuga-coches-dano.webp',tanker:'assets/sprites/fuga-cisterna.webp',things:'assets/sprites/fuga-objetos.webp',
     drift:'assets/sprites/fuga-derrape.webp',officer:'assets/sprites/fuga-agente.webp',barrier:'assets/sprites/fuga-valla.webp',
@@ -11,6 +11,7 @@
     portals:'assets/sprites/fuga-portales.webp',sierra:'assets/sprites/fuga-sierra.webp',
     sky:'assets/worlds/fuga-costa.webp',industry:'assets/worlds/mission-04/carretera-atardecer-v1.png',city:'assets/worlds/ciudad-fondo-v2.png',
     props:'assets/worlds/fuga-ruta.png',materials:'assets/worlds/fuga-superficies.png',
+    heli:'assets/sprites/tabano-24.webp',ramp:'assets/sprites/rampa-obra-2.webp',
     fire:'assets/sprites/fuga-llamas-8.webp',smoke:'assets/sprites/humo-cenit-8.webp',blast:'assets/sprites/explosion-cenit-8.webp'
   };
   const rows={boss:0,sedan:1,turret:2,truck:3,traffic:4};
@@ -214,16 +215,29 @@
       const spark=(x,y,size,turn)=>{c.fillStyle='#ffb143';c.beginPath();for(let k=0;k<12;k++){const r=k%2?size*.32:size,a=k*Math.PI/6+turn;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}c.fill();c.fillStyle='#fff6c7';c.fillRect(x-size*.2,y-size*.2,size*.4,size*.4);};
       function hero(){
         const p=project(s.z,s.x),w=p.k*2.65,h=w*176/256;
-        c.fillStyle='#16162091';c.beginPath();c.ellipse(p.x,p.y-w*.032,w*.45,Math.max(1,w*.055),0,0,7);c.fill();
-        c.save();if(s.respawnProtection>0)c.globalAlpha*=Math.max(.7,root.ArcadeProgression.respawnAlpha(s));c.translate(p.x,p.y+(s.bob||0));
+        c.fillStyle='#16162091';c.beginPath();c.ellipse(p.x,p.y-w*.032,w*(.45-Math.min(.16,(s.h||0)*.05)),Math.max(1,w*.055),0,0,7);c.fill();p.y-=(s.h||0)*p.k;
+        c.save();if(s.respawnProtection>0)c.globalAlpha*=Math.max(.7,root.ArcadeProgression.respawnAlpha(s));c.translate(p.x,p.y+(s.bob||0));if(s.h)c.rotate(clamp(s.vx,-9,9)*.012);
         if(s.boost)for(const d of [-1,1])poly('#66e8fd',[d*w*.33,-h*.11,d*w*.24,-h*.11,d*w*.30,8+8*Math.sin(s.age*62)]);
         const pose=Math.min(12,Math.round(Math.abs(yaw)*12/.66));
-        c.scale(yaw<0?-1:1,1);light.car(s,pose,yaw<0?-1:1,w*392/256,h);A.damage(c,s,pose,yaw<0?-1:1,h);c.restore();tireSmoke(p,yaw);
+        c.scale(yaw<0?-1:1,1);light.car(s,pose,yaw<0?-1:1,w*392/256,h);A.damage(c,s,pose,yaw<0?-1:1,h);c.restore();if(!s.h)tireSmoke(p,yaw);
+        // Al tocar suelo, polvo a los dos lados.
+        const since=s.time-(s.landed??-9);if(since<.5)for(const d of [-1,1])for(let j=0;j<3;j++)cell(art.smoke,96,.15+since*1.6,p.x+d*w*(.4+since*(.5+j*.25)),p.y-w*.05*j,w*(.12+since*.35),1-since*2);
         // Fogonazos de los cañones del capó.
-        if(s.gun>.075&&s.shotSerial)for(const d of [-1,1]){const m=project(s.z+2.2,s.x+d*.62,1.05);spark(m.x,m.y,p.k*(.17+.08*((s.shotSerial+d)&1)),s.shotSerial);}
+        if(s.gun>.075&&s.shotSerial)for(const d of [-1,1]){const m=project(s.z+2.2,s.x+d*.62,1.05+(s.h||0));spark(m.x,m.y,p.k*(.17+.08*((s.shotSerial+d)&1)),s.shotSerial);}
+      }
+      // El Tábano: cuatro posiciones de rotor, tres inclinaciones y un velo que une las palas.
+      function heli(n){
+        const p=project(n.z,n.x),q=project(n.z,n.x,n.h),w=q.k*12,h=w/2,bank=n.tilt<-.25?0:n.tilt>.25?2:1,hurt=n.crash||n.hp<n.maxHp*.5?3:0;if(w<6)return;
+        c.fillStyle='rgba(22,22,32,.4)';c.beginPath();c.ellipse(p.x,p.y,w*.3,Math.max(1,w*.03),0,0,7);c.fill();
+        c.save();c.translate(q.x,q.y-h*.42);if(n.crash)c.rotate(Math.sin(n.spin*.9)*.9);
+        const paint=()=>c.drawImage(art.heli,(Math.floor(s.age*30)&3)*256,(hurt+bank)*128,256,128,-w/2,-h*.58,w,h);
+        c.globalAlpha=clamp((here+300-n.z)/60);paint();if(n.hit>.06){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.3;paint();c.restore();}
+        c.globalAlpha=.1+.05*Math.sin(s.age*70);c.fillStyle='#e8dcf0';c.beginPath();c.ellipse(0,-h*.36,w*.36,h*.05,n.tilt*.2,0,7);c.fill();c.restore();
+        const shooting=s.strafes.some(b=>b.age>=b.warn);if(shooting&&!n.crash)spark(q.x,q.y+h*.06,Math.min(26,q.k*.5)*(.7+.3*Math.sin(s.age*90)),s.age*9);
+        burn(n,{x:q.x,y:q.y},w*.42,h*.7);
       }
       function vehicle(n){
-        if(n.gone)return;
+        if(n.gone)return;if(n.kind==='heli')return heli(n);
         const m=B.models[n.kind],p=project(n.z,n.x),w=p.k*m.w,tank=n.kind==='tanker',th=tank?296:176,tw=tank?300:256,h=w*th/tw,sheet=tank?art.tanker:art.cars,sy=tank?0:rows[n.kind]*176;
         if(w<1.5||Math.abs(p.x-480)>480+w)return;
         const cloak=n.cloak||0,alpha=1-.93*cloak,lift=(n.h||0)*p.k;
@@ -243,12 +257,23 @@
           c.globalAlpha=cloak*.34;c.strokeStyle='#8ff2ff';c.lineWidth=1.5;c.beginPath();for(let k=0;k<=18;k++){const a=k/18*Math.PI,r=1+.05*Math.sin(k*3+s.age*20);c.lineTo(-Math.cos(a)*w*.47*r,-Math.sin(a)*h*.98*r-h*.02);}c.stroke();
         }
         c.restore();
+        // Frenazo: los pilotos se encienden de golpe y marcan el carril.
+        if(n.ram){const u=clamp(n.ram.t/Tabano.RAM.warn),on=n.ram.t>Tabano.RAM.warn||Math.sin(s.age*34)>-.2;if(on)for(const d of [-1,1]){const r=w*(.12+.10*u);c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.75;const g=c.createRadialGradient(p.x+d*w*.3,p.y-h*.42,0,p.x+d*w*.3,p.y-h*.42,r);g.addColorStop(0,'#ffd0b0');g.addColorStop(.35,'#ff3a2a');g.addColorStop(1,'rgba(255,30,20,0)');c.fillStyle=g;c.fillRect(p.x+d*w*.3-r,p.y-h*.42-r,r*2,r*2);c.restore();}}
         // Las ruedas siguen levantando polvo: delatan al coupé escondido.
         if(cloak>.2)for(const d of [-1,1])for(let j=0;j<4;j++){const u=(s.age*2.6+j/4+d*.1)%1;cell(art.smoke,96,.2+u*.75,p.x+d*w*.36+d*u*w*.18,p.y-u*h*.22,w*(.06+.16*u),(1-u)*cloak*.8);}
         if(cloak<.5)burn(n,{x:p.x,y:p.y-lift},w,h);
         if(n.warn&&!n.crash&&n.flash<=0){const u=clamp(1-n.shot/.42),gx=p.x+(n.kind==='turret'?.24:.42)*w,gy=p.y-h*(n.kind==='turret'?.86:.62),r=3+7*u;c.fillStyle='rgba(255,236,150,'+(.35+.6*u).toFixed(2)+')';c.fillRect(gx-r,gy-1,r*2,2);c.fillRect(gx-1,gy-r,2,r*2);}
         if(n.flash>0&&!n.crash){const gun=n.kind==='turret'?[.24,.86]:n.kind==='sedan'?[.42,.62]:[0,.5];spark(p.x+gun[0]*w,p.y-h*gun[1],Math.min(30,p.k*.42),s.age*5);}
       }
+      // ── Rampas y carriles marcados ──
+      for(const r of Tabano.ramps)if(r.z>here-2&&r.z<Math.min(here+360,blind))put(r.z+.02,()=>{const p=project(r.z,r.x),w=p.k*4.3;if(w<3)return;c.globalAlpha=ghost(r.z);c.drawImage(art.ramp,(Math.floor(s.age*5)&1)*224,0,224,120,p.x-w/2,p.y-w*100/224,w,w*120/224);c.globalAlpha=1;});
+      const stripe=(x,half,near,length,color)=>{for(let d=near;d<length;d+=6)put(s.z+d+6,()=>{const a=project(s.z+d+6,x-half),b=project(s.z+d+6,x+half),e=project(s.z+d,x+half),f=project(s.z+d,x-half);poly(color(d),[a.x,a.y,b.x,b.y,e.x,e.y,f.x,f.y]);});};
+      for(const b of s.strafes){
+        const firing=b.age>=b.warn,u=clamp(b.age/b.warn);
+        stripe(b.x,b.half,-3,84,d=>'rgba(255,'+(firing?120:58)+',50,'+((firing?.30:.12+.22*u)*(.72+.28*Math.sin(s.age*22-d*.12))).toFixed(3)+')');
+        if(firing)for(let j=0;j<9;j++){const d=3+((j*9.7+(b.age-b.warn)*150)%74),z=s.z+d;put(z,()=>{const p=project(z,b.x+Math.sin(j*5+s.age*31)*b.half*.7);spark(p.x,p.y-p.k*.2,p.k*(.2+.1*(j&1)),j);cell(art.smoke,96,.2+(j%4)*.15,p.x,p.y-p.k*.5,p.k*.5,.6);});}
+      }
+      if(s.boss.ram)stripe(s.boss.ram.x,1.3,2,clamp(s.boss.z-s.z,8,60),()=>'rgba(255,58,44,'+(.16+.14*Math.sin(s.age*24)).toFixed(3)+')');
       // ── Objetos vivos ──
       for(const pack of [...R.repairs,...s.drops])if(pack.z>here&&pack.z<Math.min(here+320,blind+90)&&!pack.taken)put(pack.z,()=>A.repair(c,project(pack.z,pack.x),s.age));
       R.gates.forEach((z,i)=>{

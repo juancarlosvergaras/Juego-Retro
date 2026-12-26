@@ -6,13 +6,14 @@
   // x se mide desde el eje de la calzada; las balas vuelan rectas en el mundo, no con la curva.
   const node=typeof module!=='undefined'&&module.exports;
   const Route=node?require('./fuga-route'):root.FugaRoute;
+  const Tabano=node?require('./fuga-tabano'):root.FugaTabano;
   const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),center=z=>43*Math.sin(z/237)+21*Math.sin(z/121+.7)+65*Math.sin(z/537);
   // hp, ancho de choque, ancho y alto del dibujo en metros, puntos.
   const models={
     sedan:{hp:26,width:1,w:2.65,h:1.82,points:60},turret:{hp:36,width:1,w:3.25,h:2.23,points:90},
     truck:{hp:54,width:1.35,w:3.95,h:2.72,points:40},traffic:{hp:24,width:1,w:2.65,h:1.82,points:0,civil:true},
-    tanker:{hp:300,width:1.75,w:4.9,h:4.83,points:300},boss:{hp:880,width:1.05,w:2.65,h:1.82,points:800}
+    tanker:{hp:300,width:1.75,w:4.9,h:4.83,points:300},heli:{hp:190,width:1.7,w:9.6,h:3.6,points:350},boss:{hp:880,width:1.05,w:2.65,h:1.82,points:800}
   };
   const RANGE=150,LOCK=1.6,ROCKET=2.6;
   // Desprendimientos del cañón: metro donde cae cada roca y carril que tapa.
@@ -21,23 +22,23 @@
   function arm(s,{health=1,boss=1}={}){
     s.health=health;s.bossHealth=boss;
     Object.assign(s,{score:0,gun:0,rocket:0,locked:null,lockTime:0,shotSerial:0,bolts:[],rockets:[],hazards:[],blasts:[],drops:[],debris:[],
-      duel:false,tanker:null,tankerDone:false,kills:0,civil:0,phase:0,rockfall:0,serial:0});
+      duel:false,tanker:null,tankerDone:false,heli:null,heliDone:s.z>Tabano.SPAN.last,strafes:[],h:0,vh:0,kills:0,civil:0,phase:0,rockfall:0,serial:0});
     Object.assign(s.boss,{hp:models.boss.hp*boss,maxHp:models.boss.hp*boss,width:models.boss.width,hit:0,cloak:0,cloakFor:0,flash:0,attack:1.6,burst:0});
     return s;
   }
   function rescale(s,health,boss){
-    for(const n of s.cars)if(!n.crash&&n.kind!=='tanker'){n.hp*=health/s.health;n.maxHp*=health/s.health;}
-    for(const n of [s.boss,s.tanker])if(n){n.hp*=boss/s.bossHealth;n.maxHp*=boss/s.bossHealth;}
+    for(const n of s.cars)if(!n.crash&&n.kind!=='tanker'&&n.kind!=='heli'){n.hp*=health/s.health;n.maxHp*=health/s.health;}
+    for(const n of [s.boss,s.tanker,s.heli])if(n){n.hp*=boss/s.bossHealth;n.maxHp*=boss/s.bossHealth;}
     s.health=health;s.bossHealth=boss;
   }
   function car(s,n){
-    const m=models[n.kind],k=(n.kind==='tanker'?s.bossHealth*tune('bosses.health'):s.health*tune('enemies.health'))||1;
+    const m=models[n.kind],k=(n.kind==='tanker'||n.kind==='heli'?s.bossHealth*tune('bosses.health'):s.health*tune('enemies.health'))||1;
     return Object.assign({x:n.lane,vx:0,width:m.width,flash:0,bump:0,spin:0,crash:0,hit:0,hp:m.hp*k,maxHp:m.hp*k,hulk:0,seed:Number(String(n.id).replace(/\D/g,''))||4},n,{speed:n.speed*(m.civil?1:tune('enemies.speed'))});
   }
   function explode(s,x,z,size,damage=0,own=false){
     s.blasts.push({id:++s.serial,x,z,size,age:0});if(s.blasts.length>14)s.blasts.shift();
     if(!damage)return;
-    for(const n of s.cars)if(Math.abs(n.z-z)<size*1.5&&Math.abs(n.x-x)<size)strike(s,n,damage,own);
+    for(const n of s.cars)if(!n.air&&Math.abs(n.z-z)<size*1.5&&Math.abs(n.x-x)<size)strike(s,n,damage,own);
     if(own&&s.duel&&Math.abs(s.boss.z-z)<size*1.5&&Math.abs(s.boss.x-x)<size)strike(s,s.boss,damage,true);
   }
   // Los trozos saltan en abanico y siguen rodando con el impulso del vehículo.
@@ -64,13 +65,14 @@
     if(n.crash)return;
     const m=models[n.kind],near=Math.abs(n.z-s.z)<150;
     n.crash=.01;n.hp=0;n.hulk=m.hp*.7;n.speed*=.70;n.side=Math.sign(n.vx)||(n.x>=0?1:-1);
-    n.vx=n.side*Math.max(Math.abs(n.vx)*.7,(8.2-Math.abs(n.x))*1.15);n.vh=3.4;n.h=0;
+    n.vx=n.side*Math.max(Math.abs(n.vx)*.7,(8.2-Math.abs(n.x))*1.15);n.vh=3.4;n.h=n.air?n.h:0;
     s.wrecks++;explode(s,n.x,n.z,m.w*1.5,m.civil?0:7);
     if(!near)return;
-    scatter(s,n,n.kind==='tanker'?10:4);s.shake=Math.max(s.shake,n.kind==='tanker'?.7:.16);s.events.push('wreck');
+    scatter(s,n,n.kind==='tanker'||n.air?10:4);s.shake=Math.max(s.shake,n.kind==='tanker'||n.air?.7:.16);s.events.push('wreck');
     if(m.civil){if(n.mine){s.civil++;s.events.push('civil');}return;}
     s.kills++;s.score+=m.points;s.nitro=Math.min(1,s.nitro+.12);
     if(s.kills%4===0)s.drops.push({x:clamp(n.x,-3.4,3.4),z:n.z+46});
+    if(n.kind==='heli'){s.heli=null;s.drops.push({x:clamp(n.x,-3.4,3.4),z:n.z+30});s.events.push('heliDown');}
     if(n.kind==='tanker'){s.tanker=null;s.events.push('tankerDown');}
   }
   // La escolta no se deja adelantar: durante unos segundos iguala la marcha y pelea delante de ti.
@@ -114,7 +116,7 @@
   function stray(s,dt){
     for(const b of s.shots){
       const next=b.z+(b.speed-0)*dt;
-      for(const n of s.cars)if(!b.hit&&n.id!==b.from&&!n.gone&&b.z>=n.z&&next<=n.z+n.speed*dt+.6&&Math.abs(b.x-n.x)<n.width){b.hit=true;b.x=99;strike(s,n,2.4);}
+      for(const n of s.cars)if(!b.hit&&n.id!==b.from&&!n.gone&&!n.air&&b.z>=n.z&&next<=n.z+n.speed*dt+.6&&Math.abs(b.x-n.x)<n.width){b.hit=true;b.x=99;strike(s,n,2.4);}
     }
   }
   const visible=s=>!(s.boss.cloak>.55);
@@ -127,7 +129,7 @@
     s.gun-=dt;s.rocket=Math.max(0,s.rocket-dt);
     let best=null,rank=1e9;const cursor=i.aim;
     for(const n of candidates(s)){
-      const d=n.z-s.z,r=cursor?Math.abs((n.x-(cursor.x??n.x))*28/(d+9))+d*.012:d+Math.abs(n.x-s.x)*7-(n.kind==='boss'||n.kind==='tanker'?18:0);
+      const d=n.z-s.z,r=cursor?Math.abs((n.x-(cursor.x??n.x))*28/(d+9))+d*.012:d+Math.abs(n.x-s.x)*7-(n.kind==='boss'||n.kind==='tanker'||n.kind==='heli'?18:0);
       if(r<rank){rank=r;best=n;}
     }
     const pointed=cursor?.id!=null&&[...s.cars,s.boss,...s.hazards].find(n=>n.id===cursor.id&&!n.gone);
@@ -179,7 +181,7 @@
       m.z+=v*dt;m.roll=(m.roll||0)+dt*7;
       const left=n?Math.max(.05,(n.z-m.z)/Math.max(20,v-n.speed)):1;
       if(n)m.x+=clamp((n.x-m.x)/left,-34,34)*dt+m.side*Math.max(0,.35-m.age)*9*dt;
-      m.h=1.3+Math.sin(Math.min(1,m.age*1.6)*Math.PI)*1.1;
+      m.h=n?.air?m.h+(n.h+1.4-m.h)*(1-Math.exp(-5*dt)):1.3+Math.sin(Math.min(1,m.age*1.6)*Math.PI)*1.1;
       if(n&&m.z>=n.z-1){m.dead=true;explode(s,n.x,n.z,2.5);strike(s,n,24*power,true);s.events.push('blast');}
       else if(m.z-s.z>RANGE){m.dead=true;explode(s,m.x,m.z,3.4,10,true);}
     }
@@ -205,9 +207,9 @@
       n.x=clamp(n.x,-16,16);
       if(n.hp<=0&&n.kind!=='fire'){n.dead=true;s.score+=10;explode(s,n.x,n.z,n.kind==='rock'?2.4:4,n.kind==='rock'?0:16,true);s.events.push(n.kind==='rock'?'barrier':'blast');continue;}
       // Los demás vehículos también tropiezan con lo que rueda por la calzada.
-      if(n.kind!=='fire'&&n.age>.8&&n.h<1.2)for(const c of s.cars)if(!c.crash&&c.kind!=='tanker'&&Math.abs(c.z-n.z)<2.2&&Math.abs(c.x-n.x)<c.width+.6){n.hp=0;strike(s,c,9);break;}
+      if(n.kind!=='fire'&&n.age>.8&&n.h<1.2)for(const c of s.cars)if(!c.crash&&!c.air&&c.kind!=='tanker'&&Math.abs(c.z-n.z)<2.2&&Math.abs(c.x-n.x)<c.width+.6){n.hp=0;strike(s,c,9);break;}
       const reach=n.kind==='fire'?1.5:1.75,passed=z0>=s.z-3&&n.z<=s.z+2.4;
-      if(passed&&n.h<1.5&&Math.abs(n.x-s.x)<reach){
+      if(passed&&n.h<1.5&&!Tabano.airborne(s)&&Math.abs(n.x-s.x)<reach){
         const [amount,label]=wounds[n.kind];
         if(n.kind!=='fire'){n.dead=true;explode(s,n.x,n.z,n.kind==='rock'?2.2:3.2);s.speed*=n.kind==='rock'?.72:.88;s.events.push(n.kind==='rock'?'barrier':'blast');}
         hurt(s,amount,label,n.x-s.x);
@@ -216,7 +218,7 @@
     s.hazards=s.hazards.filter(n=>!n.dead&&n.z>s.z-8&&n.age<(n.kind==='fire'?7:14));
   }
   // El coupé: siembra minas, se esconde con el módulo robado y acaba huyendo en llamas.
-  function duel(s,dt){
+  function duel(s,dt,hurt){
     const b=s.boss;b.hit=Math.max(0,b.hit-dt);b.flash=Math.max(0,b.flash-dt);
     if(!s.duel||b.hp<=0){b.cloak=Math.max(0,b.cloak-dt*2);return;}
     const phase=b.hp>b.maxHp*.66?1:b.hp>b.maxHp/3?2:3;
@@ -225,10 +227,14 @@
     b.cloak=clamp(b.cloak+(phase===2&&b.cloakFor>0&&!(b.hit>0&&b.cloak<.4)?1.7:-2.4)*dt);
     const gap=b.z-s.z;b.attack-=dt;
     if(b.burst>0){b.wait-=dt;if(b.wait<=0){b.burst--;b.wait=.16;b.flash=.09;enemyShot(s,b,(b.burst-1)*1.5);}}
-    if(b.attack>0||gap<14||gap>170)return;
-    const reload=tune('bosses.reload');b.turn=(b.turn||0)+1;
+    Tabano.ram(s,dt,hurt,{strike});
+    if(b.ram||b.attack>0||gap<14||gap>170)return;
+    const reload=tune('bosses.reload');
+    // Desde la tercera vuelta mezcla los ataques de su fase con el frenazo en seco.
+    if(phase<3&&gap<60&&(b.turn||0)>=2&&b.rammed!==b.turn&&Tabano.roll(s.time)<.4){b.rammed=b.turn;Tabano.startRam(s);return;}
+    b.turn=(b.turn||0)+1;
     if(phase===1){
-      const open=b.turn%3;[-3.4,0,3.4].forEach((x,k)=>{if(k!==open)hazard(s,{kind:'mine',x:b.x,z:b.z-2.2,vx:(x-b.x)*1.6,vz:b.speed*.62,h:.6,vh:3.6});});
+      const open=b.turn<2?1:Math.floor(Tabano.roll(s.time+b.turn)*3);[-3.4,0,3.4].forEach((x,k)=>{if(k!==open)hazard(s,{kind:'mine',x:b.x,z:b.z-2.2,vx:(x-b.x)*1.6,vz:b.speed*.62,h:.6,vh:3.6});});
       b.attack=2.3*reload;s.events.push('mine');
     }else if(phase===2){
       if(b.turn%2){b.burst=3;b.wait=0;b.attack=1.7*reload;}
@@ -243,8 +249,9 @@
     if(!s.tankerDone&&s.z>=15050&&s.z<17300){
       s.tankerDone=true;s.tanker=car(s,{id:'tanker',kind:'tanker',z:s.z+185,lane:0,speed:s.speed*.9,shot:99});s.cars.push(s.tanker);s.events.push('tanker');
     }
+    Tabano.arrive(s,{car});
     const bossHp=s.boss.hp;
-    weapons(s,i,dt);flight(s,dt);dangers(s,dt,hurt);duel(s,dt);
+    weapons(s,i,dt);flight(s,dt);dangers(s,dt,hurt);Tabano.strafes(s,dt,hurt,{strike,models});duel(s,dt,hurt);
     if(bossHp>0&&s.boss.hp<=0){s.score+=models.boss.points;s.events.push('bossDown');explode(s,s.boss.x,s.boss.z,4.6);scatter(s,s.boss,8);}
   }
   // Durante las escenas solo siguen su curso el humo, los trozos y los coches que ya se alejan.

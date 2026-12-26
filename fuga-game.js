@@ -92,13 +92,16 @@
   queue.clear();return result;
  }
  // ── Sucesos: sonido, avisos y puesta en escena ──
- const sounds={gun:['rifle',.16],rocket:['rocket',.5],shot:['turret',.2],wreck:['explosion',.42],blast:['explosion',.5],hurt:['coverHit',.5],bump:['armorImpact',.5],barrier:['debris',.45],scrape:['steelTear',.16],drift:['brake',.4],grenade:['grenade',.4],barrel:['door',.34],mine:['grenade',.3],slide:['distant',.42],land:['armorImpact',.5],checkpoint:['pickup',.55],repair:['heal',.5],phase:['steelTear',.6],tanker:['carHorn',.5],tankerDown:['titanBlast',.7],go:['missionStart',.4],civil:['uiDeny',.4],bossDown:['titanBlast',.7],duel:['brake',.5],chase:['carHorn',.45]};
- const said={repair:'Reparación recogida',grenade:'¡Granada en la calzada! Sal del círculo',slide:'¡Desprendimiento! Aléjate de la marca roja',tankerGone:'La cisterna se aleja por la salida del puerto',chase:'¡Pierde velocidad! Alcánzalo con el nitro',civil:'Los coches claros son vecinos: no les dispares'};
+ const sounds={gun:['rifle',.16],rocket:['rocket',.5],shot:['turret',.2],wreck:['explosion',.42],blast:['explosion',.5],hurt:['coverHit',.5],bump:['armorImpact',.5],barrier:['debris',.45],scrape:['steelTear',.16],ramp:['jump',.5],landing:['armorImpact',.45],crush:['steelTear',.5],minigun:['turret',.6],strafe:['critical',.35],brakeLights:['brake',.5],drift:['brake',.4],grenade:['grenade',.4],barrel:['door',.34],mine:['grenade',.3],slide:['distant',.42],land:['armorImpact',.5],checkpoint:['pickup',.55],repair:['heal',.5],phase:['steelTear',.6],tanker:['carHorn',.5],tankerDown:['titanBlast',.7],go:['missionStart',.4],civil:['uiDeny',.4],bossDown:['titanBlast',.7],duel:['brake',.5],chase:['carHorn',.45]};
+ const said={repair:'Reparación recogida',crush:'¡Aplastado! Caer sobre un coche lo destroza',strafe:'¡Ráfaga desde el aire! Sal de la franja roja',brakeLights:'¡Va a frenar en seco! Cambia de carril',heliGone:'El Tábano se aleja sobre el mar',grenade:'¡Granada en la calzada! Sal del círculo',slide:'¡Desprendimiento! Aléjate de la marca roja',tankerGone:'La cisterna se aleja por la salida del puerto',chase:'¡Pierde velocidad! Alcánzalo con el nitro',civil:'Los coches claros son vecinos: no les dispares'};
+ const clampGain=v=>Math.max(0,Math.min(1,v/60));
  function shake(amount){if(presentation)presentation.timeline.state.shake=Math.max(presentation.timeline.state.shake,amount);}
  function react(id){
   if(sounds[id]){const [name,gain]=sounds[id];audio.play(name,{gain});}if(said[id])notify(said[id]);
   if(id==='checkpoint'){mark=Road.checkpoint(s);reward(s.stage,350);notify('Meta '+s.stage+' · '+Route.sectors[s.stage].name+' · Coche reparado y nitro lleno');save();}
   if(id==='tanker')presentation?.intro('LA CISTERNA','Suelta bidones · Quémale la cuba antes del túnel');
+  if(id==='heli')presentation?.intro('EL TÁBANO','Apunta arriba · Sal de las franjas rojas y usa el misil');
+  if(id==='heliDown'){presentation?.defeat('TÁBANO DERRIBADO','El viaducto queda despejado');shake(.8);slow=.5;}
   if(id==='tankerDown'){presentation?.defeat('CISTERNA DESTRUIDA','La carretera del puerto queda abierta');shake(.8);slow=.5;}
   if(id==='duel')presentation?.intro('EL COUPÉ NEGRO','El Notario · Tres fases: minas, camuflaje y fuego');
   if(id==='phase'){presentation?.phase(s.phase===2?'CAMUFLAJE ACTIVO':'MÓDULO QUEMADO',s.phase===2?'Sigue el polvo de sus ruedas y dispara cuando reaparezca':'Deja un rastro de fuego: cambia de carril y remátalo');shake(.5);}
@@ -124,7 +127,7 @@
  function update(dt){
   ArcadeDeveloperMode.tick(p,e);const dev=ArcadeDeveloperMode.options?.();s.god=!!dev?.god;if(dev?.resources&&!scene){s.nitro=1;s.rocket=Math.min(s.rocket,.6);}noticeAge=Math.max(0,noticeAge-dt);
   const near=s.cars.some(n=>!n.crash&&!Combat.models[n.kind].civil&&Math.abs(n.z-s.z)<75);
-  audio.music?.follow?.(dt,null,null,{quiet:opening(),boss:(s.duel||!!s.tanker)&&!scene,victory:ending(),pressure:!scene&&(s.boost||near||s.shots.length>0)});
+  audio.music?.follow?.(dt,null,null,{quiet:opening(),boss:(s.duel||!!s.tanker||!!s.heli)&&!scene,victory:ending(),pressure:!scene&&(s.boost||near||s.shots.length>0)});
   if(scene)direct(dt);
   else{
    ArcadeProgression.tickProtection(s,dt);Road.update(s,orders(),dt);if(stash){s.extras=stash.gone?[]:[crate];stash.step(dt,Math.hypot((s.x-VERGE.x)*2.6,Math.max(0,Math.abs(s.z-VERGE.z)-3)),2.4,150);}for(const id of s.events)react(id);
@@ -136,6 +139,7 @@
   }
   // El motor canta con la velocidad; en los túneles suena más cerca.
   const run=opening()&&sceneTime<Stage.IGNITE?0:.12+.13*Math.min(1,s.speed/80)+.08*Route.cover(s.z);audio.loop('jeep',ending()&&s.speed<1?0:run,0,.75+s.speed*.019);
+  if(!ending())audio.loop('helicopter',s.heli&&!scene?.16*clampGain(90-(s.heli.z-s.z)):0,0,1.1);
   story.update(facts(),dt);slow=Math.max(0,slow-dt/.45);age+=dt;if(age>4){age=0;if(!scene&&s.mode==='race')ArcadeProgression.save(profile,store);}
  }
  // ── Lo que los indicadores comunes necesitan saber: los coches, en la pantalla ──
@@ -146,14 +150,14 @@
   hull.hp=s.hp;hull.shotSerial=s.shotSerial;hull.cooldown=s.rocket;
   const units=[...s.cars.filter(n=>!Combat.models[n.kind].civil&&n.z-s.z<125&&n.z-s.z>-24),...(s.duel?[s.boss]:[])];
   for(const n of units){const m=Combat.models[n.kind];n.type=n.kind==='turret'?'gunCar':n.kind;n.size??={w:m.w,h:m.h};n.side=n.x>=s.x?.4:-.4;}
-  const list=scope.read(units,spot,W,H),chief=list.find(v=>v.source.kind==='boss'||v.source.kind==='tanker');
-  return{player:pilot,encounter:hull,foot:46,ownFx:true,matter:'metal',enemies:list.filter(v=>v!==chief),bosses:chief?[{unit:chief,name:chief.source.kind==='boss'?'El coupé negro':'Cisterna'}]:[]};
+  const list=scope.read(units,spot,W,H),chief=list.find(v=>['boss','tanker','heli'].includes(v.source.kind));
+  return{player:pilot,encounter:hull,foot:46,ownFx:true,matter:'metal',enemies:list.filter(v=>v!==chief),bosses:chief?[{unit:chief,name:{boss:'El coupé negro',heli:'El Tábano'}[chief.source.kind]||'Cisterna'}]:[]};
  }
  const active=()=>started&&!scene&&s.mode==='race';
  // Blanco fijado por el misil: cuatro esquinas que se cierran hasta que la mira se vuelve dorada.
  function drawLock(){
   const n=s.locked!=null&&[...s.cars,s.boss].find(n=>n.id===s.locked&&!n.crash);if(!n||s.rocket>0)return;
-  const m=Combat.models[n.kind],v=Lens.lens(s).project(n.z,n.x,m.h*.5),r=Math.max(13,v.k*m.w*.6)*(1.9-.9*s.lockTime),ready=s.lockTime>=1,l=Math.max(5,r*.32);
+  const m=Combat.models[n.kind],v=Lens.lens(s).project(n.z,n.x,(n.h||0)+m.h*.5),r=Math.max(13,v.k*m.w*.6)*(1.9-.9*s.lockTime),ready=s.lockTime>=1,l=Math.max(5,r*.32);
   ctx.save();ctx.lineWidth=2;ctx.strokeStyle=ready?'#ffd15c':'#d8e6ee';ctx.globalAlpha=ready?1:.35+.5*s.lockTime;ctx.beginPath();
   for(const a of [-1,1])for(const b of [-1,1]){const x=Math.round(v.x+a*r),y=Math.round(v.y+b*r*.78);ctx.moveTo(x-a*l,y);ctx.lineTo(x,y);ctx.lineTo(x,y-b*l);}ctx.stroke();ctx.restore();
  }
@@ -165,19 +169,21 @@
  function drawIndicators(){if(!active())return;drawRunner();drawLock();indicators?.draw(ctx,{...combatView(),camera:{x:0,y:0},zoom:1,pointer:pointer?.cursor||null});}
  function missionProgress(){if(!active())return null;const zone=Route.zoneAt(s.z),gap=s.boss.z-s.z,F=Road.finish;
   return{axis:'x',value:s.z/F,label:Route.sectors[zone].name.toUpperCase()+' · '+((F-Math.min(F,s.z))/1000).toFixed(1).replace('.',',')+' KM AL PUERTO',
-   objective:s.duel?s.phase===2&&s.boss.cloak>.5?'Busca al coupé por su polvo':'Detén el coupé negro':s.tanker?'Destruye la cisterna':gap>420?'¡Se aleja! Usa el nitro':'Persigue al coupé hasta el puerto',
-   marks:[...Road.gates.map((z,i)=>({at:z/F,icon:'flag',done:s.stage>i})),{at:15800/F,icon:'skull',done:s.tankerDone&&!s.tanker},{at:.985,icon:'skull',done:false}]};}
+   objective:s.duel?s.phase===2&&s.boss.cloak>.5?'Busca al coupé por su polvo':'Detén el coupé negro':s.heli?'Derriba al Tábano':s.tanker?'Destruye la cisterna':gap>420?'¡Se aleja! Usa el nitro':'Persigue al coupé hasta el puerto',
+   marks:[...Road.gates.map((z,i)=>({at:z/F,icon:'flag',done:s.stage>i})),{at:6500/F,icon:'skull',done:s.heliDone&&!s.heli},{at:15800/F,icon:'skull',done:s.tankerDone&&!s.tanker},{at:.985,icon:'skull',done:false}]};}
  function context(){
   const phone=touching();if(noticeAge>0)return notice;
   if(s.hp<=30)return'Carrocería baja · Recoge las cajas de reparación de la calzada';
   if(s.duel)return s.phase===1?'Minas · Siempre queda un carril libre':s.phase===2?'Camuflaje · El polvo de las ruedas lo delata':'Rastro de fuego · Cambia de carril';
+  if(s.heli)return phone?'Apunta al helicóptero · Sal de la franja roja':'Apunta arriba con el mouse · Sal de la franja roja antes de la ráfaga';
+  if(!s.jumps&&FugaTabano.ramps.some(r=>r.z>s.z&&r.z-s.z<170))return'Rampa · Por el aire no te alcanza nada, y al caer aplastas coches';
   if(s.tanker)return'Dispara a los bidones antes de que lleguen';
   if(s.z<900)return phone?'El coche acelera solo · Mueve la palanca para cambiar de carril':'El coche acelera solo · A y D cambian de carril · Clic dispara';
   if(s.z<2200)return phone?'Misil cuando la mira se vuelva dorada':'Clic derecho lanza el misil cuando la mira se vuelve dorada';
   if(s.boss.z-s.z>420)return phone?'Se aleja · Nitro':'Se aleja · Espacio activa el nitro';
   return Math.abs(Road.curvature(s.z+60))>.0011?phone?'Curva · Derrape':'Curva · Shift derrapa':'Esquiva las vallas y no pierdas al coupé';
  }
- function bossBar(){const b=s.tanker||(s.duel?s.boss:null),bar=$('boss-fill').parentElement;$('boss-hud').hidden=!b||!!scene||b.hp<=0;if(!b)return;const last=b===s.boss,name=last?'EL COUPÉ NEGRO':'LA CISTERNA',max=Math.ceil(b.maxHp),hp=Math.max(0,Math.ceil(b.hp));
+ function bossBar(){const b=s.heli||s.tanker||(s.duel?s.boss:null),bar=$('boss-fill').parentElement;$('boss-hud').hidden=!b||!!scene||b.hp<=0;if(!b)return;const last=b===s.boss,name=last?'EL COUPÉ NEGRO':b===s.heli?'EL TÁBANO':'LA CISTERNA',max=Math.ceil(b.maxHp),hp=Math.max(0,Math.ceil(b.hp));
   $('boss-title').textContent=(last?'JEFE FINAL · FASE '+Math.max(1,s.phase)+' / 3 · ':'JEFE DE ZONA · ')+name;$('boss-value').textContent=hp+' / '+max;$('boss-fill').style.width=100*Math.max(0,b.hp)/b.maxHp+'%';bar.setAttribute('aria-label','Vida: '+name.toLowerCase());bar.setAttribute('aria-valuemax',max);bar.setAttribute('aria-valuenow',hp);}
  const back=action=>()=>{if(playable())action();canvas.focus({preventScroll:true});};
  function cabinView(){

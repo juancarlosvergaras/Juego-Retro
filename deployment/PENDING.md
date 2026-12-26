@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T003831Z
+
+Historia con un solo estilo, una ventaja secreta en cada mundo y controles configurables. Pasaron las 1.297 pruebas y se verificaron los 668 archivos públicos. [Cambios y verificación](releases/20261226T003831Z.md).
+
 ## Publicado en Mac mini · 20261225T233424Z
 
 Menú y tienda iguales en los catorce mundos, fichas con historia, premios y secretos, y partida inmediata desde el mapa. Pasaron las 1.284 pruebas y se verificaron los 686 archivos públicos. [Cambios y verificación](releases/20261225T233424Z.md).

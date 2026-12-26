@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261226T173256Z
+
+Bajo el abismo es dos tercios más larga, con carguero hundido, chimeneas y estación, y tiene luz, disparos, minas, criaturas y Capitán nuevos. Pasaron las 1.361 pruebas y se verificaron los 681 archivos públicos. [Cambios y verificación](releases/20261226T173256Z.md).
+
 ## Publicado en Mac mini · 20261226T161342Z
 
 Misión 03 con pasarelas apoyadas, pájaros con trayectoria propia, letrero GO y batalla de fondo. Misión 04 con el Buitre, un helicóptero subjefe, y una moto que recula más deprisa. Pasaron las 1.348 pruebas y se verificaron los 676 archivos públicos. [Cambios y verificación](releases/20261226T161342Z.md).

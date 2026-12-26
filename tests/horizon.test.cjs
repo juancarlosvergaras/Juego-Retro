@@ -170,7 +170,9 @@ test('el avión recorre ambos modos y derriba al Cénit con cañón y misiles si
       assert.ok(Math.hypot(xy[0]-previous[0],xy[1]-previous[1])<2);}
     previous=xy;
   }
-  assert.equal(s.phase,'won');assert.ok(orbitFrames>480);assert.ok(midTime/s.t>.4&&midTime/s.t<.65);
+  assert.equal(s.phase,'won');assert.ok(orbitFrames>480);assert.ok(midTime/s.t>.3&&midTime/s.t<.6);
+  // En medio de la caldera pelea el Ala Negra; el reloj espera a que caiga.
+  assert.equal(events.filter(e=>e.type==='ala'&&e.act==='enter').length,1);assert.ok(s.awards.has('ala-negra'));
   for(const type of ['boss','blast','missile','gun','won'])assert.ok(events.some(e=>e.type===type),type);
 });
 test('guardar durante el giro conserva posición, proyectiles y el encuadre en la siguiente actualización',()=>{

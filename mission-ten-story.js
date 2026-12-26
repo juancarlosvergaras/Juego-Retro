@@ -22,6 +22,8 @@
     {id:'voz',who:VOZ,text:'Lote 09. Su puesto continúa disponible. Reduzca velocidad y espere acople.',when:c=>c.route>1500,until:boss},
     {id:'vozCap',who:CAP,text:'Ya me senté en tres de sus máquinas. Ninguna salió entera.',when:c=>c.route>1500,after:'voz',until:boss},
     {id:'ciego',who:VEGA,text:'¡Las tres! Está medio ciego. Eso era lo difícil. Lo otro es lo imposible.',when:c=>c.relays>=3,until:boss},
+    {id:'capsula',who:VEGA,text:'Te mando cápsulas en paracaídas: la verde repara y la dorada llena el turbo. Atraviésalas.',when:c=>c.capsule,until:over},
+    {id:'ala',who:VEGA,text:'¡Eso tapa medio cielo! Es el Ala Negra. Dispara a las minas antes de que te toquen.',when:c=>c.ala,urgent:true,until:boss},
     {id:'hurt',who:VEGA,text:'Echas humo, Cap. Suelta el gas un momento y deja que pasen.',when:c=>c.hull<=35&&!over(c)},
     {id:'giro',who:VEGA,text:'Se acabó el mapa. Desde aquí se vuela de frente: vira, sube y baja. Vienen por detrás.',when:free,until:boss},
     {id:'vozDos',who:VOZ,text:'Centinela, tanque, Titán: pruebas de asiento superadas. Si el Lote 09 rehúsa, se requiere el Lote 13. Vega. Piloto. Viva.',when:c=>free(c)&&c.flight>9,until:boss},
@@ -48,7 +50,7 @@
       {text:'Cap mira la ciudad, que por fin duerme. «Que esperen al desayuno».'}];
   }
   const config={briefing,beats,eyebrow:'MISIÓN 10 · ÚLTIMO VECTOR · ARCHIPIÉLAGO CÉNIT',scenes:'ten',startLabel:'Al avión',
-    ambient:/^(rumboCap|rumboVega|bateria|antena|voz|vozCap|ciego|hurt|giro|vozDos|vozDosCap|asiento)$/,series:/^(rumbo|voz|vozDos)/,
+    ambient:/^(rumboCap|rumboVega|bateria|antena|voz|vozCap|ciego|capsula|hurt|giro|vozDos|vozDosCap|asiento)$/,series:/^(rumbo|voz|vozDos)/,
     finale:{label:'Último vector · Volver a casa',theme:'cenit',script:finaleScript},
     epilogue:'Doscientos catorce nombres quedaron escritos donde antes había números. El noveno lote nunca llegó a su destino: llegó a casa.'};
   const api={briefing,beats,config,finale,finaleScript,mount:host=>root.ArcadeMissionOneStory?.mount(host,config)};

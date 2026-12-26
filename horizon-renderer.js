@@ -5,7 +5,7 @@
   const Sky=typeof module!=='undefined'&&module.exports?require('./cenit-stage'):root.ArcadeCenitStage;
   const Art=typeof module!=='undefined'&&module.exports?require('./cenit-art'):root.ArcadeCenitArt;
   const {clamp,mix}=M,TAU=Math.PI*2;
-  const paths={bridge:'assets/sprites/puente-delta.webp',lookout:'assets/sprites/vigia-delta.webp',floaters:'assets/sprites/flotantes-delta.webp',barge:'assets/sprites/gabarra-delta.webp',fleet:'assets/sprites/cenit-flota.webp',airFire:'assets/sprites/cenit-fuego-8.webp',exhaust:'assets/sprites/delta-propulsores-8.webp',mine:'assets/sprites/mina-delta-8.webp',timber:'assets/sprites/texturas-delta.webp',buoy:'assets/sprites/boyas-delta-2.webp',flagship:'assets/sprites/patrullera-insignia-2.webp',delta:'assets/worlds/delta-de-hierro.webp',sky:'assets/worlds/cielo-cenit.webp',terrain:'assets/worlds/archipielago-cenit.webp',hull:'assets/sprites/hidroplano-popa.webp',portraits:'assets/sprites/vehiculos-horizonte.webp'};
+  const paths={bomber:'assets/sprites/ala-negra.webp',balloon:'assets/sprites/mina-aerea-4.webp',capsule:'assets/sprites/capsula-cenit.webp',bridge:'assets/sprites/puente-delta.webp',lookout:'assets/sprites/vigia-delta.webp',floaters:'assets/sprites/flotantes-delta.webp',barge:'assets/sprites/gabarra-delta.webp',fleet:'assets/sprites/cenit-flota.webp',airFire:'assets/sprites/cenit-fuego-8.webp',exhaust:'assets/sprites/delta-propulsores-8.webp',mine:'assets/sprites/mina-delta-8.webp',timber:'assets/sprites/texturas-delta.webp',buoy:'assets/sprites/boyas-delta-2.webp',flagship:'assets/sprites/patrullera-insignia-2.webp',delta:'assets/worlds/delta-de-hierro.webp',sky:'assets/worlds/cielo-cenit.webp',terrain:'assets/worlds/archipielago-cenit.webp',hull:'assets/sprites/hidroplano-popa.webp',portraits:'assets/sprites/vehiculos-horizonte.webp'};
   Object.assign(paths,Art?.paths);
   const palettes={
     hero:['#183440','#23727a','#61ac9c','#d5d2ad','#faf0c7','#dc7d38','#ffd176'],
@@ -19,7 +19,7 @@
     const b=water?1:flight.view??s.blend,off=1-(flight.near??1),far=flight.far;
     const dock=water?M.approachRig(p.z):0;
     const yaw=water?Math.atan2(M.center(p.z+12)-M.center(p.z-12),24)*(1-dock):p.yaw;
-    const orbit=b*Math.PI*.455,dist=mix(107,24,b)+(flight.back||0),back=water?16+dock*6:Math.sin(orbit)*dist-(1-b)*14;
+    const orbit=b*Math.PI*.455,dist=mix(M.OVER,24,b)+(flight.back||0),back=water?16+dock*6:Math.sin(orbit)*dist-(1-b)*14;
     if(water&&s.opening!=null)return departure(s,w,h,yaw,back);
     const x=water?p.x-Math.sin(yaw)*back:p.x*b-Math.sin(yaw)*back;
     const y=water?5.5+s.air*.18+4*dock:p.y+Math.cos(orbit)*dist+1.2*b;
@@ -64,7 +64,7 @@
       const point=view(c,n.x,n.y+(flight||n.airborne?0:1.5),n.z);
       if(point[2]<1)continue;
       const [cx,cy]=screen(c,point),distance=Math.hypot(x-cx,y-cy);
-      if(distance<best&&distance<Math.max(9,(n.kind==='relay'||n.kind==='battery'?11:flight?6:4.6)*c.lens/point[2])){id=n.id;best=distance;}
+      if(distance<best&&distance<Math.max(9,(n.kind==='relay'||n.kind==='battery'?11:n.kind==='bomber'?13:flight?6:4.6)*c.lens/point[2])){id=n.id;best=distance;}
     }
     // Invertir la proyección de la cámara. Por encima del horizonte se
     // apunta a un plano lejano, sin proyectar los disparos detrás del barco.
@@ -741,6 +741,8 @@
       w=ctx.canvas.width;h=ctx.canvas.height;cam=override||camera(s,w,h);shift=s.scroll||{x:0,z:0};cam.time=s.t;ctx.imageSmoothingEnabled=false;fog=s.level===9?'155,171,158':'145,135,153';
       sky(s);const textured=groundArt(s);
       if(textured)waterEvent(s);
+      // Visto desde arriba, el suelo se apaga para que destaquen los aviones y los disparos.
+      if(s.level===10){const shade=.08+.22*(1-s.blend)*(s.opening!=null?Math.max(0,1-Sky.intro(s.opening).view):1);ctx.fillStyle='rgba(12,12,44,'+shade.toFixed(3)+')';ctx.fillRect(0,0,w,h);}
       if(s.level===9){river(s,textured);for(const n of s.rivals){
           if(n.airborne){
             const depth=view(cam,n.x,n.y,n.z)[2],pos=project(cam,n);
@@ -793,8 +795,9 @@
         wingman(s,scene,finale);
         for(const n of s.enemies){
           if(n.kind==='carrier')carrier(n,s);
-          else aircraft(n,s);
+          else if(n.kind!=='bomber')aircraft(n,s);
         }
+        root.ArcadeCenitAla?.draw({s,ctx,images,t:s.t,view:(x,y,z)=>view(cam,x,y,z),project:p=>project(cam,p),push:q=>queue.push(q),lens:()=>cam.lens});
         for(const b of s.shots)projectile(b,s);
       }
       const protectedAlpha=s.grace>1.35?.83:s.shieldFlash>0&&Math.floor(s.t*18)%2?.53:1;

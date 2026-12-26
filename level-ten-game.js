@@ -79,7 +79,7 @@
   if(ending()&&s.ending>=C.convoy+.4&&s.ending<C.dark)once('credits','title','CAMPAÑA COMPLETADA','DOSCIENTOS CATORCE A SALVO','El convoy sigue su rumbo');
   if(!story)return;const boss=carrier();
   story.update({playing:!opening()&&!ending()&&s.phase==='play',route:s.route,hull:s.hp,view:s.blend,flight:s.flightTime,relays:s.blind,
-   battery:s.blend<.2&&s.sites.some(n=>n.kind==='battery'&&near(n,96)),boss:!!boss,stage:boss&&!falling()?boss.stage||1:0,down:falling()||s.phase==='won',
+   battery:s.blend<.2&&s.sites.some(n=>n.kind==='battery'&&near(n,96)),ala:!!wing(),capsule:!!s.gift||s.blend<.2&&Ala.DROPS.some((d,i)=>!s.awards.has('capsula-'+i)&&d.z-s.route>0&&d.z-s.route<90),boss:!!boss,stage:boss&&!falling()?boss.stage||1:0,down:falling()||s.phase==='won',
    wing:s.ending>=C.vega+1.4,convoy:s.ending>=C.convoy-2.6},dt);
  }
  function shake(amount){if(presentation)presentation.timeline.state.shake=Math.max(presentation.timeline.state.shake,amount);}
@@ -87,7 +87,14 @@
  const openingCues=[[Stage.HOP[0],'jump',.3],[Stage.HOP[1],'land',.4],[Stage.IGNITE,'distant',.26],[Stage.GO,'rocket',.34,0,.2],[Stage.LIFT+.3,'rocket',.2,0,.25],[Stage.LIFT+1.1,'armorImpact',.2]],
   endingCues=[[C.sea-3.2,'steelTear',.4,0,.3],[C.sea-Cenit.collapseLength,'titanBlast',.5,0,.6],[C.sea-Cenit.collapseLength+.15,'splash',.7,0,.4],[C.vega,'rocket',.3,-.7],[C.convoy-2,'distant',.2,.4],[C.convoy+.9,'rocket',.32,0,.15]];
  const hits={gun:['rifle',.22],missile:['rocket',.6],hurt:['coverHit',.62],battery:['grenade',.3],blast:['explosion',.6],cenitCharge:['orbital',.31],cenitVolley:['rocket',.4],cenitDown:['titanBlast',.82],hullBreak:['steelTear',.7],boss:['orbital',.62]};
+ const Ala=window.ArcadeCenitAla,wing=()=>Ala.alive(s);
  function react(ev){
+  if(ev.type==='capsule'){if(ev.act==='take'){notify(ev.text);audio.play(ev.kind==='hull'?'heal':'reload',{gain:.45});save();}else{notify('Cápsula de Vega por delante · Atraviésala');audio.play('uiMove',{gain:.4});}}
+  if(ev.type==='ala'){const sound={gun:['rifle',.3],drop:['grenade',.35],tail:['uiMove',.4],mines:['armorImpact',.35],fan:['orbital',.25]}[ev.act];if(sound)audio.play(sound[0],{gain:sound[1]});
+   if(ev.act==='enter'){presentation?.intro('ALA NEGRA','Bombardero de escolta · Siembra minas en tu ruta');audio.play('distant',{gain:.5});}
+   if(ev.act==='fury'){presentation?.phase('ALA NEGRA HERIDA','Pierde un motor y dispara más');audio.play('steelTear',{gain:.4});shake(.4);}
+   if(ev.act==='down'){presentation?.defeat('ALA NEGRA DERRIBADA','La caldera queda abierta hacia el Cénit');audio.play('titanBlast',{gain:.5});shake(.8);save();}
+   if(ev.act==='flee')notify('El Ala Negra se retira · El Cénit está cerca');}
   if(hits[ev.type]){const [name,gain]=hits[ev.type];audio.play(name,{gain});}
   if(ev.type==='radio')notify(ev.text);
   if(ev.type==='rearWing')notify('Cazas a tus seis · Van a adelantarte');
@@ -138,17 +145,17 @@
   hull.hp=s.hp;hull.shotSerial=s.shotSerial||0;hull.cooldown=Math.max(0,s.missile);
   const side=n=>clampSide(((n.x-u.x)*Math.cos(u.yaw)-(n.z-u.z)*Math.sin(u.yaw))/30);
   const units=[...s.enemies.filter(n=>n.defeat==null),...s.sites.filter(n=>near(n,118))];
-  for(const n of units){n.side=side(n);n.size=n.kind==='carrier'?bossSize:n.kind==='relay'||n.kind==='battery'?siteSize:Cenit.model(n).size;}
-  const list=scope.read(units,spot,W,H),boss=list.find(v=>v.source.kind==='carrier');
-  return{player:pilot,encounter:hull,foot:46,matter:'metal',enemies:list.filter(v=>v!==boss),bosses:boss?[{unit:boss,name:'El Cénit'}]:[]};
+  for(const n of units){n.side=side(n);n.size=n.kind==='carrier'?bossSize:n.kind==='bomber'?Ala.SIZE:n.kind==='relay'||n.kind==='battery'?siteSize:Cenit.model(n).size;}
+  const list=scope.read(units,spot,W,H),boss=list.find(v=>v.source.kind==='carrier'||v.source.kind==='bomber');
+  return{player:pilot,encounter:hull,foot:46,matter:'metal',enemies:list.filter(v=>v!==boss),bosses:boss?[{unit:boss,name:boss.source.kind==='bomber'?'Ala Negra':'El Cénit'}]:[]};
  }
  const clampSide=v=>Math.max(-1,Math.min(1,v));
  function missionProgress(){
   if(opening()||ending()||e.dead)return null;
   const boss=carrier(),free=s.route>=World.turnAt,value=boss?.75+.25*(1-boss.hp/boss.maxHp):free?.5+.25*Math.min(1,s.flightTime/32):.5*s.route/World.turnAt;
   return{axis:'x',value,label:boss?'CÉNIT · FASE '+(boss.stage||1)+' / 3':free?'CALDERA · VUELO LIBRE':'ARCHIPIÉLAGO · '+Math.max(0,Math.ceil(World.turnAt-s.route)).toLocaleString('es-CO')+' m',
-   objective:boss?boss.stage>1?'Dispara al núcleo del Cénit':'Rompe el blindaje del Cénit':free?'Derriba la escolta hasta que aparezca el Cénit':s.blind<3?'Destruye las antenas: '+s.blind+' / 3':'Sigue hasta la caldera',
-   marks:[...s.sites.filter(n=>n.kind==='relay').map(n=>({at:.5*n.z/World.turnAt,icon:'tower',done:n.hp<=0})),{at:.5,icon:'flag',done:s.checkpoint>=1},{at:.75,icon:'flag',done:s.checkpoint>=2},{at:.985,icon:'skull',done:!!boss&&boss.hp<=0}]};
+   objective:boss?boss.stage>1?'Dispara al núcleo del Cénit':'Rompe el blindaje del Cénit':wing()?'Derriba el Ala Negra':free?'Derriba la escolta hasta que aparezca el Cénit':s.blind<3?'Destruye las antenas: '+s.blind+' / 3':'Sigue hasta la caldera',
+   marks:[...s.sites.filter(n=>n.kind==='relay').map(n=>({at:.5*n.z/World.turnAt,icon:'tower',done:n.hp<=0})),{at:.5,icon:'flag',done:s.checkpoint>=1},{at:.6,icon:'skull',done:s.awards.has('ala-negra')},{at:.75,icon:'flag',done:s.checkpoint>=2},{at:.985,icon:'skull',done:!!boss&&boss.hp<=0}]};
  }
  const acting=()=>started&&!opening()&&!ending()&&!falling()&&!e.dead;
  function drawIndicators(){if(acting())indicators?.draw(ctx,{...combatView(),camera:{x:0,y:0},zoom:1,pointer:pointer?.cursor||null});}
@@ -157,13 +164,14 @@
  function context(){
   if(noticeAge>0)return notice;
   const boss=carrier();if(boss)return boss.lockPulse>0?'¡Te ha fijado! Vira o cambia de altura ya.':hints[boss.attack]||'Núcleo expuesto: es el momento de disparar.';
-  if(s.hp<=35)return'Blindaje bajo · Las antenas lo reparan';
+  const lead=wing();if(lead)return{tail:'Torreta de cola · Muévete en zigzag.',mines:'Minas con globo · Dispárales o rodéalas.',fan:'Abanico · Busca el hueco entre las balas.'}[lead.move]||'Ponlo en el centro y dispara: el misil también lo fija.';
+  if(s.hp<=35)return'Blindaje bajo · Las antenas y las cápsulas verdes lo reparan';
   if(s.blend>0)return s.blend<1?'Cambio de vista · Arriba sube el morro, abajo lo baja':'Vira a los lados · Arriba sube, abajo baja · El misil sale con el blanco fijado';
   if(s.route<700)return document.documentElement.classList.contains('mobile-play')?'Apunta tocando la pantalla · Misil al fijar el blanco':'Clic dispara · Clic derecho misil · Espacio turbo';
   return s.sites.some(n=>n.kind==='relay'&&near(n,118))?'Antena a la vista · Apúntale con el puntero':'Las plataformas del mar también disparan';
  }
- function bossBar(){const b=carrier(),bar=$('boss-fill').parentElement;$('boss-hud').hidden=!b||ending();if(!b)return;
-  const max=Math.ceil(b.maxHp),hp=Math.max(0,Math.ceil(b.hp));$('boss-title').textContent='JEFE FINAL · EL CÉNIT';$('boss-value').textContent=hp+' / '+max;$('boss-fill').style.width=100*b.hp/b.maxHp+'%';bar.setAttribute('aria-label','Vida del Cénit');bar.setAttribute('aria-valuemax',max);bar.setAttribute('aria-valuenow',hp);}
+ function bossBar(){const b=carrier()||wing(),bar=$('boss-fill').parentElement;$('boss-hud').hidden=!b||ending();if(!b)return;
+  const max=Math.ceil(b.maxHp),hp=Math.max(0,Math.ceil(b.hp));const lead=b.kind==='bomber';$('boss-title').textContent=lead?'SUBJEFE · ALA NEGRA':'JEFE FINAL · EL CÉNIT';$('boss-value').textContent=hp+' / '+max;$('boss-fill').style.width=100*b.hp/b.maxHp+'%';bar.setAttribute('aria-label',lead?'Vida del Ala Negra':'Vida del Cénit');bar.setAttribute('aria-valuemax',max);bar.setAttribute('aria-valuenow',hp);}
  function fireMissile(){if(playable())queue.add('missile');canvas.focus({preventScroll:true});}
  function cabinView(){
   const wait=Math.max(0,s.missile),fixed=s.lockTime>=1,ready=wait<=0,turbo=s.boosting?'Activo':s.usingBoost?'Suelta y recarga':Math.round(s.boost*100)+' %',full=2.2*(window.ArcadeBalance?.get('vehicles.torpedo')??1);
@@ -183,7 +191,7 @@
  }
  // El cazador sobre la pista: el mismo dibujo que en las demás misiones, con los pies en el origen.
  function drawPilot(c,pose){ArcadeOilArt.player(c,{p:{...p,...pose,x:0,y:0,aim:{x:pose.facing||1,y:0},transform:0},gear:{e},crouch:false},images,{grace:0});}
- const sheets=['sky','terrain','fleet','airFire','portraits',...Object.keys(ArcadeCenitArt.paths)];
+ const sheets=['bomber','balloon','capsule','sky','terrain','fleet','airFire','portraits',...Object.keys(ArcadeCenitArt.paths)];
  function image(id,path){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{images[id]=img;ArcadeLoading.step();resolve();};img.onerror=()=>reject(Error(path));img.src=path;});}
  function loadLevel(){if(loaded)return Promise.resolve(true);if(loading)return loading;
   ArcadeLoading.begin(sheets.length+ArcadeRigInterface.list(p).length,loadLevel);

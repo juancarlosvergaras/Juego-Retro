@@ -2,7 +2,9 @@
   'use strict';
   const node=typeof module!=='undefined'&&module.exports;
   const Rig=node?require('./oil-rig'):root.ArcadeOilRig,Patrol=node?require('./delta-patrol'):root.ArcadeDeltaPatrol,Traffic=node?require('./delta-traffic'):root.ArcadeDeltaTraffic;
-  const Cenit=node?require('./cenit-combat'):root.ArcadeCenit;
+  const Cenit=node?require('./cenit-combat'):root.ArcadeCenit,Ala=node?require('./cenit-ala'):root.ArcadeCenitAla;
+  // Altura de la cámara cenital sobre el avión: la usan el dibujo y la puntería.
+  const OVER=92;
   const Stage=node?require('./delta-stage'):root.ArcadeDeltaStage,Sky=node?require('./cenit-stage'):root.ArcadeCenitStage;
   // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
   const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
@@ -259,7 +261,7 @@
   function moveJet(s,i,dt){
     const p=s.player,b=s.blend;
     const nimble=tune('vehicles.steer');turbo(s,i.boost,dt);
-    s.lead=clamp(s.lead-(i.y||0)*45*nimble*(1-b)*dt,-32,34);
+    s.lead=clamp(s.lead-(i.y||0)*45*nimble*(1-b)*dt,-30,34);
     const yawRate=(i.x||0)*1.12*nimble*b;p.yaw=angle(p.yaw+yawRate*dt);
     const requestedPitch=-(i.y||0)*.53*b;
     p.pitch=approach(p.pitch,requestedPitch,3.5,dt);p.roll=approach(p.roll,-(i.x||0)*mix(.48,.98,b),4.6,dt);
@@ -326,7 +328,7 @@
   function overSite(s,b,n){
     if(Math.hypot(b.x-n.x,b.y-n.y,b.z-n.z)<9.5)return true;
     if(s.blend>.3||b.y<12)return false;
-    const p=s.player,eye={x:0,y:p.y+107,z:p.z+14-s.lead},k=(eye.y-n.y)/(eye.y-b.y);
+    const p=s.player,eye={x:0,y:p.y+OVER,z:p.z+14-s.lead},k=(eye.y-n.y)/(eye.y-b.y);
     return Math.hypot(eye.x+(b.x-eye.x)*k-n.x,eye.z+(b.z-eye.z)*k-n.z)<10;
   }
   function ground(s,dt){
@@ -368,13 +370,16 @@
     }
     if(carrier)approachCarrier(s,carrier,i,dt);else moveJet(s,i,dt);
     if(s.route>=turnAt&&s.checkpoint===0)checkpoint(s,1,'Punto de control · Vuelo libre: vira y cambia de altura');
-    if(s.blend>=1)s.flightTime+=dt;
-    if(s.flightTime>32&&!s.carrier){checkpoint(s,2,'Punto de control · El Cénit está delante');spawnCarrier(s);}
-    if(!s.carrier&&s.nextWave<Math.min(13,1+Math.floor(s.route/555)))spawnWave(s);
+    // El reloj de la caldera espera a que caiga el Ala Negra.
+    const wing=Ala.alive(s);if(s.blend>=1&&!wing)s.flightTime+=dt;
+    if(!(carrier?.defeat!=null))Ala.step(s,s.route-s.speed*dt,dt,{hurt});
+    if(s.flightTime>32&&!s.carrier&&!wing){checkpoint(s,2,'Punto de control · El Cénit está delante');spawnCarrier(s);}
+    if(!s.carrier&&!wing&&s.nextWave<Math.min(13,1+Math.floor(s.route/555)))spawnWave(s);
     weapons(s,i,dt);ground(s,dt);
     for(const n of s.enemies){
       n.age+=dt;n.flash=Math.max(0,n.flash-dt);n.fire-=dt;
       if(n.kind==='carrier'){Cenit.updateBoss(s,n,dt,fire);continue;}
+      if(n.kind==='bomber'){if(n.hp>0)Ala.update(s,n,dt,fire);continue;}
       const {x,y,z}=n,attacking=escort(s,n,dt);
       if(dt>0&&vehicleAim(s))n.motion={x:(n.x-x)/dt,y:(n.y-y)/dt,z:(n.z-z)/dt};
       if(attacking&&n.fire<=0){
@@ -396,10 +401,11 @@
       if(site){struck(s,site,b);continue;}
       for(const n of s.enemies){
         if(n.hp<=0)continue;
-        const damage=n.kind==='carrier'?carrierImpact(b,n,dt):Math.hypot(b.x-n.x,b.y-n.y,b.z-n.z)<5.5?b.damage:0;
+        const damage=n.kind==='carrier'?carrierImpact(b,n,dt):n.kind==='bomber'?Ala.hit(b,n):Math.hypot(b.x-n.x,b.y-n.y,b.z-n.z)<5.5?b.damage:0;
         if(!damage)continue;
         n.hp-=n.kind==='carrier'&&n.attack?damage*(n.stage===3?.6:.32):damage;n.flash=.16;b.life=0;
-        if(n.hp<=0){
+        if(n.hp<=0&&n.kind==='bomber'){Ala.down(s,n);award(s,n.id,1100);}
+        else if(n.hp<=0){
           n.hp=0;s.kills++;s.events.push({type:'blast'});award(s,n.id,n.kind==='carrier'?2400:250);
           if(n.kind==='carrier'){n.defeat=0;n.attack=null;s.events.push({type:'cenitDown'});}
           else s.fx.push({x:n.x,y:n.y,z:n.z,vx:0,vy:0,vz:s.speed*(1-s.blend),max:.76,life:.76,explosion:true},...wreckage(s,n));
@@ -408,7 +414,7 @@
       }
     }
     s.shots=carrier?.defeat!=null?[]:s.shots.filter(b=>b.life>0);
-    s.enemies=s.enemies.filter(n=>n.defeat!=null||n.hp>0&&(n.kind==='carrier'||n.mission==='station'||
+    s.enemies=s.enemies.filter(n=>n.defeat!=null||n.hp>0&&!n.fled&&(n.kind==='carrier'||n.kind==='bomber'||n.mission==='station'||
       (n.mission==='pass'?n.z-s.route<130:n.age<23)));
     if(s.carrier){
       const boss=s.enemies.find(n=>n.kind==='carrier');
@@ -473,11 +479,11 @@
   function rescale(s,difficulty,bossScale=difficulty){
     const scale=(n,max)=>{const part=n.maxHp?n.hp/n.maxHp:1;n.maxHp=max;n.hp=part>0?Math.max(1,Math.ceil(max*part)):0;};
     for(const n of s.rivals)scale(n,Patrol.strength(n,n.boss?bossScale:difficulty));
-    for(const n of s.enemies)scale(n,n.kind==='carrier'?Cenit.armor(bossScale):Math.ceil(Cenit.model(n).hp*difficulty));
+    for(const n of s.enemies)scale(n,n.kind==='carrier'?Cenit.armor(bossScale):n.kind==='bomber'?Ala.armor(bossScale):Math.ceil(Cenit.model(n).hp*difficulty));
     for(const n of s.sites)scale(n,Math.ceil(Sky.SITES.find(v=>v.id===n.id).hp*difficulty));
     if(s.rig){for(const n of s.rig.guards)scale(n,Math.max(1,Math.ceil(3*difficulty)));Rig.rescaleBoss(s.rig,bossScale);}
     s.difficulty=difficulty;s.bossScale=bossScale;
   }
-  const api={create,update,homeward,skipDeparture,rescale,vehicleAim,snapshot,restore,retry,position,center,breadth,canal,swell,items,riverLength,approachRig,turnAt,orbitLength,direction,targetInfo,angle,ease,clamp,mix};
+  const api={OVER,create,update,homeward,skipDeparture,rescale,vehicleAim,snapshot,restore,retry,position,center,breadth,canal,swell,items,riverLength,approachRig,turnAt,orbitLength,direction,targetInfo,angle,ease,clamp,mix};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeHorizon=api;
 })(typeof window!=='undefined'?window:globalThis);

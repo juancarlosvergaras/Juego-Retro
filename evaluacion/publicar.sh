@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instala o actualiza la evaluación en el Mac mini. Se ejecuta en el PC, con Git Bash:
 #   bash evaluacion/publicar.sh
-# No toca ./datos. Los códigos de acceso se crean allí la primera vez y no se muestran.
+# No toca ./datos. Los enlaces personales se crean allí la primera vez y no se muestran.
 set -euo pipefail
 cd "$(dirname "$0")"
 PYTHONIOENCODING=utf8 python -c "import json;print('\n'.join(n['imagen']+'.webp' for n in json.load(open('niveles.json',encoding='utf8'))['niveles']))" | tr -d '\r' > "${TMPDIR:-/tmp}/ev-miniaturas.txt"
@@ -19,8 +19,8 @@ if [ ! -f .env ]; then
 import secrets
 letras='abcdefghjkmnpqrstuvwxyz23456789'
 c=lambda n:''.join(secrets.choice(letras) for _ in range(n))
-print('EV_CODIGO=cazador-%s-%s' % (c(4), c(4)))
-print('EV_CODIGO_COORDINACION=coordina-%s-%s-%s' % (c(4), c(4), c(4)))
+print('EV_ENLACE=' + c(24))
+print('EV_ENLACE_COORDINACION=' + c(24))
 print('EV_SERVICIO=' + secrets.token_hex(32))
 PY
 fi

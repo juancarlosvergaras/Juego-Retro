@@ -3,7 +3,7 @@
 # Regla de la casa: el puerto se publica SOLO en 127.0.0.1. La entrada desde internet la da el
 # túnel propio del juego (../juego/cloudflared.yml), no el compartido.
 #  - Evaluaciones, problemas y capturas en ./datos.
-#  - Códigos de acceso en .env (permisos 600).
+#  - Enlaces personales y nombres en .env (permisos 600).
 name: evaluacionjuego
 
 services:

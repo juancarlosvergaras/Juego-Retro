@@ -14,7 +14,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 TMP = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-os.environ.update(EV_DATOS=TMP.name, EV_CODIGO='equipo-prueba', EV_CODIGO_COORDINACION='coordina-prueba', EV_SERVICIO='ficha-prueba', EV_JUEGO='http://juego.test')
+os.environ.update(EV_DATOS=TMP.name, EV_ENLACE='enlace-de-prueba-evaluador', EV_ENLACE_COORDINACION='enlace-de-prueba-coordina', EV_EVALUADOR='Eva Luz', EV_SERVICIO='ficha-prueba', EV_JUEGO='http://juego.test')
 sys.path.insert(0, str(AQUI))
 sys.dont_write_bytecode = True
 import servidor as S  # noqa: E402
@@ -50,10 +50,13 @@ class Cliente:
         return r.status, b
 
 
-def persona(nombre, codigo='equipo-prueba'):
-    c = Cliente()
-    e, r = c('POST', '/api/registrar', dict(nombre=nombre, codigo=codigo, clave='secreta1'))
-    assert e == 200, r
+def persona(nombre, rol='evaluador'):
+    """Alguien con la sesión abierta, sin pasar por el enlace."""
+    c, b = Cliente(), S.base()
+    n = b.execute('INSERT INTO personas(nombre,rol,creada) VALUES(?,?,?)', (nombre, rol, S.ahora())).lastrowid
+    c.galleta = S.nueva_sesion(None, b, n).opciones['extra'][0][1].split(';')[0]
+    b.commit()
+    b.close()
     return c
 
 
@@ -81,21 +84,20 @@ class Pruebas(unittest.TestCase):
             self.assertTrue(S.criterios(n['id']))
         self.assertEqual(len(S.NIVELES), 15)
 
-    def test_entrada(self):
-        c = Cliente()
-        self.assertEqual(c('POST', '/api/registrar', dict(nombre='Eva Luz', codigo='mal', clave='secreta1'))[0], 403)
-        self.assertEqual(c('POST', '/api/registrar', dict(nombre='Eva Luz', codigo='equipo-prueba', clave='123'))[0], 400)
-        c = persona('Eva Luz')
-        self.assertIn('HttpOnly', c.cabeceras['Set-Cookie'])
-        self.assertEqual(c('GET', '/api/yo')[1]['persona']['nombre'], 'Eva Luz')
-        self.assertEqual(Cliente()('POST', '/api/registrar', dict(nombre='  EVA  lúz ', codigo='equipo-prueba', clave='otraclave'))[0], 409)
-        o = Cliente()
-        self.assertEqual(o('POST', '/api/entrar', dict(nombre='eva luz', clave='secreta1'))[0], 200)
-        self.assertEqual(o('POST', '/api/salir', {})[0], 200)
-        self.assertIsNone(o('GET', '/api/yo')[1]['persona'])
-        for _ in range(8):
-            Cliente()('POST', '/api/entrar', dict(nombre='eva luz', clave='no'))
-        self.assertEqual(Cliente()('POST', '/api/entrar', dict(nombre='eva luz', clave='secreta1'))[0], 429)
+    def test_entrada_sin_registro(self):
+        entra = lambda c, e: c('POST', '/api/entrar', dict(enlace=e))[0]
+        yo = lambda c: c('GET', '/api/yo')[1]['persona']
+        a, b, p = Cliente(), Cliente(), Cliente()
+        self.assertEqual(entra(a, 'enlace-de-prueba-evaluador'), 200)
+        self.assertIn('HttpOnly', a.cabeceras['Set-Cookie'])
+        self.assertEqual(entra(b, 'enlace-de-prueba-evaluador'), 200)
+        self.assertEqual(entra(p, 'enlace-de-prueba-coordina'), 200)
+        self.assertEqual(yo(a)['id'], yo(b)['id'], 'el mismo evaluador en otro navegador')
+        self.assertEqual((yo(p)['rol'], yo(a)['rol']), ('coordinador', 'evaluador'))
+        self.assertIsNone(yo(Cliente()))
+        for malo in ('', 'enlace', None, ['x']) * 2:
+            self.assertEqual(entra(Cliente(), malo), 403)
+        self.assertEqual(entra(Cliente(), 'enlace-de-prueba-evaluador'), 429)
 
     def test_sin_sesion_y_sin_cabecera_no_hay_nada(self):
         c = Cliente()
@@ -208,7 +210,7 @@ class Pruebas(unittest.TestCase):
         self.assertEqual(hb['capturas'], [])
 
     def test_coordinacion(self):
-        p, c = persona('Reporta Algo'), persona('Coordina Todo', 'coordina-prueba')
+        p, c = persona('Reporta Algo'), persona('Coordina Todo', 'coordinador')
         e = p('GET', '/api/evaluacion/quimera')[1]
         x = problema('quimera')
         x['titulo'] = '=HYPERLINK("http://malo")'
@@ -222,10 +224,6 @@ class Pruebas(unittest.TestCase):
         self.assertEqual(c('POST', '/api/coordinacion/hallazgos/%d' % h['id'], dict(estado='descartado', nota='Es así a propósito'))[1]['estado'], 'descartado')
         t = c('GET', '/api/coordinacion/exportar?formato=csv')[1]
         self.assertIn("'=HYPERLINK", t.decode('utf-8-sig') if isinstance(t, bytes) else t)
-        i = [y['id'] for y in r['personas'] if y['nombre'] == 'Reporta Algo'][0]
-        self.assertEqual(c('POST', '/api/coordinacion/personas/%d/clave' % i, dict(clave='nueva-clave'))[0], 200)
-        self.assertIsNone(p('GET', '/api/yo')[1]['persona'])
-        self.assertEqual(Cliente()('POST', '/api/entrar', dict(nombre='Reporta Algo', clave='nueva-clave'))[0], 200)
 
     def test_respaldo(self):
         S.respaldar()

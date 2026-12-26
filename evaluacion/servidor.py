@@ -32,7 +32,10 @@ SITIO = Path(E('EV_SITIO') or AQUI / 'sitio')
 MINIATURAS = Path(E('EV_MINIATURAS') or AQUI.parent / 'assets' / 'thumbs')
 VERSION_JUEGO = E('EV_VERSION') or ''  # carpeta «current» del juego publicado
 JUEGO = (E('EV_JUEGO') or 'https://juego.proyectoia.org').rstrip('/')
-CODIGO, CODIGO_COORD, SERVICIO = E('EV_CODIGO') or '', E('EV_CODIGO_COORDINACION') or '', E('EV_SERVICIO') or ''
+SERVICIO = E('EV_SERVICIO') or ''
+# Sin registro: cada enlace personal abre la evaluación como su dueño.
+ENLACES = {'evaluador': (E('EV_ENLACE') or '', E('EV_EVALUADOR') or 'Evaluador'),
+           'coordinador': (E('EV_ENLACE_COORDINACION') or '', E('EV_COORDINADOR') or 'Coordinación')}
 HTTPS = E('EV_HTTPS') == '1'
 CATALOGO = json.loads((AQUI / 'niveles.json').read_text(encoding='utf-8'))
 NIVELES = {n['id']: n for n in CATALOGO['niveles']}
@@ -40,15 +43,14 @@ ids = lambda clave: {x['id'] for x in CATALOGO[clave]}
 TIPOS, GRAVEDADES, FRECUENCIAS = ids('tipos'), ids('gravedades'), ids('frecuencias')
 ORDEN = {g['id']: i for i, g in enumerate(CATALOGO['gravedades'])}
 MAX_IMAGEN, MAX_JSON, CUPO = 12 << 20, 34 << 20, 6 << 30
-DIAS_SESION = 60
+DIAS_SESION = 400  # lo máximo que guarda un navegador; se renueva al abrir el enlace
 CERROJO = threading.RLock()
 MIME = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
         '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json'}
 TIPO_POR_GRUPO = dict(historia='historia', control='control', juego='dificultad', arte='arte', pantalla='texto', sonido='sonido', tecnica='rendimiento')
 
 ESQUEMA = '''
-CREATE TABLE IF NOT EXISTS personas(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, clave_nombre TEXT NOT NULL UNIQUE,
-  sal TEXT NOT NULL, hash TEXT NOT NULL, rol TEXT NOT NULL DEFAULT 'evaluador', creada TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS personas(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, rol TEXT NOT NULL DEFAULT 'evaluador', creada TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sesiones(hash TEXT PRIMARY KEY, persona INTEGER NOT NULL, vence REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS evaluaciones(id INTEGER PRIMARY KEY, persona INTEGER NOT NULL, nivel TEXT NOT NULL, ronda INTEGER NOT NULL,
   estado TEXT NOT NULL DEFAULT 'borrador', datos TEXT NOT NULL DEFAULT '{}', version TEXT NOT NULL DEFAULT '',
@@ -109,15 +111,6 @@ def texto(v, n=4000):
     if not isinstance(v, str):
         return ''
     return ''.join(c for c in v.replace('\r\n', '\n') if c in '\n\t' or unicodedata.category(c)[0] != 'C').strip()[:n]
-
-
-def clave_nombre(v):
-    v = unicodedata.normalize('NFKD', texto(v, 60).lower())
-    return re.sub(r'\s+', ' ', ''.join(c for c in v if not unicodedata.combining(c)))
-
-
-def cifrar(clave, sal):
-    return hashlib.pbkdf2_hmac('sha256', clave.encode(), bytes.fromhex(sal), 240000).hex()
 
 
 def igual(a, b):
@@ -613,41 +606,19 @@ def salud(r, b, d, q):
     return dict(ok=True)
 
 
-def registrar(r, b, d, q):
-    nombre, k, clave = re.sub(r'\s+', ' ', texto(d.get('nombre'), 60)), clave_nombre(d.get('nombre')), d.get('clave')
+def entrar(r, b, d, q):
     frenar('ip:' + r.ip)
-    cod = texto(d.get('codigo'), 80)
-    rol = 'coordinador' if igual(cod, CODIGO_COORD) else 'evaluador' if igual(cod, CODIGO) else None
+    dado = texto(d.get('enlace'), 100)
+    rol = next((k for k, (e, _) in ENLACES.items() if igual(dado, e)), None)
     if not rol:
         fallo('ip:' + r.ip)
-        raise Aviso('El código del equipo no es correcto.', 403, campo='codigo')
-    if len(k) < 3:
-        raise Aviso('Escribe tu nombre y apellido.', campo='nombre')
-    if not isinstance(clave, str) or not 6 <= len(clave) <= 200:
-        raise Aviso('La clave debe tener al menos seis caracteres.', campo='clave')
-    if b.execute('SELECT 1 FROM personas WHERE clave_nombre=?', (k,)).fetchone():
-        raise Aviso('Ya hay alguien con ese nombre. Si eres tú, entra con tu clave.', 409, campo='nombre')
-    sal = secrets.token_hex(16)
-    n = b.execute('INSERT INTO personas(nombre,clave_nombre,sal,hash,rol,creada) VALUES(?,?,?,?,?,?)', (nombre, k, sal, cifrar(clave, sal), rol, ahora())).lastrowid
-    return nueva_sesion(r, b, n)
-
-
-def entrar(r, b, d, q):
-    k, clave = clave_nombre(d.get('nombre')), d.get('clave')
-    frenar('ip:' + r.ip, 'n:' + k)
-    p = b.execute('SELECT * FROM personas WHERE clave_nombre=?', (k,)).fetchone()
-    h = cifrar(clave[:200] if isinstance(clave, str) else '', p['sal'] if p else '00' * 16)
-    if not p or not igual(h, p['hash']):
-        fallo('ip:' + r.ip, 'n:' + k)
-        raise Aviso('El nombre o la clave no coinciden.', 403, campo='clave')
+        raise Aviso('Este enlace ya no sirve. Pide el nuevo.', 403)
+    nombre = ENLACES[rol][1]
+    p = b.execute('SELECT * FROM personas WHERE rol=? ORDER BY id', (rol,)).fetchone()
+    if not p:
+        return nueva_sesion(r, b, b.execute('INSERT INTO personas(nombre,rol,creada) VALUES(?,?,?)', (nombre, rol, ahora())).lastrowid)
+    b.execute('UPDATE personas SET nombre=? WHERE id=?', (nombre, p['id']))
     return nueva_sesion(r, b, p['id'])
-
-
-def salir(r, b, d, q):
-    t = SimpleCookie(r.headers.get('Cookie') or '')
-    if 'ev_sesion' in t:
-        b.execute('DELETE FROM sesiones WHERE hash=?', (hashlib.sha256(t['ev_sesion'].value.encode()).hexdigest(),))
-    return Respuesta(dict(ok=True), extra=[('Set-Cookie', 'ev_sesion=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax')])
 
 
 def resumen(e, b):
@@ -909,18 +880,6 @@ def coord_hallazgo(r, b, d, q, i):
     return ver_hallazgo(b, b.execute('SELECT * FROM hallazgos WHERE id=?', (h['id'],)).fetchone(), 'x')
 
 
-def coord_clave(r, b, d, q, i):
-    coord(r, b)
-    clave = d.get('clave')
-    if not isinstance(clave, str) or not 6 <= len(clave) <= 200:
-        raise Aviso('La clave debe tener al menos seis caracteres.')
-    sal = secrets.token_hex(16)
-    if not b.execute('UPDATE personas SET sal=?,hash=? WHERE id=?', (sal, cifrar(clave, sal), int(i))).rowcount:
-        raise Aviso('Esa persona no existe.', 404)
-    b.execute('DELETE FROM sesiones WHERE persona=? AND persona<>?', (int(i), r.quien(b)['id']))
-    return dict(ok=True)
-
-
 def exportar(r, b, d, q):
     coord(r, b)
     if q.get('formato') == 'json':
@@ -979,7 +938,7 @@ def serv_hallazgo(r, b, d, q, i):
 
 N = r'(\d{1,9})'
 RUTAS = [(m, re.compile(p), f) for m, p, f in [
-    ('GET', '/api/salud', salud), ('GET', '/api/yo', yo), ('POST', '/api/registrar', registrar), ('POST', '/api/entrar', entrar), ('POST', '/api/salir', salir),
+    ('GET', '/api/salud', salud), ('GET', '/api/yo', yo), ('POST', '/api/entrar', entrar),
     ('GET', '/api/evaluacion/([a-z0-9]+)', evaluacion), ('PUT', '/api/evaluacion/' + N, guardar), ('POST', '/api/evaluacion/' + N + '/completar', completar),
     ('POST', '/api/evaluacion/([a-z][a-z0-9]*)/ronda', otra_ronda),
     ('POST', '/api/hallazgos', crear_hallazgo), ('PUT', '/api/hallazgos/' + N, editar_hallazgo), ('DELETE', '/api/hallazgos/' + N, borrar_hallazgo),
@@ -987,7 +946,6 @@ RUTAS = [(m, re.compile(p), f) for m, p, f in [
     ('POST', '/api/captura', subir), ('DELETE', '/api/captura/([0-9a-f]{20})', borrar_captura), ('GET', '/captura/([0-9a-f]{20})', captura),
     ('GET', '/api/juego/estado', juego_estado), ('POST', '/api/juego/captura', juego_captura),
     ('GET', '/api/coordinacion', coordinacion), ('GET', '/api/coordinacion/exportar', exportar), ('POST', '/api/coordinacion/hallazgos/' + N, coord_hallazgo),
-    ('POST', '/api/coordinacion/personas/' + N + '/clave', coord_clave),
     ('GET', '/api/servicio/pendientes', pendientes), ('GET', '/api/servicio/paquete/([a-z0-9]+)', serv_paquete), ('POST', '/api/servicio/hallazgos/' + N, serv_hallazgo)]]
 
 
@@ -1000,8 +958,8 @@ class Servidor(ThreadingHTTPServer):
 
 
 def main():
-    if not (CODIGO and CODIGO_COORD and SERVICIO):
-        raise SystemExit('Faltan EV_CODIGO, EV_CODIGO_COORDINACION y EV_SERVICIO en .env')
+    if not SERVICIO or min(len(e) for e, _ in ENLACES.values()) < 20:
+        raise SystemExit('Faltan EV_ENLACE, EV_ENLACE_COORDINACION (20 caracteres o más) y EV_SERVICIO en .env')
     preparar()
     threading.Thread(target=cuidar, daemon=True).start()
     host, puerto = E('EV_HOST') or '127.0.0.1', int(E('EV_PUERTO') or 8081)

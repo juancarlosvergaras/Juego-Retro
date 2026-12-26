@@ -23,6 +23,7 @@ async function api(metodo,ruta,cuerpo){
   return d;
 }
 let reloj;
+function pon(caja,...hijos){caja.replaceChildren(...hijos.flat(3).filter(x=>x!==null&&x!==undefined&&x!==false));}
 function avisar(t,mal){const a=$('#aviso');a.textContent=t;a.className='se-ve'+(mal?' error':'');clearTimeout(reloj);reloj=setTimeout(()=>a.className='',mal?7000:3200);}
 const intenta=f=>async(...a)=>{try{return await f(...a);}catch(e){avisar(e.message,true);}};
 const guarda={leer(k){try{return JSON.parse(localStorage.getItem('ev:'+k));}catch{return null;}},poner(k,v){try{v===null?localStorage.removeItem('ev:'+k):localStorage.setItem('ev:'+k,JSON.stringify(v));}catch{}}};
@@ -86,7 +87,7 @@ function recibidor(n,lista,cambia){
     if(c.base)lista.splice(lista.indexOf(c),1,x);else lista.push(x);dibuja();cambia();avisar('Señal guardada');
   });
   function quitar(c){for(const x of [...lista])if(x===c||x.id===c.base)lista.splice(lista.indexOf(x),1);dibuja();cambia();}
-  function dibuja(){galeria.replaceChildren(...visibles(lista).map(c=>h('figure',{},mini(c),h('figcaption',{},h('button',{clase:'boton simple',type:'button',onclick:()=>marca(c)},'Señalar'),h('button',{clase:'boton simple peligro',type:'button',onclick:()=>quitar(c)},'Quitar')))));}
+  function dibuja(){pon(galeria,...visibles(lista).map(c=>h('figure',{},mini(c),h('figcaption',{},h('button',{clase:'boton simple',type:'button',onclick:()=>marca(c)},'Señalar'),h('button',{clase:'boton simple peligro',type:'button',onclick:()=>quitar(c)},'Quitar')))));}
   for(const t of ['dragenter','dragover'])pega.addEventListener(t,e=>{e.preventDefault();pega.classList.add('encima');});
   for(const t of ['dragleave','drop'])pega.addEventListener(t,()=>pega.classList.remove('encima'));
   pega.addEventListener('drop',e=>{e.preventDefault();sumar([...e.dataTransfer.files]);});
@@ -102,20 +103,16 @@ document.addEventListener('paste',e=>{
 });
 
 /* ── Entrada ── */
+// Sin registro: el enlace personal (#/entrar/…) deja abierta la evaluación en este navegador.
+async function porEnlace(){
+  const m=location.hash.match(/^#\/entrar\/([\w-]+)$/);if(!m)return;
+  history.replaceState(null,'','#/');
+  try{await api('POST','entrar',{enlace:m[1]});}catch(e){avisar(e.message,true);}
+}
 function puerta(){
-  let nueva=!guarda.leer('conocida');const error=h('p',{clase:'rojo',role:'alert'}),cuerpo=h('div');
-  const pon=()=>{
-    const f=h('form',{onsubmit:async e=>{e.preventDefault();error.textContent='';const d=Object.fromEntries(new FormData(f));f.querySelectorAll('.mal').forEach(x=>x.classList.remove('mal'));
-      try{await api('POST',nueva?'registrar':'entrar',d);guarda.poner('conocida',true);await cargar();pintar();}catch(x){error.textContent=x.message;const c=f.elements[x.campo];if(c){c.closest('.campo').classList.add('mal');c.focus();}}}},
-      campo('Tu nombre y apellido',null,h('input',{type:'text',name:'nombre',required:true,maxlength:'60',autocomplete:'name'})),
-      nueva&&campo('Código del equipo','Te lo da quien organiza la evaluación.',h('input',{type:'text',name:'codigo',required:true,autocomplete:'off',autocapitalize:'off',spellcheck:'false',value:new URLSearchParams(location.hash.split('?')[1]).get('codigo')||''})),
-      campo('Tu clave',nueva&&'Invéntala, de seis caracteres o más. Sirve para seguir otro día o desde otro equipo.',h('input',{type:'password',name:'clave',required:true,minlength:'6',autocomplete:nueva?'new-password':'current-password'})),
-      error,h('button',{clase:'boton fuerte'},nueva?'Empezar a evaluar':'Entrar'));
-    cuerpo.replaceChildren(h('div',{clase:'modos'},h('button',{type:'button','aria-pressed':String(nueva),onclick:()=>{nueva=true;pon();}},'Es mi primera vez'),h('button',{type:'button','aria-pressed':String(!nueva),onclick:()=>{nueva=false;pon();}},'Ya participo')),f);
-  };pon();
   barra.hidden=true;
-  caja.replaceChildren(h('div',{clase:'puerta'},h('img',{clase:'escena',src:'/img/menu-fondo.webp',alt:'Portada de Cap Dollar, The Hunter'}),
-    h('section',{},h('h1',{},'Juega a Cap Dollar y dinos qué hay que arreglar'),h('p',{clase:'suave'},'Eliges una misión, la juegas y cuentas lo que viste. Cada problema que envías se corrige en el juego y vuelve a ti para que confirmes que quedó bien.'),cuerpo)));
+  pon(caja,h('div',{clase:'puerta'},h('img',{clase:'escena',src:'/img/menu-fondo.webp',alt:'Portada de Cap Dollar, The Hunter'}),
+    h('section',{},h('h1',{},'Abre tu enlace para empezar'),h('p',{clase:'suave'},'La evaluación de Cap Dollar se abre con el enlace que te enviaron. Solo hace falta una vez en cada navegador. Después basta con entrar a esta página.'))));
 }
 
 /* ── Barra ── */
@@ -123,8 +120,8 @@ function pintarBarra(){
   const ruta=location.hash.split('?')[0]||'#/',toca=S.hallazgos.filter(x=>['corregido','pregunta','descartado'].includes(x.estado)).length;
   const p=(r,t,n)=>h('a',{clase:'pesta',href:r,'aria-current':(ruta===r||r==='#/'&&!['#/seguimiento','#/coordinacion'].includes(ruta))&&'page'},t,n?h('b',{clase:'globo','aria-label':n+' por revisar'},String(n)):null);
   barra.hidden=false;
-  barra.replaceChildren(h('a',{clase:'marca',href:'#/'},h('img',{src:'/moneda.svg',alt:''}),h('span',{},'Evaluación de Cap Dollar')),p('#/','Misiones'),p('#/seguimiento','Mis reportes',toca),S.persona.rol==='coordinador'&&p('#/coordinacion','Coordinación'),
-    h('span',{clase:'cuenta'},h('span',{},S.persona.nombre),' ',h('button',{clase:'boton simple',type:'button',onclick:intenta(async()=>{await api('POST','salir',{});location.hash='#/';await cargar();pintar();})},'Salir')));
+  pon(barra,h('a',{clase:'marca',href:'#/'},h('img',{src:'/moneda.svg',alt:''}),h('span',{},'Evaluación de Cap Dollar')),p('#/','Misiones'),p('#/seguimiento','Mis reportes',toca),...S.persona.rol==='coordinador'?[p('#/coordinacion','Coordinación')]:[],
+    h('span',{clase:'cuenta'},h('span',{},S.persona.nombre)));
 }
 
 /* ── Portada ── */
@@ -134,7 +131,7 @@ function portada(){
     return h('a',{clase:'mision'+(lista?' lista':'')+(ancha?' ancha':''),href:'#/'+n.id},h('img',{src:'/img/'+n.imagen+'.webp',alt:'',loading:'lazy'}),h('div',{clase:'datos'},h('span',{},n.numero),h('b',{},n.nombre),
       h('span',{},lista?'Enviada'+(e.ronda>1?', ronda '+e.ronda:'')+(abiertos?'. '+abiertos+(abiertos>1?' problemas':' problema')+' en curso':''):e?.avance?'Llevas el '+e.avance+' %':'Sin empezar')),h('div',{clase:'avance'},barra));};
   const ns=S.catalogo.niveles;
-  caja.replaceChildren(h('h1',{},'¿Qué misión vas a evaluar?'),
+  pon(caja,h('h1',{},'¿Qué misión vas a evaluar?'),
     h('ol',{clase:'pasos'},[['Juega la misión','Ábrela desde aquí: entras aunque no hayas pasado las anteriores.'],['Pulsa F8 si algo falla','Guarda la pantalla y los tres segundos anteriores sin parar la partida.'],['Cuenta lo que viste','Describe cada captura, pega las tuyas y pon las notas.'],['Envía la misión','Se corrige y te avisamos aquí para que lo compruebes.']].map(([a,b])=>h('li',{},h('b',{},a),h('span',{},b)))),
     h('section',{clase:'bloque'},h('h2',{},'Campaña'),h('div',{clase:'mapa'},ns.filter(n=>/^m\d/.test(n.id)).map(n=>ficha(n)))),
     h('section',{clase:'bloque'},h('h2',{},'Misiones especiales'),h('div',{clase:'mapa'},ns.filter(n=>!/^m\d/.test(n.id)&&n.id!=='general').map(n=>ficha(n)))),
@@ -236,7 +233,7 @@ async function mision(n){
   const zonas=h('ul',{clase:'zonas'}),filas={};
   function pintaZona(z){
     const li=filas[z.id]||(filas[z.id]=h('li',{id:'z-'+z.id})),suyos=mios().filter(x=>x.datos.zona===z.id);
-    li.replaceChildren(h('span',{},z.nombre),opciones('zona-'+z.id,[{id:'bien',nombre:'Bien'},{id:'problema',nombre:'Con problemas'},{id:'nollegue',nombre:n.tipo==='general'?'No lo vi':'No llegué'}],D.recorrido[z.id],v=>{D.recorrido[z.id]=v;cambia();pintaZona(z);}),
+    pon(li,h('span',{},z.nombre),opciones('zona-'+z.id,[{id:'bien',nombre:'Bien'},{id:'problema',nombre:'Con problemas'},{id:'nollegue',nombre:n.tipo==='general'?'No lo vi':'No llegué'}],D.recorrido[z.id],v=>{D.recorrido[z.id]=v;cambia();pintaZona(z);}),
       D.recorrido[z.id]==='problema'?h('div',{clase:'extra fila'},suyos.length?h('span',{clase:'suave'},suyos.map(x=>x.datos.titulo).join('. ')):h('span',{clase:'rojo'},'Falta registrar el problema.'),h('button',{clase:'boton',type:'button',onclick:()=>registrar({datos:{zona:z.id}})},suyos.length?'Registrar otro':'Registrar el problema')):null);
     return li;
   }
@@ -246,8 +243,8 @@ async function mision(n){
   function pintaProblemas(){
     const grupos={};for(const c of S.sueltas.filter(c=>c.nivel===n.id))(grupos[c.grupo]??=[]).push(c);
     const tomas=Object.values(grupos);
-    bandeja.replaceChildren(...tomas.length?[h('h3',{},'Capturas de F8 sin describir'),h('div',{clase:'bandeja'},tomas.map(g=>h('div',{clase:'toma'},mini(g[0]),h('div',{},h('p',{clase:'suave chico'},cuando(g[0].creada)),h('div',{clase:'fila'},h('button',{clase:'boton',type:'button',onclick:()=>registrar(desdeCaptura(g))},'Describir'),h('button',{clase:'boton simple peligro',type:'button',onclick:intenta(async()=>{await api('DELETE','captura/'+g[0].id);await cargar();pintaProblemas();})},'Borrar'))))))]:[]);
-    lista.replaceChildren(...mios().map(x=>tarjeta(x,{acciones:[h('button',{clase:'boton',type:'button',onclick:()=>registrar({},x)},'Editar')]})));
+    pon(bandeja,...tomas.length?[h('h3',{},'Capturas de F8 sin describir'),h('div',{clase:'bandeja'},tomas.map(g=>h('div',{clase:'toma'},mini(g[0]),h('div',{},h('p',{clase:'suave chico'},cuando(g[0].creada)),h('div',{clase:'fila'},h('button',{clase:'boton',type:'button',onclick:()=>registrar(desdeCaptura(g))},'Describir'),h('button',{clase:'boton simple peligro',type:'button',onclick:intenta(async()=>{await api('DELETE','captura/'+g[0].id);await cargar();pintaProblemas();})},'Borrar'))))))]:[]);
+    pon(lista,...mios().map(x=>tarjeta(x,{acciones:[h('button',{clase:'boton',type:'button',onclick:()=>registrar({},x)},'Editar')]})));
     cuentas();
   }
   async function registrar(semilla,previo){if(await abrirProblema(n,ev,previo,semilla)){for(const x of mios())if(filas[x.datos.zona]&&D.recorrido[x.datos.zona]!=='problema'){D.recorrido[x.datos.zona]='problema';cambia();}n.zonas.forEach(pintaZona);pintaProblemas();pintarBarra();}}
@@ -262,12 +259,12 @@ async function mision(n){
     enviar.disabled=enviando=true;clearTimeout(pend);
     try{await api('POST','evaluacion/'+ev.id+'/completar',{datos:D});guarda.poner(clave,null);await cargar();avisar('Misión enviada');pintar();scrollTo(0,0);}
     catch(e){if(!e.faltan)throw e;faltan.hidden=false;const ver=(f)=>{const q=f.seccion==='recorrido'?'#z-'+f.id:f.seccion==='notas'?'#c-'+f.id:'#s-'+f.seccion;const x=$(q);x?.scrollIntoView({behavior:'smooth',block:'center'});};
-      faltan.replaceChildren(h('h3',{},e.faltan.length===1?'Falta una cosa':'Faltan '+e.faltan.length+' cosas'),h('ul',{},e.faltan.slice(0,40).map(f=>h('li',{},h('a',{href:'#',onclick:x=>{x.preventDefault();ver(f);}},f.texto)))));faltan.scrollIntoView({behavior:'smooth',block:'nearest'});}
+      pon(faltan,h('h3',{},e.faltan.length===1?'Falta una cosa':'Faltan '+e.faltan.length+' cosas'),h('ul',{},e.faltan.slice(0,40).map(f=>h('li',{},h('a',{href:'#',onclick:x=>{x.preventDefault();ver(f);}},f.texto)))));faltan.scrollIntoView({behavior:'smooth',block:'nearest'});}
     finally{enviar.disabled=enviando=false;}})},'Enviar la evaluación');
   const cierre=sec('cierre','Cierre',null,h('div',{clase:'campos'},h('fieldset',{clase:'grande'},h('legend',{},n.tipo==='general'?'¿Qué nota le pones al juego?':'¿Qué nota le pones a la misión?'),monedas('general',D.cierre.nota,v=>{D.cierre.nota=v;cambia();})),
     campo('Lo mejor',null,h('textarea',{oninput:cc('mejor')},D.cierre.mejor)),campo('Lo peor',null,h('textarea',{oninput:cc('peor')},D.cierre.peor)),campo('Si solo se pudiera cambiar una cosa, ¿cuál sería?',null,h('textarea',{oninput:cc('cambio')},D.cierre.cambio)),faltan,
     h('div',{},enviar,h('p',{clase:'ayuda'},'Al enviarla empieza la corrección. Después puedes evaluarla otra vez.'))));
-  caja.replaceChildren(cabeza(n,ev),h('div',{clase:'hoja'},indice,h('div',{},partida,sec('recorrido','Recorrido',n.tipo==='general'?'Marca cómo encontraste cada parte.':'Marca cómo encontraste cada tramo, del principio al fin.',zonas),problemas,notas,cierre)));
+  pon(caja,cabeza(n,ev),h('div',{clase:'hoja'},indice,h('div',{},partida,sec('recorrido','Recorrido',n.tipo==='general'?'Marca cómo encontraste cada parte.':'Marca cómo encontraste cada tramo, del principio al fin.',zonas),problemas,notas,cierre)));
   pintaProblemas();
   vista={pegar:f=>registrar({archivos:f}),async refrescar(){await cargar();pintaProblemas();n.zonas.forEach(pintaZona);pintarBarra();},sale(){clearTimeout(pend);if(guarda.leer(clave)?.sucio)sube();}};
 }
@@ -279,7 +276,7 @@ function cabeza(n,ev,...mas){
 function enviada(n,ev){
   const hs=S.hallazgos.filter(x=>x.nivel===n.id&&x.estado!=='borrador');
   vista=null;
-  caja.replaceChildren(cabeza(n,ev,h('button',{clase:'boton',type:'button',onclick:intenta(async()=>{await api('POST','evaluacion/'+n.id+'/ronda',{});await cargar();pintar();})},'Evaluarla otra vez')),
+  pon(caja,cabeza(n,ev,h('button',{clase:'boton',type:'button',onclick:intenta(async()=>{await api('POST','evaluacion/'+n.id+'/ronda',{});await cargar();pintar();})},'Evaluarla otra vez')),
     h('p',{},'Enviaste esta evaluación el '+cuando(ev.completada)+'. '+(hs.length?'Estos son los problemas que salieron de ella y cómo va cada uno.':'No registraste problemas.')),h('ul',{clase:'problemas'},hs.map(x=>tarjeta(x,{acciones:deQuien(x)}))));
 }
 
@@ -300,7 +297,7 @@ function conNota(x,titulo,ruta,pide){
 function seguimiento(){
   const de=(...e)=>S.hallazgos.filter(x=>e.includes(x.estado)),toca=de('corregido','pregunta','descartado'),curso=de('enviado','reabierto','en_correccion'),listos=de('verificado');
   const parte=(t,ayuda,l)=>l.length?h('section',{clase:'bloque'},h('h2',{},t),h('p',{clase:'suave'},ayuda),h('ul',{clase:'problemas'},l.map(x=>tarjeta(x,{acciones:deQuien(x)})))):null;
-  caja.replaceChildren(h('h1',{},'Mis reportes'),...[parte('Te toca a ti','Compruébalos en el juego y di cómo quedaron.',toca),parte('En proceso','Ya los recibimos. Aquí verás la respuesta.',curso),parte('Terminados','Diste el visto bueno.',listos)].filter(Boolean),
+  pon(caja,h('h1',{},'Mis reportes'),...[parte('Te toca a ti','Compruébalos en el juego y di cómo quedaron.',toca),parte('En proceso','Ya los recibimos. Aquí verás la respuesta.',curso),parte('Terminados','Diste el visto bueno.',listos)].filter(Boolean),
     ...toca.length+curso.length+listos.length?[]:[h('div',{clase:'vacio bloque'},h('p',{},'Aún no has enviado ninguna misión. Cuando envíes la primera, sus problemas aparecerán aquí con la respuesta a cada uno.'),h('p',{},h('a',{clase:'boton',href:'#/'},'Elegir una misión')))]);
 }
 
@@ -313,8 +310,8 @@ const pintar=intenta(async()=>{
   pintarBarra();const r=(location.hash.split('?')[0]||'#/').slice(2),n=S.catalogo.niveles.find(x=>x.id===r);
   if(r==='seguimiento')seguimiento();else if(r==='coordinacion'&&S.persona.rol==='coordinador')await window.coordinar();else if(n)await mision(n);else portada();
 });
-addEventListener('hashchange',()=>{if(!location.hash.startsWith('#/'))return;document.querySelectorAll('dialog[open]').forEach(d=>d.dispatchEvent(new Event('cancel',{cancelable:true})));pintar();scrollTo(0,0);});
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#/entrar/'))return location.reload();if(!location.hash.startsWith('#/'))return;document.querySelectorAll('dialog[open]').forEach(d=>d.dispatchEvent(new Event('cancel',{cancelable:true})));pintar();scrollTo(0,0);});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!document.querySelector('dialog[open]'))vista?.refrescar?.().catch(()=>{});}else vista?.sale?.();});
-window.Evaluacion={h,api,intenta,avisar,opciones,campo,tarjeta,cuando,nivel,caja,get S(){return S;},pintar};
-cargar().then(pintar).catch(e=>caja.replaceChildren(h('p',{clase:'espera'},e.message)));
+window.Evaluacion={h,pon,api,intenta,avisar,opciones,campo,tarjeta,cuando,nivel,caja,get S(){return S;},pintar};
+porEnlace().then(cargar).then(pintar).catch(e=>pon(caja,h('p',{clase:'espera'},e.message)));
 })();

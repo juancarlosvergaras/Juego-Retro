@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T155540Z
+
+Corrige un bloqueo de la misión 8: la emboscada podía quedarse cerrada con enemigos fuera de la vista. La valla policial cruza la calle en diagonal. Pasaron las 1.479 pruebas y se verificaron los 742 archivos públicos. [Cambios y verificación](releases/20261227T155540Z.md).
+
 ## Publicado en Mac mini · 20261227T142944Z
 
 La misión 8 cambia según la evaluación E-8: cruces con tráfico en dos sentidos, plataformas visibles, avenidas más largas con emboscadas, blindado que se destroza y jefes más móviles. Pasaron las 1.477 pruebas y se verificaron los 741 archivos públicos. [Cambios y verificación](releases/20261227T142944Z.md).

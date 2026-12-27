@@ -63,8 +63,8 @@ def scaffold(k):
             for q in range(3):
                 sc.box((-52 + q * 38, -30 + q * 38), (y0 + 24, y0 + 74), (-8, -6), glow(rgb(236, 176, 92)) if (q + k) % 2 else flat(rgb(30, 28, 40)))
         # Plataforma de tablones con rodapié.
-        sc.box((-half - 6, half + 6), (y0 - 5, y0), (-8, 16), planks((158, 116, 72), 6, 1, 40, 5 + level))
-        sc.box((-half - 6, half + 6), (y0, y0 + 8), (14, 16), planks((132, 92, 58), 8, 1, 52, 9 + level))
+        sc.box((-half - 6, half + 6), (y0 - 5, y0), (-8, 16), planks((216, 166, 100) if level < 2 else (158, 116, 72), 6, 1, 40, 5 + level))
+        sc.box((-half - 6, half + 6), (y0, y0 + 8), (14, 16), stripes((232, 182, 62), (46, 42, 46), 10, 1) if level < 2 else planks((132, 92, 58), 8, 1, 52, 9 + level))
         for s in (-1, 1):
             a = (-half * s, y0 + 4, 12)
             sc.tube(a, (half * s * (.2 if level % 2 else 1), y1 - 6, 12), 1.7, pipe, sides=8)
@@ -158,25 +158,26 @@ def prop(k):
 
 def drone(k):
     sc = Scene(92, 56, (46, 32), yaw=26, pitch=10, **DUSK)
-    hull = paint((96, 96, 106), 14, True, .15, 4)
+    # Casco claro: tiene que leerse contra una ciudad al anochecer.
+    hull = paint((214, 216, 220), 14, True, .1, 4)
     sc.box((-15, 15), (-6, 5), (-10, 10), hull, taper=3)
-    sc.box((-11, 11), (5, 8), (-7, 7), paint(RED, 0, False, .2, 5), taper=2)
+    sc.box((-11, 11), (5, 8), (-7, 7), paint((226, 58, 46), 0, False, .1, 5), taper=2)
     for sx in (-1, 1):
         for sz in (-1, 1):
             tip = (sx * 30, 5, sz * 17)
-            sc.tube((sx * 11, 1, sz * 7), tip, 2.6, flat(rgb(*DARK)), sides=8)
-            sc.tube((tip[0], 2, tip[2]), (tip[0], 9, tip[2]), 3.6, flat(rgb(*STEEL)), sides=10)
+            sc.tube((sx * 11, 1, sz * 7), tip, 2.8, flat(rgb(150, 152, 160)), sides=8)
+            sc.tube((tip[0], 2, tip[2]), (tip[0], 9, tip[2]), 3.8, flat(rgb(226, 58, 46)), sides=10)
             a = k / 8 * math.pi + (sx + sz) * .6
             for q in (0, math.pi / 2):
                 dx, dz = 12 * math.cos(a + q), 12 * math.sin(a + q) * .8
-                sc.line([(tip[0] - dx, 10, tip[2] - dz), (tip[0] + dx, 10, tip[2] + dz)], 1, flat(rgb(196, 200, 206)))
+                sc.line([(tip[0] - dx, 10, tip[2] - dz), (tip[0] + dx, 10, tip[2] + dz)], 1.1, flat(rgb(236, 240, 246)))
     # Ojo, cañón ventral y patines.
     sc.tube((13, -1, 0), (17, -1, 0), 4.6, flat(rgb(24, 22, 30)), sides=12)
     sc.tube((17, -1, 0), (18, -1, 0), 3, glow(rgb(255, 74, 52)), sides=12)
     sc.ball((18, 0, 1), 1.2, glow(rgb(255, 226, 200)))
-    sc.tube((-4, -9, 0), (24, -10, 0), 2.6, flat(rgb(46, 44, 52)), sides=10)
+    sc.tube((-4, -9, 0), (24, -10, 0), 2.8, flat(rgb(96, 96, 106)), sides=10)
     for z in (-9, 9):
-        sc.line([(-12, -6, z), (-14, -15, z), (12, -15, z), (10, -6, z)], 1.2, flat(rgb(70, 68, 76)))
+        sc.line([(-12, -6, z), (-14, -15, z), (12, -15, z), (10, -6, z)], 1.3, flat(rgb(150, 150, 158)))
     sc.ball((-14, 4, 8), 1.6, glow(rgb(255, 90, 70) if k % 4 < 2 else rgb(120, 40, 40)))
     return sc.finish(70, ink=(14, 12, 18))
 

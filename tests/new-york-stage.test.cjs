@@ -26,7 +26,7 @@ test('el cambio de distrito recorre los dos barrios sin fundido y el cazador no 
   for(let t=DT;t<=Stage.TRAVEL;t+=DT){const now=Stage.crossing(t,from);assert.ok(now.pan>=last.pan&&(now.pan-last.pan)*960<12,'paneo '+t.toFixed(2));assert.ok(now.x>=last.x-1e-9&&now.x-last.x<6,'paso '+t.toFixed(2));const at=now.x-960*now.pan;assert.ok(at>40&&at<930,'sigue en cuadro '+at.toFixed(0));last=now;}
   assert.equal(last.pan,1);assert.ok(Math.abs(last.x-1100)<.5);
  }
- const {s,p,e}=setup({floor:0,started:true});p.x=5850;p.grounded=true;const old=s.enemies;assert.equal(M.interact(s,p),'street');
+ const {s,p,e}=setup({floor:0,started:true});p.x=8250;p.grounded=true;const old=s.enemies;assert.equal(M.interact(s,p),'street');
  const next=s.crossing.next;assert.equal(next.floor,1);assert.ok(next.enemies.length>0&&next.allies.length>0&&next.parked.length===3);
  while(s.floor===0)M.update(s,p,e,{},DT);
  assert.equal(s.enemies,next.enemies,'los soldados que ya se veían son los que esperan');assert.equal(s.allies,next.allies);assert.equal(s.crossing.old.enemies,old);assert.equal(p.x,140);
@@ -93,14 +93,14 @@ test('el Titán pierde blindaje una vez, a media vida: descansa menos y marca un
  assert.ok(calm.length&&mad.length&&Math.max(...mad)<Math.min(...calm),JSON.stringify(rests));assert.ok(marks.some(([r,n])=>!r&&n===3)&&marks.some(([r,n])=>r&&n===4));
 });
 test('dificultad y balance se aplican a los soldados, a los del otro distrito y al jefe en sus dos fases',()=>{
- const {s,p}=setup({floor:0,started:true},1,1);p.x=5850;p.grounded=true;M.interact(s,p);
+ const {s,p}=setup({floor:0,started:true},1,1);p.x=8250;p.grounded=true;M.interact(s,p);
  const troop=s.enemies[0],waiting=s.crossing.next.enemies[0],before=[troop.maxHp,waiting.maxHp,s.boss.maxHp];troop.hp=troop.maxHp/2;M.rescale(s,2,3);
  assert.ok(Math.abs(troop.maxHp-before[0]*2)<1e-6&&Math.abs(troop.hp-before[0])<1e-6);assert.ok(Math.abs(waiting.maxHp-before[1]*2)<1e-6);assert.ok(Math.abs(s.boss.maxHp-before[2]*3)<1e-6);assert.equal(s.bossDifficulty,3);
- assert.match(fs.readFileSync('new-york-world.js','utf8'),/hp:280\*s\.bossDifficulty/,'el Titán también');
+ assert.match(fs.readFileSync('new-york-world.js','utf8'),/hp:Boss\.HP\[1\]\*s\.bossDifficulty/,'el Titán también');
 });
-test('el parte cuenta los treinta soldados, el tiempo y a quien sigue en pie',()=>{
+test('el parte cuenta los cuarenta y cuatro soldados, el tiempo y a quien sigue en pie',()=>{
  const {s,p,e}=setup();M.skipIntro(s,p);s.enemies[0].hp=0;for(let i=0;i<120;i++)M.update(s,p,e,{},DT);
- const t=M.tally(s);assert.deepEqual([t.fallen,t.total,t.starTotal],[1,30,4]);assert.ok(t.seconds>1.5);const back=M.tally(M.create(JSON.parse(JSON.stringify(M.snapshot(s,p)))));assert.equal(back.fallen,1);assert.ok(Math.abs(back.seconds-t.seconds)<.1);
+ const t=M.tally(s);assert.deepEqual([t.fallen,t.total,t.starTotal],[1,44,4]);assert.ok(t.seconds>1.5);const back=M.tally(M.create(JSON.parse(JSON.stringify(M.snapshot(s,p)))));assert.equal(back.fallen,1);assert.ok(Math.abs(back.seconds-t.seconds)<.1);
  assert.equal([0,1].flatMap(f=>s.districtLoot[f]).filter(i=>i.type==='star').length,M.STARS);
 });
 test('la página carga la escena antes del mundo y el dibujo usa las hojas nuevas',()=>{

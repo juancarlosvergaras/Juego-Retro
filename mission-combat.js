@@ -129,6 +129,8 @@
           // A quien todavía no se ha unido no lo alcanzan los disparos lejanos del cazador.
           if(!b.enemy&&box.police?.joined===false)continue;
           const t=hit(b.x,b.y,dx,dy,box);
+          // Lo que está sobre la acera (`through`) recibe el daño sin tapar el disparo.
+          if(box.through){if(t!==null)box.impact(b.carShot??b,1,b);continue;}
           // Un vehículo cubre de las balas enemigas, pero ni las ahoga en el cañón ni protege a quien está delante de él.
           if(b.enemy&&box.vehicle&&(t===0||Math.abs(p.x-box.x-box.w/2)<box.w/2+(p.w||24)/2))continue;
           if(t!==null&&(contact===null||t<contact)){contact=t;target=null;contactPlatform=box;}

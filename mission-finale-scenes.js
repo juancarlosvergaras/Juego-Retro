@@ -19,10 +19,16 @@
       patrol(c,v.cx-260,FLOOR+4,230,t);
       // Ya esposado y desarmado, como lo deja la escena de la plaza; un agente le acerca el papel.
       const x=v.cx+30,sheet=images.f8chief;glow(c,x-10,FLOOR-70,120,'255,190,120',.4);glow(c,x,FLOOR-60,200,'255,60,60',Math.floor(t*5)%2?.18:.05);glow(c,x,FLOOR-60,200,'70,120,255',Math.floor(t*5)%2?.05:.18);shadow(c,x,FLOOR,90,.6);if(sheet)cut(c,sheet,[sheet.width/2,0,sheet.width/2,142],x,FLOOR-66,150,{flip:true});
-      for(const [side,frame] of [[-1,0],[1,4]]){const px=x+side*(side<0?104:98);shadow(c,px,FLOOR,60);put(c,troops(),frame,px,FLOOR,122,{flip:side>0});}
-      const hand=ease(ramp(t,.4,1.3)),nod=ramp(t,2.2,2.35),bx=Math.round(x-88+hand*14),by=Math.round(FLOOR-84+hand*18);
-      c.fillStyle='#0f1218';c.fillRect(bx-2,by-2,28,34);c.fillStyle='#e6d9b8';c.fillRect(bx,by,24,30);c.fillStyle='#8a7a5c';for(let i=0;i<4;i++)c.fillRect(bx+4,by+4+i*4,i%2?11:16,2);
-      if(nod>0){c.fillStyle='#23407a';c.fillRect(bx+4,by+24,Math.round(15*nod),2);c.fillRect(bx+8,by+22,Math.round(5*nod),2);}
+      shadow(c,x+98,FLOOR,60);put(c,troops(),4,x+98,FLOOR,122,{flip:true});
+      // El agente se acerca andando con la carpeta en la mano, se la pone delante, espera la firma y la retira.
+      const come=ease(ramp(t,0,1.15)),give=ease(ramp(t,1.05,1.55))*(1-ease(ramp(t,3.15,3.6))),sign=ramp(t,1.9,2.8),px=x-190+74*come,step=come>.02&&come<.98,sheetT=troops();
+      const bob=step?-Math.abs(Math.sin(t*9))*2:Math.sin(t*2)*.6;shadow(c,px,FLOOR,60);
+      const carpeta=(hx,hy,tilt)=>{c.save();c.translate(Math.round(hx),Math.round(hy));c.rotate(tilt);c.fillStyle='#0f1218';c.fillRect(-15,-5,31,40);c.fillStyle='#6b4a30';c.fillRect(-13,-3,27,36);c.fillStyle='#e6d9b8';c.fillRect(-10,2,21,28);c.fillStyle='#aab4bc';c.fillRect(-5,-5,11,5);c.fillStyle='#8a7a5c';for(let i=0;i<4;i++)c.fillRect(-7,6+i*4,i%2?10:15,2);if(sign>0){c.fillStyle='#23407a';for(let q=0;q<14*sign;q++)c.fillRect(-7+q,25+Math.round(Math.sin(q*1.7)*2),1,2);}c.restore();};
+      if(sheetT){
+       // Brazo recogido al andar y extendido al entregar: es la misma figura, sin el arma.
+       if(give<.35){put(c,sheetT,step?[1,0,2,0][Math.floor(t*7)%4]:0,px,FLOOR+bob,122);carpeta(px+27,FLOOR-52+bob,.12);}
+       else{c.save();c.beginPath();c.rect(px-90,FLOOR-160,90+23,170);c.clip();put(c,sheetT,3,px,FLOOR+bob,122);c.restore();carpeta(px+33,FLOOR-74+bob,-.1+.06*Math.sin(sign*26)*(sign>0&&sign<1?1:0));}
+      }
       vignette(c,v,.65);
     }},
     // 2 · El Comandante levanta la cabeza: la última orden ya no depende de nadie.

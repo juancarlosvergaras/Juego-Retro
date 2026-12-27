@@ -12,7 +12,8 @@
   // Un tablón de paso (repisa o andamio que se cruza saltando) no frena los disparos del cazador:
   // queda a la altura del pecho y se comía las balas dirigidas a quien estaba al otro lado.
   const plank=s=>!s.solid&&!s.crane&&(s.kind==='ledge'||s.kind==='scaffold');
-  function blocksShot(b,s){if(b.zombiePlasma)return s.kind==='ground';if((!b.enemy||b.foreman)&&!b.fromTurret&&plank(s))return false;return !b.fromTurret||s.solid||s.kind==='ground'||(!s.kind&&(s.thickness||12)>24);}
+  // Una valla baja (`cover`) para el fuego enemigo y deja pasar el del cazador.
+  function blocksShot(b,s){if(s.cover&&!b.enemy)return false;if(b.zombiePlasma)return s.kind==='ground';if((!b.enemy||b.foreman)&&!b.fromTurret&&plank(s))return false;return !b.fromTurret||s.solid||s.kind==='ground'||(!s.kind&&(s.thickness||12)>24);}
   function turretAim(n,p){const x=n.x+n.facing*TURRET.pivotX,y=n.y+TURRET.pivotY,dx=p.x-x,dy=p.y-25-y,d=Math.hypot(dx,dy)||1;return{x:x+dx/d*TURRET.barrel,y:y+dy/d*TURRET.barrel,dx:dx/d,dy:dy/d,angle:Math.atan2(dy,dx*n.facing)};}
   function create(){
     const platforms=P.createPlatforms(),spawns=[];

@@ -1,4 +1,4 @@
-(function(root){'use strict';const paths={"scaffold":"assets/worlds/mission-08/andamio.webp","street":"assets/sprites/calle-objetos.webp","drone":"assets/sprites/dron-asalto.webp","truck":"assets/sprites/blindado.webp","truckGun":"assets/sprites/blindado-torre.webp","rubble":"assets/sprites/escombros-calle.webp","expansion": "assets/sprites/enemigos-expansion-v1.png", "zombieCast": "assets/sprites/zombi-disparo-direcciones-v1.png", "jetMk2": "assets/sprites/jetpack-mk2-v1.png", "zombieRun": "assets/sprites/zombi-carrera-v2.png", "shock": "assets/sprites/electrocucion-v1.png", "checkpointPc": "assets/sprites/checkpoint-pc-v1.png", "wolfJump": "assets/sprites/lobo-salto-carrera-v1.png", "formTransition": "assets/sprites/transformaciones-jugador-v4.png", "zombieIdle": "assets/sprites/zombi-soldado-reposo-v1.png", "zombieSoldier": "assets/sprites/zombi-soldado-v1.png", "zombieSoldierExtra": "assets/sprites/zombi-soldado-extra-v1.png", "zombiePlayer": "assets/sprites/zombi-electrico-v1.png", "zombieExtra": "assets/sprites/zombi-electrico-extra-v1.png", "wolfActions": "assets/sprites/lobo-reposo-patadas-v2.png", "wolfCombos": "assets/sprites/lobo-combos-v1.png", "wolfRam": "assets/sprites/lobo-cabezazo-v1.png", "ramHit": "assets/sprites/enemigos-embestida-v1.png", "wolfWalk": "assets/sprites/lobo-caminata-v2.png", "crouch": "assets/sprites/soldado-agachado-pasos-v1.png", "turret": "assets/sprites/enemigo-torreta-v1.png", "knife": "assets/sprites/enemigo-cuchillo-v1.png", "impact": "assets/sprites/explosion-impacto-v1.png", "wolfSprint": "assets/sprites/lobo-carrera-cuatro-patas-v1.png", "enemy": "assets/sprites/soldado-enemigo-v1.png", "melee": "assets/sprites/soldado-cuchillo-hacha-v1.png", "kicks": "assets/sprites/lobo-patadas-v1.png", "powerSheet": "assets/sprites/poderes-v1.png", "orbitalSheet": "assets/sprites/orbital-superrayo-v1.png", "soldier": "assets/sprites/soldado-v2.png", "climb": "assets/sprites/soldado-escalada-v2.png", "walk": "assets/sprites/soldado-pasos-v3.png", "slide": "assets/sprites/soldado-deslizamiento-v1.png", "wolf": "assets/sprites/soldado-lobo-v1.png", "wolfClimb": "assets/sprites/lobo-escalada-v1.png", "transformation": "assets/sprites/soldado-transformacion-v2.png", "city": "assets/worlds/mission-08/manhattan-v1.png", "midtown": "assets/worlds/mission-08/midtown-v1.png", "plaza": "assets/worlds/mission-08/plaza-final-v1.png", "nyProps": "assets/sprites/nueva-york-trafico-v1.png", "carDamage": "assets/sprites/ny-cruce-impactos.webp", "patrolDamage": "assets/sprites/ny-patrulla-impactos.webp", "streetCars": "assets/sprites/nueva-york-cruce-v2.webp", "nyTroops": "assets/sprites/nueva-york-policias-soldados-v1.png", "commander": "assets/sprites/comandante-nueva-york-v1.png", "robotBoss": "assets/sprites/titan-nueva-york-v1.png", "troopWalk": "assets/sprites/tropa-marcha-nueva-york.webp", "surrender": "assets/sprites/comandante-rendido-2.webp", "patrolRun": "assets/sprites/patrulla-marcha-4.webp", "viaduct": "assets/sprites/viaducto-metro-4.webp", "pylon": "assets/sprites/pilono-plaza.webp", "streetSigns": "assets/sprites/letreros-calle-2.webp", "heli": "assets/sprites/helicoptero-piezas-v1.webp"};function create(images){let ctx,player,stats,mode,state;
+(function(root){'use strict';const paths={"scaffold":"assets/worlds/mission-08/andamio.webp","street":"assets/sprites/calle-objetos.webp","drone":"assets/sprites/dron-asalto.webp","truckHull":"assets/sprites/blindado-casco-2.webp","truckWheel":"assets/sprites/blindado-rueda-12.webp","truckParts":"assets/sprites/blindado-piezas-6.webp","canopy":"assets/sprites/marquesina-2.webp","chiefRun":"assets/sprites/comandante-marcha-8.webp","truckGun":"assets/sprites/blindado-torre.webp","rubble":"assets/sprites/escombros-calle.webp","expansion": "assets/sprites/enemigos-expansion-v1.png", "zombieCast": "assets/sprites/zombi-disparo-direcciones-v1.png", "jetMk2": "assets/sprites/jetpack-mk2-v1.png", "zombieRun": "assets/sprites/zombi-carrera-v2.png", "shock": "assets/sprites/electrocucion-v1.png", "checkpointPc": "assets/sprites/checkpoint-pc-v1.png", "wolfJump": "assets/sprites/lobo-salto-carrera-v1.png", "formTransition": "assets/sprites/transformaciones-jugador-v4.png", "zombieIdle": "assets/sprites/zombi-soldado-reposo-v1.png", "zombieSoldier": "assets/sprites/zombi-soldado-v1.png", "zombieSoldierExtra": "assets/sprites/zombi-soldado-extra-v1.png", "zombiePlayer": "assets/sprites/zombi-electrico-v1.png", "zombieExtra": "assets/sprites/zombi-electrico-extra-v1.png", "wolfActions": "assets/sprites/lobo-reposo-patadas-v2.png", "wolfCombos": "assets/sprites/lobo-combos-v1.png", "wolfRam": "assets/sprites/lobo-cabezazo-v1.png", "ramHit": "assets/sprites/enemigos-embestida-v1.png", "wolfWalk": "assets/sprites/lobo-caminata-v2.png", "crouch": "assets/sprites/soldado-agachado-pasos-v1.png", "turret": "assets/sprites/enemigo-torreta-v1.png", "knife": "assets/sprites/enemigo-cuchillo-v1.png", "impact": "assets/sprites/explosion-impacto-v1.png", "wolfSprint": "assets/sprites/lobo-carrera-cuatro-patas-v1.png", "enemy": "assets/sprites/soldado-enemigo-v1.png", "melee": "assets/sprites/soldado-cuchillo-hacha-v1.png", "kicks": "assets/sprites/lobo-patadas-v1.png", "powerSheet": "assets/sprites/poderes-v1.png", "orbitalSheet": "assets/sprites/orbital-superrayo-v1.png", "soldier": "assets/sprites/soldado-v2.png", "climb": "assets/sprites/soldado-escalada-v2.png", "walk": "assets/sprites/soldado-pasos-v3.png", "slide": "assets/sprites/soldado-deslizamiento-v1.png", "wolf": "assets/sprites/soldado-lobo-v1.png", "wolfClimb": "assets/sprites/lobo-escalada-v1.png", "transformation": "assets/sprites/soldado-transformacion-v2.png", "city": "assets/worlds/mission-08/manhattan-v1.png", "midtown": "assets/worlds/mission-08/midtown-v1.png", "plaza": "assets/worlds/mission-08/plaza-final-v1.png", "nyProps": "assets/sprites/nueva-york-trafico-v1.png", "carDamage": "assets/sprites/ny-cruce-impactos.webp", "patrolDamage": "assets/sprites/ny-patrulla-impactos.webp", "streetCars": "assets/sprites/nueva-york-cruce-v2.webp", "nyTroops": "assets/sprites/nueva-york-policias-soldados-v1.png", "commander": "assets/sprites/comandante-nueva-york-v1.png", "robotBoss": "assets/sprites/titan-nueva-york-v1.png", "troopWalk": "assets/sprites/tropa-marcha-nueva-york.webp", "surrender": "assets/sprites/comandante-rendido-2.webp", "patrolRun": "assets/sprites/patrulla-marcha-4.webp", "viaduct": "assets/sprites/viaducto-metro-4.webp", "pylon": "assets/sprites/pilono-plaza.webp", "streetSigns": "assets/sprites/letreros-calle-2.webp", "heli": "assets/sprites/helicoptero-piezas-v1.webp"};function create(images){let ctx,player,stats,mode,state;
   const World=root.ArcadeNewYorkWorld,Stage=root.ArcadeNewYorkStage,Cars=root.ArcadeWreckedCars,Kit=root.ArcadeMissionKit,{INTRO,FLOOR}=Stage;
   const props={3:[1089,140,341,154],5:[395,536,330,119]},troops=ArcadeAdvancedForms.atlas(images.nyTroops,4,4),commander=ArcadeAdvancedForms.atlas(images.commander,4,4),robot=ArcadeAdvancedForms.atlas(images.robotBoss,4,4,{y:[0,.25,.5,756/1024,1],x:{1:[0,.25,.48,.75,1]}});
   const fx=root.ArcadeNewYorkFx.create(images);
@@ -13,13 +13,22 @@
    Cars.crush(c,x,car.y,car.w,natural[s]*car.h,now,()=>paint(s,sway));
    Cars.holes(c,d,x+sway,car.y,car.w,now,k);Cars.burn(c,d,x,car.y,car.w,state.time,k);
   }
+  // Los sedanes cambian de pintura; los taxis se quedan amarillos.
+  const PAINT={3:[196,62,48],4:[206,204,198]},painted=new Map();
+  function livery(name,car){
+   const ink=car.sedan&&PAINT[car.hue],img=images[name];if(!ink)return img;const key=name+car.hue;if(painted.has(key))return painted.get(key);
+   const o=root.document.createElement('canvas');o.width=img.width;o.height=img.height;const g=o.getContext('2d');g.drawImage(img,0,0);
+   // Solo cambia la chapa azul: cristales, faros y llantas conservan su color.
+   try{const px=g.getImageData(0,0,o.width,o.height),d=px.data;for(let i=0;i<d.length;i+=4){const r=d[i],b=d[i+2];if(d[i+3]<8||b<r*1.45||b<34)continue;const k=Math.min(1.25,b/150);d[i]=Math.min(255,ink[0]*k);d[i+1]=Math.min(255,ink[1]*k);d[i+2]=Math.min(255,ink[2]*k);}g.putImageData(px,0,0);}catch{painted.set(key,img);return img;}
+   painted.set(key,o);return o;
+  }
   function vehicle(c,car,camera){
    if(!car.visible||car.x+car.w/2<camera||car.x-car.w/2>camera+960)return;
    const width=Math.max(1,Math.round(car.w)),height=Math.max(1,Math.round(car.h)),x=Math.round(car.x),y=Math.round(car.y),row=(car.sedan?2:0)+(car.outbound?1:0);
    c.fillStyle='rgba(24,21,24,.48)';c.beginPath();c.ellipse(x,y-1,width*.47,Math.max(1,width*.075),0,0,Math.PI*2);c.fill();
    shell(c,car,car.sedan?[1,.91,.9,.55]:[1,1,1,.56],World.LANE_SHELL,Math.min(1,car.w/70),(s,sway)=>{
-    if(!s){c.drawImage(images.streetCars,...trafficFrames[row],x-Math.round(width/2)+sway,y-height,width,height);return;}
-    const img=images.carDamage,sw=img.width/3,sh=img.height/4;c.drawImage(img,(s-1)*sw,row*sh,sw,sh,x-Math.round(width/2)+sway,y-height,width,height);
+    if(!s){c.drawImage(livery('streetCars',car),...trafficFrames[row],x-Math.round(width/2)+sway,y-height,width,height);return;}
+    const img=livery('carDamage',car),sw=img.width/3,sh=img.height/4;c.drawImage(img,(s-1)*sw,row*sh,sw,sh,x-Math.round(width/2)+sway,y-height,width,height);
    });
   }
   function patrolBody(c,img,frame,car){
@@ -80,6 +89,7 @@
    };
    if(floor===0)put(true,World.widths[0]);if(floor===1){put(true,0);put(false,World.widths[1]);}if(floor===2)put(false,0);
   }
+  const s_floor=n=>state.geometry.platforms.filter(pl=>pl.y>=n.y-4&&n.x>pl.x&&n.x<pl.x+pl.w).reduce((y,pl)=>Math.min(y,pl.y),FLOOR);
   // ── Tropa: marcha de ocho pasos para quien camina y su pose de siempre para lo demás ──
   const RANK={cityAssault:[2,8,48],cityGrenadier:[3,12,48]};
   function figure(c,n,row,base,index,tall,walking){
@@ -91,6 +101,7 @@
   function troop(c,n,ally=false,still=false){
    if(n.kind==='drone'||n.kind==='armored'){fx[n.kind==='drone'?'drone':'truck'](c,n,state.time);if(n.kind==='drone'&&n.hp>0&&!still)Kit.enemyBar(c,n,46);return;}
    const down=n.hp<=0;if(down&&n.death<=0)return;
+   const under=n.ground&&n.grounded?n.y:s_floor(n);fx.shadow(c,n.x,under,17,under-n.y);
    if(!ally&&!RANK[n.kind]){
     if(ArcadeEnemySpecialists.drawRam(c,n,images.ramHit))return;
     if(!ArcadeEnemySpecialists.draw(c,n,images))Kit.drawEnemy(c,n,images.enemy);
@@ -120,23 +131,85 @@
    for(let r=0;r<8;r++)for(let i=0;i<7;i++){const hue=ink[SHIELD[r][i]];if(hue){c.fillStyle=hue;c.fillRect(x+i,y+r,1,1);}}
    if(n.hp<n.maxHp){c.fillStyle='#10283a';c.fillRect(Math.round(n.x)-11,Math.round(n.y)-54,22,4);c.fillStyle='#58c4f2';c.fillRect(Math.round(n.x)-10,Math.round(n.y)-53,Math.round(20*n.hp/n.maxHp),2);}
   }
-  const TITAN=238/robot[3][3],CHIEF=59/commander[0][3];
-  function chiefFrame(b){return b.phase==='retreat'?8+Math.floor(b.anim*10)%2:b.phase==='climb'?b.age<.5?10:b.age<1.1?11:12:b.phase==='cockpit'?13:b.phase==='grenadeWarn'?4:b.phase==='grenade'&&b.age<.6?5:b.phase==='slide'?6:b.phase==='rifle'?3:0;}
+  const TITAN=238/robot[3][3],CHIEF=59/commander[0][3],Boss=root.ArcadeNewYorkBoss,RUN=.497;
+  // Dibuja una pose en franjas que se inclinan poco a poco hacia arriba: el cuerpo se dobla y respira
+  // sin cortar la pintura. `lean` es lo que se adelanta la cabeza y `squash`, lo que se encoge.
+  function bend(c,img,f,x,y,k,{flip=false,lean=0,squash=0,twist=0,shift=0,hit=0}={}){
+   const w=f[2]*k,h=f[3]*k,tall=h*(1-squash),wide=w*(1+squash*.45),slices=Math.max(8,Math.round(h/7));c.save();c.translate(Math.round(x),Math.round(y));c.scale(flip?-1:1,1);if(hit>0)c.filter='brightness(1.4)';
+   for(let i=0;i<slices;i++){const u=1-(i+.5)/slices,sy=f[1]+f[3]*i/slices,top=-tall+tall*i/slices;c.drawImage(img,f[0],sy,f[2],f[3]/slices+.5,shift*(1+squash*.45)+lean*u*u+twist*Math.sin(u*Math.PI),top,wide,tall/slices+.8);}
+   c.restore();
+  }
+  const anchor=(img,frames,index,k)=>(frames[index][0]-(index%4+.5)*img.width/4)*k;
+  function chiefPose(c,b,index,o={}){bend(c,images.commander,commander[index],b.x,b.y,CHIEF,{flip:b.facing<0,shift:anchor(images.commander,commander,index,CHIEF),hit:b.hit,...o});}
+  function chiefRunning(c,b,row,pace){
+   const back=Math.sign(b.vx)===-b.facing,frame=Math.floor((b.stride||0)/pace)%8,i=back?7-frame:frame;c.save();c.translate(Math.round(b.x),Math.round(b.y));c.scale(b.facing<0?-1:1,1);if(b.hit>0)c.filter='brightness(1.4)';
+   c.drawImage(images.chiefRun,i*192,row*128,192,128,Math.round(-96*RUN),Math.round(-126*RUN),Math.round(192*RUN),Math.round(128*RUN));c.restore();
+  }
+  const FLAME=[1153,90,60,80];
+  function chief(c,b,t){
+   const told=Boss.tell(b),u=told?told.u:0,breath=Math.sin(t*4.4);fx.shadow(c,b.x,FLOOR,22,FLOOR-b.y);fx.glow(c,b.x,b.y-30,58,'255,186,128',.3);
+   if(b.phase==='retreat')return chiefRunning(c,b,0,9);
+   if(b.phase==='climb')return chiefPose(c,b,b.age<.35?10:11+Math.floor(b.age*6)%2);
+   if(b.phase==='cockpit')return chiefPose(c,b,13);
+   if(told){
+    // Cada aviso es un gesto: encara el fusil, echa el brazo atrás o se agacha para tomar impulso.
+    if(told.kind==='rifle')return Math.abs(b.vx)>25?chiefRunning(c,b,1,6):chiefPose(c,b,0,{lean:3*u,squash:.05*u});
+    if(told.kind==='grenade')return chiefPose(c,b,4,{lean:-7*Math.sin(u*Math.PI*.5),squash:.04*u,twist:-2*u});
+    if(told.kind==='slide')return chiefPose(c,b,1,{lean:9*u,squash:.16*u});
+    return chiefPose(c,b,0,{squash:.24*Math.sin(Math.min(1,u*1.2)*Math.PI*.5),lean:-3*u});
+   }
+   if(b.phase==='rifle'){Math.abs(b.vx)>12?chiefRunning(c,b,1,6):chiefPose(c,b,3);}
+   else if(b.phase==='grenade')b.age<.4?chiefPose(c,b,5,{lean:7*(1-b.age/.4)}):chiefPose(c,b,0,{squash:.012*breath});
+   else if(b.phase==='slide'){chiefPose(c,b,6,{lean:-2+Math.sin(t*30)});for(let i=0;i<9;i++){const q=(t*3+i/9)%1;fx.puff(c,b.x-b.facing*(20+q*46),FLOOR+2-q*16,3+q*9,.55*(1-q),1);}}
+   else if(b.phase==='leap'){const k=Math.min(1,b.age/Boss.LEAP);k<1?chiefPose(c,b,10,{lean:-6+12*k,squash:-.05*Math.sin(k*Math.PI)}):chiefPose(c,b,1,{squash:.2*(1-(b.age-Boss.LEAP)/.22),lean:4});}
+   else if(Math.abs(b.vx)>25)chiefRunning(c,b,0,9);
+   else chiefPose(c,b,0,{squash:.012*breath});
+   if(b.flash>0&&b.phase!=='slide'){const m=Boss.muzzle(b);c.save();c.translate(m.x,m.y);c.scale(b.facing,1);c.drawImage(images.commander,...FLAME,-3,-9,14,18);c.restore();fx.glow(c,m.x,m.y,34,'255,206,130',.8);}
+  }
+  // Ciclo del Titán al caminar: pie atrás, apoyo, rodilla arriba y paso largo.
+  const STEPS=[5,3,9,4];
+  function titan(c,b,t){
+   const told=Boss.tell(b),u=told?told.u:0,walking=b.phase==='recover'&&Math.abs(b.vx||0)>8,V=Boss.VAULT;
+   let frame=3,o={squash:.008*Math.sin(t*2.6),lean:2*Math.sin(t*1.3)},x=b.x,y=b.y;const front=-1;
+   if(b.phase==='robotArrival'){const w=Math.min(1,b.age/1.4);o={squash:.07*(1-w)+.01*Math.sin(b.age*30)*(1-w),lean:6*(1-w)};}
+   else if(walking){const s=(b.stride||0)/23;frame=STEPS[Math.floor(s)%4];const step=Math.abs(Math.sin(s*Math.PI/2));o={squash:.02*(1-step),lean:4*Math.sin(s*Math.PI/2)*front};y-=step*3;}
+   else if(told){
+    const tremble=Math.sin(t*52)*u;
+    if(told.kind==='gatling')o={lean:front*(4+5*u),twist:tremble*.8,squash:.02*u};
+    else if(told.kind==='missile')o={squash:.045*u,lean:-front*7*u,twist:tremble};
+    else if(told.kind==='stomp'){frame=9;o={lean:-front*9*u,squash:-.02*u,twist:tremble*.7};y-=2*u;}
+    else if(told.kind==='sweep'){frame=11;o={lean:-front*13*u,squash:.03*u,twist:tremble*.7};}
+    else o={squash:.13*Math.sin(u*Math.PI*.5),twist:tremble*1.2};
+   }
+   else if(b.phase==='gatling'){frame=6+Math.floor(b.age*18)%2;o={lean:-front*(1+2.5*(Math.floor(b.age*18)%2)),squash:.012};}
+   else if(b.phase==='missile'){frame=b.age<.55?8:3;const r=Math.max(0,1-b.age/.6);o={lean:-front*11*r,squash:.05*r};}
+   else if(b.phase==='stomp'){frame=10;const r=Math.exp(-(b.rage&&b.age>.75?b.age-.75:b.age)*6);o={squash:.09*r,lean:front*5*r};if(b.rage&&b.age>.5&&b.age<.75){frame=9;o={lean:-front*7,squash:-.02};}}
+   else if(b.phase==='sweep'){const r=Math.min(1,b.age/.16);frame=b.age<.5?11:3;o={lean:front*20*Math.sin(r*Math.PI*.5)*(1-Math.max(0,b.age-.3)/.45),squash:.03*r};x+=b.facing*18*Math.sin(Math.min(1,b.age/.7)*Math.PI);}
+   else if(b.phase==='vault'){
+    const goal=b.targets[0]??b.x,fallen=b.age>=V.land;
+    // Antes de caer solo se ve su sombra, que crece justo donde va a aplastar.
+    if(b.age>.3&&!fallen){const k=Math.min(1,(b.age-.3)/(V.land-.3));c.save();c.globalAlpha=.25+.4*k;c.fillStyle='#07060d';c.beginPath();c.ellipse(goal,FLOOR+2,V.half*(.45+.55*k),9*(.5+.5*k),0,0,Math.PI*2);c.fill();c.restore();}
+    if(b.y<-60)return;frame=fallen?10:9;const r=fallen?Math.exp(-(b.age-V.land)*5):0;o=fallen?{squash:.15*r,lean:0}:{squash:-.03};
+    if(b.age<V.rise)for(let i=0;i<12;i++){const q=(t*3+i/12)%1,side=i%2?1:-1;fx.puff(c,x+side*(26+q*60),FLOOR-q*26,8+q*20,.6*(1-q),i%3===0?1:0);if(i<4)Cars.flame(c,x+side*(24+i*9),y+14,2,Math.floor(t*14+i));}
+   }
+   if(b.phase!=='vault'||b.age>V.land)fx.shadow(c,b.x,FLOOR+1,104,FLOOR-y);
+   bend(c,images.robotBoss,robot[frame],x,y,TITAN,{flip:b.facing>0,shift:anchor(images.robotBoss,robot,frame,TITAN),hit:b.hit,...o});
+   if(b.phase==='gatling'&&b.flash>0){const m=Boss.muzzle(b);fx.glow(c,m.x,m.y,70,'255,206,130',.85);}
+   if(b.phase==='stomp'||b.phase==='vault'&&b.age>=V.land){const since=b.phase==='vault'?b.age-V.land:b.age;if(since<.6)for(let i=0;i<16;i++){const q=since/.6,side=i%2?1:-1;fx.puff(c,b.x+side*(40+i*7+q*70),FLOOR-Math.sin(q*Math.PI)*(12+i%4*9),7+q*12,.6*(1-q),1);}}
+   if(b.rage){
+    root.ArcadeImpact.smoke(c,x-b.facing*38,y-186,t,.9);Cars.flame(c,x-b.facing*34,y-176,2,Math.floor(t*9));fx.glow(c,x-b.facing*34,y-180,62,'255,146,64',.5+.1*Math.sin(t*13));
+    for(let i=0;i<7;i++){const q=(t*1.6+i/7)%1,side=i%2?1:-1;c.globalAlpha=1-q;c.fillStyle=i%3?'#ffb347':'#fff1b8';c.fillRect(Math.round(x+side*(26+i*4+q*24)),Math.round(y-150+i*11+q*q*70),2,2);}c.globalAlpha=1;
+   }
+  }
   function boss(c,s){
-   const b=s.boss,over=s.ending>=0;
+   const b=s.boss,over=s.ending>=0,t=s.time;
    if(b.stage===1){
-    art(c,images.robotBoss,robot,b.phase==='cockpit'?(b.age<.8?1:2):0,b.robotX,FLOOR,TITAN,false,true);
-    if(b.phase!=='cockpit'||b.age<.65)art(c,images.commander,commander,chiefFrame(b),b.x,b.y,CHIEF,b.facing<0,true,b.hit*.3);
+    fx.shadow(c,b.robotX,FLOOR+1,100);art(c,images.robotBoss,robot,b.phase==='cockpit'?(b.age<.8?1:2):0,b.robotX,FLOOR,TITAN,false,true);
+    if(b.phase!=='cockpit'||b.age<.65)chief(c,b,t);
     return;
    }
-   const t=s.ending,frame=over?t<1?12:t<2.5?13:t<4?14:15:b.phase==='gatling'?6+Math.floor(b.age*10)%2:b.phase==='missile'?8:b.phase==='stompWarn'?9:b.phase==='stomp'?10:b.phase==='sweep'||b.phase==='sweepWarn'?11:b.phase==='recover'?4+Math.floor(b.anim*4)%2:3;
-   art(c,images.robotBoss,robot,frame,b.x,FLOOR,TITAN,b.facing>0,true,over?0:b.hit*.25);
-   if(!over&&b.rage){
-    // Sin blindaje: humo del motor y chispas por las juntas hasta el final.
-    root.ArcadeImpact.smoke(c,b.x-b.facing*38,FLOOR-186,s.time,.9);Cars.flame(c,b.x-b.facing*34,FLOOR-176,2,Math.floor(s.time*9));
-    for(let i=0;i<7;i++){const u=(s.time*1.6+i/7)%1,side=i%2?1:-1;c.globalAlpha=1-u;c.fillStyle=i%3?'#ffb347':'#fff1b8';c.fillRect(Math.round(b.x+side*(26+i*4+u*24)),Math.round(FLOOR-150+i*11+u*u*70),2,2);}
-    c.globalAlpha=1;
-   }
+   if(over){const at=s.ending;art(c,images.robotBoss,robot,at<1?12:at<2.5?13:at<4?14:15,b.x,FLOOR,TITAN,b.facing>0,true,0);return;}
+   titan(c,b,t);
   }
   // ── Marcas del jefe: cada una cubre justo lo que va a golpear ──
   function strip(c,x,half,k,beat,ink='#ffb45c'){
@@ -149,17 +222,15 @@
     const m=World.muzzle(b),tx=p.x-m.x,ty=p.y-28-m.y,long=Math.hypot(tx,ty)||1;c.translate(m.x,m.y);c.rotate(Math.atan2(ty,tx));
     c.globalAlpha=(.35+.5*beat)*k;c.fillStyle='#ff5a3a';for(let x=(b.age*200)%18;x<long;x+=18)c.fillRect(Math.round(x),-1,9,2);
     c.fillStyle=ink;c.fillRect(-3,-3,6,6);
-   }else if(b.phase==='grenadeWarn')strip(c,Math.max(30,Math.min(930,b.x+b.facing*20+(p.x-b.x)*.81)),root.ArcadeGrenades?.radius||85,k,beat);
-   else if(b.phase==='slideWarn'){
-    const x=Math.max(160,Math.min(820,b.x+b.facing*207)),far=x+b.facing*38;strip(c,(b.x+far)/2,Math.abs(far-b.x)/2,k,beat);
-    c.fillStyle=ink;for(let i=0;i<4;i++){const u=((b.age*1.6+i/4)%1),ax=Math.round(b.x+(far-b.x)*u);c.globalAlpha=k*Math.sin(u*Math.PI);for(let q=0;q<4;q++)c.fillRect(ax-b.facing*q*2,FLOOR-16-q*2,2,2),c.fillRect(ax-b.facing*q*2,FLOOR-16+q*2,2,2);}
+   }else if(b.phase==='grenadeWarn'){for(const x of b.targets)strip(c,x,46,k*.8,beat);
+   }else if(b.phase==='slideWarn'){const far=b.facing>0?Boss.PLAZA[1]:Boss.PLAZA[0];strip(c,(b.x+far)/2,Math.abs(far-b.x)/2,k*.7,beat);
    }else if(b.phase==='missileWarn')for(const x of b.targets){
     c.globalAlpha=.13*k;c.fillStyle='#ff5a3a';c.fillRect(x-20,0,40,FLOOR);c.globalAlpha=.6*k;c.fillStyle=ink;for(let y=(b.age*300)%44;y<FLOOR;y+=44)c.fillRect(Math.round(x)-1,Math.round(y),3,12);strip(c,x,75,k,beat);
    }else if(b.phase==='stompWarn'){
-    // El suelo tiembla y las flechas dicen hacia dónde corren las dos ondas.
-    for(const side of [-1,1])for(let i=0;i<7;i++){const u=(b.age*1.5+i/7)%1,x=Math.round(b.x+side*(70+u*330));c.globalAlpha=k*Math.sin(u*Math.PI);c.fillStyle=i%2?ink:'#ff8a4a';for(let q=0;q<5;q++){c.fillRect(x-side*q*2,FLOOR-10-q*2,2,2);c.fillRect(x-side*q*2,FLOOR-10+q*2,2,2);}}
+    // El suelo tiembla bajo el pie levantado.
     for(let i=0;i<14;i++){const u=(b.age*2.4+i/14)%1;c.globalAlpha=(1-u)*k;c.fillStyle=i%2?'#8d867c':'#4d4944';c.fillRect(Math.round(b.x-90+i*13),Math.round(FLOOR-3-Math.sin(u*Math.PI)*(9+i%3*6)),4,4);}
    }else if(b.phase==='sweepWarn'){const x=b.x+b.facing*115;c.globalAlpha=.16*k*(.5+beat);c.fillStyle='#ff5a3a';c.fillRect(x-100,FLOOR-85,200,85);strip(c,x,100,k,beat);}
+   else if(b.phase==='vault'&&b.age>Boss.VAULT.lock&&b.age<Boss.VAULT.land)strip(c,b.targets[0],Boss.VAULT.half,k,beat);
    c.restore();
   }
   function hazards(c,s){
@@ -193,19 +264,21 @@
    fx.war(c,s,left,time);seams(c,floor,left,time);
    if(floor<2){
     const sign=World.widths[floor]-330;if(visible(sign)&&images.streetSigns)c.drawImage(images.streetSigns,112*floor,0,112,108,sign-56,s.geometry.curb-104,112,108);
-    for(const car of s.traffic)if(visible(car.center))crossing(c,car,floor);
+    // Un semáforo por cruce: en rojo mientras haya un carro a punto de pasar.
+    for(const center of World.crossings.slice(0,World.avenues(floor)))if(visible(center))crossing(c,{center,warn:s.traffic.some(q=>q.center===center&&(q.active||q.warn&&q.phase>2))},floor);
+    for(const car of s.traffic)if(!car.front&&visible(car.center))fx.beam(c,car);
     for(const car of s.parked)if(visible(car.x))parkedPatrol(c,car,time);
     for(const barrier of s.barriers)if(visible(barrier.x))barricade(c,barrier);
-    for(const car of s.traffic)if(!car.front)vehicle(c,car,left);
+    for(const car of s.traffic.filter(q=>!q.front).sort((a,b)=>a.y-b.y))vehicle(c,car,left);
     fx.props(c,s,left,time);fx.water(c,s,time);fx.drops(c,s,player,time);
     if(s.activePickup&&!still)ArcadePickupRenderer.draw(c,s.activePickup,time,player);
-    const stations=World.checkpoints.map(x=>({id:x,x,y:FLOOR,inside:false}));ArcadeCheckpoints.draw(c,{stations,active:s.checkpointX,visited:new Set(stations.filter(v=>v.x<=s.checkpointX).map(v=>v.id)),flash:0},false,time,{left,right:left+960,top:-240,bottom:540});
+    const stations=World.checkpoints.map(x=>({id:x,x,y:root.ArcadeNewYorkWar.CURB+4,inside:false}));ArcadeCheckpoints.draw(c,{stations,active:s.checkpointX,visited:new Set(stations.filter(v=>v.x<=s.checkpointX).map(v=>v.id)),flash:0},false,time,{left,right:left+960,top:-240,bottom:540});
    }else boss(c,s);
    for(const n of s.enemies)if(visible(n.x))troop(c,n,false,still);
    for(const a of s.allies)if(visible(a.x))troop(c,a,true,still);
    c.restore();
   }
-  function front(c,s,camera){c.save();c.translate(-Math.round(camera),0);for(const car of s.traffic)if(car.front)vehicle(c,car,Math.round(camera));c.restore();}
+  function front(c,s,camera){c.save();c.translate(-Math.round(camera),0);for(const car of s.traffic.filter(q=>q.front).sort((a,b)=>a.y-b.y)){if(Math.abs(car.x-camera-480)<700)fx.beam(c,car);vehicle(c,car,Math.round(camera));}c.restore();}
   function rescue(c,h,time,aboard,scale){
    if(!h.visible||!images.heli||!root.ArcadeRescueHelicopter)return;
    c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(h.x),Math.round(h.y));c.rotate(h.tilt);
@@ -278,7 +351,6 @@
    hazards(c,s);
    for(const d of s.debris)ArcadeBossAttackSprites.draw(c,'blast',d.age,d.x,d.y,140,110,{ground:true,duration:1,loop:false});
    c.restore();fx.ash(c,x,s.time);fx.light(c,s,p,e,powers,false);
-   if(World.atExit(s,p)){c.save();c.translate(-Math.round(x),0);root.ArcadeKeyPrompt?.draw(c,p,s.time,s.floor?'A LA PLAZA':'SEGUIR');c.restore();}
    c.restore();
   }
   // Lo que va por encima del encuadre: franjas de cine y fundido de la salida.

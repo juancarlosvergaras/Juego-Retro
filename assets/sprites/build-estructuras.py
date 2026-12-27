@@ -251,7 +251,7 @@ def pylon():
 def signs():
     nyc = tool('build-nueva-york')
     out = Image.new('RGBA', (224, 108))
-    for i, word in enumerate(('MIDTOWN ^', 'PLAZA ^')):
+    for i, word in enumerate(('MIDTOWN >', 'PLAZA >')):
         wide = nyc.width(word, 2) + 14
         plate = Image.new('RGBA', (wide, 26), (22, 116, 76))
         d = ImageDraw.Draw(plate)

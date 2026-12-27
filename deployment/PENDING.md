@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T140039Z
+
+La misión 9 cambia según la evaluación E-9: jefe más exigente y legible, torre despejada con un arma al azar, río más claro y barcos que salen bien por la compuerta. Pasaron las 1.464 pruebas y se verificaron los 736 archivos públicos. [Cambios y verificación](releases/20261227T140039Z.md).
+
 ## Publicado en Mac mini · 20261227T133221Z
 
 La misión 8 vuelve a cargar al empezar una partida nueva; el fallo estaba en el dibujo de las llamas con el reloj en cero. Pasaron las 1.455 pruebas y se verificaron los 733 archivos públicos. [Cambios y verificación](releases/20261227T133221Z.md).

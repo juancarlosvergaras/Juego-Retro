@@ -63,7 +63,7 @@
  }
  const FLAMES=[['...r....','..ro..r.','..rror..','.rooyrr.','.royyor.','rroyyyor','royywyor','.oywwyo.'],['....r...','.r..or..','..roor..','.rroyor.','.royyorr','royyyyor','roywwyor','.oywwyo.'],['..r.....','..or..r.','.roor.r.','.royror.','rroyyor.','royyyyor','roywwyor','.oywwyo.']];
  const HUES={r:'#c93a22',o:'#f28a2e',y:'#ffd45c',w:'#fff6cf'};
- function flame(ctx,x,y,size,frame){const rows=FLAMES[frame%3];for(let r=0;r<8;r++)for(let i=0;i<8;i++){const hue=HUES[rows[r][i]];if(hue){ctx.fillStyle=hue;ctx.fillRect(Math.round(x+(i-4)*size),Math.round(y-(8-r)*size),Math.ceil(size),Math.ceil(size));}}}
+ function flame(ctx,x,y,size,frame){const rows=FLAMES[((Math.floor(frame)||0)%3+3)%3];for(let r=0;r<8;r++)for(let i=0;i<8;i++){const hue=HUES[rows[r][i]];if(hue){ctx.fillStyle=hue;ctx.fillRect(Math.round(x+(i-4)*size),Math.round(y-(8-r)*size),Math.ceil(size),Math.ceil(size));}}}
  // Tres grises: el claro se ve sobre el asfalto y el oscuro sobre las fachadas.
  const SOOT=['#8f9097','#5b5c64','#34353c'];
  function plume(ctx,x,y,age,strength,k){

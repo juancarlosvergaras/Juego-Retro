@@ -25,7 +25,7 @@ test('la embestida acaba contra el borde o un bidón y lo deja vendido',()=>{
  let log=run(wall.s,40);wall.p.y=420;log.push(...run(wall.s,260,{down:true}));
  assert.ok(log.includes('dazed'));
  const {s,n}=arena('lote',200);n.next='rush';s.barrels=[{id:1,x:s.player.x+60,y:366,hp:14,burst:false,fuse:0,hitAt:-10}];const hp=n.hp;
- run(s,40);s.player.y=426;log=run(s,130,{down:true});
+ run(s,40);s.player.y=426;log=run(s,130+Q.FUSE*120,{down:true});
  assert.ok(log.includes('dazed')&&log.includes('blast'));assert.ok(n.hp<hp-40,'el bidón también lo quema');
 });
 test('aturdido recibe más daño y no se le puede agarrar ni levantar',()=>{

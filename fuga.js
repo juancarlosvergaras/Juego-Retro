@@ -11,9 +11,9 @@
   function slope(z){return 43/237*Math.cos(z/237)+21/121*Math.cos(z/121+.7)+65/537*Math.cos(z/537);}
   function curvature(z){return -43/237**2*Math.sin(z/237)-21/121**2*Math.sin(z/121+.7)-65/537**2*Math.sin(z/537);}
   const roadblocks=[[680,1],[1910,-1],[3230,1],[4590,-1],[6030,-1],[7390,1]];
-  for(let j=1;j<=2;j++)for(const [z,side] of roadblocks.slice(0,6))roadblocks.push([z+j*8000,j===1?-side:side]);
+  for(let j=1;j<=3;j++)for(const [z,side] of roadblocks.slice(0,6))if(z+j*8000<finish-1200)roadblocks.push([z+j*8000,j===1?-side:side]);
   const gates=sectors.slice(1).map(o=>o.z);
-  const repairs=sectors.flatMap((o,i)=>[1,2,3].map(j=>({z:o.z+j*1200,x:lanes[(i+j)%3]})));
+  const repairs=sectors.flatMap((o,i)=>[1,2].map(j=>({z:o.z+j*1600,x:lanes[(i+j)%3]})));
   function checkpoint(s){
     return {version:1,stage:s.stage,time:s.time,wrecks:s.wrecks,score:s.score,gap:clamp(s.boss.z-s.z,200,430)};
   }
@@ -25,7 +25,7 @@
     s.wrecks=Number.isInteger(save.wrecks)?Math.max(0,save.wrecks):0;
     s.score=Number.isFinite(save.score)?Math.max(0,save.score):0;
     s.boss.z=s.z+clamp(Number(save.gap)||280,200,430);
-    s.next=Math.ceil((s.z+60)/136);s.banner=2.4;s.heliDone=s.z>Tabano.SPAN.last;
+    s.next=Math.ceil((s.z+60)/136);s.banner=2.4;Tabano.skip(s);
     return s;
   }
   function create(scale={}){return Combat.arm({mode:'launch',stage:0,banner:0,impacts:[],age:0,time:0,z:0,x:0,vx:0,speed:0,hp:100,nitro:1,boost:false,
@@ -37,8 +37,8 @@
     // Durante el duelo final y frente a la cisterna solo queda la mitad de la escolta.
     if((s.duel||s.tanker||s.heli)&&i%2)return;
     s.cars.push(Combat.car(s,{id:i,kind,z,lane,speed:kind==='truck'?34:kind==='traffic'?41:47+i%6,shot:1.4+i%3}));
-    // Pasado el viaducto, la escolta viaja por parejas.
-    if(z>9700&&i%3===0&&!s.duel)s.cars.push(Combat.car(s,{id:'par'+i,kind:i%2?'sedan':'turret',z:z+34,lane:lanes[(lanes.indexOf(lane)+1)%3],speed:49,shot:2.1}));
+    // Desde el viaducto la escolta viaja por parejas, y en la ronda casi siempre.
+    if((z>19300?i%3<2:z>4900&&i%3===0)&&!s.duel&&!s.heli)s.cars.push(Combat.car(s,{id:'par'+i,kind:i%2?'sedan':'turret',z:z+34,lane:lanes[(lanes.indexOf(lane)+1)%3],speed:49,shot:2.1}));
   }
   const wreck=(s,n)=>Combat.wreck(s,n);
   // Tráfico visible desde el principio de la ruta: lo usa la llegada para que ya esté en marcha.
@@ -55,7 +55,9 @@
     s.hp=Math.min(100,s.hp+points);
     while(s.impacts.length&&s.impacts.reduce((sum,h)=>sum+h.loss,0)>100-s.hp+.1)s.impacts.shift();
   }
-  function passingLane(posts,z,lane){
+  function passingLane(posts,z,lane,steer=true){
+    // Nadie sube a una rampa de obra: se aparta al carril de al lado.
+    const ramp=steer&&Tabano.ramps.find(r=>r.z-z<90&&r.z-z>-3&&Math.abs(lane-r.x)<2.9);if(ramp)lane=ramp.x===0?(lane<0?-3.4:3.4):0;
     const post=posts.find(p=>p.hitAt===null&&p.z-z<100&&p.z-z> -10&&Math.abs(lane-p.x)<2.6);
     return post?post.x-post.side*3.65:lane;
   }
@@ -151,7 +153,7 @@
       }
       n.shot-=dt;
       if(armed&&delta>10&&delta<105&&n.shot<=0){
-        n.flash=.3;n.shot=(n.kind==='turret'?1.7:3)*tune('enemies.reload');
+        n.flash=.3;n.shot=(n.kind==='turret'?1.35:2.4)*tune('enemies.reload');
         if(n.kind==='sedan'&&!n.justLobbed&&!s.grenades.length&&s.speed>22){
           const flight=.58,fuse=.83,targetZ=s.z+s.speed*(flight+fuse);
           s.grenades.push(Grenades.lob(n.x+1,n.z,1.17,s.x,targetZ,2.65,{flight,fuse,rise:2.3}));
@@ -207,12 +209,12 @@
     s.banner=Math.max(0,s.banner-dt);
     s.boss.z+=s.boss.speed*dt;
     const lane=(s.duel?3.5:2.8)*Math.sin(s.boss.z/(s.duel?118:175)),was=s.boss.x;
-    s.boss.x+=(passingLane(s.posts,s.boss.z,s.boss.ram?s.boss.ram.x:lane)-s.boss.x)*(1-Math.exp(-(s.boss.ram?4.6:2.4)*dt));
+    s.boss.x+=(passingLane(s.posts,s.boss.z,s.boss.ram?s.boss.ram.x:lane,!s.boss.ram)-s.boss.x)*(1-Math.exp(-(s.boss.ram?4.6:2.4)*dt));
     s.boss.vx=(s.boss.x-was)/dt;
     traffic(s,dt);Combat.update(s,i,dt,hurt);
     if(s.hp>0){
       for(const pack of repairs)if(oldZ<pack.z&&s.z>=pack.z&&Math.abs(pack.x-s.x)<1.75){
-        service(s,30);s.events.push('repair');
+        service(s,24);s.events.push('repair');
       }
       for(const pack of s.drops)if(!pack.taken&&oldZ<pack.z&&s.z>=pack.z&&Math.abs(pack.x-s.x)<1.75){
         pack.taken=true;service(s,18);s.events.push('repair');

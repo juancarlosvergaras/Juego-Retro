@@ -299,11 +299,12 @@
     if(box.hp===0)box.brokenAt=s.age;
     spark(s,box.x,box.y-height/2,'hit');fx(s,box.hp?'chips':'crate',box.x,box.y,height/2,{kind:box.kind});s.events.push(box.hp?'boxHit':'boxBreak');
   }
-  // Un bidón tocado de muerte chisporrotea un instante antes de estallar: da tiempo a apartarse.
+  // Un bidón tocado de muerte humea y tiembla cada vez más antes de estallar: da tiempo a salir corriendo.
+  const FUSE=1.8;
   function strikeBarrel(s,b,damage){
     learn(s,'barrel');
     b.hp=Math.max(0,b.hp-damage);b.hitAt=s.age;spark(s,b.x,b.y-34,'hit');fx(s,'chips',b.x,b.y,34,{kind:'metal'});s.events.push('boxHit');
-    if(!b.hp)b.fuse=.42;
+    if(!b.hp&&!b.burst&&!(b.fuse>0)){b.fuse=FUSE;s.events.push('fuse');}
   }
   function explode(s,x,y,{radius=112,depth=44,foe=46,own=14}={}){
     const p=s.player,ground={x,y};
@@ -857,7 +858,7 @@
         for(const o of s.enemies)if(o!==n&&o.hp>0&&!o.entry&&!o.air&&!cornered(o)&&Math.abs(o.x-n.x)<48&&Math.abs(o.y-n.y)<24)strike(s,o,16,{dir:n.face,push:56,launch:250,source:'lote'});
         wreckArea(s,n.x+n.face*22,n.y,24,20,60,n.face);
         const keg=s.barrels.find(b=>b.hp>0&&Math.abs(b.x-n.x)<44&&Math.abs(b.y-n.y)<24);
-        if(keg){strikeBarrel(s,keg,99);daze(2);return;}
+        if(keg){strikeBarrel(s,keg,99);daze(3.2);return;}
         if(n.x<s.arenaLeft+42||n.x>s.arenaLeft+728){n.x=clamp(n.x,s.arenaLeft+42,s.arenaLeft+728);daze(1.5);if(mad)newChemical(s,'gas',n.x,n.y,n.x,n.y,LOTE.gas.damage);return;}
         if(a.t>a.wind+m.time){n.raid=null;n.dash=0;n.cool=.6;activity(n,'idle');}
         return;
@@ -1033,7 +1034,7 @@
   function checkpoint(s){return {version:2,checkpoint:s.checkpoint,score:s.checkpointScore,supplies:s.checkpointSupplies,gear:s.checkpointGear};}
   // Herramientas que reciben los ganchos del nivel.
   const tools={clamp,tune,hurt,strike,strikeBarrel,breakBox,wreckArea,explode,smash,fx,spark,activity,spawn,cornered,scaleAt,groundStep,order,launch,gainFury,lifeOf,moves,foes,waves};
-  return {make,thing,role,riders,span,fixtures,fixtureSpots,fixtureStage,JET,WHIRL,crowd,heat,meals,supplySpots,LOTE,barrelSpots,ventSpots,ventPhase,CRANE,rescale,launch,strike,grabbable,worldEnd,throwHand,zones,waves,moves,techniques,techPhase,fallTime,downTime,riseTime,foes,supplies,weapons,nearestDrop,stepSpan,armedRows,characterSprites,floorScale,scaleAt,maxCam,portal,zoneOf,create,update,checkpoint};
+  return {make,thing,role,riders,span,fixtures,fixtureSpots,fixtureStage,JET,FUSE,WHIRL,crowd,heat,meals,supplySpots,LOTE,barrelSpots,ventSpots,ventPhase,CRANE,rescale,launch,strike,grabbable,worldEnd,throwHand,zones,waves,moves,techniques,techPhase,fallTime,downTime,riseTime,foes,supplies,weapons,nearestDrop,stepSpan,armedRows,characterSprites,floorScale,scaleAt,maxCam,portal,zoneOf,create,update,checkpoint};
   }
   const api=make();
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeQuimera=api;

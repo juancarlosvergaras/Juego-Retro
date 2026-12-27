@@ -8,10 +8,10 @@
     cars:'assets/sprites/fuga-coches-dano.webp',tanker:'assets/sprites/fuga-cisterna.webp',things:'assets/sprites/fuga-objetos.webp',
     drift:'assets/sprites/fuga-derrape.webp',officer:'assets/sprites/fuga-agente.webp',barrier:'assets/sprites/fuga-valla.webp',
     verge:'assets/sprites/fuga-arcenes.png',edge:'assets/sprites/fuga-borde.webp',tunnel:'assets/sprites/fuga-tunel.webp',
-    portals:'assets/sprites/fuga-portales.webp',sierra:'assets/sprites/fuga-sierra.webp',
+    portals:'assets/sprites/fuga-portales.webp',ronda:'assets/sprites/fuga-portal-ronda.webp',sierra:'assets/sprites/fuga-sierra.webp',
     sky:'assets/worlds/fuga-costa.webp',industry:'assets/worlds/mission-04/carretera-atardecer-v1.png',city:'assets/worlds/ciudad-fondo-v2.png',
     props:'assets/worlds/fuga-ruta.png',materials:'assets/worlds/fuga-superficies.png',
-    heli:'assets/sprites/tabano-24.webp',ramp:'assets/sprites/rampa-obra-2.webp',
+    heli:'assets/sprites/tabano-24.webp',ramp:'assets/sprites/rampa-obra-tabla.webp',
     fire:'assets/sprites/fuga-llamas-8.webp',smoke:'assets/sprites/humo-cenit-8.webp',blast:'assets/sprites/explosion-cenit-8.webp'
   };
   const rows={boss:0,sedan:1,turret:2,truck:3,traffic:4};
@@ -64,12 +64,12 @@
       light.ground(s,cam,yaw,inside?null:roof);
 
       // ── Piezas fijas ──
-      function structure(index,p,meters,side=1,alpha=1){
+      function structure(index,p,meters,side=1,alpha=1,sea=true){
         const f=frames[index],width=Math.round(meters*p.k),height=Math.round(width*f[3]/f[2]);
         if(width<2||alpha<=0||Math.abs(p.x-480)>480+width)return;
         c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(side,1);c.globalAlpha=alpha;
         if(index!==0&&index!==5){c.fillStyle='#22152d66';c.beginPath();c.ellipse(0,0,width*.4,height*.034,0,0,Math.PI*2);c.fill();}
-        if((index===0||index===4)&&height>30){
+        if(sea&&(index===0||index===4)&&height>30){
           // Los apoyos se reflejan en el mar con sus propios píxeles.
           const [sx,sy,sw,sh]=f,limit=Math.min(height*.27,540-p.y);
           for(let y=0;y<limit;y+=3){
@@ -111,6 +111,12 @@
             if(i%3===0)structure(2,project(z,side*(20+m)),13+Math.abs(i%10),side,g);
             else if(i%5===0)verge(2,project(z,side*13.5),10.5,g,side);
             else if(i%4===1)verge(3,project(z,side*(12+m)),11,g);
+          }else if(z<23940){
+            // Ronda Vieja: gasolineras, torres de alta tensión y patios de grúas pegados a la ciudad.
+            if(i%4===0)structure(4,project(z,side*(30+m*2)),30,side,g,false);
+            else if(i%4===1)verge(2,project(z,side*13.5),10.5,g,side);
+            else if(i%4===2)verge(3,project(z,side*(14+m)),12,g);
+            else if(i%8===3)structure(2,project(z,side*(24+m)),15,side,g);
           }else if(i%5===0)structure(4,project(z,side*(29+i%6)),32,side,g);
         });
       }
@@ -136,14 +142,17 @@
       }
       const haze=(color,alpha,q)=>{if(alpha>.01)poly('rgba('+color.map(Math.round).join(',')+','+alpha.toFixed(3)+')',q);};
       if(roof){
-        const start=Math.max(roof.from,here-5.5),stop=Math.min(roof.to,here+(inside?330:150)),style=roof.style,half=roof.half,tall=roof.roof;
+        // Desde fuera el interior se ve siempre dentro de la boca: nunca por delante de ella.
+        const start=Math.max(roof.from,here-5.5),stop=Math.min(roof.to,Math.max(here+330,roof.from+150)),shown=inside?1:clamp((here+540-roof.from)/60),style=roof.style,half=roof.half,tall=roof.roof;
         const cuts=[start];for(let z=Math.floor(start/4)*4+4;z<stop;z+=z-here>120?8:4)if(z>start+.05)cuts.push(z);cuts.push(stop);
         const tone=T.tone(clamp((start+stop)/2,roof.from+20,roof.to-20)).haze;
-        put(stop+.01,()=>{
+        if(shown>=1||inside)put(stop+.01,()=>{
           const p=project(stop),w=half*p.k,far=stop<roof.to?1:clamp((stop-here-230)/90);
           haze(tone,far,[p.x-w-1,p.y+1,p.x+w+1,p.y+1,p.x+w+1,p.y-tall*p.k-1,p.x-w-1,p.y-tall*p.k-1]);
         });
-        for(let n=cuts.length-2;n>=0;n--){
+        // Mientras el portal aún asoma entre la bruma, su boca es solo sombra, con el mismo velo.
+        if(shown>0&&shown<1)put(roof.from+.01,()=>{const p=project(roof.from),w=half*p.k;haze(tone,shown,[p.x-w,p.y+1,p.x+w,p.y+1,p.x+w,p.y-tall*p.k,p.x-w,p.y-tall*p.k]);});
+        if(shown>=1)for(let n=cuts.length-2;n>=0;n--){
           const z0=cuts[n],z1=cuts[n+1];
           put(z1,()=>{
             const fade=clamp((z1-here)/215)*.94;
@@ -164,8 +173,8 @@
           });
         }
         if(roof.from>here-6)put(roof.from,()=>{
-          const p=project(roof.from),w=105*p.k,h=41.25*p.k,near=clamp((here+540-roof.from)/60);
-          c.globalAlpha=near;c.drawImage(art.portals,0,style*660,1680,660,p.x-w/2,p.y-h,w,h);c.globalAlpha=1;
+          const p=project(roof.from),w=105*p.k,h=41.25*p.k,near=shown;
+          c.globalAlpha=near;c.drawImage(roof.portal===2?art.ronda:art.portals,0,roof.portal===2?0:style*660,1680,660,p.x-w/2,p.y-h,w,h);c.globalAlpha=1;
         });
       }
       for(let z=Math.floor((here-4)/8)*8;z<Math.min(here+200,blind-1);z+=8){
@@ -215,7 +224,7 @@
       const spark=(x,y,size,turn)=>{c.fillStyle='#ffb143';c.beginPath();for(let k=0;k<12;k++){const r=k%2?size*.32:size,a=k*Math.PI/6+turn;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}c.fill();c.fillStyle='#fff6c7';c.fillRect(x-size*.2,y-size*.2,size*.4,size*.4);};
       function hero(){
         const p=project(s.z,s.x),w=p.k*2.65,h=w*176/256;
-        c.fillStyle='#16162091';c.beginPath();c.ellipse(p.x,p.y-w*.032,w*(.45-Math.min(.16,(s.h||0)*.05)),Math.max(1,w*.055),0,0,7);c.fill();p.y-=(s.h||0)*p.k;
+        c.fillStyle='#16162091';c.beginPath();c.ellipse(p.x,p.y-w*.032,w*(.45-Math.min(.16,(s.h||0)*.05)),Math.max(1,w*.055),0,0,7);c.fill();p.y-=(s.h||Tabano.rise(s))*p.k;
         c.save();if(s.respawnProtection>0)c.globalAlpha*=Math.max(.7,root.ArcadeProgression.respawnAlpha(s));c.translate(p.x,p.y+(s.bob||0));if(s.h)c.rotate(clamp(s.vx,-9,9)*.012);
         if(s.boost)for(const d of [-1,1])poly('#66e8fd',[d*w*.33,-h*.11,d*w*.24,-h*.11,d*w*.30,8+8*Math.sin(s.age*62)]);
         const pose=Math.min(12,Math.round(Math.abs(yaw)*12/.66));
@@ -266,7 +275,17 @@
         if(n.flash>0&&!n.crash){const gun=n.kind==='turret'?[.24,.86]:n.kind==='sedan'?[.42,.62]:[0,.5];spark(p.x+gun[0]*w,p.y-h*gun[1],Math.min(30,p.k*.42),s.age*5);}
       }
       // ── Rampas y carriles marcados ──
-      for(const r of Tabano.ramps)if(r.z>here-2&&r.z<Math.min(here+360,blind))put(r.z+.02,()=>{const p=project(r.z,r.x),w=p.k*4.3;if(w<3)return;c.globalAlpha=ghost(r.z);c.drawImage(art.ramp,(Math.floor(s.age*5)&1)*224,0,224,120,p.x-w/2,p.y-w*100/224,w,w*120/224);c.globalAlpha=1;});
+      // La plancha se tiende en perspectiva desde el asfalto hasta el borde de salto, con sus costados.
+      for(const r of Tabano.ramps)if(r.z>here-1&&r.z-Tabano.LENGTH<Math.min(here+360,blind))put(r.z+.02,()=>{
+        const L=Tabano.LENGTH,lip=Tabano.LIP,half=2.15,from=Math.max(r.z-L,here-4),at=(z,x)=>project(z,x,lip*(z-r.z+L)/L),near=project(from,r.x);if(near.k*half<3)return;
+        c.globalAlpha=ghost(r.z);const n=near.k>60?40:near.k>20?26:12,back=project(r.z,r.x);
+        poly('rgba(18,14,24,.5)',[near.x-near.k*half*1.06,near.y+1,near.x+near.k*half*1.06,near.y+1,back.x+back.k*half*1.12,back.y,back.x-back.k*half*1.12,back.y]);
+        for(const side of [-1,1]){const a=project(from,r.x+side*half),b=project(r.z,r.x+side*half),t=at(r.z,r.x+side*half),u=at(from,r.x+side*half);poly('#2b2230',[a.x,a.y,b.x,b.y,t.x,t.y,u.x,u.y]);poly('#4a3a3c',[a.x,(a.y*3+u.y)/4,b.x,(b.y+t.y)/2,t.x,t.y,u.x,u.y]);}
+        for(let i=n-1;i>=0;i--){
+          const z0=from+(r.z-from)*i/n,z1=from+(r.z-from)*(i+1)/n,a=at(z0,r.x),b=at(z1,r.x),v0=1-(z1-r.z+L)/L,dv=(z1-z0)/L,k=(a.k+b.k)/2,w=k*half*2;
+          c.drawImage(art.ramp,0,v0*160,224,Math.max(1,dv*160),(a.x+b.x)/2-w/2,b.y,w,Math.max(1,a.y-b.y+1));
+        }
+        c.globalAlpha=1;});
       const stripe=(x,half,near,length,color)=>{for(let d=near;d<length;d+=6)put(s.z+d+6,()=>{const a=project(s.z+d+6,x-half),b=project(s.z+d+6,x+half),e=project(s.z+d,x+half),f=project(s.z+d,x-half);poly(color(d),[a.x,a.y,b.x,b.y,e.x,e.y,f.x,f.y]);});};
       for(const b of s.strafes){
         const firing=b.age>=b.warn,u=clamp(b.age/b.warn);

@@ -8,8 +8,9 @@
   const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),LANES=[-3.4,0,3.4];
   // Metro y carril de cada rampa: lejos de vallas, túneles, reparaciones y rocas.
-  const ramps=[[1500,0],[2850,-3.4],[4200,3.4],[5450,0],[9250,3.4],[10300,-3.4],[12760,3.4],[14800,-3.4],[17800,0],[19800,3.4],[20700,-3.4]].map(([z,x])=>({z,x}));
-  const SPAN={from:5700,last:8000,to:8950},HEIGHT=5.1,CLEAR=1.1,G=13;
+  const ramps=[[1500,0],[2850,-3.4],[4200,3.4],[5450,0],[9250,3.4],[10300,-3.4],[12760,3.4],[14800,-3.4],[17800,0],[19850,3.4],[21900,-3.4],[24500,3.4],[25500,-3.4]].map(([z,x])=>({z,x}));
+  // El helicóptero ataca dos veces: sobre el viaducto y, más bravo, en la Ronda Vieja.
+  const SPANS=[{from:5700,last:8000,to:8950,flag:'heliDone'},{from:20250,last:22300,to:23050,flag:'heliBack'}],SPAN=SPANS[0],HEIGHT=5.1,CLEAR=1.1,G=13;
   const airborne=s=>(s.h||0)>CLEAR;
   // Enseña los ataques en orden y después los baraja sin repetir el último.
   function order(n,list,seed){
@@ -19,12 +20,17 @@
     return n.last=n.bag.shift();
   }
   const roll=seed=>{const v=Math.sin(Math.floor(seed*60)*78.233+4.1)*43758.5453;return v-Math.floor(v);};
+  // Al reanudar más allá de un ataque, ese ataque ya no vuelve.
+  function skip(s){for(const span of SPANS)s[span.flag]=s.z>span.last;}
   // ── Rampas ──
+  // La plancha sube desde el asfalto (`LENGTH` metros antes) hasta el borde de salto, a `LIP` metros.
+  const LENGTH=7,LIP=.95,WIDE=1.95;
+  function rise(n){for(const r of ramps)if(n.z>r.z-LENGTH&&n.z<r.z&&Math.abs(n.x-r.x)<WIDE)return LIP*(n.z-r.z+LENGTH)/LENGTH;return 0;}
   function fly(s,oldZ,dt,api){
     s.h??=0;
     if(!s.h){
-      const r=ramps.find(r=>oldZ<r.z&&s.z>=r.z&&Math.abs(s.x-r.x)<1.95);if(!r)return;
-      s.vh=5.4+s.speed*.026;s.h=.55;s.jumps=(s.jumps||0)+1;s.jumped=s.time;s.score+=25;s.nitro=Math.min(1,s.nitro+.15);s.driftSide=0;s.driftBuffer=0;s.events.push('ramp');return;
+      const r=ramps.find(r=>oldZ<r.z&&s.z>=r.z&&Math.abs(s.x-r.x)<WIDE);if(!r)return;
+      s.vh=5.2+s.speed*.026;s.h=LIP;s.jumps=(s.jumps||0)+1;s.jumped=s.time;s.score+=25;s.nitro=Math.min(1,s.nitro+.15);s.driftSide=0;s.driftBuffer=0;s.events.push('ramp');return;
     }
     s.vh-=G*dt;s.h+=s.vh*dt;
     if(s.h>0)return;
@@ -34,12 +40,12 @@
   }
   // ── Tábano: vuela de espaldas delante del coche ──
   function arrive(s,api){
-    if(s.heliDone||s.z<SPAN.from||s.z>=SPAN.last)return;
-    s.heliDone=true;s.heli=api.car(s,{id:'heli',kind:'heli',z:s.z+150,lane:9,speed:s.speed,shot:99});
-    Object.assign(s.heli,{air:true,h:17,cool:2.2,tilt:0});s.cars.push(s.heli);s.events.push('heli');
+    const raid=SPANS.findIndex(o=>!s[o.flag]&&s.z>=o.from&&s.z<o.last);if(raid<0||s.heli)return;
+    s[SPANS[raid].flag]=true;s.heli=api.car(s,{id:'heli',kind:'heli',z:s.z+150,lane:9,speed:s.speed,shot:99,raid});
+    if(raid){s.heli.hp*=1.3;s.heli.maxHp*=1.3;}Object.assign(s.heli,{air:true,h:17,cool:2.2,tilt:0});s.cars.push(s.heli);s.events.push('heli');
   }
   function step(s,n,dt,api){
-    const gap=n.z-s.z,leave=s.z>SPAN.to,angry=n.hp<n.maxHp*.5;
+    const gap=n.z-s.z,leave=s.z>SPANS[n.raid||0].to,angry=!!n.raid||n.hp<n.maxHp*.5;
     n.speed+=clamp((leave?125:clamp(s.speed+(23-gap)*.9,30,125))-n.speed,-46*dt,46*dt);
     if(leave&&gap>190){n.away=true;s.heli=null;s.events.push('heliGone');return;}
     const x=leave?12:2.6*Math.sin(s.time*.8)+s.x*.35,h=(leave?15:HEIGHT)+.5*Math.sin(s.time*1.9),was=n.x;
@@ -82,6 +88,6 @@
   }
   // Velocidad que pide el frenazo: no baja de diez metros para que siga habiendo sitio por delante.
   const ramPace=(s,gap)=>s.boss.ram&&s.boss.ram.t>RAM.warn?clamp(s.speed+(10.5-gap)*3.2,20,118):null;
-  const api={ramps,SPAN,CLEAR,RAM,order,roll,airborne,fly,arrive,step,strafes,startRam,ram,ramPace};
+  const api={ramps,LENGTH,LIP,WIDE,rise,skip,SPANS,SPAN,CLEAR,RAM,order,roll,airborne,fly,arrive,step,strafes,startRam,ram,ramPace};
   if(node)module.exports=api;else root.FugaTabano=api;
 })(typeof window==='undefined'?globalThis:window);

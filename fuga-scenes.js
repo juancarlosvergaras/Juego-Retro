@@ -46,10 +46,10 @@
     {id:'pagina',dur:7,draw(c,t,v){sheetOfLots(c,v,t);}},
     // 3 · El Notario, en el muelle, con el módulo en la mano. El coupé desaparece a su espalda.
     {id:'notario',dur:7.4,draw(c,t,v){
-      const s=state('notario',quiet),z=20410;s.age=t;s.time=t;s.z=z-11;s.x=0;s.boss.z=z;s.boss.x=2.4;s.boss.speed=0;
+      const s=state('notario',quiet),z=25210;s.age=t;s.time=t;s.z=z-11;s.x=0;s.boss.z=z;s.boss.x=2.4;s.boss.speed=0;
       const lit=ease(clamp((t-2.4)/.9));s.boss.cloak=lit*.97;s.view={z:z-1.1-.7*ease(t/7),x:.7+.2*Math.sin(t*.3),lift:.6,horizon:246};
       const who={x:-.35,z:z-.7,row:0,frame:Math.min(3,Math.max(0,Math.floor((t-1.4)*5))),facing:1};
-      s.extras=film?[film.cast.clerk(who,t),film.cast.gadget({x:who.x+.82+.12*lit,z:z-.75,h:1.3+.12*lit,open:clamp((t-2)/.8),glow:.3+.7*lit},t)]:[];
+      s.extras=film?[film.cast.clerk(who,t,{open:clamp((t-2)/.8),glow:.3+.7*lit})]:[];
       shoot(c,v,s,1.08,.75);flash(c,v,clamp(1-Math.abs(t-2.9)*4)*.28,'150,250,240');vignette(c,v,.9);}},
     // 4 · El mirador: el mismo cuadro con el que empieza la llegada.
     {id:'mirador',dur:7,draw(c,t,v){

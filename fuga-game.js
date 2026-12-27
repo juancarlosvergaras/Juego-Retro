@@ -100,9 +100,9 @@
   if(sounds[id]){const [name,gain]=sounds[id];audio.play(name,{gain});}if(said[id])notify(said[id]);
   if(id==='checkpoint'){mark=Road.checkpoint(s);reward(s.stage,350);notify('Meta '+s.stage+' · '+Route.sectors[s.stage].name+' · Coche reparado y nitro lleno');save();}
   if(id==='tanker')presentation?.intro('LA CISTERNA','Suelta bidones · Quémale la cuba antes del túnel');
-  if(id==='heli')presentation?.intro('EL TÁBANO','Apunta arriba · Sal de las franjas rojas y usa el misil');
-  if(id==='heliDown'){presentation?.defeat('TÁBANO DERRIBADO','El viaducto queda despejado');shake(.8);slow=.5;}
-  if(id==='tankerDown'){presentation?.defeat('CISTERNA DESTRUIDA','La carretera del puerto queda abierta');shake(.8);slow=.5;}
+  if(id==='heli')presentation?.intro(s.heli?.raid?'EL TÁBANO VUELVE':'EL TÁBANO','Apunta arriba · Sal de las franjas rojas y usa el misil');
+  if(id==='heliDown'){presentation?.defeat('TÁBANO DERRIBADO',s.z>19000?'La ronda queda despejada':'El viaducto queda despejado');shake(.8);slow=.5;}
+  if(id==='tankerDown'){presentation?.defeat('CISTERNA DESTRUIDA','El paso de la ronda queda abierto');shake(.8);slow=.5;}
   if(id==='duel')presentation?.intro('EL COUPÉ NEGRO','El Notario · Tres fases: minas, camuflaje y fuego');
   if(id==='phase'){presentation?.phase(s.phase===2?'CAMUFLAJE ACTIVO':'MÓDULO QUEMADO',s.phase===2?'Sigue el polvo de sus ruedas y dispara cuando reaparezca':'Deja un rastro de fuego: cambia de carril y remátalo');shake(.5);}
   if(id==='bossDown'){slow=.9;shake(.9);}
@@ -170,7 +170,7 @@
  function missionProgress(){if(!active())return null;const zone=Route.zoneAt(s.z),gap=s.boss.z-s.z,F=Road.finish;
   return{axis:'x',value:s.z/F,label:Route.sectors[zone].name.toUpperCase()+' · '+((F-Math.min(F,s.z))/1000).toFixed(1).replace('.',',')+' KM AL PUERTO',
    objective:s.duel?s.phase===2&&s.boss.cloak>.5?'Busca al coupé por su polvo':'Detén el coupé negro':s.heli?'Derriba al Tábano':s.tanker?'Destruye la cisterna':gap>420?'¡Se aleja! Usa el nitro':'Persigue al coupé hasta el puerto',
-   marks:[...Road.gates.map((z,i)=>({at:z/F,icon:'flag',done:s.stage>i})),{at:6500/F,icon:'skull',done:s.heliDone&&!s.heli},{at:15800/F,icon:'skull',done:s.tankerDone&&!s.tanker},{at:.985,icon:'skull',done:false}]};}
+   marks:[...Road.gates.map((z,i)=>({at:z/F,icon:'flag',done:s.stage>i})),{at:6500/F,icon:'skull',done:s.heliDone&&!s.heli},{at:15800/F,icon:'skull',done:s.tankerDone&&!s.tanker},{at:21000/F,icon:'skull',done:s.heliBack&&!s.heli},{at:.985,icon:'skull',done:false}]};}
  function context(){
   const phone=touching();if(noticeAge>0)return notice;
   if(s.hp<=30)return'Carrocería baja · Recoge las cajas de reparación de la calzada';

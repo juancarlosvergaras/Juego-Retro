@@ -8,7 +8,7 @@
     {text:'La matrícula de la escolta llevaba a un garaje de la Costa Sur. Dentro faltaba un coupé negro. Ningún retén lo ha visto pasar.'},
     {text:'En la hoja del convoy, del lote 08 se pasa al 10. Esa página no se perdió. Alguien la arrancó de un tirón.'},
     {text:'La lleva el Notario. No dispara ni da órdenes: escribe las etiquetas de las cajas. Y viaja con un módulo que borra lo que toca.'},
-    {text:'A medianoche sale su barco de Puerto Medianoche. Quedan veinticuatro kilómetros de costa. Cap ya tiene las llaves puestas.'}
+    {text:'A medianoche sale su barco de Puerto Medianoche. Quedan casi veintinueve kilómetros de carretera. Cap ya tiene las llaves puestas.'}
   ];
   const VEGA='VEGA · PILOTO',CAP='CAP DOLLAR',NOTARIO='EL NOTARIO';
   const race=s=>s.mode==='race'&&!s.scene,duel=s=>s.duel&&!s.boss.down;
@@ -27,6 +27,7 @@
     {id:'tanker',who:VEGA,text:'¡Cisterna del Consorcio! Suelta bidones a la calzada. Dispárales de lejos o esquívalos, y quémale la cuba.',when:s=>!!s.tanker,urgent:true,until:s=>!s.tanker},
     {id:'tankerDown',who:NOTARIO,text:'Esa cisterna no era para usted. Era para mí. Yo tampoco debía llegar al barco.',when:s=>s.tankerDone&&!s.tanker,until:s=>s.z>18600},
     {id:'tankerCap',who:CAP,text:'Entonces frena.',when:s=>s.tankerDone&&!s.tanker,after:'tankerDown',until:s=>s.z>18800},
+    {id:'ronda',who:VEGA,text:'La Ronda Vieja. Aquí la escolta va de dos en dos, y el Tábano ha repostado. Vigila el cielo.',when:s=>s.z>19350,urgent:true,until:s=>s.z>21500},
     {id:'duel',who:NOTARIO,text:'No puedo. ¡No sabe lo que hacen con quien escribe un nombre donde iba un número!',when:duel,urgent:true,until:s=>s.boss.down},
     {id:'duelTip',who:VEGA,text:'Va soltando minas. Siempre deja un carril libre: métete por él y dispara.',when:duel,after:'duel',until:s=>s.phase>1||s.boss.down},
     {id:'cloak',who:VEGA,text:'¡Ha desaparecido! Busca el polvo de las ruedas. Cuando dispare, se vuelve a ver.',when:s=>duel(s)&&s.phase===2,urgent:true,until:s=>s.phase!==2||s.boss.down},

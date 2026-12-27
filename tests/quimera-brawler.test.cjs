@@ -76,7 +76,7 @@ test('hidrante, generador y tanque castigan a los rivales y nunca a Cap',()=>{
 });
 test('explosiones, contenedores y cuerpos lanzados también rompen los muebles',()=>{
  const s=arena([]),f=place(s,'vending',500);s.barrels=[{id:0,x:470,y:370,hp:1,burst:false,fuse:0,hitAt:-10}];s.player.x=430;s.player.immune=9;
- Q.update(s,{attack:'jab'},dt);run(s,110);assert.equal(f.hp,0);
+ Q.update(s,{attack:'jab'},dt);run(s,Q.FUSE*120-20);assert.ok(f.hp>0,'aún no ha estallado');run(s,60);assert.equal(f.hp,0);
 });
 test('lo roto sigue roto al reanudar y todos los muebles caben en su encuentro',()=>{
  const s=Q.create();s.fixtures[3].hp=0;s.locked=true;s.wave=1;s.arenaLeft=440;run(s,1);
@@ -120,4 +120,12 @@ test('en Quimera los indicadores abren el balance de golpes, salud y rivales, no
  assert.equal(targetFor(node('.mission-quimera [data-vehicle]','[data-vehicle]')).item,'weapons.damage');
  assert.equal(targetFor(node('.mission-quimera #rival-card')).item,'enemies.health');
  for(const id of ['weapons.damage','enemies.health'])assert.match(read('balance.js'),new RegExp("'"+id.replace('.','\\.')+"'"),id);
+});
+
+test('un bidón herido tarda en estallar y da tiempo a salir corriendo de la explosión',()=>{
+ for(const flee of [true,false]){
+  const s=arena([]),p=s.player;s.barrels=[{id:0,x:450,y:370,hp:14,burst:false,fuse:0,hitAt:-10}];p.x=410;p.y=370;p.face=1;
+  let hits=0,at=null;for(let i=0;i<120*5;i++){const ev=Q.update(s,{attack:i<90?'uppercut':null,left:flee&&s.barrels[0].hp<=0},dt);if(s.barrels[0].hp<=0&&at===null)at=s.age;if(ev.includes('blast')){hits=s.age-at;break;}}
+  assert.ok(hits>=1.6,'mecha '+hits);assert.equal(p.hp<100,!flee);
+ }
 });

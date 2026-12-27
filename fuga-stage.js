@@ -38,13 +38,14 @@
   function cues(q){const halt=Math.max(q.rest,q.boss.rest);return{halt,out:halt+.7,walk:halt+1.5,arrive:halt+3.1,offer:halt+10.4,give:halt+11.9,lift:halt+12.9,cloak:halt+14.4,back:halt+17,vega:halt+5.6,dark:halt+21,end:halt+22.4};}
   function ending(t,q){
     const c=cues(q),me=brake(t,q.v,q.go,q.rest),it=brake(t,q.boss.v,q.boss.go,q.boss.rest),k=ease(span(t,q.rest-.7,q.rest+1.9)),x=lerp(q.x,q.hero,ease(span(t,.2,q.rest*.8)));
-    const walk=span(t,c.walk,c.arrive),out=span(t,c.out,c.out+1.1),give=ease(span(t,c.give,c.lift)),cloak=ease(span(t,c.cloak,c.cloak+.7))*(1-ease(span(t,c.back,c.back+.6)));
-    const hero={x:lerp(-8.6,q.lane-4.1,walk*.7+ease(walk)*.3),z:q.stop-.7};
+    const walk=span(t,c.walk,c.arrive),out=span(t,c.out,c.out+1.1),held=t>c.give+.25;
+    const hero={x:lerp(-8.6,q.lane-3.9,walk*.7+ease(walk)*.3),z:q.stop-.7};
     const clerk={x:lerp(q.lane-.7,q.lane-2.2,ease(out)),z:q.stop-.7,visible:t>c.out,row:out<1?2:1,frame:out<1?Math.floor(t*11)%8:t<c.offer?t<c.arrive-.4?1:2+Math.floor(t*2.2)%2:t<c.lift+.8?4+Number(t>c.offer+.25):Math.max(0,3-Math.floor((t-c.lift-.8)*5)),facing:-1,shiver:t<c.offer?1:0};
     return{cues:c,car:{z:q.z+me.d,x,speed:me.speed,slip:lerp(q.slip,.56,ease(span(t,.15,.9)))*(1-.12*span(t,q.rest-.5,q.rest))},
       boss:{z:q.boss.z+it.d,speed:it.speed,x:lerp(q.boss.x,q.lane,ease(span(t,0,q.boss.rest*.8)))+Math.sin(t*7)*.5*(1-span(t,0,q.boss.rest))},
-      hero:{calm:true,time:t,look:t<c.offer,walk:walk>0&&walk<1?(walk*.7+ease(walk)*.3)*(q.lane+4.5)*25.8:null,visible:t>c.walk,...hero,vx:walk>0&&walk<1?115:0,vy:0,grounded:true,facing:1,cloak},clerk,
-      module:{visible:t>c.offer,x:lerp(clerk.x-.92,hero.x+.62,give),z:q.stop-.75,h:lerp(1.02,1.12,give)+Math.sin(Math.PI*give)*.45,open:span(t,c.lift-.2,c.lift+.9),glow:.35+.65*span(t,c.lift,c.lift+1)},
+      hero:{calm:true,time:t,look:t<c.offer,walk:walk>0&&walk<1?(walk*.7+ease(walk)*.3)*(q.lane+4.7)*25.8:null,visible:t>c.walk,...hero,vx:walk>0&&walk<1?115:0,vy:0,grounded:true,facing:1},clerk,
+      // El Notario sale del coche con el módulo en la mano y se lo entrega a Cap: nunca queda en el aire.
+      module:{visible:t>c.out,by:held?'hero':'clerk',raise:ease(span(t,c.lift-.2,c.cloak)),open:span(t,c.lift-.2,c.lift+.9)*(1-span(t,c.back,c.back+.8)),glow:.35+.65*span(t,c.lift,c.lift+1)*(1-.6*span(t,c.back,c.back+.8))},
       vega:{visible:t>c.vega,x:lerp(-27,-5.5,ease(span(t,c.vega,c.vega+4)))+Math.sin(t*.9)*.35,z:q.stop+15,h:lerp(12.5,7.6,ease(span(t,c.vega,c.vega+4)))+Math.sin(t*1.7)*.22,beam:span(t,c.vega+3,c.vega+4.4)},
       view:{z:lerp(q.z+me.d,q.stop-1.4,k),x:lerp(x*.76,q.lane-2.6,k),lift:lerp(1,.62,k),horizon:lerp(200,250,k)},
       talk:t-c.halt,bars:ease(t/.7),hint:t>1.2&&t<c.dark-.2,dark:ease(span(t,c.dark,c.end-.15)),done:t>=c.end};
@@ -81,31 +82,33 @@
   // ── Reparto: personas, módulo y helicóptero, en metros y con los pies en la calzada ──
   function cast(art,pilot){
     const shadow=(c,p,r)=>{c.fillStyle='#14121e80';c.beginPath();c.ellipse(p.x,p.y,p.k*r,p.k*r*.2,0,0,7);c.fill();};
-    function cap(hero){return{x:hero.x,z:hero.z,draw(c,p){
-      shadow(c,p,.42*(1-.4*clamp(hero.h||0)));const k=1.78/46*p.k,hide=hero.cloak||0;
+    // Mano adelantada del Notario en cada cuadro de su hoja (fila, cuadro), en píxeles de la celda de 80.
+    const HANDS=[[[51,50],[62,39],[63,33],[64,29],[62,32],[57,43],[52,49],[52,52]],[[50,43],[49,46],[53,45],[54,46],[63,35],[73,33],[64,42],[58,44]]];
+    // El módulo, sujeto: se dibuja antes que la persona para que los dedos queden por encima.
+    function gadget(c,x,y,k,v,age){
+      const size=.62*k,frame=v.open<=0?0:Math.min(3,Math.floor(v.open*4)),glow=v.glow*(.85+.15*Math.sin(age*5));
+      c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(x,y,2,x,y,k*.95);g.addColorStop(0,'rgba(90,240,225,'+(.5*glow).toFixed(3)+')');g.addColorStop(1,'rgba(90,240,225,0)');c.fillStyle=g;c.fillRect(x-k,y-k,k*2,k*2);c.restore();
+      c.drawImage(art.module,frame*156,0,156,164,x-size/2,y-size/2,size,size*164/156);
+    }
+    function cap(hero,module,age=0){return{x:hero.x,z:hero.z,draw(c,p){
+      shadow(c,p,.42*(1-.4*clamp(hero.h||0)));const k=1.78/46*p.k;
       c.save();c.translate(p.x,p.y-(hero.h||0)*p.k);
-      if(hide>.02){
-        // El módulo funciona: la silueta se deshace en un borde de luz.
-        c.globalAlpha=1-.88*hide;c.save();c.scale(k,k);pilot(c,hero);c.restore();c.globalAlpha=1;
-        c.globalCompositeOperation='lighter';const g=c.createRadialGradient(0,-p.k,p.k*.2,0,-p.k,p.k*1.35);g.addColorStop(0,'rgba(80,235,225,'+(.10*hide)+')');g.addColorStop(.8,'rgba(110,245,240,'+(.26*hide)+')');g.addColorStop(1,'rgba(110,245,240,0)');c.fillStyle=g;c.beginPath();c.ellipse(0,-p.k,p.k*.85,p.k*1.35,0,0,7);c.fill();
-      }else{c.scale(k,k);pilot(c,hero);}
-      c.restore();}};}
-    function clerk(v,age){return{x:v.x,z:v.z,draw(c,p){
-      const size=2.35*p.k;shadow(c,p,.42);c.save();c.translate(p.x+(v.shiver?Math.sin(age*31)*.012*p.k:0),p.y);c.scale(v.facing,1);c.drawImage(art.clerk,v.frame*80,v.row*80,80,80,-size*.46,-size*.925,size,size);c.restore();}};}
-    function gadget(v,age){return{x:v.x,z:v.z,draw(c,p){
-      const size=.78*p.k,y=p.y-v.h*p.k,frame=v.open<=0?0:Math.min(3,Math.floor(v.open*4)),glow=v.glow*(.85+.15*Math.sin(age*5));
-      c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(p.x,y,2,p.x,y,p.k*1.25);g.addColorStop(0,'rgba(90,240,225,'+(.6*glow).toFixed(3)+')');g.addColorStop(1,'rgba(90,240,225,0)');c.fillStyle=g;c.fillRect(p.x-p.k*1.3,y-p.k*1.3,p.k*2.6,p.k*2.6);c.restore();
-      c.drawImage(art.module,frame*156,0,156,164,p.x-size/2,y-size/2,size,size*164/156);}};}
+      if(module)gadget(c,.44*p.k,-(.80+.16*module.raise)*p.k,p.k,module,age);
+      c.scale(k,k);pilot(c,hero);c.restore();}};}
+    function clerk(v,age,module){return{x:v.x,z:v.z,draw(c,p){
+      const size=2.35*p.k;shadow(c,p,.42);c.save();c.translate(p.x+(v.shiver?Math.sin(age*31)*.012*p.k:0),p.y);c.scale(v.facing,1);
+      if(module){const [hx,hy]=(HANDS[v.row]||[])[v.frame]||[58,44];gadget(c,(hx/80-.46)*size+.12*p.k,(hy/80-.925)*size-.04*p.k,p.k,module,age);}
+      c.drawImage(art.clerk,v.frame*80,v.row*80,80,80,-size*.46,-size*.925,size,size);c.restore();}};}
     function copter(v,age,target){return{x:v.x,z:v.z,draw(c,p,project){
       const q=project(v.z,v.x,v.h),scale=11.5*p.k/504;
       if(v.beam>0&&target){const to=project(target.z,target.x),w=to.k*2.6;c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(q.x,q.y,to.x,to.y);g.addColorStop(0,'rgba(236,240,255,'+(.42*v.beam).toFixed(3)+')');g.addColorStop(1,'rgba(200,220,255,'+(.10*v.beam).toFixed(3)+')');c.fillStyle=g;c.beginPath();c.moveTo(q.x-3,q.y+4);c.lineTo(q.x+5,q.y+4);c.lineTo(to.x+w,to.y);c.lineTo(to.x-w,to.y);c.fill();
         c.fillStyle='rgba(226,234,255,'+(.15*v.beam).toFixed(3)+')';c.beginPath();c.ellipse(to.x,to.y,w*1.1,w*.2,0,0,7);c.fill();c.restore();}
-      root.ArcadeHelicopter?.draw(c,art.heli,q.x,q.y,scale,age,{anchor:[225,61],door:0,flip:true,tilt:-.04});}};}
-    return{cap,clerk,gadget,copter,
+      root.ArcadeHelicopter?.draw(c,art.vega,q.x,q.y,scale,age,{anchor:[225,61],door:0,flip:true,tilt:-.04});}};}
+    return{cap,clerk,copter,
       intro:(s,v)=>{s.extras=v.hero.visible?[cap(v.hero)]:[];s.hideHero=false;},
-      ending(s,v){const list=[];if(v.hero.visible)list.push(cap(v.hero));if(v.clerk.visible)list.push(clerk(v.clerk,s.age));if(v.module.visible)list.push(gadget(v.module,s.age));if(v.vega.visible)list.push(copter(v.vega,s.age,{x:s.boss.x-3,z:s.boss.z-.6}));s.extras=list;}};
+      ending(s,v){const list=[];const m=v.module.visible?v.module:null;if(v.hero.visible)list.push(cap(v.hero,m?.by==='hero'?m:null,s.age));if(v.clerk.visible)list.push(clerk(v.clerk,s.age,m?.by==='clerk'?m:null));if(v.vega.visible)list.push(copter(v.vega,s.age,{x:s.boss.x-3,z:s.boss.z-.6}));s.extras=list;}};
   }
-  const paths={clerk:'assets/sprites/fuga-notario-8.webp',module:'assets/sprites/cine-modulo-8.webp',heli:'assets/sprites/helicoptero-piezas-v1.webp'};
+  const paths={clerk:'assets/sprites/fuga-notario-8.webp',module:'assets/sprites/cine-modulo-8.webp',vega:'assets/sprites/helicoptero-piezas-v1.webp'};
   const api={INTRO,PASS,HOP,IGNITE,GO,PARK,CRUISE,intro,plan,brake,cues,ending,applyIntro,handOver,beginEnding,applyEnding,cast,paths,span,ease,lerp};
   if(node)module.exports=api;else root.FugaStage=api;
 })(typeof window==='undefined'?globalThis:window);

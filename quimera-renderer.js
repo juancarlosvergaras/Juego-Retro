@@ -259,11 +259,11 @@
       const hop=age<.35?Math.sin(Math.PI*age/.35)*22:2+Math.sin(s.age*4+box.id)*2;medkit(x,y-hop);
     }
     function barrel(b){
-      const x=sx(b.x),y=b.y+TOP,k=Q.floorScale(b.y)*.92,hot=b.hp<=0&&!b.burst,dt=s.age-b.hitAt,shake=hot?Math.sin(time*80)*2.4:dt<.2?Math.sin(dt*90)*3*(1-dt/.2):0,[a,r,w,h]=objectRect[b.burst?'burst':hot||b.hitAt>0?'dented':'barrel'];
+      const x=sx(b.x),y=b.y+TOP,k=Q.floorScale(b.y)*.92,hot=b.hp<=0&&!b.burst,dt=s.age-b.hitAt,heat=hot?1-clamp(b.fuse/Q.FUSE):0,shake=hot?Math.sin(time*(40+50*heat))*(.8+2.6*heat):dt<.2?Math.sin(dt*90)*3*(1-dt/.2):0,[a,r,w,h]=objectRect[b.burst?'burst':hot||b.hitAt>0?'dented':'barrel'];
       c.fillStyle='#05060e96';c.beginPath();c.ellipse(x,y,25*k,6*k,0,0,7);c.fill();
       if(!b.burst){c.save();c.globalAlpha=.16;c.translate(x,y-3);c.scale(1,-.6);c.drawImage(art.objects,a,r,w,h,-38*k,-80*k,w*k,h*k);c.restore();}
       c.drawImage(art.objects,a,r,w,h,Math.round(x-38*k+shake),Math.round(y-79*k),w*k,h*k);
-      if(hot){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.6+.4*Math.sin(time*50);c.drawImage(halos[4],x-52,y-92,104,104);c.restore();}
+      if(hot){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=heat*(.55+.45*Math.sin(time*(14+40*heat)));c.drawImage(halos[4],x-52,y-92,104,104);c.restore();for(let i=0;i<3;i++){const u=(time*1.1+i/3)%1;smoke(x+Math.sin(u*6+i)*5,y-70*k-u*46,.16+u*(.18+.2*heat),u,.55+.4*heat);}}
       if(b.burst){for(let i=0;i<2;i++){const u=(s.age*.6+i/2+b.id*.3)%1;smoke(x+Math.sin(u*6+i)*4,y-44-u*52,.22+u*.32,u,.7);}}
     }
     // El mismo botiquín rojo de todas las misiones, a la escala de la calle.

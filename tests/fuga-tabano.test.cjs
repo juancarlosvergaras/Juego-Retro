@@ -50,12 +50,26 @@ test('al Tábano se le derriba con los cañones y con el misil, y deja una repar
 });
 test('el frenazo del coupé avisa con las luces y se esquiva cambiando de carril',()=>{
  for(const dodge of [false,true]){
-  const s=race(19500,4);s.duel=true;s.phase=1;s.boss.z=s.z+27;s.boss.speed=74;s.boss.attack=9;T.startRam(s);const lane=s.boss.ram.x;let first=null;
+  const s=race(25000,5);s.duel=true;s.phase=1;s.boss.z=s.z+27;s.boss.speed=74;s.boss.attack=9;T.startRam(s);const lane=s.boss.ram.x;let first=null;
   drive(s,2.6,{gas:true},(s,t)=>{s.x=dodge?lane+(lane>0?-3.4:3.4):lane;s.vx=0;s.boss.attack=9;if(s.hp<100&&first===null)first=t;});
   assert.equal(s.hp<100,!dodge);if(!dodge)assert.ok(first>T.RAM.warn);assert.equal(s.boss.ram,null);
  }
 });
 test('Fuga carga y publica las piezas nuevas',()=>{
  const html=fs.readFileSync('fuga.html','utf8');assert.ok(html.indexOf('fuga-tabano.js')>0&&html.indexOf('fuga-tabano.js')<html.indexOf('fuga-combat.js'));
- for(const f of ['tabano-24.webp','rampa-obra-2.webp','build-tabano.py'])assert.ok(fs.existsSync('assets/sprites/'+f),f);
+ for(const f of ['tabano-24.webp','rampa-obra-tabla.webp','fuga-portal-ronda.webp','build-fuga-ronda.py','build-tabano.py'])assert.ok(fs.existsSync('assets/sprites/'+f),f);
+});
+
+test('la rampa sube desde el asfalto: el coche trepa por ella y los demás la rodean',()=>{
+ const r=T.ramps[0];assert.equal(T.rise({z:r.z-T.LENGTH-.1,x:r.x}),0);let last=0;for(let z=r.z-T.LENGTH+.1;z<r.z;z+=.5){const h=T.rise({z,x:r.x});assert.ok(h>last);last=h;}assert.ok(last>.8&&last<=T.LIP);
+ assert.equal(T.rise({z:r.z-1,x:r.x+3.4}),0);
+ const s=race(1380,0);const car=Combat.car(s,{id:5,kind:'traffic',z:1400,lane:0,speed:41,shot:9});s.cars=[car];s.x=3.4;let near=9;
+ for(let i=0;i<120*4;i++){s.speed=car.speed;R.update(s,{gas:false},dt);s.x=3.4;s.hp=100;if(Math.abs(car.z-r.z)<4)near=Math.min(near,Math.abs(car.x-r.x));}
+ assert.ok(near>1.9&&near<9,'pasa a '+near);
+});
+test('el Tábano vuelve en la Ronda Vieja, más fuerte, y no se repite al reanudar después',()=>{
+ const s=race(20200,4);T.skip(s);assert.equal(s.heliDone,true);assert.equal(s.heliBack,false);
+ const log=[];for(let i=0;i<120*6;i++){s.hp=100;R.update(s,{gas:true},dt);log.push(...s.events);}
+ assert.ok(log.includes('heli'));assert.equal(s.heli.raid,1);assert.ok(s.heli.maxHp>Combat.models.heli.hp);
+ assert.equal(R.resume({version:1,stage:5,gap:300}).heliBack,true);
 });

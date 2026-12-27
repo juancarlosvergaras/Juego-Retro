@@ -13,7 +13,7 @@
   const models={
     sedan:{hp:26,width:1,w:2.65,h:1.82,points:60},turret:{hp:36,width:1,w:3.25,h:2.23,points:90},
     truck:{hp:54,width:1.35,w:3.95,h:2.72,points:40},traffic:{hp:24,width:1,w:2.65,h:1.82,points:0,civil:true},
-    tanker:{hp:300,width:1.75,w:4.9,h:4.83,points:300},heli:{hp:190,width:1.7,w:9.6,h:3.6,points:350},boss:{hp:880,width:1.05,w:2.65,h:1.82,points:800}
+    tanker:{hp:380,width:1.75,w:4.9,h:4.83,points:300},heli:{hp:250,width:1.7,w:9.6,h:3.6,points:350},boss:{hp:1180,width:1.05,w:2.65,h:1.82,points:800}
   };
   const RANGE=150,LOCK=1.6,ROCKET=2.6;
   // Desprendimientos del cañón: metro donde cae cada roca y carril que tapa.
@@ -22,7 +22,7 @@
   function arm(s,{health=1,boss=1}={}){
     s.health=health;s.bossHealth=boss;
     Object.assign(s,{score:0,gun:0,rocket:0,locked:null,lockTime:0,shotSerial:0,bolts:[],rockets:[],hazards:[],blasts:[],drops:[],debris:[],
-      duel:false,tanker:null,tankerDone:false,heli:null,heliDone:s.z>Tabano.SPAN.last,strafes:[],h:0,vh:0,kills:0,civil:0,phase:0,rockfall:0,serial:0});
+      duel:false,tanker:null,tankerDone:false,heli:null,strafes:[],h:0,vh:0,kills:0,civil:0,phase:0,rockfall:0,serial:0});Tabano.skip(s);
     Object.assign(s.boss,{hp:models.boss.hp*boss,maxHp:models.boss.hp*boss,width:models.boss.width,hit:0,cloak:0,cloakFor:0,flash:0,attack:1.6,burst:0});
     return s;
   }
@@ -71,7 +71,7 @@
     scatter(s,n,n.kind==='tanker'||n.air?10:4);s.shake=Math.max(s.shake,n.kind==='tanker'||n.air?.7:.16);s.events.push('wreck');
     if(m.civil){if(n.mine){s.civil++;s.events.push('civil');}return;}
     s.kills++;s.score+=m.points;s.nitro=Math.min(1,s.nitro+.12);
-    if(s.kills%4===0)s.drops.push({x:clamp(n.x,-3.4,3.4),z:n.z+46});
+    if(s.kills%6===0)s.drops.push({x:clamp(n.x,-3.4,3.4),z:n.z+46});
     if(n.kind==='heli'){s.heli=null;s.drops.push({x:clamp(n.x,-3.4,3.4),z:n.z+30});s.events.push('heliDown');}
     if(n.kind==='tanker'){s.tanker=null;s.events.push('tankerDown');}
   }

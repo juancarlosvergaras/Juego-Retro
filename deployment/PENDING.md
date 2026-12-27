@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T231755Z
+
+Base militar en lugar del mapa de misiones, tienda de cuatro mejoras y armería con desbloqueos. Pasaron las 1.528 pruebas y se verificaron los 779 archivos públicos. [Cambios y verificación](releases/20261227T231755Z.md).
+
 ## Publicado en Mac mini · 20261227T225848Z
 
 Vida de 100 en todas las misiones y un daño propio para cada ataque y cada arma. Pasaron las 1.520 pruebas y se verificaron los 769 archivos públicos. [Cambios y verificación](releases/20261227T225848Z.md).

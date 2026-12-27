@@ -1,14 +1,21 @@
 (function(root){
  'use strict';
  // Lo que se usa en la torre petrolera (misión 09): barriles que estallan, fugas de vapor con su
- // válvula, armarios de primeros auxilios y drones de asalto. Reglas; el dibujo, en delta-fx.js.
+ // válvula, botiquines, un arma al azar por visita y drones de asalto. Reglas; el dibujo, en delta-fx.js.
  const common=typeof module!=='undefined'&&module.exports;
  const N=common?require('./enemies'):root.ArcadeEnemies,E=common?require('./encounter'):root.ArcadeEncounter,Arsenal=common?require('./arsenal'):root.ArcadeArsenal,Impact=common?require('./impact-effects'):root.ArcadeImpact,War=common?require('./new-york-war'):root.ArcadeNewYorkWar;
  const FLOORS=[805,670,541,412,296];
- const BARRELS=[[0,300],[1,250],[1,500],[2,455],[3,262],[3,400]],LEAKS=[[1,330],[2,290],[3,350]],LOCKERS=[[0,640],[2,610],[3,610]],DRONES=[[2,330],[3,330]];
+ // Por cubierta, un barril y una fuga como mucho, y nunca a menos de 70 px de otra cosa.
+ const BARRELS=[[0,300],[1,450],[2,385],[3,100]],LEAKS=[[1,235],[2,275],[3,250]],DRONES=[[2,330],[3,330]];
+ // Los mismos recogibles que en todo el juego. Las armas salen de un sorteo distinto cada partida.
+ const PICKS=[[0,685,'health'],[1,75,'weapon'],[2,655,'health'],[3,650,'weapon']],RACK=[4,6,7,8,9],ROUNDS={4:18,6:4,7:14,8:12,9:3};
  const JET={warn:.75,blow:1.1,rest:1.7,tall:84,half:15,side:40},CYCLE=JET.warn+JET.blow+JET.rest;
- const fresh=()=>({gone:[],clocks:LEAKS.map((_,i)=>i*1.1),opened:[],called:[]});
- const ready=r=>r.works??=fresh();
+ const fresh=()=>({gone:[],clocks:LEAKS.map((_,i)=>i*1.1),opened:[],called:[],rolls:Arsenal.supplyRolls(RACK,3),drops:[]});
+ const ready=r=>{const w=r.works??=fresh();w.rolls??=Arsenal.supplyRolls(RACK,3);w.drops??=[];return w;};
+ const items=r=>{const w=ready(r);let n=0;return PICKS.map(([deck,x,type],i)=>({id:i,type,slot:type==='weapon'?w.rolls[n++]:undefined,x,y:FLOORS[deck],taken:w.opened.includes(i)}));};
+ // A media vida del jefe, la grúa baja un botiquín y otra arma sorteada.
+ function relief(r,b){const w=ready(r),far=b.x>360?-1:1;w.drops.push({id:20,type:'health',x:360+far*190,y:40,vy:0,taken:false},{id:21,type:'weapon',slot:w.rolls[2],x:360+far*70,y:10,vy:0,taken:false});}
+ function take(s,e,o){if(o.type==='health'){e.hp=Math.min(e.maxHp,e.hp+3);s.events.push({type:'locker',text:'Botiquín · +3 salud'});}else{Arsenal.grantAmmo(e.inventory,o.slot,ROUNDS[o.slot]);s.events.push({type:'locker',kind:'turbo',text:'Arma al azar · '+Arsenal.weapons[o.slot].name});}}
  // Fase de una fuga: 0 en reposo, de 0 a 1 mientras silba y 1 cuando sopla.
  function leak(r,i){const w=ready(r);if(w.gone.includes('leak-'+i))return{shut:true,warn:0,blow:false};const t=w.clocks[i]%CYCLE;return{shut:false,warn:t<JET.warn?t/JET.warn:0,blow:t>=JET.warn&&t<JET.warn+JET.blow,age:t-JET.warn};}
  function burst(s,r,e,p,i,helpers){
@@ -27,13 +34,14 @@
   const w=ready(r);r.drones??=[];
   LEAKS.forEach(([deck,x],i)=>{if(w.gone.includes('leak-'+i))return;const before=leak(r,i);w.clocks[i]+=dt;const now=leak(r,i);if(now.blow&&!before.blow&&Math.abs(p.y-FLOORS[deck])<70)s.events.push({type:'hiss'});
    if(now.blow&&now.age>.12&&Math.abs(p.x-x-JET.side)<JET.half+8&&p.y<=FLOORS[deck]+4&&p.y>FLOORS[deck]-JET.tall)E.hurtPlayer(e,p,x+JET.side,false,1);});
-  LOCKERS.forEach(([deck,x],i)=>{if(w.opened.includes(i)||Math.abs(p.x-x)>24||Math.abs(p.y-FLOORS[deck])>6)return;w.opened.push(i);e.hp=Math.min(e.maxHp,e.hp+3);Arsenal.grantAmmo(e.inventory,5,60);s.events.push({type:'locker',text:'Armario de emergencia · +3 salud y munición'});});
+  for(const o of items(r))if(!o.taken&&Math.abs(p.x-o.x)<=24&&Math.abs(p.y-o.y)<=6){w.opened.push(o.id);take(s,e,o);}
+  for(const o of w.drops){if(o.taken)continue;if(o.y<FLOORS[4]){o.vy=Math.min(150,o.vy+240*dt);o.y=Math.min(FLOORS[4],o.y+o.vy*dt);}if(Math.abs(p.x-o.x)<=24&&Math.abs(p.y-o.y)<=26){o.taken=true;take(s,e,o);}}
   DRONES.forEach(([deck,x],i)=>{if(r.deck!==deck||w.called.includes(i)||!(p.y<=FLOORS[deck]+4))return;w.called.push(i);const n=War.drone('rig-dron-'+i,x<p.x?60:690,FLOORS[deck]-120,s.difficulty);n.base=FLOORS[deck];n.reach=96;r.drones.push(n);s.events.push({type:'droneCall'});});
   const shim={enemies:r.guards};
   r.drones.forEach((n,i)=>War.updateDrone(shim,n,p,e,dt,(_,type,data)=>{if(type==='crash')s.events.push({type:'blast'});else if(type==='streetSound')s.events.push({type:'droneGun'});},i));
   for(const n of r.drones)if(n.hp<=0)helpers.award(s,n.id,150);
   r.drones=r.drones.filter(n=>n.hp>0||!n.crashed);
  }
- const api={FLOORS,BARRELS,LEAKS,LOCKERS,DRONES,JET,CYCLE,fresh,leak,targets,update};
+ const api={FLOORS,BARRELS,LEAKS,PICKS,RACK,ROUNDS,items,relief,DRONES,JET,CYCLE,fresh,leak,targets,update};
  if(common)module.exports=api;else root.ArcadeRigWorks=api;
 })(typeof window!=='undefined'?window:globalThis);

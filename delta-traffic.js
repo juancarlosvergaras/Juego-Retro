@@ -9,6 +9,9 @@
  const FUEL=[[2,9],[5,-12],[9,11],[13,-9],[16,8],[20,-10],[25,12]].map(([k,lane])=>({z:at(k,190),lane}));
  const CRATES=[[1,-14],[4,13],[7,-10],[11,12],[15,-11],[18,9],[22,-9],[24,10],[30,-12],[33,11]].map(([k,lane],i)=>({z:at(k,222),lane,kind:i%2?'turbo':'hull'}));
  const TOWER={hp:4,wind:.85,reload:2.5,damage:7,top:12.6},BLAST={radius:21,foe:9,self:15};
+ // Las gabarras flotan pegadas al muro y a lo largo: media manga y eslora en unidades del río.
+ const BARGE={half:5.4,long:26,gap:.9};
+ const barge=(i,M)=>{const [z,side,kind]=BARGES[i],lane=side*(M.breadth(z)-BARGE.half-BARGE.gap);return{x:M.center(z)+lane,z,side,kind,lane};};
  // Media luz libre del puente, en unidades del río: las pilas están en la orilla, no en el canal.
  const gap=(z,M)=>(M.breadth(z)-4)*.8;
  const place=(o,M)=>({x:M.center(o.z)+o.lane,z:o.z});
@@ -33,6 +36,15 @@
  }
  function update(s,old,dt,M){
   const p=s.player;s.vigias??={};
+  for(let i=0;i<BARGES.length;i++){
+   const [z,side]=BARGES[i];if(s.route<z-5||old>z+BARGE.long)continue;
+   const free=M.breadth(s.route)-BARGE.half*2-BARGE.gap-3;if(s.lane*side<free||s.air>3.4)continue;
+   // Contra la popa se choca; por el costado, se roza.
+   if(old<z-5){M.hurt(s,16,'Gabarra',side);s.speed*=.45;s.slide=-side*34;M.burst(s,{x:p.x+side*2.4,y:1.6,z:p.z-1.2},'#8a5a34',12);s.events.push({type:'ram'});}
+   else if(!(s.scrape>0)){s.scrape=.3;s.slide=-side*Math.max(9,Math.abs(s.slide)*.35);s.speed*=.93;M.burst(s,{x:p.x+side*2.6,y:1.2,z:p.z-1.2},'#ffe0a0',6);s.events.push({type:'scrape'});M.jolt?.(s,side,.35);}
+   s.lane=side*Math.max(free,s.lane*side-64*dt);p.x=M.center(s.route)+s.lane;
+  }
+  s.scrape=Math.max(0,(s.scrape||0)-dt);
   for(const z of BRIDGES)if(z>=old&&z<s.route&&Math.abs(s.lane)>gap(z,M)){s.lane=Math.sign(s.lane)*gap(z,M)*.8;s.slide*=-.4;s.speed*=.6;p.x=M.center(s.route)+s.lane;M.hurt(s,14,'Pila del puente',s.lane);}
   for(const [i,o]of FUEL.entries()){
    const id='fuel-'+i;if(s.awards.has(id)||Math.abs(o.z-s.route)>280)continue;const spot=place(o,M);
@@ -41,7 +53,7 @@
   }
   for(const [i,o]of CRATES.entries()){
    const id='caja-'+i;if(s.awards.has(id)||o.z<old||o.z>=s.route)continue;const spot=place(o,M);if(Math.abs(p.x-spot.x)>6.2||s.air>4)continue;
-   s.awards.add(id);if(o.kind==='hull')s.hp=Math.min(100,s.hp+20);else{s.boost=1;s.usingBoost=false;}s.events.push({type:'supply',kind:o.kind,text:o.kind==='hull'?'Casco reparado · +20':'Turbo al máximo'});M.burst(s,{x:spot.x,y:2,z:spot.z},'#9af2c0',10);
+   s.awards.add(id);if(o.kind==='hull')s.hp=Math.min(100,s.hp+20);else{s.boost=1;s.usingBoost=false;}s.glow={t:0,kind:o.kind};s.events.push({type:'supply',kind:o.kind,text:o.kind==='hull'?'Casco reparado · +20':'Turbo al máximo'});M.burst(s,{x:spot.x,y:2,z:spot.z},'#9af2c0',10);
   }
   for(const [i]of TOWERS.entries()){
    const t=tower(i,M),id='vigia-'+i,ahead=t.z-s.route;if(ahead<-20||ahead>240)continue;
@@ -56,6 +68,6 @@
   s.shots=s.shots.filter(b=>b.life>0);
  }
  const near=(s,M)=>({vigia:TOWERS.some(([z],i)=>z-s.route>20&&z-s.route<230&&!(s.vigias?.['vigia-'+i]?.hp<=0)),fuel:FUEL.some((o,i)=>o.z-s.route>20&&o.z-s.route<230&&!s.awards.has('fuel-'+i)),supply:CRATES.some((o,i)=>o.z-s.route>20&&o.z-s.route<230&&!s.awards.has('caja-'+i))});
- const api={BRIDGES,BARGES,TOWERS,FUEL,CRATES,TOWER,BLAST,gap,place,tower,pick,update,near,boom};
+ const api={BARGE,barge,BRIDGES,BARGES,TOWERS,FUEL,CRATES,TOWER,BLAST,gap,place,tower,pick,update,near,boom};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeDeltaTraffic=api;
 })(typeof window!=='undefined'?window:globalThis);

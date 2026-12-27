@@ -5,7 +5,7 @@
   const Sky=typeof module!=='undefined'&&module.exports?require('./cenit-stage'):root.ArcadeCenitStage;
   const Art=typeof module!=='undefined'&&module.exports?require('./cenit-art'):root.ArcadeCenitArt;
   const {clamp,mix}=M,TAU=Math.PI*2;
-  const paths={bomber:'assets/sprites/ala-negra.webp',balloon:'assets/sprites/mina-aerea-4.webp',capsule:'assets/sprites/capsula-cenit.webp',bridge:'assets/sprites/puente-delta.webp',lookout:'assets/sprites/vigia-delta.webp',floaters:'assets/sprites/flotantes-delta.webp',barge:'assets/sprites/gabarra-delta.webp',fleet:'assets/sprites/cenit-flota.webp',airFire:'assets/sprites/cenit-fuego-8.webp',exhaust:'assets/sprites/delta-propulsores-8.webp',mine:'assets/sprites/mina-delta-8.webp',timber:'assets/sprites/texturas-delta.webp',buoy:'assets/sprites/boyas-delta-2.webp',flagship:'assets/sprites/patrullera-insignia-2.webp',delta:'assets/worlds/delta-de-hierro.webp',sky:'assets/worlds/cielo-cenit.webp',terrain:'assets/worlds/archipielago-cenit.webp',hull:'assets/sprites/hidroplano-popa.webp',portraits:'assets/sprites/vehiculos-horizonte.webp'};
+  const paths={bomber:'assets/sprites/ala-negra.webp',balloon:'assets/sprites/mina-aerea-4.webp',capsule:'assets/sprites/capsula-cenit.webp',bridge:'assets/sprites/puente-delta.webp',lookout:'assets/sprites/vigia-delta.webp',floaters:'assets/sprites/flotantes-delta.webp',barge:'assets/sprites/gabarra-popa.webp',raft:'assets/sprites/balsa-suministro-2.webp',fleet:'assets/sprites/cenit-flota.webp',airFire:'assets/sprites/cenit-fuego-8.webp',exhaust:'assets/sprites/delta-propulsores-8.webp',mine:'assets/sprites/mina-delta-8.webp',timber:'assets/sprites/texturas-delta.webp',buoy:'assets/sprites/boyas-delta-2.webp',flagship:'assets/sprites/patrullera-insignia-2.webp',delta:'assets/worlds/delta-de-hierro.webp',sky:'assets/worlds/cielo-cenit.webp',terrain:'assets/worlds/archipielago-cenit.webp',hull:'assets/sprites/hidroplano-popa.webp',portraits:'assets/sprites/vehiculos-horizonte.webp'};
   Object.assign(paths,Art?.paths);
   const palettes={
     hero:['#183440','#23727a','#61ac9c','#d5d2ad','#faf0c7','#dc7d38','#ffd176'],
@@ -24,9 +24,11 @@
     const x=water?p.x-Math.sin(yaw)*back:p.x*b-Math.sin(yaw)*back;
     const y=water?5.5+s.air*.18+4*dock:p.y+Math.cos(orbit)*dist+1.2*b;
     const z=p.z-Math.cos(yaw)*back-(water?0:(1-b)*s.lead);
+    // El golpe también sacude la cámara, unas décimas.
+    const j=water&&s.jolt,quake=j?j.power*Math.exp(-j.t*5.5):0,jx=quake*.5*Math.sin((j?.t||0)*61),jy=quake*.32*Math.cos((j?.t||0)*53);
     const pitch=water?-.13+.058*dock:mix(-Math.PI/2,-.08+p.pitch*.68,b)+(flight.tilt||0);
     if(off>0)return lens(x+far.x*off,y+far.y*off,z-far.back*off,yaw+far.yaw*off,pitch+far.pitch*off,310*w/640,w/2,h*.53);
-    return lens(x,y,z,yaw,pitch,(water?307:mix(304,310,b))*w/640,w/2,h*(water?.52:mix(.55,.53,b)));
+    return lens(x+jx,y+jy,z,yaw,pitch,(water?307:mix(304,310,b))*w/640,w/2,h*(water?.52:mix(.55,.53,b)));
   }
   function lens(x,y,z,yaw,pitch,length,cx,mid){
     return {x,y,z,yaw,pitch,sy:Math.sin(yaw),cy:Math.cos(yaw),sp:Math.sin(pitch),cp:Math.cos(pitch),lens:length,cx,mid};
@@ -277,9 +279,9 @@
         const warm=clamp((red-blue-30)/90,0,1);
         const shine=clamp(reflect+.15*ripple+warm*(.2+chop*.23+short*.12),0,1);
         const trough=1-shine,foam=Math.max(0,ripple-.65)*205;
-        const r=Math.min(255,red*shine+(7+6*a)*trough+foam);
-        const g=Math.min(255,green*shine+(79+22*ripple+9*b)*trough+foam);
-        const bl=Math.min(255,blue*shine+(89+23*ripple+7*b)*trough+foam);
+        const r=Math.min(255,red*shine*1.05+(5+6*a)*trough+foam);
+        const g=Math.min(255,green*shine*1.05+(94+27*ripple+11*b)*trough+foam);
+        const bl=Math.min(255,blue*shine*1.02+(110+28*ripple+9*b)*trough+foam);
         out[j*bw+i]=0xff000000|(bl<<16)|(g<<8)|r;
       }
     }
@@ -391,7 +393,7 @@
       if(!images.mine){box(o.x,.3,o.z,2,1.7,1.6,'#535660','#7e4549','#463747');return;}
       const frame=(Math.floor(s.t*8)+Math.floor(o.z))%8;
       floating(o,5.2,(x,y,k)=>{
-        ctx.globalAlpha=.4;ctx.fillStyle='#0b2f3a';ctx.fillRect(x-19*k,y,38*k,Math.max(1,5*k));ctx.globalAlpha=1;
+        root.ArcadeDeltaFx?.stand(ctx,x,y,50*k,.6,s.t+o.z);
         ctx.drawImage(images.mine,frame*96,0,96,104,x-24*k,y-42*k,48*k,52*k);
       },48);
     }
@@ -439,6 +441,8 @@
             panelArt(img,upper,[sx,v0*img.height,sw,th*img.height]);
             panelArt(img,slope,[sx,(steep?.49:.246)*img.height,sw,.042*img.height]);
           }else{face(upper,steep?'#757371':'#526e58');face(slope,steep?'#595f63':'#847c70');}
+          // Los muros quedan en penumbra: el ojo va al agua y a quien navega.
+          if(k<32){face(upper,'rgba(20,12,36,.46)',-.95);face(slope,'rgba(16,14,38,.36)',-.95);}
           // La orla de espuma de la orilla: rota, con encaje y en movimiento. Cerca se parte para que no se tuerza.
           const surf=shoreFoam();if(!surf||k>32)continue;
           const cuts=k<5?5:k<10?2:1,beat=(Math.floor((cam.time||s.t||0)*7)+(d>0?3:0))%SURF;
@@ -538,6 +542,7 @@
       if(n.flash>0&&!insigniaHit&&doc){insigniaHit=doc.createElement('canvas');insigniaHit.width=sheet.width;insigniaHit.height=sheet.height;const g=insigniaHit.getContext('2d');g.drawImage(sheet,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(255,170,120,.4)';g.fillRect(0,0,sheet.width,sheet.height);}
       const burnt=n.hp<=n.maxHp/2,cfg=n.move&&root.ArcadeDeltaPatrol?.volleys[n.move];
       queue.push({depth:v[2],paint(){
+        root.ArcadeDeltaFx?.stand(ctx,at[0],at[1],size*1.1,n.sink?0:1,n.age);
         ctx.save();ctx.translate(...at);ctx.rotate(.03*Math.sin(n.age*1.7)-(n.sink||0)*.13);
         const down=clamp((n.sink||0)/2,0,1)*height*.62;
         if(down){ctx.beginPath();ctx.rect(-size,-height*2,size*2,height*2+height*.1);ctx.clip();}
@@ -555,6 +560,7 @@
         if(a)queue.push({depth:v[2]-.5,paint(){const q=size*(.05+.09*u);ctx.globalAlpha=.6*(1-u);ctx.fillStyle=u<.22?'#ff9a4a':u<.5?'#4a4350':'#6d6670';ctx.fillRect(Math.round(a[0]-q/2),Math.round(a[1]-q/2),Math.ceil(q),Math.ceil(q));ctx.globalAlpha=1;}});
       }
     }
+    let hurtness=0;
     function hydroplane(p,t,ghost,flash,throttle,aim){
       const hull=images.hull,pal=palettes.hero,anchor=project(cam,{x:p.x,y:p.y+.65,z:p.z}),v=view(cam,p.x,p.y,p.z);
       if(!hull||!anchor||v[2]<5){deck(p,pal,true,t);return;}
@@ -563,7 +569,7 @@
         ctx.save();ctx.translate(anchor[0],anchor[1]);ctx.rotate(-(p.roll||0)*.65);
         ctx.transform(1,0,-Math.sin(turn)*.46,1+(p.pitch||0)*.55,0,0);
         ctx.globalAlpha=ghost;
-        ctx.drawImage(hull,-width/2,-height*.58,width,height);
+        const worn=root.ArcadeDeltaFx?.wounded(hull,doc,hurtness)||hull;ctx.drawImage(worn,-width/2,-height*.58,width,height);
         exhaust(ctx,images.exhaust,-width/2,-height*.58,width,height,t,throttle);
         ctx.restore();
         const mounts=root.ArcadeDeltaPatrol;
@@ -739,7 +745,7 @@
     function render(s,override,mouse){
       if(!M.vehicleAim(s))mouse=null;
       w=ctx.canvas.width;h=ctx.canvas.height;cam=override||camera(s,w,h);shift=s.scroll||{x:0,z:0};cam.time=s.t;ctx.imageSmoothingEnabled=false;fog=s.level===9?'155,171,158':'145,135,153';
-      sky(s);const textured=groundArt(s);
+      sky(s);if(s.level===9)root.ArcadeDeltaFx?.dusk(ctx,w,cam.mid+cam.lens*Math.tan(cam.pitch));const textured=groundArt(s);
       if(textured)waterEvent(s);
       // Visto desde arriba, el suelo se apaga para que destaquen los aviones y los disparos.
       if(s.level===10){const shade=.08+.22*(1-s.blend)*(s.opening!=null?Math.max(0,1-Sky.intro(s.opening).view):1);ctx.fillStyle='rgba(12,12,44,'+shade.toFixed(3)+')';ctx.fillRect(0,0,w,h);}
@@ -765,6 +771,7 @@
           if(at&&v[2]>4&&images.patrol){
             const heavy=n.type==='gunboat',size=(heavy?10.8:7.8)*cam.lens/v[2],height=size*.83;
             queue.push({depth:v[2],paint(){
+              root.ArcadeDeltaFx?.stand(ctx,at[0],at[1],size,n.sink?0:1,s.t+n.phase);
               ctx.save();ctx.translate(...at);ctx.rotate(.035*Math.sin(n.age*2)+(n.sink||0)*.54);
               ctx.drawImage(images.patrol,n.heading<0?0:180,0,180,220,-size/2,-height*.87,size,height);
               if(heavy)for(const side of [-1,1]){
@@ -807,6 +814,9 @@
           ctx.save();ctx.fillStyle='#072c39';ctx.globalAlpha=.45/(1+s.air*.35);
           ctx.beginPath();ctx.ellipse(pos[0],pos[1]+7,65,16,0,0,TAU);ctx.fill();ctx.restore();
         }});
+        hurtness=s.hp>75?0:s.hp>50?1:s.hp>25?2:3;
+        if(pos)queue.push({depth:depth+.35,paint(){root.ArcadeDeltaFx?.halo(ctx,s,pos[0],pos[1],7*cam.lens/depth);}});
+        root.ArcadeDeltaFx?.wounds({s,ctx,depth,project:q=>project(cam,q),push:q=>queue.push(q),unit:cam.lens/depth});
         hydroplane(p,s.t,protectedAlpha,s.gun>.115,s.opening!=null?Stage.intro(s.opening).throttle:s.boosting?1:clamp((s.speed-45)/115,.08,.60),s.aim);
         if(!s.air&&s.speed>25)for(const sign of [-1,1])for(let j=0;j<25;j++){
           const age=(s.t*3+j*.618)%1,spray=.6+s.speed/180+(s.landing||0)*4;

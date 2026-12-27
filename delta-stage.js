@@ -49,12 +49,18 @@
  }
  // ── Final: cae el Contramaestre, Cap baja la palanca, las compuertas se abren, pasa el convoy
  // y Vega lo recoge. La cámara sube con ellos y encuentra al Cénit.
- const ROOF=296,DESK=604,ENDING=18.6;
- const CUES={walk:.5,lever:3.1,open:3.9,wide:4.1,far:6.2,boats:5.5,near:11,close:11.5,heli:10.6,hover:12.9,hop:13.2,seat:13.7,away:14.1,rise:14.2,cenit:15,dark:17.4};
+ const ROOF=296,DESK=604,ENDING=20.2;
+ const CUES={walk:.5,lever:3.1,open:3.9,wide:4.1,far:6.2,boats:5.5,near:12.6,close:13.1,heli:12.2,hover:14.5,hop:14.8,seat:15.3,away:15.7,rise:15.8,cenit:16.6,dark:19};
  const WIDE={x:368,y:660,zoom:.36},HELI=.46;
  // La salida del convoy se ve desde el agua, sobre la pintura del delta (1152×768). El horizonte
  // manda: cuanto más abajo flota un barco, más cerca está, y su eslora crece en esa proporción.
- const RIVER={w:1152,h:768,horizon:440,length:1.75,gate:{x:1003,y:476,size:176},from:{x:1003,y:478},to:{x:-250,y:688}};
+ const RIVER={w:1152,h:768,horizon:440,length:2.15,gate:{x:1003,y:476,size:176},from:{x:1003,y:465},to:{x:-420,y:650},sail:7};
+ // Travesía de un barco: avanza derecho hasta dejar atrás las torres y solo entonces vira hacia
+ // la salida. `turn` va de 0 (de proa) a 1 (de costado): nunca cruza la piedra.
+ function voyage(u){
+  const R=RIVER,go=u**1.35,y=lerp(R.from.y,R.to.y,go),swing=clamp((go-.17)/.83);
+  return{x:lerp(R.from.x,R.to.x,swing**1.55),y,turn:ease(span(go,.1,.52))};
+ }
  const afloat=y=>Math.max(0,(y-RIVER.horizon)*RIVER.length);
  function ending(t,from={x:400,y:ROOF,facing:1}){
   const C=CUES,drop=ROOF-(from.y??ROOF),fall=drop>0?clamp(t/Math.sqrt(drop/720)):1;
@@ -74,12 +80,12 @@
   const out=ease(span(t,C.wide,C.far))*(1-ease(span(t,C.near-2,C.near))),rise=ease(span(t,C.rise,C.cenit+1.6));
   const cover=ease(span(t,C.cenit,ENDING));
   return{hero,heli,lever:clamp(Math.round(7*ease(span(t,C.lever,C.open))),0,7),gate:ease(span(t,C.wide+.45,C.boats+.75)),
-   boats:[0,1,2].map(i=>{const at=C.boats+i*1.05,u=span(t,at,at+6.6),go=u**1.75,y=lerp(RIVER.from.y,RIVER.to.y,go);return{kind:i,visible:t>at&&u<1,x:lerp(RIVER.from.x,RIVER.to.x,go),y,width:afloat(y),bob:Math.sin(t*2.2+i*1.7)*.012,front:go>.075};}),
+   boats:[0,1,2].map(i=>{const at=C.boats+i*1.25,u=span(t,at,at+RIVER.sail),q=voyage(u);return{kind:i,visible:t>at&&u<1,...q,width:afloat(q.y),bob:Math.sin(t*2.2+i*1.7)*.012,front:q.y>RIVER.gate.y+3};}),
    // Encuadre del río: de la compuerta que sube al paso de los tres barcos.
-   river:{alpha:ease(span(t,C.wide+.1,C.wide+.65))*(1-ease(span(t,C.near,C.close))),zoom:lerp(1.62,1.02,ease(span(t,C.boats-.6,C.boats+3.6))),x:lerp(900,500,ease(span(t,C.boats-.4,C.boats+4.4))),y:lerp(400,498,ease(span(t,C.boats-.4,C.boats+4)))},
+   river:{alpha:ease(span(t,C.wide+.1,C.wide+.65))*(1-ease(span(t,C.near,C.close))),zoom:lerp(1.7,1.02,ease(span(t,C.boats+.4,C.boats+5))),x:lerp(930,520,ease(span(t,C.boats+.9,C.boats+6))),y:lerp(410,498,ease(span(t,C.boats+.3,C.boats+5)))},
    camera:{wide:out,rise},cenit:{visible:t>=C.cenit-.3,x:lerp(-90,250,cover),y:lerp(-6,26,cover),alpha:ease(span(t,C.cenit-.3,C.cenit+1.1))},
    bars:ease(t/.6),hint:t>1&&t<C.dark-.2,dark:ease(span(t,C.dark,ENDING-.15)),done:t>=ENDING};
  }
- const api={INTRO,RUN,HOP,IGNITE,GO,CRUISE,PIER,SEAT,BOARD,LEAP,ENDING,CUES,ROOF,DESK,WIDE,HELI,RIVER,afloat,stride,intro,boarding,framing,ending,span,ease,lerp,clamp};
+ const api={voyage,INTRO,RUN,HOP,IGNITE,GO,CRUISE,PIER,SEAT,BOARD,LEAP,ENDING,CUES,ROOF,DESK,WIDE,HELI,RIVER,afloat,stride,intro,boarding,framing,ending,span,ease,lerp,clamp};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeDeltaStage=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -34,23 +34,23 @@ test('las pilas del puente frenan y devuelven al canal a quien se pega a ellas',
  const z=T.BRIDGES[0],s=river(z-6);s.lane=W.breadth(z)-4;let lost=false;for(let k=0;k<12;k++){W.update(s,{x:1},DT);if(s.hp<100)lost=true;}assert.ok(lost&&Math.abs(s.lane)<T.gap(z,W)+4);
  const ok=river(z-6);for(let k=0;k<12;k++)W.update(ok,{},DT);assert.equal(ok.hp,100,'por el centro se pasa limpio');
 });
-test('los barriles de la torre estallan en cadena y hieren a guardias y cazador',()=>{
+test('los barriles de la torre estallan y hieren a guardias y cazador',()=>{
  const {s,r,p,e}=deckAt(3);p.x=600;const box=Works.targets(s,r,e,p,{award(){}}).filter(b=>b.thickness===28);assert.equal(box.length,Works.BARRELS.length);
- const n=Rig.create(3,1).guards[0];Object.assign(n,{x:290,y:Rig.floors[3],hp:3});r.guards.push(n);const [,x]=Works.BARRELS[4];box.find(b=>Math.abs(b.x+10-x)<1).impact();assert.equal(n.hp,0);assert.ok(r.works.gone.includes('barrel-4'));
- p.x=Works.BARRELS[5][1]+20;const hp=e.hp;box.find(b=>Math.abs(b.x+10-Works.BARRELS[5][1])<1).impact();assert.ok(e.hp<hp);
+ const n=Rig.create(3,1).guards[0];const [,x]=Works.BARRELS[3];Object.assign(n,{x:x+28,y:Rig.floors[3],hp:3});r.guards.push(n);box.find(b=>Math.abs(b.x+10-x)<1).impact();assert.equal(n.hp,0);assert.ok(r.works.gone.includes('barrel-3'));
+ const b=deckAt(2);b.p.x=Works.BARRELS[2][1]+20;const hp=b.e.hp;Works.targets(b.s,b.r,b.e,b.p,{award(){}}).find(o=>o.thickness===28&&Math.abs(o.x+10-Works.BARRELS[2][1])<1).impact();assert.ok(b.e.hp<hp);
 });
 test('la fuga silba antes de soplar, quema dentro del chorro y la válvula la cierra',()=>{
  const {s,r,p,e}=deckAt(1),[,x]=Works.LEAKS[0];p.x=x+Works.JET.side;let warned=false,hurt=null;const full=e.hp;
  for(let k=0;k<60*4&&hurt===null;k++){const q=Works.leak(r,0);if(q.warn>.5)warned=true;W.update(s,{},DT);p.x=x+Works.JET.side;p.vx=0;if(e.hp<full)hurt=warned;}
  assert.equal(hurt,true,'primero avisa');Works.targets(s,r,e,p,{award(){}}).find(b=>b.thickness===26).impact();e.invincible=0;const hp=e.hp;for(let k=0;k<60*4;k++){W.update(s,{},DT);p.x=x+Works.JET.side;}assert.equal(e.hp,hp,'cerrada no quema');
 });
-test('el armario cura una vez y el dron vuela sobre su cubierta y cae en ella',()=>{
- const {s,r,p,e}=deckAt(2);e.hp=2;p.x=Works.LOCKERS[1][1];const got=W.update(s,{},DT).filter(v=>v.type==='locker');assert.equal(got.length,1);assert.equal(e.hp,5);assert.equal(W.update(s,{},DT).filter(v=>v.type==='locker').length,0);
+test('el botiquín común cura una vez y el dron vuela sobre su cubierta y cae en ella',()=>{
+ const {s,r,p,e}=deckAt(2);e.hp=2;p.x=Works.PICKS[2][1];const got=W.update(s,{},DT).filter(v=>v.type==='locker');assert.equal(got.length,1);assert.equal(e.hp,5);assert.equal(W.update(s,{},DT).filter(v=>v.type==='locker').length,0);
  r.works.called=[1];p.x=300;W.update(s,{},DT);const n=r.drones[0];assert.ok(n);for(let k=0;k<200;k++){W.update(s,{},DT);p.x=300;e.invincible=9;}assert.ok(n.y<Rig.floors[2]-50&&n.y>Rig.floors[3],'entre dos cubiertas: '+n.y);
  n.hp=0;for(let k=0;k<120;k++)W.update(s,{},DT);assert.equal(n.y,Rig.floors[2]);assert.equal(r.drones.length,0);assert.ok(s.awards.has(n.id));
  const copy=W.restore(9,JSON.parse(JSON.stringify(W.snapshot(s))));assert.deepEqual(copy.rig.works,r.works);
 });
 test('la página carga lo nuevo en orden y las hojas existen',()=>{
  for(const [page,files]of [['level-nine.html',['delta-traffic.js','rig-works.js','new-york-war.js','delta-fx.js','key-prompt.js']],['level-ten.html',['delta-traffic.js']]]){const html=fs.readFileSync(page,'utf8');for(const f of files)assert.ok(html.includes('src="'+f+'"'),page+' '+f);assert.ok(html.indexOf('delta-traffic.js')<html.indexOf('horizon-world.js'));}
- const code=fs.readFileSync('horizon-renderer.js','utf8')+fs.readFileSync('oil-rig-renderer.js','utf8');for(const f of ['puente-delta','vigia-delta','flotantes-delta','gabarra-delta','torre-objetos','dron-asalto']){assert.ok(code.includes(f),f);assert.ok(fs.existsSync('assets/sprites/'+f+'.webp'),f);}
+ const code=fs.readFileSync('horizon-renderer.js','utf8')+fs.readFileSync('oil-rig-renderer.js','utf8');for(const f of ['puente-delta','vigia-delta','flotantes-delta','gabarra-popa','balsa-suministro-2','torre-objetos','dron-asalto']){assert.ok(code.includes(f),f);assert.ok(fs.existsSync('assets/sprites/'+f+'.webp'),f);}
 });

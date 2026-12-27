@@ -48,9 +48,16 @@
     const before=s.hp;
     s.hp=Math.max(0,s.hp-dmg*(s.harm??s.difficulty)/(s.kit?.armor||1)/tune('vehicles.armor'));s.grace=1.35*tune('player.grace');s.shieldFlash=.35;
     s.impact={source,side:Math.sign(side),loss:before-s.hp,until:s.t+1.2};
+    if(s.level===9&&!s.rig){
+      // Chispas del casco y agua levantada, del lado del golpe y por delante de la lancha.
+      const at={x:s.player.x+Math.sign(side)*2.2,y:1.8,z:s.player.z-1.4};burst(s,at,'#ffe2a6',9);burst(s,{...at,y:.4},'#dcfff6',9);
+      jolt(s,Math.sign(side)||(s.t%2<1?1:-1),clamp((before-s.hp)/12,.6,1.5));
+    }
     s.events.push({type:'hurt'});
     if(!s.hp){s.reason=s.rig?'Cap ha caído en la plataforma.':s.level===9?'El casco no resistió el impacto.':'El interceptor perdió el blindaje.';s.phase='lost';s.events.push({type:'lost'});}
   }
+  // Sacudida del casco: se inclina hacia el lado contrario del golpe, cabecea y vuelve a su sitio.
+  function jolt(s,side,power){if((s.jolt?.power||0)*Math.exp(-(s.jolt?.t||9)*4)<power)s.jolt={t:0,side,power};}
   function win(s){
     if(s.phase!=='play')return;s.phase='won';award(s,'finish',s.level===9?3200:6500);s.events.push({type:'won'});
   }
@@ -139,14 +146,16 @@
     p.y=water+elevation-rebound*.55;
     const pitch=s.air>0?clamp(Math.atan2(s.vy,s.speed)*1.6,-.19,.19):lift>0?.15:.045*Math.cos(s.route*.079-s.t*2.1)-rebound*.18;
     p.pitch=approach(p.pitch,pitch,10,dt);
+    if(s.glow&&(s.glow.t+=dt)>1)delete s.glow;
+    if(s.jolt){const j=s.jolt;j.t+=dt;const k=j.power*Math.exp(-j.t*4.2);p.roll+=-j.side*k*.15*Math.cos(j.t*17);p.pitch+=k*.05*Math.sin(j.t*21);if(j.t>1.2)delete s.jolt;}
     waterTrail(p,s.t,p.yaw,elevation);
-    const water_={center,breadth,swell,clamp,award,hurt,burst,riverLength,items,boom:Traffic.boom,points:n=>(Patrol.types[n.type]||Patrol.types.patrol).points};
+    const water_={jolt,center,breadth,swell,clamp,award,hurt,burst,riverLength,items,boom:Traffic.boom,points:n=>(Patrol.types[n.type]||Patrol.types.patrol).points};
     Patrol.update(s,i,dt,{...water_,pick:q=>Traffic.pick(q,water_)});Traffic.update(s,old,dt,water_);
     for(const n of s.rivals)if(n.hp>0&&!n.airborne)waterTrail(n,s.t,Math.atan2(center(n.z+4)-center(n.z-4),8)+(n.heading<0?Math.PI:0));
     if(s.route>=3200)checkpoint(s,1,'Punto de control · El astillero');
     if(s.route>=6400)checkpoint(s,2,'Punto de control · Último tramo del canal');
     if(s.route>=riverLength&&s.phase==='play'){
-      s.route=riverLength;s.speed=0;s.boosting=false;s.rivals=[];s.shots=[];s.fx=[];s.mines=[];delete s.crate;delete s.impact;delete s.aim;
+      s.route=riverLength;s.speed=0;s.boosting=false;s.rivals=[];s.shots=[];s.fx=[];s.mines=[];delete s.crate;delete s.impact;delete s.aim;delete s.jolt;delete s.glow;
       s.rig=Rig.create(3,s.difficulty,s.bossScale);s.hp=100;s.grace=2;
       checkpoint(s,3,'Punto de control · La torre petrolera');
       s.events.push({type:'board'});
@@ -428,7 +437,7 @@
   }
   function fade(s,dt){for(const f of s.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vy-=(f.piece!=null?26:9)*dt;f.life-=dt;}s.fx=s.fx.filter(f=>f.life>0);}
   function snapshot(s){
-    const {events,fx,god,impact,aim,kit,harm,bossScale,...save}=s;
+    const {events,fx,god,impact,aim,kit,harm,bossScale,jolt,glow,...save}=s;
     return {...save,rig:s.rig?JSON.parse(JSON.stringify({...s.rig,loadout:Rig.saveLoadout(s.rig)},(k,v)=>k==='ram'?null:v)):null,version:1,awards:[...s.awards],player:{...s.player},rivals:s.rivals.map(r=>({...r})),sites:s.sites.map(n=>({...n})),enemies:s.enemies.map(n=>({...n})),shots:s.shots.map(b=>({...b}))};
   }
   function restore(level,save,difficulty=1,bossScale=difficulty){

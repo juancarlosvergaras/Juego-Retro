@@ -21,6 +21,7 @@ function fly(s){
   return input;
 }
 const Rig=require('../oil-rig');
+const {dodge}=require('./apoyo-contramaestre.cjs');
 function climb(s){
   const r=s.rig,p=r.p;
   if(r.deck<4){
@@ -28,8 +29,9 @@ function climb(s){
     return Math.abs(dx)>12?{x:Math.sign(dx),run:true,fire:true}:{y:-1,fire:true};
   }
   const b=r.boss,dx=b.x-p.x;
-  const jump=r.hazards.some(h=>['wave','barrel'].includes(h.kind)&&Math.abs(h.x-p.x)<64)||b.move==='rush'&&Math.abs(dx)<85;
-  return {x:Math.sign(dx)!==p.facing?Math.sign(dx):0,fire:true,special:r.grenade<=0,jump};
+  // Esquiva leyendo los avisos (apoyo-contramaestre.cjs) y dispara en cuanto queda libre.
+  const o=dodge({p,b,r});if(!o.x&&!o.y&&!o.jump&&Math.sign(dx)!==p.facing)o.x=Math.sign(dx);
+  return {...o,fire:true,special:r.grenade<=0};
 }
 test('las armas permiten atravesar el delta, abordar y ganar solo después de combatir en la cima',()=>{
   let s=W.create(9);const events=[];

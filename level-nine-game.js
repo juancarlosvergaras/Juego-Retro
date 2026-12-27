@@ -133,15 +133,15 @@
   if(ev.type==='weaponSound')audio.play(ev.sound,ev.source?ArcadeSoundEvents.spatial(ev.source,p):{gain:.4});
   if(ev.type==='notice'||ev.type==='radio')notify(ev.text);
   if(ev.type==='supply'||ev.type==='locker'||ev.type==='valve'){notify(ev.text);audio.play(ev.type==='valve'?'steelTear':ev.kind==='turbo'?'reload':'heal',{gain:.4});if(ev.type==='locker')save();}
-  if(ev.type==='fuel')shake(.45);if(ev.type==='hiss')audio.play('cryo',{gain:.3});if(ev.type==='droneGun')audio.play('rifle',{gain:.25});if(ev.type==='droneCall'){audio.play('drone',{gain:.35});notify('Dron de asalto · Muévete cuando el láser se quede fijo');}
+  if(ev.type==='fuel')shake(.45);if(ev.type==='hurt'&&!s.rig)shake(.5);if(ev.type==='hiss')audio.play('cryo',{gain:.3});if(ev.type==='droneGun')audio.play('rifle',{gain:.25});if(ev.type==='droneCall'){audio.play('drone',{gain:.35});notify('Dron de asalto · Muévete cuando el láser se quede fijo');}
   if(ev.type==='board'){clear();step(s.rig);cabin.leave();audio.loop('jeep',0);audio.play('splash',{gain:.62});save();}
   if(ev.type==='departed')save();
   if(ev.type==='flagship'){presentation?.intro('LA INSIGNIA','Huye río abajo con la caja 13');audio.play('distant',{gain:.4});}
   if(ev.type==='flagshipFury'){presentation?.phase('LA INSIGNIA ARDE','Dispara con todo lo que le queda');audio.play('steelTear',{gain:.5});shake(.5);}
   if(ev.type==='flagshipDown'){s.sunk=true;presentation?.defeat('PATRULLERA HUNDIDA',ev.crashed?'Se estrelló contra las defensas de la torre':'La caja 13 flota en el canal');shake(.8);save();}
   if(ev.type==='boss'){presentation?.intro('EL CONTRAMAESTRE','Clavó todas las cajas · Guarda las compuertas');audio.play('distant',{gain:.4});}
-  if(ev.type==='rage'){presentation?.phase('PRESIÓN MÁXIMA','El Contramaestre abre las válvulas de vapor');audio.play('steelTear',{gain:.5});shake(.6);}
-  if(ev.type==='slam')shake(.35);
+  if(ev.type==='rage'){presentation?.phase('PRESIÓN MÁXIMA','Dobla cada golpe · La grúa te baja un botiquín y un arma');audio.play('steelTear',{gain:.5});shake(.6);}
+  if(ev.type==='slam')shake(.45);if(ev.type==='foremanDizzy'){audio.play('coverHit',{gain:.5});notify('¡Está aturdido! Es tu momento');}if(ev.type==='scrape')audio.play('steelTear',{gain:.16});
   if(ev.type==='foremanDown'){pointer?.release();presentation?.defeat('EL CONTRAMAESTRE HA CAÍDO','El mando de las compuertas queda libre');shake(.6);}
   if(ev.type==='points'){score.total+=ev.points;ArcadeProgression.credit(profile,ev.points);if(!/^ramp|^mine|^drop/.test(ev.id))save();}
   if(ev.type==='checkpoint'){audio.play('pickup',{gain:.5});save();}
@@ -196,16 +196,16 @@
  const acting=()=>started&&!opening()&&!boarding()&&!ending()&&!e.dead;
  function drawIndicators(){if(!acting())return;const c=s.rig?Rig.camera(s.rig):{x:0,y:0};indicators?.draw(ctx,{...combatView(),camera:c,zoom:s.rig?zoom():1,pointer:pointer?.cursor||null});}
  function showIndicators(){const v=s.rig?{player:p,encounter:e}:{player:pilot,encounter:hull};indicators?.panels(v);indicators?.progress(missionProgress());}
- const hints={barrel:'Barril · Salta por encima o revienta el barril a tiros.',wrench:'Llave · Agáchate: va y vuelve.',rush:'Embestida · Salta por encima.',stomp:'Pisotón · Salta las dos ondas.',crane:'Gancho · Sal de la sombra.',steam:'Vapor · Ponte entre las franjas marcadas.'};
+ const hints={barrel:'Barril · Salta por encima o revienta el barril a tiros.',wrench:'Llave · Agáchate: va y vuelve.',rush:'Embestida · Cruza toda la cubierta: salta por encima. Al chocar queda aturdido.',stomp:'Salto · Sal de la marca y salta las dos ondas.',spill:'Lluvia de bidones · Colócate entre dos marcas.',crane:'Gancho · Sal de la sombra.',steam:'Vapor · Ponte entre las franjas marcadas.'};
  const volleys={fan:'Abanico · Pasa entre las balas.',burst:'Ráfaga · No dejes de moverte.',mines:'Suelta minas · Dispárales o rodéalas.'};
  function context(){
   if(noticeAge>0)return notice;
-  if(s.rig){const b=s.rig.boss;if(b.active)return b.hp<=0?'El Contramaestre se rinde.':hints[b.move]||'Recupera el aliento: es el momento de atacar.';return s.rig.deck<4?'↑ Escalera amarilla · Los barriles estallan · La válvula roja corta el vapor':'El mando de las compuertas está ahí.';}
+  if(s.rig){const b=s.rig.boss;if(b.active)return b.hp<=0?'El Contramaestre se rinde.':hints[b.move]||'Recupera el aliento: es el momento de atacar.';return s.rig.deck<4?'↑ Escalera amarilla · Hay un arma al azar en el taller y en las grúas':'El mando de las compuertas está ahí.';}
   const lead=leader();if(lead)return volleys[lead.move]||'Apunta a la popa de la insignia.';
   if(World.approachRig(s.route)>0)return'Atraque asistido';
   if(s.route<900)return'Clic dispara · Clic derecho torpedo · Espacio turbo';
   if(s.rivals.some(n=>n.hp>0&&n.airborne))return'Contacto aéreo · Usa los cañones';
-  return s.hp<=35?'Casco dañado · Esquiva':'Sigue el canal · La cruz repara el casco y el rayo llena el turbo';
+  return s.hp<=35?'Casco dañado · Esquiva':'Sigue el canal · El botiquín repara el casco y el bidón llena el turbo';
  }
  function bossBar(){const b=s.rig?.boss,lead=leader(),unit=b?.active?b:lead,bar=$('boss-fill').parentElement;$('boss-hud').hidden=!unit||ending();if(!unit)return;
   const name=unit===b?'JEFE · EL CONTRAMAESTRE':'PATRULLERA INSIGNIA · CAJA 13',max=Math.ceil(unit.maxHp),hp=Math.max(0,Math.ceil(unit.hp));$('boss-title').textContent=name;$('boss-value').textContent=hp+' / '+max;$('boss-fill').style.width=100*unit.hp/unit.maxHp+'%';bar.setAttribute('aria-label',unit===b?'Vida del Contramaestre':'Vida de la patrullera insignia');bar.setAttribute('aria-valuemax',max);bar.setAttribute('aria-valuenow',hp);}
@@ -229,7 +229,7 @@
  function drawPilot(c,pose){ArcadeOilArt.player(c,{p:{...p,...pose,x:0,y:0,aim:{x:pose.facing||1,y:0},transform:0},gear:{e},crouch:false},images,{grace:0});}
  function image(id,path){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{images[id]=img;ArcadeLoading.step();resolve();};img.onerror=()=>reject(Error(path));img.src=path;});}
  function loadLevel(){if(loaded)return Promise.resolve(true);if(loading)return loading;
-  const river=['bridge','lookout','floaters','barge','airFire','delta','portraits','sky','hull','exhaust','mine','flagship','timber','buoy'].map(id=>[id,Lens.paths[id]]),art=[...river,...Object.entries(ArcadeOilArt.paths)];
+  const river=['bridge','lookout','floaters','barge','raft','airFire','delta','portraits','sky','hull','exhaust','mine','flagship','timber','buoy'].map(id=>[id,Lens.paths[id]]),art=[...river,...Object.entries(ArcadeOilArt.paths)];
   ArcadeLoading.begin(art.length+ArcadeRigInterface.list(p).length,loadLevel);
   loading=Promise.all([ArcadeRigInterface.load(images,p,()=>ArcadeLoading.step()),...art.map(([id,path])=>image(id,path))]).then(()=>{
    renderer=Lens.create(ctx,images,{pilot:drawPilot});wheel.setSprites(images.soldier,SOLDIER_V2_FRAMES[0][0],images.wolf,ACTION_FRAMES.wolf[0][7]);

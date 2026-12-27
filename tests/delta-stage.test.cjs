@@ -99,6 +99,6 @@ test('la página carga los módulos antes que el juego y las hojas nuevas existe
  const chain=['delta-stage.js','oil-rig.js','horizon-world.js','horizon-renderer.js','level-nine-game.js'];for(let i=1;i<chain.length;i++)assert.ok(at(chain[i-1])<at(chain[i]),chain[i]);
  for(const f of ['delta-patrol.js','oil-rig-renderer.js','vehicle-hud.js','mouse-aim.js','combat-hud.js','mission-kit.js','mission-nine-scenes.js','mission-nine-story.js'])assert.ok(at(f)<at('level-nine-game.js'),f);
  const code=fs.readFileSync('horizon-renderer.js','utf8')+fs.readFileSync('oil-rig-renderer.js','utf8');
- for(const f of ['mina-delta-8','patrullera-insignia-2','texturas-delta','boyas-delta-2','torre-peligros-8','vapor-torre-8','mando-compuertas-v2-8','barcos-convoy-8','compuerta-delta-3']){assert.ok(code.includes(f),f);assert.ok(fs.existsSync('assets/sprites/'+f+'.webp'),f);}
+ for(const f of ['mina-delta-8','patrullera-insignia-2','texturas-delta','boyas-delta-2','torre-peligros-8','vapor-torre-8','mando-compuertas-v2-8','barcos-salida-8','compuerta-delta-3']){assert.ok(code.includes(f),f);assert.ok(fs.existsSync('assets/sprites/'+f+'.webp'),f);}
  assert.doesNotMatch(fs.readFileSync('level-ten-game.js','utf8'),/s\.rig\b/,'la misión 10 no lleva nada de la torre');
 });

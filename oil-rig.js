@@ -11,6 +11,8 @@
   const powerSystem=node?require('./powers'):root.ArcadePowers;
   const soldiers=node?require('./enemies'):root.ArcadeEnemies;
   const encounter=node?require('./encounter'):root.ArcadeEncounter;
+  const Impact=node?require('./impact-effects'):root.ArcadeImpact;
+  const Chief=node?require('./contramaestre'):root.ArcadeContramaestre;
   const Works=node?require('./rig-works'):root.ArcadeRigWorks;
   // Trozo de torre que se ve: más cerca que el río, para que la gente no quede pequeña.
   const VIEW={w:560,h:315,rise:193,floor:580};
@@ -64,19 +66,16 @@
   const Stage=node?require('./delta-stage'):root.ArcadeDeltaStage,ARRIVAL=Stage.BOARD;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const floors=[805,670,541,412,296];
-  function camera(r){return {x:Math.round(clamp(r.p.x-VIEW.w/2,0,729-VIEW.w)),y:Math.round(r.cam)};}
+  // Con el jefe en pie, la vista se inclina hacia él para que sus avisos entren en cuadro.
+  function camera(r){return {x:Math.round(clamp(r.p.x+(r.look||0)-VIEW.w/2,0,729-VIEW.w)),y:Math.round(r.cam)};}
   const platforms=floors.map((y,i)=>({id:i,x:[0,48,34,61,14][i],y,w:[729,635,660,612,701][i],kind:i?'deck':'ground',thickness:12}));
   const ladders=[165,559,207,464].map((x,i)=>({id:i,x,top:floors[i+1],bottom:floors[i],rungSpacing:9}));
-  const steps={barrel:{label:'Barril rodante',wind:.79,act:.63},wrench:{label:'Llave búmeran',wind:.63,act:.68},
-    rush:{label:'Embestida',wind:.8,act:.92},stomp:{label:'Pisotón sísmico',wind:.56,act:.92},crane:{label:'Gancho de grúa',wind:.98,act:.78},
-    // Solo con media vida: abre tres válvulas de la cubierta y hay que ponerse entre los chorros.
-    steam:{label:'Válvulas de vapor',wind:1.15,act:1.35}};
-  const names=['barrel','wrench','rush','stomp','crane'],furious=['steam',...names],VENT=112,STEAM=118;
-  const posts=[[0,396,'rifle'],[1,400,'knife'],[1,620,'rifle'],[2,356,'rifle'],[2,135,'knife'],[3,542,'rifle'],[3,292,'rifle'],
-    [0,600,'rifle'],[1,180,'rifle'],[2,560,'knife'],[3,440,'knife']];
+  const {steps,VENT,STEAM}=Chief;
+  // Dos por cubierta y separados: cada uno se ve, se oye y se encara por su lado.
+  const posts=[[0,410,'rifle'],[0,610,'knife'],[1,330,'rifle'],[1,640,'rifle'],[2,470,'knife'],[2,110,'rifle'],[3,340,'rifle'],[3,560,'knife']];
   function guard(post,index,difficulty){
-    const [deck,x,kind]=post,hp=Math.ceil(3*difficulty);
-    const n=soldiers.createSoldier({x,y:floors[deck],floor:deck,ground:platforms[deck],kind,grenadier:index===3},index);
+    const [deck,x,kind]=post,hp=Math.ceil(4*difficulty);
+    const n=soldiers.createSoldier({x,y:floors[deck],floor:deck,ground:platforms[deck],kind,grenadier:index===3||index===6},index);
     return Object.assign(n,{id:'rig-guard-'+deck+'-'+x,deck,hp,maxHp:hp,fallPeak:n.y});
   }
   function restoreGuards(r,difficulty){
@@ -100,33 +99,22 @@
     }).filter(Boolean);
   }
   function rescaleBoss(r,scale){
-    const b=r.boss,max=Math.ceil(140*scale),part=b.max?b.hp/b.max:1;
+    const b=r.boss,max=Math.ceil(Chief.HP*scale),part=b.max?b.hp/b.max:1;
     b.hp=part>0?Math.max(1,Math.ceil(max*part)):0;b.max=b.maxHp=max;
   }
   function create(checkpoint,difficulty,bossScale=difficulty){
     const deck=checkpoint>=5?4:checkpoint===4?2:0;
     const p=Object.assign(physics.createPlayer(),{form:'soldier',x:deck?ladders[deck-1].x:70,y:floors[deck],ground:platforms[deck],facing:1,fallPeak:floors[deck]});
     const guards=posts.map((post,i)=>guard(post,i,difficulty)).filter(n=>n.deck>=deck);
-    const max=Math.ceil(140*bossScale);
+    const max=Math.ceil(Chief.HP*bossScale);
     return {p,deck,guards,shots:[],hazards:[],effects:[],gun:0,grenade:0,trigger:false,throwHeld:false,crouch:false,
       works:Works.fresh(),drones:[],cam:clamp(p.y-VIEW.rise,16,VIEW.floor),arrival:checkpoint===3?ARRIVAL:0,
-      boss:{id:'contramaestre',x:615,y:floors[4],face:-1,hp:max,max,maxHp:max,active:deck===4,move:null,age:0,rest:1.15,available:[],count:0,flash:0,defeat:0}};
+      boss:{id:'contramaestre',x:615,y:floors[4],face:-1,hp:max,max,maxHp:max,active:deck===4,...Chief.fresh(),flash:0,defeat:0}};
   }
   function effects(r,x,y,color,count){
     for(let j=0;j<count;j++){
       const a=j*2.4,d=18+(j%5)*15;r.effects.push({x,y,vx:Math.cos(a)*d,vy:Math.sin(a)*d-35,life:.36+j%4*.09,color});
     }
-  }
-  function start(r,s){
-    const b=r.boss,p=r.p,dx=p.x-b.x,dist=Math.abs(dx);
-    if(!b.available.length)b.available=(b.rage?furious:names).slice();
-    const priority=b.count===0?'barrel':b.rage&&b.available.includes('steam')?'steam':p.y<floors[4]-44?'crane':dist<95?'stomp':dist>350?'wrench':'rush';
-    const attack=b.available.includes(priority)?priority:b.available[0];
-    b.available.splice(b.available.indexOf(attack),1);
-    // Los tres chorros salen alrededor de donde está el cazador, siempre con paso entre ellos.
-    if(attack==='steam')b.vents=[-1,0,1].map(k=>clamp(p.x,34+VENT,695-VENT)+k*VENT);
-    Object.assign(b,{move:attack,age:0,fired:false,face:dx<0?-1:1,targetX:p.x,count:b.count+1});
-    s.events.push({type:'foremanTell',attack});
   }
   function hazard(r,kind,x,y,vx,vy,life,extra={}){
     r.hazards.push({kind,x,y,vx,vy,age:0,life,angle:0,hp:kind==='barrel'?8:0,...extra});
@@ -143,9 +131,9 @@
     s.events.push({type:'foremanDown'});
   }
   function foreman(s,r,dt,helpers){
-    const b=r.boss,p=r.p,roof=floors[4];b.hit=Math.max(0,(b.hit||0)-dt);b.flash=Math.max(0,b.flash-dt);
+    const b=r.boss,roof=floors[4];b.hit=Math.max(0,(b.hit||0)-dt);b.flash=Math.max(0,b.flash-dt);
     if(!b.active)return;
-    if(b.hp>0&&b.hp<=b.max/2&&!b.rage){b.rage=true;b.available=[];b.rest=Math.min(b.rest,.5);s.events.push({type:'rage'});}
+    if(b.hp>0&&b.hp<=b.max/2&&!b.rage){b.rage=true;b.available=[];b.rest=Math.min(b.rest,.4);Works.relief(r,b);s.events.push({type:'rage'});}
     if(b.hp<=0){
       b.defeat+=dt;
       if(b.y<roof){
@@ -163,32 +151,8 @@
       }
       return;
     }
-    if(b.frozen>0){b.frozen=Math.max(0,b.frozen-dt);return;}
-    if(!b.move&&p.cloak>0)return;
-    if(!b.move){b.rest-=dt;if(b.rest<=0)start(r,s);return;}
-    const cfg=steps[b.move],prev=b.age;b.age+=dt;
-    if(b.age<cfg.wind){if(b.move==='crane'&&b.age<cfg.wind*.47)b.targetX=p.x;return;}
-    const t=clamp((b.age-cfg.wind)/cfg.act,0,1);
-    if(!b.fired){b.fired=true;s.events.push({type:'foremanStrike',attack:b.move});
-      switch(b.move){
-        case 'barrel':hazard(r,'barrel',b.x+b.face*32,roof-45,b.face*145,-42,6.4,{bounces:1});break;
-        case 'wrench':hazard(r,'wrench',b.x+b.face*32,roof-49,b.face*220,0,3.35,{startX:b.x+b.face*32,sign:b.face});break;
-        case 'crane':hazard(r,'hook',b.targetX,roof-210,0,370,1.7);break;
-        case 'steam':for(const x of b.vents)hazard(r,'steam',x,roof,0,0,cfg.act);break;
-      }
-    }
-    if(b.move==='rush'){
-      b.x=clamp(b.x+b.face*282*tune('bosses.speed')*dt,54,675);
-      if(Math.abs(p.x-b.x)<41&&p.y>roof-65&&p.y<=roof+4)helpers.hurt(s,17);
-    }
-    if(b.move==='stomp'){
-      b.y=roof-Math.sin(t*Math.PI)*70;
-      if(prev<cfg.wind+cfg.act*.94&&b.age>=cfg.wind+cfg.act*.94){
-        for(const dir of [-1,1])hazard(r,'wave',b.x,roof-4,dir*190,0,3.6);
-        effects(r,b.x,roof,'#efb169',14);s.events.push({type:'slam'});
-      }
-    }
-    if(t>=1){b.y=roof;b.move=null;b.rest=(b.rage?.63:.91)*tune('bosses.reload');}
+    Chief.update(s,r,dt,{hurt:helpers.hurt,hazard,effects});
+    const look=b.hp>0?clamp((b.x-r.p.x)*.55,-150,150):0;r.look=(r.look||0)+(look-(r.look||0))*Math.min(1,dt*3.2);
   }
   function strikeBoss(s,r,amount,helpers){
     const b=r.boss;if(!b.active||b.hp<=0)return;
@@ -227,15 +191,22 @@
     r.shots=r.shots.filter(q=>q.life>0&&q.x>-30&&q.x<760);
     for(const h of r.hazards){
       if(h.life<=0)continue;
+      if(h.delay>0){h.delay-=dt;continue;}
       h.age+=dt;h.life-=dt;h.x+=h.vx*dt;h.y+=h.vy*dt;
       if(h.kind==='barrel'){
         h.vy+=370*dt;if(h.y>=floors[4]-13){h.y=floors[4]-13;h.vy=Math.abs(h.vy)>85?-h.vy*.35:0;}
         h.angle+=h.vx*dt/13;
         if((h.x<24||h.x>705)&&h.bounces){h.bounces--;h.vx*=-.85;}
       }else if(h.kind==='wrench'){
-        h.x=h.startX+h.sign*255*Math.sin(Math.min(1,h.age/3.25)*Math.PI);h.y=floors[4]-38-32*Math.sin(h.age*2);h.angle+=dt*10;
+        h.x=h.startX+h.sign*285*Math.sin(Math.min(1,h.age/(h.span||3.25))*Math.PI);h.y=floors[4]-38-32*Math.sin(h.age*2);h.angle+=dt*10;
       }else if(h.kind==='hook'){
         if(h.age<.9)h.y=Math.min(floors[4]-12,h.y);else h.vy=-225;
+      }
+      if(h.kind==='can'){
+        // El bidón revienta al tocar la cubierta: hiere en su marca y deja libre el hueco de al lado.
+        h.angle+=dt*7;if(h.y<floors[4]-12){if(Math.abs(h.x-p.x)<16&&Math.abs(h.y-(p.y-22))<24){helpers.hurt(s,14,h.x);h.y=floors[4]-12;}else continue;}
+        h.life=0;effects(r,h.x,floors[4]-10,'#ff9a4a',12);r.gear?.e.explosions.push(Object.assign(Impact.create(h.x,floors[4]-14,42,'rocket'),{floorY:floors[4]}));s.events.push({type:'blast'});
+        if(Math.abs(h.x-p.x)<35&&p.y>floors[4]-46)helpers.hurt(s,14,h.x);continue;
       }
       if(h.kind==='steam'){
         // El chorro tarda un instante en subir y otro en apagarse: ahí ya no quema.

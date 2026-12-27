@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T133221Z
+
+La misión 8 vuelve a cargar al empezar una partida nueva; el fallo estaba en el dibujo de las llamas con el reloj en cero. Pasaron las 1.455 pruebas y se verificaron los 733 archivos públicos. [Cambios y verificación](releases/20261227T133221Z.md).
+
 ## Publicado en Mac mini · 20261226T230308Z
 
 El Soberano del Vacío ya no espera en su rincón: persigue a Cap, se hunde y brota, trepa al techo, muerde y encadena ataques, con el cuerpo en movimiento continuo. Pasaron las 1.453 pruebas y se verificaron los 733 archivos públicos. [Cambios y verificación](releases/20261226T230308Z.md).

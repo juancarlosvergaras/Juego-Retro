@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T225848Z
+
+Vida de 100 en todas las misiones y un daño propio para cada ataque y cada arma. Pasaron las 1.520 pruebas y se verificaron los 769 archivos públicos. [Cambios y verificación](releases/20261227T225848Z.md).
+
 ## Publicado en Mac mini · 20261227T204010Z
 
 La obra estrena un nivel secreto: pasillo de arañas, la Viuda y el lanzador de telaraña. Pasaron las 1.514 pruebas y se verificaron los 768 archivos públicos. [Cambios y verificación](releases/20261227T204010Z.md).

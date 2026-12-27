@@ -15,7 +15,7 @@ test('extra lives follow earned play points across thresholds, shops and mission
   assert.equal(profile.lives, 3);
   progress.credit(profile, 4999, {repeat: true});
   assert.equal(profile.lives, 3);
-  assert.ok(progress.buy(profile, 'speed').ok);
+  profile.wallet=2000;assert.ok(progress.buy(profile, 'speed').ok);
   progress.beginWorld(profile);
   progress.credit(profile, 1, {repeat: true});
   assert.equal(profile.lives, 4);

@@ -42,7 +42,7 @@
   ArcadeMissionResults.show({kicker:'ESPECIAL 02 · MISIÓN COMPLETADA',title:'La página que faltaba',
    stats:[['Puntos',points(s).toLocaleString('es-CO')],['Vehículos del Consorcio',String(s.kills)],['Tiempo de persecución',ArcadeMissionKit.clock(s.time)],['Distancia',(Math.min(s.z,Road.finish)/1000).toFixed(1).replace('.',',')+' km'],['Poder recuperado','Invisibilidad']],
    epilogue:'Cap guarda la página en blanco. El Notario declara esa misma noche, con nombre y apellido. En la campaña, equipa Invisibilidad y pulsa G: durante seis segundos nadie te ve y las balas te atraviesan.',
-   next:{label:'Volver al mapa',run:()=>leave('index.html?menu=levels')},retry:{label:'Repetir el especial',run:()=>leave(PAGE+'?entry=select')}});
+   next:{label:'Volver a la base',run:()=>leave('base.html')},retry:{label:'Repetir el especial',run:()=>leave(PAGE+'?entry=select')}});
  }
  function begin(id){scene=id;sceneTime=0;clear();pointer?.release();presentation?.reset();indicators?.reset();if(id==='ending')from=Stage.beginEnding(s);}
  function endScene(){

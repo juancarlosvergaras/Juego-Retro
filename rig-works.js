@@ -15,7 +15,7 @@
  const items=r=>{const w=ready(r);let n=0;return PICKS.map(([deck,x,type],i)=>({id:i,type,slot:type==='weapon'?w.rolls[n++]:undefined,x,y:FLOORS[deck],taken:w.opened.includes(i)}));};
  // A media vida del jefe, la grúa baja un botiquín y otra arma sorteada.
  function relief(r,b){const w=ready(r),far=b.x>360?-1:1;w.drops.push({id:20,type:'health',x:360+far*190,y:40,vy:0,taken:false},{id:21,type:'weapon',slot:w.rolls[2],x:360+far*70,y:10,vy:0,taken:false});}
- function take(s,e,o){if(o.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);s.events.push({type:'locker',text:'Botiquín · +'+Dano.heal.big+' de vida'});}else{Arsenal.grantAmmo(e.inventory,o.slot,ROUNDS[o.slot]);s.events.push({type:'locker',kind:'turbo',text:'Arma al azar · '+Arsenal.weapons[o.slot].name});}}
+ function take(s,e,o){if(o.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);s.events.push({type:'locker',text:'Botiquín · +'+Dano.heal.big+' de vida'});}else{const got=Arsenal.grantAmmo(e.inventory,o.slot,ROUNDS[o.slot]);s.events.push({type:'locker',kind:'turbo',text:'Munición · '+Arsenal.weapons[got].name});}}
  // Fase de una fuga: 0 en reposo, de 0 a 1 mientras silba y 1 cuando sopla.
  function leak(r,i){const w=ready(r);if(w.gone.includes('leak-'+i))return{shut:true,warn:0,blow:false};const t=w.clocks[i]%CYCLE;return{shut:false,warn:t<JET.warn?t/JET.warn:0,blow:t>=JET.warn&&t<JET.warn+JET.blow,age:t-JET.warn};}
  function burst(s,r,e,p,i,helpers){

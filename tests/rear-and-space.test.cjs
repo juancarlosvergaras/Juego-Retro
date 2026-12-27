@@ -96,6 +96,7 @@ test('el suministro dibujado entrega un solo premio y conserva su sorteo al carg
   assert.deepEqual(world.pickups(world.retry(s)),items);
   const item=items.find(i=>i.type==='ammo'||i.type==='fuel');
   p.x=item.x;p.y=item.y;p.fuel=0;
+  if(item.type==='ammo'&&!e.inventory.owned.includes(item.slot))e.inventory.owned.push(item.slot);
   const before={...e.inventory.ammo};
   const events=world.update(s,p,e,{},dt);
   assert.equal(events.filter(ev=>ev.type==='pickup').length,1);

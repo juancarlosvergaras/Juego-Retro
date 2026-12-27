@@ -273,7 +273,7 @@
   return [['kit',400,'health'],['ammo',1410,'ammo'],['star',1980,'star'],['fuel',widths[s.floor]-650,'fuel']].map(([id,x,type])=>
    ({id:s.floor+'-'+id,type,x,y:FLOOR,amount:3,slot:type==='ammo'?s.supplySlots[s.floor]:undefined}));
  }
- function collect(s,p,e){for(const item of pickups(s)){const id=item.id;if(s.taken.has(id)||Math.abs(p.x-item.x)>38||Math.abs(p.y-FLOOR)>60)continue;s.taken.add(id);if(item.type==='star'){s.stars.add(id);emit(s,'points',{amount:400,text:'Estrella del centro comercial'});}else if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);emit(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else if(item.type==='fuel'){p.fuel=p.fuelMax;emit(s,'pickup',{text:'Gasolina al máximo'});}else{Arsenal.grantAmmo(e.inventory,item.slot,item.slot===6?5:45);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[item.slot].name});}}}
+ function collect(s,p,e){for(const item of pickups(s)){const id=item.id;if(s.taken.has(id)||Math.abs(p.x-item.x)>38||Math.abs(p.y-FLOOR)>60)continue;s.taken.add(id);if(item.type==='star'){s.stars.add(id);emit(s,'points',{amount:400,text:'Estrella del centro comercial'});}else if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);emit(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else if(item.type==='fuel'){p.fuel=p.fuelMax;emit(s,'pickup',{text:'Gasolina al máximo'});}else{const got=Arsenal.grantAmmo(e.inventory,item.slot,item.slot===6?5:45);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[got].name});}}}
  function update(s,p,e,input,dt){s.events=s.pending;s.pending=[];dt=clamp(dt,0,.05);s.time+=dt;
   // The treads run upward, and downward while somebody rides them down.
   s.beltSpeed+=clamp((s.stairs.dir||1)*beltSpeed-s.beltSpeed,-700*dt,700*dt);s.belt+=s.beltSpeed*dt;
@@ -296,7 +296,7 @@
   s.showcase=s.floor===Stage.SHOWCASE.floor&&Math.abs(p.x-Stage.SHOWCASE.x)<170;
   Watch.update(s,p,e,dt,emit,s.floor<3?escalator(s.floor).entry-24:0,later);
   collect(s,p,e);bossUpdate(s,p,e,dt);e.enemies=s.floor===3&&s.boss.active&&s.boss.phase!=='arrival'?[s.boss]:s.enemies;
-  if(s.floor===3&&s.boss.active){s.supplyAge+=dt;if(s.supplyAge>12){s.supplyAge=0;const slot=Math.random()<.5?3:5;Arsenal.grantAmmo(e.inventory,slot,30);emit(s,'pickup',{text:'Reserva de emergencia · '+Arsenal.weapons[slot].name});}}
+  if(s.floor===3&&s.boss.active){s.supplyAge+=dt;if(s.supplyAge>12){s.supplyAge=0;const slot=Math.random()<.5?3:5;const got=Arsenal.grantAmmo(e.inventory,slot,30);emit(s,'pickup',{text:'Reserva de emergencia · '+Arsenal.weapons[got].name});}}
   return s.events;
  }
  function hearShot(s,p,source){Shoppers.hear(s,source,cameraX(s.floor,p.x));}

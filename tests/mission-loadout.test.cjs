@@ -4,15 +4,15 @@ function memory(){const map=new Map();return{getItem:k=>map.get(k),setItem:(k,v)
 test('mission selection inherits the last played first-mission inventory instead of resetting it',()=>{
  const store=memory(),inv={selected:6,owned:[1,2,3,6,9],ammo:{3:0,6:2,9:4}};
  C.remember(store,{fuel:321,shield:4},{hp:7,inventory:inv},{total:6300},{cooldowns:{orbital:73}});
- C.write(store,{level:2,score:0,inventory:A.createInventory()});const load=C.loadout(store,'select');
- assert.deepEqual(C.inventory(load.inventory),inv);assert.equal(load.score,6300);assert.equal(load.fuel,321);assert.equal(load.cooldowns.orbital,73);
+ const load=C.loadout(store,'select');
+ assert.deepEqual(C.inventory(load.inventory),{...inv,ammo:{...inv.ammo,3:36}},'de la base se sale con la pistola cargada');assert.equal(load.score,6300);assert.equal(load.fuel,321);assert.equal(load.cooldowns.orbital,73);
  const local={inventory:{...inv,ammo:{3:0,6:1,9:3}},cooldowns:{orbital:55},fuel:210};
- assert.deepEqual(C.inventory(C.loadout(store,'resume',local).inventory),local.inventory);assert.equal(C.loadout(store,'resume',local).fuel,210);
+ assert.deepEqual(C.inventory(C.loadout(store,'resume',local).inventory),{...inv},'suma lo que haya en el armario');assert.equal(C.loadout(store,'resume',local).fuel,210);
 });
 test('permanent jumps, fuel capacity, health and purchased powers carry into mission two',()=>{
  const store=memory(),profile=U.fresh();Object.assign(profile.levels,{jump:3,jet:2,life:3,speed:2,damage:2,rate:1});profile.owned=['wave','orbital'];profile.equipped='orbital';profile.shield=6;U.save(profile,store);
  const p=P.createPlayer(),e=Combat.create(A.createInventory()),loaded=U.load(store);U.apply(loaded,p,e,true);
- assert.equal(p.maxJumps,5);assert.equal(p.fuelMax,2276);assert.equal(e.maxHp,130);assert.equal(p.shield,6);assert.equal(p.damageBonus,1.2);assert.equal(p.rateBonus,1.1);assert.deepEqual(loaded.owned,['wave','orbital']);assert.equal(loaded.equipped,'orbital');
+ assert.equal(p.maxJumps,5);assert.equal(p.fuelMax,2276);assert.equal(e.maxHp,130);assert.equal(p.shield,6);assert.equal(p.damageBonus,1.2);assert.equal(p.rateBonus,1.2);assert.deepEqual(loaded.owned,['wave','orbital']);assert.equal(loaded.equipped,'orbital');
 });
 test('all inherited ranged weapons consume their own ammo; melee and locked weapons do not grant ammo',()=>{
  for(let slot=1;slot<=9;slot++){

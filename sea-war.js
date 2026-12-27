@@ -93,7 +93,7 @@
    if(fire&&s.shotWait<=0){s.shotWait=.72;reload(e,.72);cast(p,'ray');const origin=weaponOrigin(s,p);let end={x:origin.x+p.aim.x*460,y:origin.y+p.aim.y*460},best=null,bestDistance=Infinity;for(const n of targets(s))if(n.hp>0&&R.swept(end,n,origin.x,origin.y)){const d=Math.hypot(n.x-origin.x,n.y-n.h/2-origin.y);if(d<bestDistance){best=n;bestDistance=d;}}if(best){damage(best,2*(p.damageBonus||1));end={x:best.x,y:best.y-best.h/2};}s.effects.push({...origin,tx:end.x,ty:end.y,swimFacing:s.inside?0:p.facing,turning:s.inside&&!!p.jumpTurn,fixedTarget:!!best,color:'ray',life:.2,max:.2});s.flash=.2;emit(s,'attack');}return;
   }
   if(!fire||s.shotWait>0)return;const shot=p.form==='robot'?A.fireRobot(e,p):A.fire(e.inventory,p);if(!shot)return;s.shotWait=shot.weapon.rate/(p.rateBonus||1);reload(e,s.shotWait);s.flash=.2;if(!s.inside&&!shot.weapon.range&&p.form!=='hero')fx(s,origin.x,origin.y,'cloud',p.form==='tank'?34:16);emit(s,'attack',{slot:p.form==='robot'||p.form==='soldier'?e.inventory.selected:null});
-  if(shot.weapon.range){for(const n of targets(s))if(n.hp>0&&Math.abs(n.x-p.x)<shot.weapon.range+n.w/2&&Math.abs(n.y-p.y)<75&&(n.x-p.x)*p.facing>-n.w/2)damage(n,shot.weapon.damage*(p.damageBonus||1));fx(s,p.x+p.facing*40,p.y-25,'claw',40);}
+  if(shot.weapon.range){for(const n of targets(s))if(n.hp>0&&Math.abs(n.x-p.x)<shot.weapon.range+n.w/2&&Math.abs(n.y-p.y)<75&&(n.x-p.x)*p.facing>-n.w/2)damage(n,shot.weapon.damage*(p.meleeBonus||p.damageBonus||1));fx(s,p.x+p.facing*40,p.y-25,'claw',40);}
   for(const b of shot.bullets){
    if(!s.inside){
     if(p.form==='robot')s.robotFlashUntil[b.robotArm]=s.time+.065;
@@ -284,7 +284,7 @@
   turn.reset(p);s.fall=-1;s.ending=0;s.exit={x:p.x,facing:p.facing||1,form:p.form};p.wolfAttack=null;s.effects=[];emit(s,'ending');
  }
  function enter(s,p){s.inside=true;s.airlock=-1;s.checkpoint=INSIDE;s.ink=[];s.waves=[];s.steam=[];s.bullets=[];s.hazards=[];s.grenades=[];s.pools=[];p.x=180;p.y=FLOOR;p.vy=0;p.vx=0;p.jumps=0;p.grounded=true;p.submersible=false;p.swimming=false;p.swimPitch=0;s.boss.active=true;s.boss.phase='arrival';s.boss.age=0;s.camera={x:0,y:0};s.hitWait=3;p.facing=1;p.landing=0;emit(s,'checkpoint',{text:'CHECK POINT · Cámara del capitán'});}
- function collect(s,p,e){for(const item of s.pickups){if(s.inside||s.taken.has(item.id)||Math.hypot(item.x-p.x,item.y-p.y)>65)continue;s.taken.add(item.id);if(item.type==='star'){s.stars.add(item.id);emit(s,'points',{amount:350,text:'Estrella submarina'});}else if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);emit(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else{A.grantAmmo(e.inventory,item.slot,A.weapons[item.slot].ammo||36);emit(s,'pickup',{text:'Suministros · '+A.weapons[item.slot].name});}}}
+ function collect(s,p,e){for(const item of s.pickups){if(s.inside||s.taken.has(item.id)||Math.hypot(item.x-p.x,item.y-p.y)>65)continue;s.taken.add(item.id);if(item.type==='star'){s.stars.add(item.id);emit(s,'points',{amount:350,text:'Estrella submarina'});}else if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);emit(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else{const got=A.grantAmmo(e.inventory,item.slot,A.weapons[item.slot].ammo||36);emit(s,'pickup',{text:'Suministros · '+A.weapons[got].name});}}}
  function update(s,p,e,input,dt){dt=clamp(dt,0,.05);s.events=[];if(e.dead)return s.events;s.time+=dt;p.anim=(p.anim||0)+dt;
   if(!s.inside){const moving=input.up||input.down||input.left||input.right;
    p.swimCycle=((p.swimCycle||0)+dt*(moving?(input.run?1.85:1.4):.9))%1;
@@ -356,7 +356,7 @@
   }s.bullets=s.bullets.filter(b=>b.life>0&&b.x>-100&&b.x<WIDTH+100&&b.y>-100&&b.y<HEIGHT+100).slice(-180);
   if(!s.inside)updateMines(s,p,e,dt);
   for(const pool of s.pools){pool.life-=dt;for(const n of targets(s))if(n.hp>0&&Math.hypot(n.x-pool.x,n.y-pool.y)<85){n.sticky=Math.max(n.sticky,.5);damage(n,dt*.5);}}s.pools=s.pools.filter(f=>f.life>0).slice(-12);
-  collect(s,p,e);s.supplyAge+=dt;if(s.inside&&s.supplyAge>12){s.supplyAge=0;const slot=Math.random()<.5?3:5;A.grantAmmo(e.inventory,slot,slot===3?18:30);emit(s,'pickup',{text:'Reserva de la armería · '+A.weapons[slot].name});}
+  collect(s,p,e);s.supplyAge+=dt;if(s.inside&&s.supplyAge>12){s.supplyAge=0;const slot=Math.random()<.5?3:5;const got=A.grantAmmo(e.inventory,slot,slot===3?18:30);emit(s,'pickup',{text:'Reserva de la armería · '+A.weapons[got].name});}
   if(s.inside&&s.boss.hp<=0&&s.fall<0){turn.reset(p);e.dead=false;e.hp=Math.max(1,e.hp);s.fall=0;const b=s.boss;b.phase='dying';b.age=0;b.y=FLOOR;b.stride=0;b.facing=Math.sign(p.x-b.x)||b.facing;s.bullets=[];s.hazards=[];s.grenades=[];s.pools=[];s.waves=[];s.steam=[];p.fighterUnlocked=true;emit(s,'unlock',{form:'fighter'});emit(s,'captainDown');if(!s.awarded.has('captain')){s.awarded.add('captain');emit(s,'points',{amount:7000,text:'Capitán derrotado · Luchador desbloqueado'});}}
   return s.events;
  }

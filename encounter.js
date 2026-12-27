@@ -232,7 +232,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     e.bullets.push({x:g.x,y:g.y,vx:g.facing*Math.cos(g.angle)*v,vy:Math.sin(g.angle)*v,life:Math.max(3,Math.hypot(p.x-g.x,p.y-25-g.y)/v+.15),enemy:true,foreman:true,damage:Dano.foe.chiefGun});
   }
   function updateEncounter(e,p,input,dt,platforms=[]){
-    if(e.dead)return;
+    Arsenal.carry(e.inventory);if(e.dead)return;
     updateDebris(e,dt,platforms);
     if(e.boss.hp<=0&&e.boss.death>0){
       const b=e.boss;b.deathAge+=dt;b.death=Math.max(0,3.2-b.deathAge);

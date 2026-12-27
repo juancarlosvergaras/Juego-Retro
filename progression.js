@@ -2,23 +2,23 @@
 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
 const gold=()=>typeof module!=='undefined'&&module.exports?require('./arsenal-key.js'):root.ArcadeGoldenKey;
 const Secrets=()=>typeof module!=='undefined'&&module.exports?require('./secrets.js'):root.ArcadeSecrets;
+// Cada nivel cuesta más que el anterior. Una mejora arrastra otras (`grants`): por dentro el juego sigue contando
+// salud, reflejos, recuperación, depósito y saltos, pero el cazador solo elige entre cuatro.
+const STEPS=[1500,2200,3000,4000,5000],LEVELS=['jump','jet','life','speed','damage','rate','regen','melee','skill'];
 const catalog=[
 {id:'cloak',name:'Invisibilidad',kind:'power',cost:0,rewardOnly:true,rewardHint:'Alcanza al fugitivo en Fuga del Sol',rewardLabel:'Recompensa · Fuga del Sol',cooldown:18,text:'Durante 6 s los enemigos pierden tu rastro y las balas te atraviesan. Recarga: 18 s.'},
 {id:'alien',name:'Pulso del Vacío',cost:0,rewardOnly:true,kind:'power',cooldown:9,text:'Recompensa del Soberano: energía alienígena que alcanza hasta tres enemigos, los inmoviliza brevemente y causa daño. Recarga: 9 s.'},
-{id:'jump',name:'Salto extra',cost:1500,max:5,kind:'upgrade',text:'+1 salto aéreo por nivel. Todas las formas.'},
-{id:'jet',name:'Depósito ampliado',cost:2000,max:5,kind:'upgrade',text:'+5 segundos de vuelo normal por nivel. Solo soldado.'},
-{id:'life',name:'Salud máxima',cost:2500,max:5,kind:'upgrade',text:'+10 de vida máxima por nivel en todas las formas.'},
-{id:'speed',name:'Agilidad',cost:1000,max:5,kind:'upgrade',text:'+8 % de velocidad terrestre por nivel.'},
-{id:'damage',name:'Potencia',cost:2200,max:5,kind:'upgrade',text:'+10 % de daño de armas y ataques por nivel.'},
-{id:'rate',name:'Reflejos',cost:1800,max:5,kind:'upgrade',text:'+10 % de cadencia de armas por nivel.'},
-{id:'regen',name:'Recuperación',cost:1800,max:5,kind:'upgrade',text:'Recupera 1 vida sin recibir daño: cada 27 s al nivel 1, hasta 15 s al nivel 5.'},
+{id:'melee',name:'Fuerza cuerpo a cuerpo',cost:1500,costs:STEPS,max:5,kind:'upgrade',grants:['life'],text:'+15 % de daño con cuchillo, hacha, puños y garras, y +10 de vida máxima por nivel.'},
+{id:'damage',name:'Poder de armas',cost:1500,costs:STEPS,max:5,kind:'upgrade',grants:['rate'],text:'+10 % de daño y +10 % de cadencia por nivel con cualquier arma de fuego, arco o granada.'},
+{id:'skill',name:'Potencia de habilidades',cost:1500,costs:STEPS,max:5,kind:'upgrade',grants:['regen','jet'],text:'Habilidades un 15 % más fuertes, vida que se recupera sola antes y +5 segundos de jetpack por nivel.'},
+{id:'speed',name:'Agilidad',cost:1500,costs:STEPS,max:5,kind:'upgrade',grants:['jump'],text:'+8 % de velocidad y +1 salto en el aire por nivel, con todas las formas.'},
 {id:'shield',name:'Escudo antibalas',cost:3000,max:10,kind:'shield',text:'Escudo automático para este mundo: hasta 10 balas. Se pierde al iniciar otra aventura o al agotarse; debes volver a comprarlo.'},
 {id:'flame',name:'Lanzallamas',cost:4000,kind:'power',cooldown:.12,text:'Mantén G: fuego de corto alcance. Solo soldado; no consume balas.'},
 {id:'drone',name:'Dron bomba',cost:4000,kind:'power',cooldown:12,text:'Persigue al enemigo más próximo y explota. Recarga: 12 s.'},
 {id:'turret',name:'Torreta automática',cost:4000,kind:'power',cooldown:20,text:'Colócala sobre una plataforma: dispara en 360° durante 15 s. Recarga: 20 s.'},
 {id:'wave',name:'Onda expansiva',cost:3500,kind:'power',cooldown:10,text:'Daño en un radio de 130. Recarga: 10 s.'},
 {id:'cryo',name:'Congelación',cost:3500,kind:'power',cooldown:14,text:'Inmoviliza enemigos cercanos durante 3 s. Recarga: 14 s.'},
-{id:'heal',name:'Pulso de curación',cost:4500,kind:'power',cooldown:25,text:'Recupera 3 vidas, sin superar el máximo. Recarga: 25 s.'},
+{id:'heal',name:'Pulso de curación',cost:4500,kind:'power',cooldown:25,text:'Recupera 30 de vida, sin superar el máximo. Recarga: 25 s.'},
 {id:'orbital',name:'Ataque orbital',cost:5000,kind:'power',cooldown:90,damage:60,text:'Superrayo desde el cielo: cae sobre ti y atraviesa todos los pisos visibles en una franja ancha. Golpea a todos los enemigos que alcanza; a los jefes, solo si ya están en combate. Daño: 60. Recarga: 90 s.'}
 ];
 // Vida inicial del soldado y vida tras vencer al Capataz (encounter.js arranca con la misma cifra).
@@ -98,24 +98,32 @@ function showLives(doc,profile){
   const counter=doc.getElementById('life-count');
   if(counter&&counter.textContent!==String(profile.lives))counter.textContent=String(profile.lives);
 }
-function fresh(){return{version:1,secrets:[],jetpackMk2:false,tankUnlocked:false,heroUnlocked:false,arsenalUnlocked:false,goldenKey:false,webLauncher:false,fighterUnlocked:false,robotUnlocked:false,zombieUnlocked:false,wallet:0,earned:0,lives:START_LIVES,gameOver:null,lifePoints:0,levels:Object.fromEntries(catalog.filter(c=>c.kind==='upgrade').map(c=>[c.id,0])),owned:[],equipped:null,shield:0};}
-function load(storage){const p=fresh();try{const r=JSON.parse(storage.getItem('obra10.progress.v1'));if(!r){Secrets().set(p);return p;}p.secrets=Secrets().clean(r.secrets);p.tankUnlocked=r.tankUnlocked===true;p.heroUnlocked=r.heroUnlocked===true;p.arsenalUnlocked=r.arsenalUnlocked===true;p.goldenKey=r.goldenKey===true;p.webLauncher=r.webLauncher===true;p.fighterUnlocked=r.fighterUnlocked===true;p.robotUnlocked=r.robotUnlocked===true;p.zombieUnlocked=r.zombieUnlocked===true;p.jetpackMk2=r.jetpackMk2===true;p.wallet=Math.max(0,Math.floor(Number(r.wallet)||0));p.earned=Math.max(p.wallet,Math.floor(Number(r.earned)||0));p.lives=Number.isSafeInteger(r.lives)&&r.lives>=0?r.lives:START_LIVES;p.gameOver=p.lives===0&&typeof r.gameOver==='string'?r.gameOver:null;p.lifePoints=Number.isSafeInteger(r.lifePoints)&&r.lifePoints>=0?r.lifePoints%LIFE_INTERVAL:p.earned%LIFE_INTERVAL;for(const c of catalog.filter(c=>c.kind==='upgrade'))p.levels[c.id]=Math.max(0,Math.min(c.max,Math.floor(Number(r.levels?.[c.id])||0)));p.owned=catalog.filter(c=>c.kind==='power'&&r.owned?.includes(c.id)).map(c=>c.id);p.equipped=p.owned.includes(r.equipped)?r.equipped:p.owned[0]||null;p.shield=Math.max(0,Math.min(10,Math.floor(Number(r.shield)||0)));}catch{}Secrets().set(p);return p;}
+function fresh(){return{version:1,secrets:[],jetpackMk2:false,tankUnlocked:false,heroUnlocked:false,arsenalUnlocked:false,goldenKey:false,webLauncher:false,fighterUnlocked:false,robotUnlocked:false,zombieUnlocked:false,wallet:0,earned:0,lives:START_LIVES,gameOver:null,lifePoints:0,levels:Object.fromEntries(LEVELS.map(id=>[id,0])),owned:[],equipped:null,shield:0};}
+function load(storage){const p=fresh();try{const r=JSON.parse(storage.getItem('obra10.progress.v1'));if(!r){Secrets().set(p);return p;}p.secrets=Secrets().clean(r.secrets);p.tankUnlocked=r.tankUnlocked===true;p.heroUnlocked=r.heroUnlocked===true;p.arsenalUnlocked=r.arsenalUnlocked===true;p.goldenKey=r.goldenKey===true;p.webLauncher=r.webLauncher===true;p.fighterUnlocked=r.fighterUnlocked===true;p.robotUnlocked=r.robotUnlocked===true;p.zombieUnlocked=r.zombieUnlocked===true;p.jetpackMk2=r.jetpackMk2===true;p.wallet=Math.max(0,Math.floor(Number(r.wallet)||0));p.earned=Math.max(p.wallet,Math.floor(Number(r.earned)||0));p.lives=Number.isSafeInteger(r.lives)&&r.lives>=0?r.lives:START_LIVES;p.gameOver=p.lives===0&&typeof r.gameOver==='string'?r.gameOver:null;p.lifePoints=Number.isSafeInteger(r.lifePoints)&&r.lifePoints>=0?r.lifePoints%LIFE_INTERVAL:p.earned%LIFE_INTERVAL;for(const id of LEVELS)p.levels[id]=Math.max(0,Math.min(5,Math.floor(Number(r.levels?.[id])||0)));settle(p.levels,r.levels);p.owned=catalog.filter(c=>c.kind==='power'&&r.owned?.includes(c.id)).map(c=>c.id);p.equipped=p.owned.includes(r.equipped)?r.equipped:p.owned[0]||null;p.shield=Math.max(0,Math.min(10,Math.floor(Number(r.shield)||0)));}catch{}Secrets().set(p);return p;}
+// Un perfil de cuando había siete mejoras conserva lo mejor que tenía en cada una de las cuatro.
+function settle(levels,saved){
+  if(saved&&saved.melee===undefined){levels.melee=Math.max(levels.life,levels.damage);levels.skill=Math.max(levels.regen,levels.jet,levels.damage);}
+  for(const c of catalog)if(c.kind==='upgrade'){const top=Math.max(levels[c.id]||0,...c.grants.map(id=>levels[id]||0));raise(levels,c,top);}
+  return levels;
+}
+function raise(levels,c,level){levels[c.id]=level;for(const id of c.grants)levels[id]=Math.max(levels[id]||0,level);}
 function save(p,storage){try{storage.setItem('obra10.progress.v1',JSON.stringify(p));return true;}catch{return false;}}
 function beginWorld(p){run=null;if(p.goldenKey){p.shield=10;return;}p.shield=0;if(p.equipped==='shield')p.equipped=p.owned[0]||null;}
 // Llave de oro (Puerto Cobalto): mejoras al máximo, todos los poderes y formas, y la tienda deja de cobrar.
 function unlockAll(p){
   p.goldenKey=p.arsenalUnlocked=p.heroUnlocked=p.tankUnlocked=p.fighterUnlocked=p.robotUnlocked=p.zombieUnlocked=p.jetpackMk2=true;
-  for(const c of catalog)if(c.kind==='upgrade')p.levels[c.id]=c.max;
+  for(const c of catalog)if(c.kind==='upgrade')raise(p.levels,c,c.max);
   p.owned=catalog.filter(c=>c.kind==='power').map(c=>c.id);if(!p.owned.includes(p.equipped))p.equipped=p.owned[0]||null;p.shield=10;return p;
 }
 const price=(p,cost)=>p.goldenKey?0:cost;
+const cost=(p,c)=>price(p,c.costs?c.costs[Math.min(c.costs.length-1,p.levels[c.id]||0)]:c.cost);
 // Abona `amount` ponderado por la misión y la dificultad en curso; devuelve lo abonado.
 function credit(p,amount,context=rewardContext()){if(!(amount>0)||!Number.isFinite(amount))return 0;const paid=Math.floor(amount*rewardFactor(context||{}));addLifePoints(p,Math.floor(amount));p.wallet+=paid;p.earned+=paid;return paid;}
-function buy(p,id){const c=catalog.find(c=>c.id===id);if(!c)return{ok:false,message:'Mejora desconocida.'};if(c.rewardOnly&&!p.owned.includes(id))return{ok:false,message:c.rewardHint||'Derrota al Soberano en la misión 7 para desbloquear este poder.'};if(c.kind==='upgrade'&&(p.levels[id]||0)>=c.max||c.kind==='power'&&p.owned.includes(id)||c.kind==='shield'&&p.shield>=10)return{ok:false,message:'Ya tienes el máximo.'};const cost=price(p,c.cost);if(p.wallet<cost)return{ok:false,message:'Faltan '+(cost-p.wallet)+' puntos.'};p.wallet-=cost;if(c.kind==='upgrade')p.levels[id]=(p.levels[id]||0)+1;else if(c.kind==='shield')p.shield=10;else{p.owned.push(id);p.equipped=id;}return{ok:true,message:c.name+' comprado. −'+cost.toLocaleString('es-CO')+' puntos. Saldo: '+p.wallet.toLocaleString('es-CO')+' puntos.'};}
-function apply(profile,p,e,fill=false){p.tankUnlocked=!!profile.tankUnlocked;p.heroUnlocked=!!profile.heroUnlocked;p.arsenalUnlocked=!!profile.arsenalUnlocked;root.ArcadeArsenalPrize?.set(p.arsenalUnlocked);p.goldenKey=!!profile.goldenKey;gold()?.set(p.goldenKey);gold()?.sustain(p,e);p.fighterUnlocked=!!profile.fighterUnlocked;p.robotUnlocked=!!profile.robotUnlocked;p.zombieUnlocked=!!profile.zombieUnlocked;p.jetpackMk2=!!profile.jetpackMk2;p.web=!!profile.webLauncher;const l=profile.levels,found=Secrets().set(profile),oldMax=e.maxHp,oldFuel=p.fuelMax||676;p.maxJumps=2+(l.jump||0);p.fuelMax=676+((l.jet||0)+found.fuel)*800;p.speedBonus=1+(l.speed||0)*.08;p.damageBonus=1+((l.damage||0)+found.damage)*.1;p.rateBonus=1+(l.rate||0)*.1;p.regenLevel=l.regen||0;p.healthBonus=((l.life||0)+found.life)*Dano.HEART;p.powerRecharge=1-.15*found.power;p.shield=profile.shield;const startHp=root.ArcadeBalance?.get?.('player.life')??START_HP;e.maxHp=startHp+p.healthBonus;e.hp=fill?e.maxHp:Math.min(e.maxHp,e.hp+Math.max(0,e.maxHp-oldMax));p.fuel=fill?p.fuelMax:Math.min(p.fuelMax,(p.fuel??oldFuel)+Math.max(0,p.fuelMax-oldFuel));}
+function buy(p,id){const c=catalog.find(c=>c.id===id);if(!c)return{ok:false,message:'Mejora desconocida.'};if(c.rewardOnly&&!p.owned.includes(id))return{ok:false,message:c.rewardHint||'Derrota al Soberano en la misión 7 para desbloquear este poder.'};if(c.kind==='upgrade'&&(p.levels[id]||0)>=c.max||c.kind==='power'&&p.owned.includes(id)||c.kind==='shield'&&p.shield>=10)return{ok:false,message:'Ya tienes el máximo.'};const due=cost(p,c);if(p.wallet<due)return{ok:false,message:'Faltan '+(due-p.wallet)+' puntos.'};p.wallet-=due;if(c.kind==='upgrade')raise(p.levels,c,(p.levels[id]||0)+1);else if(c.kind==='shield')p.shield=10;else{p.owned.push(id);p.equipped=id;}return{ok:true,message:c.name+' comprado. −'+due.toLocaleString('es-CO')+' puntos. Saldo: '+p.wallet.toLocaleString('es-CO')+' puntos.'};}
+function apply(profile,p,e,fill=false){p.tankUnlocked=!!profile.tankUnlocked;p.heroUnlocked=!!profile.heroUnlocked;p.arsenalUnlocked=!!profile.arsenalUnlocked;root.ArcadeArsenalPrize?.set(p.arsenalUnlocked);p.goldenKey=!!profile.goldenKey;gold()?.set(p.goldenKey);gold()?.sustain(p,e);p.fighterUnlocked=!!profile.fighterUnlocked;p.robotUnlocked=!!profile.robotUnlocked;p.zombieUnlocked=!!profile.zombieUnlocked;p.jetpackMk2=!!profile.jetpackMk2;p.web=!!profile.webLauncher;const l=profile.levels,found=Secrets().set(profile),oldMax=e.maxHp,oldFuel=p.fuelMax||676;p.maxJumps=2+(l.jump||0);p.fuelMax=676+((l.jet||0)+found.fuel)*800;p.speedBonus=1+(l.speed||0)*.08;p.damageBonus=1+((l.damage||0)+found.damage)*.1;p.meleeBonus=1+(l.melee||0)*.15+found.damage*.1;p.skillBonus=1+(l.skill||0)*.15+found.damage*.1;p.rateBonus=1+(l.rate||0)*.1;p.regenLevel=l.regen||0;p.healthBonus=((l.life||0)+found.life)*Dano.HEART;p.powerRecharge=1-.15*found.power;p.shield=profile.shield;const startHp=root.ArcadeBalance?.get?.('player.life')??START_HP;e.maxHp=startHp+p.healthBonus;e.hp=fill?e.maxHp:Math.min(e.maxHp,e.hp+Math.max(0,e.maxHp-oldMax));p.fuel=fill?p.fuelMax:Math.min(p.fuelMax,(p.fuel??oldFuel)+Math.max(0,p.fuelMax-oldFuel));}
 // Las dos bifurcaciones tienen el mismo coste en ambas rutas. Cada nivel
 // comprado y cada poder de pago cuentan una vez, nunca la munición o el escudo.
-const requirements=[0,0,1,2,2,3,4,4,5,6,7];
+const requirements=[0,0,1,1,1,2,3,3,4,5,6];
 function equipment(profile,mission){
   const required=requirements[mission]||0;
   let count=0;
@@ -123,7 +131,7 @@ function equipment(profile,mission){
   for(const c of catalog){
     if(c.kind==='upgrade'){
       const n=profile.levels[c.id]||0;count+=n;
-      for(let i=n;i<c.max;i++)prices.push(c.cost);
+      for(let i=n;i<c.max;i++)prices.push(c.costs[i]);
     }else if(c.kind==='power'&&!c.rewardOnly&&profile.owned.includes(c.id))count++;
   }
   const missing=Math.max(0,required-count);
@@ -134,5 +142,5 @@ function vehicle(profile){
   const {life=0,speed=0,rate=0,damage=0}=profile.levels,found=Secrets().set(profile);
   return {armor:1+(life+found.life)*.1,engine:1+speed*.025,rate:1+rate*.1,damage:1+(damage+found.damage)*.1};
 }
-const api={lifeInterval,unlockAll,price,equipment,vehicle,START_LIVES,LIFE_INTERVAL,RESPAWN_SECONDS,addLifePoints,loseLife,restartLives,protect,tickProtection,respawnAlpha,showLives,showGameOver,gameOver,START_HP,REPEAT_FACTOR,rewardFactor,rewardContext,rewardNote,beginWorld,catalog,fresh,load,save,credit,buy,apply};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeProgression=api;
+const api={lifeInterval,unlockAll,price,cost,raise,LEVELS,equipment,vehicle,START_LIVES,LIFE_INTERVAL,RESPAWN_SECONDS,addLifePoints,loseLife,restartLives,protect,tickProtection,respawnAlpha,showLives,showGameOver,gameOver,START_HP,REPEAT_FACTOR,rewardFactor,rewardContext,rewardNote,beginWorld,catalog,fresh,load,save,credit,buy,apply};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeProgression=api;
 })(typeof window!=='undefined'?window:globalThis);

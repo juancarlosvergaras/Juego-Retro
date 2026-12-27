@@ -81,7 +81,7 @@
     if(a){
       a.age+=dt;p.facing=a.facing;
       // Damage occurs at extension, once per strike, not at the key press.
-      if(!a.hit&&a.age>=a.duration*.38){a.hit=true;strike(a.range,a.damage*(p.damageBonus||1),a);}
+      if(!a.hit&&a.age>=a.duration*.38){a.hit=true;strike(a.range,a.damage*(p.meleeBonus||p.damageBonus||1),a);}
       if(pressed&&a.stage<3)p.wolfQueued=pressed;
       if(a.age>=a.duration||p.wolfQueued&&a.age>=a.duration*.76){
         p.wolfChain=a.stage<3?{stage:a.stage,remaining:.28}:null;
@@ -119,13 +119,13 @@
     for(const n of e.enemies){
       if(n.hp<=0||!['rifle','turret','knife','alien','alienElite','warden','jetSoldier','zombie','stormZombie'].includes(n.kind)||r.hits.has(n)||Math.abs(n.y-p.y)>44||(n.x-r.lastX)*r.dir< -18||n.x<left-14||n.x>right+14)continue;
       if(platforms.some(s=>segmentHit(p.x,p.y-24,n.x-p.x,n.y-p.y,{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null))continue;
-      const hp=n.hp;damage(n,3*(p.damageBonus||1));if(n.hp===hp)continue;
+      const hp=n.hp;damage(n,3*(p.meleeBonus||p.damageBonus||1));if(n.hp===hp)continue;
       r.hits.add(n);if(n.kind==='stormZombie'||n.kind==='mecha'||n.kind==='mallGiant'||n.kind==='cityBoss')continue;n.ramHit={age:0,dir:r.dir};n.vy=-150;n.grounded=false;n.ground=null;n.attackAge=null;n.strikePending=false;n.burst=0;n.shot=Math.max(1,n.shot||0);n.death=n.hp<=0?1.1:n.death;
     }
-    for(const n of e.enemies)if((HEAVY.includes(n.kind)||n.scriptedAI&&n.w)&&n.active&&n.hp>0&&!r.hits.has(n)&&p.y>n.y-n.h&&p.y-(p.h||46)<n.y&&n.x+n.w/2>=left&&n.x-n.w/2<=right){damage(n,3*(p.damageBonus||1));r.hits.add(n);}
-    const king=e.king;if(king&&!r.hits.has(king)&&king.hp>0&&p.y>king.y-king.h&&p.y-(p.h||46)<king.y&&king.x+king.w/2>=left&&king.x-king.w/2<=right){if(damage(king,3*(p.damageBonus||1)))r.hits.add(king);}
+    for(const n of e.enemies)if((HEAVY.includes(n.kind)||n.scriptedAI&&n.w)&&n.active&&n.hp>0&&!r.hits.has(n)&&p.y>n.y-n.h&&p.y-(p.h||46)<n.y&&n.x+n.w/2>=left&&n.x-n.w/2<=right){damage(n,3*(p.meleeBonus||p.damageBonus||1));r.hits.add(n);}
+    const king=e.king;if(king&&!r.hits.has(king)&&king.hp>0&&p.y>king.y-king.h&&p.y-(p.h||46)<king.y&&king.x+king.w/2>=left&&king.x-king.w/2<=right){if(damage(king,3*(p.meleeBonus||p.damageBonus||1)))r.hits.add(king);}
     for(const b of extra)if(!r.hits.has(b.target)&&p.y>b.y-b.h&&p.y-(p.h||46)<b.y&&b.x+b.w/2>=left&&b.x-b.w/2<=right){
-      const result=b.strike(3*(p.damageBonus||1),r.dir);if(!result)continue;
+      const result=b.strike(3*(p.meleeBonus||p.damageBonus||1),r.dir);if(!result)continue;
       r.hits.add(b.target);if(result==='stop'){p.ram=null;p.vx=-r.dir*170;return;}
     }
     r.lastX=p.x;r.remaining-=dt;if(r.remaining<=0||r.blocked||!p.grounded)p.ram=null;

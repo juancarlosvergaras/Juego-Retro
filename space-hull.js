@@ -84,7 +84,7 @@
   s.broken.add(b.key);emit(s,'shatter',{kind:b.type,x:b.cx,y});
   if(b.type==='cell'){emit(s,'points',{amount:50,text:'Celda de plasma'});burst(s,b,p,e,emit);}
   else if(b.type==='egg')emit(s,'points',{amount:120,text:'Incubadora destruida a tiempo'});
-  else{e.explosions.push(Impact.create(b.cx,y,70,'rocket'));Arsenal.grantAmmo(e.inventory,6,2);emit(s,'points',{amount:400,text:'Batería destruida · +2 misiles'});}
+  else{e.explosions.push(Impact.create(b.cx,y,70,'rocket'));const got=Arsenal.grantAmmo(e.inventory,6,2);emit(s,'points',{amount:400,text:'Batería destruida · Munición de '+Arsenal.weapons[got].name.toLowerCase()});}
  }
  function targets(s,p,e,emit){
   return breakables(s).map(b=>({...b,breakable:true,impact(shot,amount=1,at){if(shot!=null&&b.last===shot)return;b.last=shot;damage(s,b,Math.max(1,amount,at?.damage||0),p,e,emit);}}));

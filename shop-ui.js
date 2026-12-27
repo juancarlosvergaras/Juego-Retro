@@ -4,6 +4,8 @@
   // niveles y precios. La lógica de compra sigue en progression.js y armory.js.
   const doc=root.document,money=n=>n.toLocaleString('es-CO');
   const glyphs={
+    melee:['.........','.##.##.#.','#########','#########','#########','########.','.#######.','..#####..','..#####..'],
+    skill:['.....##..','....##...','...##....','..######.','.######..','....##...','...##....','..##.....','.##......'],
     jump:['....#....','...###...','..#####..','.#######.','...###...','...###...','.........','..#####..','.#######.'],
     jet:['..##.##..','..##.##..','.#######.','.#######.','.#######.','.#######.','..#...#..','.###.###.','..#...#..'],
     life:['.........','.##...##.','####.####','#########','#########','.#######.','..#####..','...###...','....#....'],
@@ -13,7 +15,7 @@
     regen:['...###...','...###...','...###...','#########','#########','#########','...###...','...###...','...###...'],
     shield:['#########','#########','#########','#########','.#######.','.#######.','..#####..','...###...','....#....']
   };
-  const tints={jump:'#8fe3cf',jet:'#f1c553',life:'#ff8a7a',speed:'#ffe08a',damage:'#ff9f5a',rate:'#b9c8ff',regen:'#a8f0a0',shield:'#9fd0ff'};
+  const tints={melee:'#ff9a86',skill:'#8fe0ff',jump:'#8fe3cf',jet:'#f1c553',life:'#ff8a7a',speed:'#ffe08a',damage:'#ff9f5a',rate:'#b9c8ff',regen:'#a8f0a0',shield:'#9fd0ff'};
   function glyph(canvas,id){const c=canvas.getContext('2d'),map=glyphs[id];if(!map)return false;c.clearRect(0,0,canvas.width,canvas.height);const s=Math.floor(Math.min(canvas.width,canvas.height)/11),ox=Math.floor((canvas.width-9*s)/2),oy=Math.floor((canvas.height-9*s)/2);
     c.fillStyle='#0b141c';map.forEach((line,y)=>[...line].forEach((ch,x)=>{if(ch==='#')c.fillRect(ox+x*s+1,oy+y*s+2,s,s);}));
     c.fillStyle=tints[id]||'#ffd58a';map.forEach((line,y)=>[...line].forEach((ch,x)=>{if(ch==='#')c.fillRect(ox+x*s,oy+y*s,s,s);}));return true;}
@@ -23,15 +25,17 @@
   function el(tag,cls,text){const node=doc.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;}
   function pips(level,max){const row=el('div','shop-pips');row.setAttribute('aria-label','Nivel '+level+' de '+max);for(let i=0;i<max;i++)row.append(el('i',i<level?'on':''));return row;}
   function bar(label,value,top){const row=el('div','shop-stat'),track=el('span','shop-stat-track'),fill=el('i');fill.style.width=Math.round(Math.max(.08,Math.min(1,value/top))*100)+'%';track.append(fill);row.append(el('span','shop-stat-label',label),track);return row;}
-  const tabs=[['upgrades','Mejoras','Permanentes para tu perfil'],['powers','Poderes','Tecla G · se recargan solos'],['armory','Armería','Armas y munición de esta misión']];
+  const tabs=[['upgrades','Mejoras','Permanentes, en todas las misiones'],['powers','Habilidades','Tecla G · se recargan solas'],['armory','Armería','Armas y munición']];
   let active='upgrades';
   // state: {profile,inventory,catalog,onBuy(id),onEquip(id),onBuyWeapon(slot),flash}
   function render(host,state){
     const {profile,inventory,catalog}=state,wallet=profile.wallet;host.replaceChildren();
     const nav=el('div','shop-tabs');nav.setAttribute('role','tablist');
-    for(const [id,label,hint] of tabs){const b=el('button','shop-tab'+(id===active?' active':''));b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===active));b.append(el('strong','',label),el('small','',hint));b.onclick=()=>{active=id;render(host,state);host.querySelector('.shop-tab.active')?.focus({preventScroll:true});};nav.append(b);}
+    // `sections`: qué mostradores se enseñan; sin él, los tres.
+    const shown=tabs.filter(t=>!state.sections||state.sections.includes(t[0]));if(!shown.some(t=>t[0]===active))active=shown[0][0];
+    for(const [id,label,hint] of shown){const b=el('button','shop-tab'+(id===active?' active':''));b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===active));b.append(el('strong','',label),el('small','',hint));b.onclick=()=>{active=id;render(host,state);host.querySelector('.shop-tab.active')?.focus({preventScroll:true});};nav.append(b);}
     const grid=el('div','shop-grid');
-    if(!state.permanent)host.append(nav);
+    if(!state.permanent&&shown.length>1)host.append(nav);
     host.append(grid);
     const card=(item,{title,meta,body,price,label,disabled,status,tone,onClick})=>{
       const node=el('article','shop-card '+tone+(state.flash===(item.slot?'w'+item.slot:item.id)?' bought':'')),info=el('div','shop-info'),button=el('button','shop-buy');
@@ -43,13 +47,13 @@
     if(!state.permanent&&active==='armory'){
       const list=root.ArcadeArmory.offers(inventory),top={damage:Math.max(...list.map(o=>o.stats.damage)),rate:Math.max(...list.map(o=>o.stats.rate)),reach:Math.max(...list.map(o=>o.stats.reach))};
       for(const o of list){const stats=el('div','shop-stats');stats.append(bar('Daño',o.stats.damage,top.damage),bar('Cadencia',o.stats.rate,top.rate),bar('Alcance',o.stats.reach,top.reach));
-        const can=wallet>=o.cost;
-        card(o,{title:o.name,meta:stats,body:o.note,price:o.full?null:o.cost,label:o.full?(o.pack===null?'En tu equipo':'Munición al máximo'):o.owned?'+'+o.pack+' de munición':'Comprar arma',disabled:o.full||!can,
-          status:o.owned?(o.pack===null?'Sin munición · siempre lista':'Tienes '+o.have+' / '+o.limit):o.pack===null?'Cuerpo a cuerpo':'Incluye '+o.pack+' de munición',tone:o.full?'maxed':o.owned?'owned':can?'affordable':'locked',onClick:()=>state.onBuyWeapon(o.slot)});}
+        const can=wallet>=o.cost&&!o.locked;
+        card(o,{title:o.name,meta:stats,body:o.note,price:o.full||o.locked?null:o.cost,label:o.locked?'En camino':o.full?(o.pack===null?'En tu equipo':'Munición al máximo'):o.owned?'+'+o.pack+' de munición':'Comprar arma',disabled:o.full||!can,
+          status:o.locked?root.ArcadeArmory.wait(o.need):o.owned?(o.pack===null?'Sin munición · siempre lista':'Tienes '+o.have+' / '+o.limit):o.pack===null?'Cuerpo a cuerpo':'Incluye '+o.pack+' de munición',tone:o.full?'maxed':o.owned?'owned':can?'affordable':'locked',onClick:()=>state.onBuyWeapon(o.slot)});}
       return;
     }
     for(const c of catalog.filter(c=>state.permanent?c.kind==='upgrade':active==='powers'?c.kind==='power':c.kind!=='power')){
-      const level=profile.levels[c.id]||0,owned=profile.owned.includes(c.id),equipped=profile.equipped===c.id,full=c.kind==='upgrade'?level>=c.max:c.kind==='shield'?profile.shield>=10:owned,cost=root.ArcadeProgression.price(profile,c.cost),can=wallet>=cost,reward=c.rewardOnly&&!owned;
+      const level=profile.levels[c.id]||0,owned=profile.owned.includes(c.id),equipped=profile.equipped===c.id,full=c.kind==='upgrade'?level>=c.max:c.kind==='shield'?profile.shield>=10:owned,cost=root.ArcadeProgression.cost(profile,c),can=wallet>=cost,reward=c.rewardOnly&&!owned;
       const meta=c.kind==='upgrade'?pips(level,c.max):c.kind==='shield'?pips(profile.shield,10):null;
       card(c,{title:c.name,meta,body:c.text,price:owned||full||reward?null:cost,label:reward?(c.rewardLabel||'Recompensa · Misión 7'):owned?(equipped?'Equipado':'Equipar'):full?'Al máximo':'Comprar',disabled:reward||(owned?equipped:full||!can),
         status:reward?(c.rewardHint||'Derrota al Soberano'):owned?'Poder adquirido':full?'Mejora completa':can?'Puedes comprarlo':'Te faltan '+money(cost-wallet)+' puntos',tone:equipped?'equipped':owned?'owned':full?'maxed':reward?'locked':can?'affordable':'locked',onClick:()=>owned?state.onEquip(c.id):state.onBuy(c.id)});
@@ -81,12 +85,12 @@
     const list=el('div'),heading=el('strong'),balance=el('span');
     list.className='kit-list';if(!doc.getElementById('shop-list'))list.id='shop-list';status.setAttribute('role','status');text.append(heading,balance,status);summary.append(text);
     host.replaceChildren(summary,list);
-    const catalog=P.catalog.filter(c=>c.kind==='upgrade').sort((a,b)=>a.cost-b.cost);
+    const catalog=P.catalog.filter(c=>c.kind==='upgrade');
     function draw(flash){
       const kit=P.equipment(profile,level);
       heading.textContent=level?'Misión '+String(level).padStart(2,'0')+' · Equipo '+kit.count+' / '+kit.required:'Mejoras permanentes';
       balance.textContent='◈ '+money(profile.wallet)+' puntos';
-      status.textContent=!level?'Salud refuerza el blindaje y Agilidad mejora el motor. Potencia y Reflejos mejoran los cañones del bote y el avión.':
+      status.textContent=!level?'Fuerza refuerza el blindaje, Agilidad mejora el motor y Poder de armas, los cañones del bote y el avión.':
         !kit.missing?'Equipo listo. Puedes iniciar la misión.':
         kit.shortfall?'Te faltan al menos '+money(kit.shortfall)+' puntos. Repite una misión completada para conseguirlos.':
         'Compra '+kit.missing+(kit.missing===1?' mejora':' mejoras')+' a tu elección. Cada nivel comprado y cada poder de pago cuentan para toda la campaña.';
@@ -116,7 +120,7 @@
     doc.getElementById('shop-list')?.remove();
     layer.hidden=false;layer.classList.add('in-game');doc.getElementById('level-loading')?.setAttribute('hidden','');
     const back=doc.getElementById('menu-back'),go=el('button','primary','Iniciar misión');
-    back.hidden=false;back.textContent='← Volver al mapa';back.onclick=()=>root.location.assign('index.html?menu=levels#m'+level);
+    back.hidden=false;back.textContent='← Volver a la base';back.onclick=()=>root.location.assign('base.html#m'+level);
     go.disabled=true;go.onclick=()=>root.location.reload();
     const summary=permanent(host,profile,store,level,()=>{
       go.disabled=P.equipment(profile,level).missing>0;if(!go.disabled)go.focus();
@@ -129,5 +133,21 @@
     }
     return false;
   }
-  root.ArcadeShopUI={prepareMission,special,permanent,render,glyph,get tab(){return active;},set tab(id){if(tabs.some(t=>t[0]===id))active=id;}};
+  // Mostrador de la base: vende para el perfil y guarda en el momento. `sections` elige qué se ve.
+  function counter(host,{store,sections,onChange}){
+    const P=root.ArcadeProgression,Campaign=root.ArcadeCampaign,profile=P.load(store),inventory=Campaign.locker(store),head=el('div','kit-summary'),text=el('div'),balance=el('strong'),status=el('p','kit-note'),list=el('div','kit-list');
+    status.setAttribute('role','status');text.append(balance,status);head.append(text);host.replaceChildren(head,list);
+    const sync=()=>{Object.assign(profile,P.load(store));};
+    function done(result,flash){status.textContent=result.message;root.ArcadeInterfaceSound?.play(result.ok?'uiBuy':'uiDeny',{gain:.6});if(result.ok){if(!P.save(profile,store)||!Campaign.stow(store,inventory))status.textContent='No se pudo guardar. Conservas tus puntos.';onChange?.(profile,inventory);}draw(flash);}
+    function draw(flash){
+      balance.textContent='◈ '+money(profile.wallet)+' puntos';
+      render(list,{profile,inventory,catalog:P.catalog.filter(c=>c.kind!=='shield'),sections,flash,
+        onEquip(id){profile.equipped=id;done({ok:true,message:'Habilidad equipada.'},id);},
+        onBuy(id){done(P.buy(profile,id),id);},
+        onBuyWeapon(slot){done(root.ArcadeArmory.buy(profile,inventory,slot),'w'+slot);}});
+      const again=flash&&list.querySelector(String(flash)[0]==='w'&&flash!=='wave'?'[data-weapon="'+flash.slice(1)+'"]:enabled':'[data-upgrade="'+flash+'"]:enabled');again?.focus({preventScroll:true});
+    }
+    sync();draw();return{draw,profile,inventory};
+  }
+  root.ArcadeShopUI={counter,prepareMission,special,permanent,render,glyph,get tab(){return active;},set tab(id){if(tabs.some(t=>t[0]===id))active=id;}};
 })(typeof window!=='undefined'?window:globalThis);

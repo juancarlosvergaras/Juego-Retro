@@ -8,9 +8,9 @@ test('twelve random pickups and five fixed stars stay supported and separated',(
  assert.notDeepEqual(L.create(platforms,1).weapons,L.create(platforms,2).weapons);
 });
 test('collected weapons replenish ammo and star progress survives without rerolling',()=>{
- const loot=L.create(platforms,123),inv=A.createInventory(),w=loot.weapons.find(w=>w.slot===6);const found=L.collect(loot,{x:w.x,y:w.y+12,h:46},inv);assert.equal(found.names.length,1);assert.ok(inv.owned.includes(6));assert.equal(inv.ammo[6],6);
+ const loot=L.create(platforms,123),inv=A.createInventory(),w=loot.weapons.find(w=>w.slot===6);const found=L.collect(loot,{x:w.x,y:w.y+12,h:46},inv);assert.equal(found.names.length,1);assert.deepEqual(inv.owned,[1,3],'por el camino no aparecen armas nuevas');assert.equal(inv.ammo[3],72);
  for(const star of loot.stars)L.collect(loot,{x:star.x,y:star.y+23,h:46},inv);
- assert.ok(loot.stars.every(s=>s.taken));const restored=L.create(platforms,123,L.snapshot(loot));assert.deepEqual(restored,loot);assert.equal(L.collect(restored,{x:w.x,y:w.y+12,h:46},inv).names.length,0);assert.equal(inv.ammo[6],6);
+ assert.ok(loot.stars.every(s=>s.taken));const restored=L.create(platforms,123,L.snapshot(loot));assert.deepEqual(restored,loot);assert.equal(L.collect(restored,{x:w.x,y:w.y+12,h:46},inv).names.length,0);assert.equal(inv.ammo[3],72);
 });
 test('five medkits and three fuel cans stay grounded, clear of cover and other loot',()=>{
  const P=require('../physics');

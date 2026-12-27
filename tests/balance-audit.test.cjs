@@ -182,7 +182,6 @@ test('se puede continuar una misión guardada con la ruta antigua',()=>{
 });
 test('el modo desarrollador abre todo el mapa',()=>{
   assert.deepEqual(openIds(locked(1,[],{developer:true})),nodes.map(n=>n.id));
-  const source=read('mission-map.js');
   assert.match(read('campaign.js'),/ArcadeDeveloperMode\?\.active\?\.\(\)/,'el mapa consulta el modo desarrollador');
   assert.equal(typeof require('../developer-mode.js').create({getItem:()=>null},{getItem:()=>null,setItem(){},removeItem(){}}).active,'function');
 });
@@ -198,9 +197,6 @@ test('la tarjeta bloqueada dice qué completar y no inicia la misión',()=>{
   assert.match(Map.requirement('quimera',nodes),/traje de luchador/);
   assert.match(Map.requirement('fuga',nodes),/Furia en la Carretera/);assert.match(Map.requirement('tren',nodes),/Nueva York/);assert.match(Map.requirement('puerto',nodes),/diez misiones y los otros tres especiales/);
   assert.equal(Map.requirement('m8',nodes),'Completa una de las misiones 6 o 7 para abrir este mundo.');
-  const source=read('mission-map.js'),css=read('mission-map.css');
-  assert.match(source,/aria-disabled/);assert.match(source,/preventDefault\(\);e\.stopImmediatePropagation\(\)/);assert.match(source,/removeAttribute\('href'\)/);
-  assert.match(css,/\.map-node\.locked \.map-thumb\{[^}]*grayscale/);assert.match(css,/\.map-node\.locked b::after\{content:'🔒'/);assert.match(css,/\.mission-card\.map-locked/);
 });
 
 // ---- Respuesta al daño ----

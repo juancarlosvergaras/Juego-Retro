@@ -72,7 +72,7 @@
     E.updateDebris(e,dt,platforms);
   }
   function update(e,p,input,dt,platforms,powers,profile,view,onShot){
-    if(e.dead)return;
+    A.carry(e.inventory);if(e.dead)return;
     E.applyFallDamage(e,p);if(e.dead)return;
     const firstNewBullet=e.bullets.length,previousCast=p.castAim;
     T.update(e.tank,p,dt*(e.tank?.hp>0&&e.tank.sticky>0?.45:1),e.bullets,e.explosions,view);

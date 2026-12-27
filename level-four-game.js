@@ -53,7 +53,7 @@
   save();leaving=true;
   location.assign(ArcadeCampaign.enterRoute(level,store,p,e,score,powers));
  }
- $('open-main-menu').onclick=()=>mainMenu.show();$('victory-next').onclick=()=>leaveForRoute(5);$('victory-menu').onclick=()=>{save();leaving=true;location.assign('index.html');};$('victory-replay').onclick=()=>{save();leaving=true;location.assign('level-four.html?entry=select');};
+ $('open-main-menu').onclick=()=>mainMenu.show();$('victory-next').onclick=()=>leaveForRoute(5);$('victory-menu').onclick=()=>{save();leaving=true;location.assign('base.html');};$('victory-replay').onclick=()=>{save();leaving=true;location.assign('level-four.html?entry=select');};
  function cycleWeapon(step){const a=e.inventory.owned.filter(s=>ArcadeArsenal.canEquip(p.form,s)).sort((x,y)=>x-y);if(a.length)chooseWeapon(a[(a.indexOf(e.inventory.selected)+step+a.length)%a.length]);}
  function press(code){if(paused||story?.briefingOpen())return;keys.add(code);
   // Both cinematics can be skipped.

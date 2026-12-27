@@ -205,19 +205,17 @@ test('the fire on the wreck sits on the wreck and is made of flames, not bars',(
  for(const [x,y] of stacks)assert.ok(y<=height(x)+.02,'smoke rises from the heap');
  assert.ok(!renderer.includes('spot[2]*2.1'));assert.match(renderer,/Fire\.flame\(c,fx-6,fy\+1.*Fire\.flame\(c,fx\+6,fy\+1.*Fire\.flame\(c,fx,fy,spot\[2\]/,'a bigger fire is several flames side by side');
 });
-test('one mission selector in every mission: the map',()=>{
+test('every mission shares one menu, and missions are chosen at the base',()=>{
  const pages=fs.readdirSync('.').filter(f=>/\.html$/.test(f)&&read(f).includes('"main-menu.js"'));assert.ok(pages.length>=14,'las diez misiones y los cuatro especiales');
  for(const page of pages){const html=read(page);
-  assert.ok(html.includes('mission-map.css'),page+' styles the map');assert.ok(html.includes('"mission-map.js"'),page+' loads the map');assert.ok(html.indexOf('"main-menu.js"')<html.indexOf('"mission-map.js"'),page+': the map mounts over the menu list');
   assert.ok(html.indexOf('"menu-shell.js"')>0&&html.indexOf('"menu-shell.js"')<html.indexOf('"player-profiles.js"'),page+': the shared menu is built before the modules that extend it');
-  assert.ok(html.includes('id="main-menu"')&&!html.includes('data-menu-page'),page+' no longer carries its own copy of the menu');}
- assert.ok(read('menu-shell.js').includes('class="level-choices"'),'the shared menu keeps the list the map replaces');
- const map=read('mission-map.js');assert.ok(map.includes('list.hidden=true'),'the plain list is never shown next to the map');
+  assert.ok(html.includes('id="main-menu"')&&!html.includes('data-menu-page')&&!html.includes('mission-map.js'),page+' no longer carries its own copy of the menu nor the old map');}
+ assert.ok(read('menu-shell.js').includes('id="menu-base"'));
 });
 test('mission 4 is wired to the shared systems of missions 1 to 3',()=>{
  const html=read('level-four.html'),source=read('level-four-game.js'),renderer=read('road-renderer.js'),order=name=>{const i=html.indexOf('"'+name+'"');assert.ok(i>0,'loads '+name);return i;};
  for(const css of ['mission-one-polish.css','mission-map.css'])assert.ok(html.includes(css),css);
- const last=order('level-four-game.js');for(const script of ['mission-map.js','armory.js','shop-ui.js','mission-one-fx.js','power-fx.js','boss-presentation.js','mission-kit.js','mission-results.js','mission-one-story.js','mission-four-story.js','mission-four-scenes.js','road-stage.js','helicopter-atlas.js'])assert.ok(order(script)<last,script+' before the game');
+ const last=order('level-four-game.js');for(const script of ['armory.js','shop-ui.js','mission-one-fx.js','power-fx.js','boss-presentation.js','mission-kit.js','mission-results.js','mission-one-story.js','mission-four-story.js','mission-four-scenes.js','road-stage.js','helicopter-atlas.js'])assert.ok(order(script)<last,script+' before the game');
  assert.ok(order('road-war.js')<order('road-renderer.js')&&order('road-stage.js')<order('road-renderer.js'));assert.ok(order('mission-one-scenes.js')<order('mission-four-scenes.js')&&order('road-renderer.js')<order('mission-four-scenes.js'));
  assert.ok(order('mission-kit.js')<order('mission-results.js'));
  assert.ok(source.includes("presentation.title('MISIÓN 04','FURIA EN LA CARRETERA'"));assert.ok(source.includes("kicker:'MISIÓN 04 COMPLETADA'"));assert.ok(source.includes("label:'Continuar · Misión 05'"));assert.ok(source.includes("retry:{label:'Repetir misión'"));

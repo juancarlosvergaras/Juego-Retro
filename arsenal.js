@@ -64,11 +64,21 @@
   }
   // Las cartucheras secretas agrandan cada recogida (secrets.js).
   const Secrets=()=>typeof module!=='undefined'&&module.exports?require('./secrets.js'):root.ArcadeSecrets,load=amount=>Secrets()?.ammo(amount)??amount;
-  function grantAmmo(inventory,slot,amount){
-    if(!inventory.owned.includes(slot))inventory.owned.push(slot);
-    inventory.ammo[slot]=(inventory.ammo[slot]||0)+load(amount);
+  // Las armas se compran en la armería de la base: por el camino solo hay munición, y siempre de algo que
+  // el cazador lleva encima. `carried` es su equipo de ahora, para que el dibujo de la caja diga lo mismo.
+  let carried=null;
+  function carry(inventory){carried=inventory||carried;return carried;}
+  function supply(inventory,slot){
+    if(!inventory)return slot;const guns=inventory.owned.filter(n=>weapons[n]?.ammo),best=guns.filter(n=>n!==3);
+    return guns.includes(slot)?slot:best.length?best[slot%best.length]:3;
   }
-  function collect(inv,pickups,p){const found=[];for(const item of pickups){if(item.taken||Math.abs(p.x-item.x)>23||Math.abs(p.y-item.y)>24)continue;item.taken=true;const w=weapons[item.slot];if(!inv.owned.includes(item.slot))inv.owned.push(item.slot);if(w.ammo!==null)inv.ammo[item.slot]=(inv.ammo[item.slot]||0)+load(w.ammo);found.push(w.name);}return found;}
+  // Devuelve de qué arma ha sido la munición.
+  function grantAmmo(inventory,slot,amount){
+    const own=supply(inventory,slot),dose=own===slot?amount:Math.max(1,Math.round(weapons[own].ammo*amount/(weapons[slot].ammo||36)));
+    if(!inventory.owned.includes(own))inventory.owned.push(own);
+    inventory.ammo[own]=(inventory.ammo[own]||0)+load(dose);return own;
+  }
+  function collect(inv,pickups,p){const found=[];for(const item of pickups){if(item.taken||Math.abs(p.x-item.x)>23||Math.abs(p.y-item.y)>24)continue;item.taken=true;const slot=supply(inv,item.slot);found.push('Munición de '+weapons[grantAmmo(inv,slot,weapons[slot].ammo)].name.toLowerCase());}return found;}
   function controlCode(event){return /^Arrow(Left|Right|Up|Down)$/.test(event.key||'')?event.key:event.code;}
   const fireKeys=['KeyJ','KeyX','Numpad0'];
   function triggerInput(keys,pointerHeld=false,queued=false){
@@ -170,7 +180,7 @@
     const {weapon,bullets}=shot;
     e.cooldown=weapon.rate/(p.rateBonus||1);
     e.weaponAction={slot:e.inventory.selected,age:0,duration:e.cooldown,fighter,soundHandled:!!onShot};
-    if(weapon.range)e.weaponAction.melee={range:weapon.range,contact:weapon.contact,damage:weapon.damage*(p.damageBonus||1)};
+    if(weapon.range)e.weaponAction.melee={range:weapon.range,contact:weapon.contact,damage:weapon.damage*(p.meleeBonus||p.damageBonus||1)};
     e.lastAim={...(p.aim||{x:p.facing,y:0})};e.flash=fighter?0:.14;
     const serial=e.shotSerial=(e.shotSerial||0)+1;
     for(const bullet of bullets)bullet.carShot=serial;
@@ -178,6 +188,6 @@
     if(fighter&&onShot)onShot(p,'fistSwing');
     return true;
   }
-  const api={hanging,GUN_NOISE,noiseRadius,impactDamage,supplyRolls,grantAmmo,reflect,robotMuzzle,controlCode,fireKeys,triggerInput,createFireBuffer,movementInput,firingAim,aimInput,playerAim,weapons,createInventory,createPickups,canEquip,selectWeapon,collect,aimDirection,barrel,muzzle,fire,tickRobot,fireRobot,startAttack};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeArsenal=api;root.ArcadeBalance?.linkWeapons?.(weapons);}
+  const api={hanging,GUN_NOISE,noiseRadius,impactDamage,supplyRolls,carry,supply,get carried(){return carried;},grantAmmo,reflect,robotMuzzle,controlCode,fireKeys,triggerInput,createFireBuffer,movementInput,firingAim,aimInput,playerAim,weapons,createInventory,createPickups,canEquip,selectWeapon,collect,aimDirection,barrel,muzzle,fire,tickRobot,fireRobot,startAttack};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeArsenal=api;root.ArcadeBalance?.linkWeapons?.(weapons);}
 })(typeof window!=='undefined'?window:globalThis);
 

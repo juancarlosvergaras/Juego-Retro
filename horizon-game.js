@@ -44,7 +44,7 @@
     $('level-two-menu').hidden=false;
     $('level-two-title').textContent=won?'Último contrato cumplido':'Interceptor caído';
     $('level-two-message').textContent=won?('El Cénit ha caído. El canal de evacuación vuelve a estar en manos de la ciudad.'):(state.reason||'El vehículo ha quedado inutilizado.')+' Punto de control '+(state.checkpoint+1)+' de 3.';
-    $('play-two').textContent=won?'Volver al mapa':'Volver al punto de control';
+    $('play-two').textContent=won?'Volver a la base':'Volver al punto de control';
     if(won){
       const report=state.kills+(state.kills===1?' aeronave derribada':' aeronaves derribadas');
       $('level-two-message').textContent+=' '+report+' · '+state.score.toLocaleString('es-CO')+' puntos.';
@@ -116,7 +116,7 @@
   document.addEventListener('keydown',()=>audio.unlock(),{capture:true,once:true});
   $('play-two').onclick=()=>{
     if(state.phase==='won'){
-      navigate('index.html?menu=levels');return;
+      navigate('base.html');return;
     }
     if(ArcadeProgression.restartLives(profile,store,key)){leaving=true;location.assign(page+'?entry=select');return;}
     state=world.retry(state);radio('Punto de control · Protección de salida',3);audio.unlock();run();

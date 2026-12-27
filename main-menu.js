@@ -57,7 +57,8 @@
       page=next;layer.hidden=false;surfaces.forEach(el=>el.inert=true);onPause();root.ArcadeProfiles?.refresh();
       menuPages.forEach(el=>el.hidden=el.dataset.menuPage!==next);
       const campaign=readCampaign();
-      back.hidden=next==='home';play.textContent=started||resumeAvailable||typeof mission==='number'&&campaign?.level>=2?'Continuar':'Jugar';play.disabled=!ready;
+      back.hidden=next==='home';const half=resumeAvailable||typeof mission==='number'&&campaign?.level>=2,front=mission===1&&!started;play.textContent=front?'Jugar':started||half?'Continuar':'Jugar';play.disabled=!ready;
+      const again=byId('menu-continue'),base=byId('menu-base');if(again){again.hidden=!front||!half;again.textContent='Continuar la misión '+String(campaign?.level>=2?campaign.level:1).padStart(2,'0');}if(base)base.hidden=front;
       if(shopButton)shopButton.hidden=!started||!(typeof hasShop==='function'?hasShop():hasShop);
       if(restartButton)restartButton.hidden=!started;
       resetRestart();
@@ -67,7 +68,12 @@
       (next==='home'?play:back).focus({preventScroll:true});
     }
     function close(){layer.hidden=true;surfaces.forEach(el=>el.inert=false);}
-    play.onclick=async()=>{
+    // En la portada, «Jugar» lleva a la base; la misión a medias se retoma con su propio botón.
+    const cover=()=>mission===1&&!started,goBase=()=>{onSelectMission?.(0);location.assign('base.html');};
+    const baseButton=byId('menu-base'),resumeButton=byId('menu-continue');
+    if(baseButton)baseButton.onclick=goBase;if(resumeButton)resumeButton.onclick=()=>resume();
+    play.onclick=()=>{if(!ready||busy)return;if(cover()){goBase();return;}return resume();};
+    const resume=async()=>{
       if(!ready||busy)return;
       const campaign=readCampaign();
       if(!started&&typeof mission==='number'&&campaign?.level!==mission&&pages[campaign?.level]){location.assign(pages[campaign.level]+'?entry=resume');return;}
@@ -76,7 +82,6 @@
       if(started&&fromOverlay&&mission===1&&overlay){fromOverlay=false;close();overlay.hidden=false;overlay.querySelector('#resume')?.focus({preventScroll:true});return;}
       fromOverlay=false;started=true;close();onPlay();
     };
-    layer.querySelector('[data-start-level="1"]')?.addEventListener('click',async()=>{if(!ready||busy)return;onSelectMission?.(1);try{root.ArcadeCampaign?.write(root.ArcadeDeveloperMode?.storage(localStorage)||localStorage,{level:1});}catch{}if(mission!==1){location.assign('index.html?entry=select');return;}if(!await prepare())return;started=true;close();onNewGame?.();});
     layer.querySelectorAll('[data-open-menu]').forEach(button=>button.onclick=()=>show(button.dataset.openMenu));
     back.onclick=()=>show('home');
     byId('menu-exit').onclick=()=>{onSound();show('exit');};
@@ -121,7 +126,7 @@
       new root.MutationObserver(()=>{if(layer.hidden&&plainPause())show();})
         .observe(overlay,{attributes:true,attributeFilter:['hidden'],subtree:true,childList:true,characterData:true});
     }
-    return {defer(load){loader=load;ready=true;byId('menu-loading').textContent='Elige tu perfil y comienza la partida.';show(root.location?.search&&new URLSearchParams(root.location.search).get('menu')==='levels'?'levels':'home');},show,isOpen:()=>!layer.hidden,ready({autoPlay=false}={}){ready=true;byId('menu-loading').textContent='La cacería comienza contigo.';if(autoPlay){started=true;close();onPlay();}else show();},fail(){byId('menu-loading').textContent='No se pudo cargar el juego. Recarga la página para volver a intentarlo.';},get started(){return started;}};
+    return {defer(load){loader=load;ready=true;byId('menu-loading').textContent='Elige tu perfil y comienza la partida.';show('home');},show,isOpen:()=>!layer.hidden,ready({autoPlay=false}={}){ready=true;byId('menu-loading').textContent='La cacería comienza contigo.';if(autoPlay){started=true;close();onPlay();}else show();},fail(){byId('menu-loading').textContent='No se pudo cargar el juego. Recarga la página para volver a intentarlo.';},get started(){return started;}};
   }
   root.ArcadeMainMenu={create,PAUSED};
 })(window);

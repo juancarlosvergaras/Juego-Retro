@@ -73,13 +73,13 @@
    return s.events;}
   for(const n of s.enemies)if(n.hp<=0&&!s.awarded.has(n.id)){s.awarded.add(n.id);emit(s,'points',{amount:n.kind==='larva'?90:n.kind==='alienPilot'?250:180,text:n.kind==='larva'?'Cría eliminada':'Alien neutralizado'});}
   if(s.floor<2){for(const x of [2500,4800,7300])if(x<widths[s.floor]-500&&p.x>x&&s.checkpointX<x){s.checkpointX=x;emit(s,'checkpoint',{text:'CHECK POINT · Baliza '+x,keepPowers:true});}
-   for(const item of pickups(s)){const {id,type,slot}=item;if(s.taken.has(id)||Math.abs(p.x-item.x)>40||Math.abs(p.y-item.y)>60)continue;s.taken.add(id);if(type==='star'){s.stars.add(id);emit(s,'points',{amount:400,text:'Núcleo estelar'});}else if(type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);emit(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else if(type==='fuel'){p.fuel=p.fuelMax;emit(s,'pickup',{text:'Combustible recuperado'});}else{Arsenal.grantAmmo(e.inventory,slot,slot===6?4:35);emit(s,'pickup',{text:'Reserva · '+Arsenal.weapons[slot].name});}}
+   for(const item of pickups(s)){const {id,type,slot}=item;if(s.taken.has(id)||Math.abs(p.x-item.x)>40||Math.abs(p.y-item.y)>60)continue;s.taken.add(id);if(type==='star'){s.stars.add(id);emit(s,'points',{amount:400,text:'Núcleo estelar'});}else if(type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);emit(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else if(type==='fuel'){p.fuel=p.fuelMax;emit(s,'pickup',{text:'Combustible recuperado'});}else{const got=Arsenal.grantAmmo(e.inventory,slot,slot===6?4:35);emit(s,'pickup',{text:'Reserva · '+Arsenal.weapons[got].name});}}
   }
   s.showcase=s.floor===Stage.TANKS.floor&&Math.abs(p.x-Stage.TANKS.x)<230;
   updateCamera(s,p);bossUpdate(s,p,e,dt);
   if(s.ending>=0){s.enemies=[];e.streetTargets=[];}else Hull.update(s,p,e,dt,emit,widths[s.floor],later);
   e.enemies=s.floor===2&&s.boss.active&&s.boss.phase!=='arrival'&&!s.boss.hidden?[s.boss,...s.enemies]:s.enemies;
-  if(s.boss.active){s.supplyAge+=dt;if(s.supplyAge>10){s.supplyAge=0;const slot=Math.random()<.5?3:5;Arsenal.grantAmmo(e.inventory,slot,30);emit(s,'pickup',{text:'Reserva del núcleo · '+Arsenal.weapons[slot].name});}}return s.events;
+  if(s.boss.active){s.supplyAge+=dt;if(s.supplyAge>10){s.supplyAge=0;const slot=Math.random()<.5?3:5;const got=Arsenal.grantAmmo(e.inventory,slot,30);emit(s,'pickup',{text:'Reserva del núcleo · '+Arsenal.weapons[got].name});}}return s.events;
  }
  function pickups(s){
   if(s.floor===2)return [];

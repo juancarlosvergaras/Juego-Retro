@@ -134,7 +134,7 @@
   if(!down||s.shootWait>0)return;
   const q={...p,y:p.form==='robot'?p.y:p.y-10,facing:1,mountedGun:p.form==='robot'?(arm,gun)=>gunMuzzle(s,p,arm,gun):null};const shot=p.form==='robot'?A.fireRobot(e,q):A.fire(e.inventory,q);if(!shot)return;
   s.shootWait=shot.weapon.rate/(p.rateBonus||1);reload(e,s.shootWait);s.shotFlash=p.form==='tank'?.65:.12;event(s,'attack',{sound:p.form==='tank'?'rocket':Gold.sound(SOUNDS[shot.weapon.slot||e.inventory.selected]||'pistol',p)});
-  if(shot.weapon.range){for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<65&&n.x-n.w/2<p.x+115&&n.x+n.w/2>p.x)damage(n,shot.weapon.damage*(p.damageBonus||1));burst(s,p.x+65,p.y-40,35,'claw');}
+  if(shot.weapon.range){for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.y-p.y)<65&&n.x-n.w/2<p.x+115&&n.x+n.w/2>p.x)damage(n,shot.weapon.damage*(p.meleeBonus||p.damageBonus||1));burst(s,p.x+65,p.y-40,35,'claw');}
   for(const b of shot.bullets){if(p.form!=='robot')Object.assign(b,origin);if(b.slot===9)b.groundLane=p.lane;s.bullets.push(b);}
  }
  function updateBoss(s,p,e,dt){const b=s.boss;b.hit=Math.max(0,b.hit-dt);if(p.cloak>0&&b.hp>0)return;if(!b.active||b.hp<=0)return;b.age+=dt;if(b.poison>0){b.poison-=dt;damage(b,dt*.6);}b.slow=Math.max(0,b.slow-dt);b.flash=Math.max(0,b.flash-dt);b.frozen=Math.max(0,b.frozen-dt);const stage=b.hp<=b.maxHp/3?2:b.hp<=b.maxHp*2/3?1:0;if(stage>b.stage){parts(s,b,8);burst(s,b.x-100+stage*60,b.y-125,95);b.stage=stage;event(s,'armor',{stage});}
@@ -148,7 +148,7 @@
   else if(b.phase==='recover'&&b.age>2.4){b.phase='volley';b.age=0;}
   if(Math.abs(p.x-b.x)<b.w/2+40&&Math.abs(p.lane-b.y)<36&&s.jump<95)hurt(s,p,e,Dano.foe.roadRam,b.x);
  }
- function collect(s,p,e){for(const item of s.pickups){if(item.taken||Math.abs(item.x-p.x)>65||Math.abs(item.y-p.lane)>36||s.jump>80)continue;item.taken=true;s.taken.add(item.id);if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);event(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else if(item.type==='star'){s.collected.add(item.id);event(s,'points',{id:item.id,amount:250,text:'Estrella'});}else{const slot=item.slot||3;A.grantAmmo(e.inventory,slot,A.weapons[slot].ammo||36);event(s,'pickup',{text:A.weapons[slot].name+' · Munición recogida'});}}}
+ function collect(s,p,e){for(const item of s.pickups){if(item.taken||Math.abs(item.x-p.x)>65||Math.abs(item.y-p.lane)>36||s.jump>80)continue;item.taken=true;s.taken.add(item.id);if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);event(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else if(item.type==='star'){s.collected.add(item.id);event(s,'points',{id:item.id,amount:250,text:'Estrella'});}else{const slot=item.slot||3;const got=A.grantAmmo(e.inventory,slot,A.weapons[slot].ammo||36);event(s,'pickup',{text:A.weapons[got].name+' · Munición recogida'});}}}
  function supply(s,type,slot,id,x=1060,y=414){if(s.taken.has(id))return;s.pickups.push({id,type,slot,x,y,taken:false});}
  // Integral of camera speed: brake to rest at impact, then accelerate once seated.
  function crashDistance(age,speed){

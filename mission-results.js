@@ -27,9 +27,9 @@
         next.parentElement.append(button);
       }
       // Volver al menú, siempre. Cada misión guarda antes de salir: con `menu` propio, con su botón de victoria
-      // o al abandonar la página. Los especiales ya continúan en el mapa del menú.
-      const leave=typeof menu==='function'?menu:()=>{const exit=doc.getElementById('victory-menu');if(exit)exit.click();else root.location.assign('index.html');};
-      bind(home,/^Volver al mapa/.test(n?.label||'')?null:{label:'Regresar al menú',run:leave});
+      // o al abandonar la página. Los especiales ya continúan en la base.
+      const leave=typeof menu==='function'?menu:()=>{const exit=doc.getElementById('victory-menu');if(exit)exit.click();else root.location.assign('base.html');};
+      bind(home,/^Volver a la base/.test(n?.label||'')?null:{label:'Volver a la base',run:leave});
       bind(next,n);bind(retry,r);layer.hidden=false;root.ArcadeInterfaceSound?.play('missionDone',{gain:.6});(n?next:retry).focus({preventScroll:true});
     }
     layer.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Tab'){const items=[...layer.querySelectorAll('.results-actions button')].filter(b=>!b.hidden);if(items.length<2){e.preventDefault();return;}e.preventDefault();items[(items.indexOf(doc.activeElement)+(e.shiftKey?-1:1)+items.length)%items.length].focus();}});

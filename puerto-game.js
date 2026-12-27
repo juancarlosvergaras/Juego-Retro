@@ -49,7 +49,7 @@
   ArcadeMissionResults.show({kicker:'ESPECIAL 04 · MISIÓN COMPLETADA',title:'Adjudicado',
    stats:[['Puntos',points().toLocaleString('es-CO')],['Bajas',s.kills+' · '+s.heads+' a la cabeza'],['Puntería',Math.round(100*s.landed/Math.max(1,s.shots))+' %'],['Mejor racha','×'+s.best],['Inocentes a salvo',s.rescued+' · '+s.innocent+(s.innocent===1?' herido':' heridos')],['Monedas del puerto',(paid<0?'−':'+')+Math.abs(paid).toLocaleString('es-CO')],['Tiempo',ArcadeMissionKit.clock(s.time)],['Premio','Llave de oro']],
    epilogue:'La llave de oro abre toda la tienda: mejoras al máximo y todos los poderes. Desde ahora, en todas las misiones, la superametralleta sustituye al AK, la pistola láser a la pistola, y el arco y la ballesta disparan flechas de fuego.',
-   next:{label:'Volver al mapa',run:()=>leave('index.html?menu=levels')},retry:{label:'Repetir el especial',run:()=>leave(PAGE+'?entry=select')}});
+   next:{label:'Volver a la base',run:()=>leave('base.html')},retry:{label:'Repetir el especial',run:()=>leave(PAGE+'?entry=select')}});
  }
  function begin(id){scene=id;sceneTime=0;script=null;clear();pointer?.release();presentation?.reset();indicators?.reset();film.reset();if(id==='ending'){Object.assign(s,{enemies:[],civils:[],shells:[],rockets:[],loot:[],queue:[],mode:'won',phase:'fight',cover:0,stop:14});if(s.boss)s.boss.gone=s.boss.dead=true;troupe.burst();}}
  function endScene(){

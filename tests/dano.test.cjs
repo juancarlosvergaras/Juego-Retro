@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const D=require('../dano'),A=require('../arsenal'),E=require('../encounter'),P=require('../physics'),M=require('../mission-combat'),U=require('../progression'),C=require('../campaign');
 test('se empieza con 100 en la obra y en el resto de misiones, con cualquier forma',()=>{
  assert.equal(E.createEncounter().maxHp,100);const e=M.create(A.createInventory());assert.equal(e.hp,100);const p=P.createPlayer();U.apply(U.fresh(),p,e,true);assert.equal(e.maxHp,100);
- const profile=U.fresh();profile.wallet=1e6;for(let i=0;i<5;i++)U.buy(profile,'life');U.apply(profile,p,e,true);assert.equal(e.maxHp,150);
+ const profile=U.fresh();profile.wallet=1e6;for(let i=0;i<5;i++)U.buy(profile,'melee');U.apply(profile,p,e,true);assert.equal(e.maxHp,150);
 });
 test('los pequeños rondan los 10, los fuertes hacen más y los jefes, más que nadie',()=>{
  const f=D.foe,small=['turret','bat','fan','burst','rifle','touch','laser','jet','knife','zombie','plasma','diver','spider','pilot'],strong=['tankShell','tankMissile','mechaMissile','stormRing','truckBash','slam'],bosses=['chiefKick','blackKick','wolfSlam','kingSword','captainLand','giantFist','voidDrop','titanFist','widowFall'];

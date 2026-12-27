@@ -47,7 +47,7 @@ test('en la torre nada queda amontonado: guardias, barriles, fugas y recogibles 
 test('el arma de la torre sale al azar, se entrega con munición y se conserva al guardar',()=>{
  const seen=new Set();for(let i=0;i<60;i++){const w=Works.fresh();assert.equal(new Set(w.rolls).size,3);seen.add(w.rolls[0]);}assert.ok(seen.size>=3);
  const s=W.retry({...W.create(9),checkpoint:3}),r=s.rig,e=Rig.equip(s).e,item=Works.items(r).find(o=>o.type==='weapon');r.guards=[];r.deck=item.y===Rig.floors[1]?1:3;Object.assign(r.p,{x:item.x,y:item.y,ground:Rig.platforms[r.deck],grounded:true,vy:0,ladder:null});
- const got=W.update(s,{},dt).find(v=>v.type==='locker');assert.match(got.text,/Arma al azar/);assert.ok(e.inventory.owned.includes(item.slot));assert.ok(Works.items(r).find(o=>o.id===item.id).taken);
+ const got=W.update(s,{},dt).find(v=>v.type==='locker');assert.match(got.text,/Munición · /);assert.deepEqual(e.inventory.owned,[1,3,5]);assert.ok(Works.items(r).find(o=>o.id===item.id).taken);
  assert.deepEqual(W.restore(9,JSON.parse(JSON.stringify(W.snapshot(s)))).rig.works,r.works);
 });
 test('las gabarras caben en el agua junto al muro, por el centro se pasa limpio y contra la popa se choca',()=>{

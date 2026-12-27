@@ -1,0 +1,133 @@
+(()=>{
+  'use strict';
+  // Página de la base militar: une las reglas (base.js), el dibujo y los viajes con los mostradores y el tablero.
+  const $=id=>document.getElementById(id),B=ArcadeBase,R=ArcadeBaseRenderer,Travel=ArcadeBaseTravel,P=ArcadePhysics,canvas=$('base'),ctx=canvas.getContext('2d');
+  const store=ArcadeDeveloperMode.storage(localStorage),audio=ArcadeAudio.create();
+  const SEEN='cap-dollar.base.v1';
+  let access=ArcadeCampaign.profileAccess(store),profile=ArcadeProgression.load(store),inventory=ArcadeCampaign.locker(store),board=B.board({...access,level:access.current,profile}),last=0,left=0,loaded=false,panel=null,busy=null,going=null,trip=null,walkTo=null,opener=null;
+  const count=()=>ArcadeCampaign.missionsDone(store),player=P.createPlayer(),stats={inventory:{owned:[1],selected:1,ammo:{}},invincible:0,flash:0,cooldown:0,bullets:[],explosions:[],enemies:[],weaponAction:null},powers={flame:0,beams:[],effects:[]},camera={x:0},keys=new Set();let mode={},jump=false;
+  Object.assign(P.WORLD,{top:0,width:B.WIDTH,height:B.HEIGHT,ground:B.FLOOR});
+  let seen={};try{seen=JSON.parse(store.getItem(SEEN)||'{}')||{};}catch{}
+  const remember=()=>{try{store.setItem(SEEN,JSON.stringify(seen));}catch{}};
+  const scene=B.create(board.done);
+  // Quien vuelve de una misión aparece junto al tablero; la primera vez, en la puerta del barracón.
+  Object.assign(player,{x:seen.visited?B.STATIONS[2].x-170:B.START,y:B.FLOOR,ground:B.PLATFORMS[0],facing:1});
+  function resize(){const box=canvas.getBoundingClientRect();if(!(box.width>0&&box.height>0))return;const h=Math.max(B.HEIGHT,Math.min(620,B.HEIGHT)),w=Math.round(Math.max(420,Math.min(1100,h*box.width/box.height))),tall=Math.round(w*box.height/box.width);if(canvas.width!==w||canvas.height!==tall){canvas.width=w;canvas.height=tall;}}
+  new ResizeObserver(resize).observe(canvas);
+  const sfx=(name,gain=.4)=>audio.play(name,{gain});
+  function toast(text){const el=$('base-toast');el.textContent=text;el.classList.add('on');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('on'),4200);}
+  function refresh(){access=ArcadeCampaign.profileAccess(store);profile=ArcadeProgression.load(store);inventory=ArcadeCampaign.locker(store);board=B.board({...access,level:access.current,profile});$('base-wallet').textContent=profile.wallet.toLocaleString('es-CO');$('base-lives').textContent=profile.lives;$('base-done').textContent=board.done.length+' / '+board.list.length;}
+
+  // ── Paneles ──
+  function open(id){
+    if(panel||going||!loaded)return;panel=$(id);opener=document.activeElement;keys.clear();walkTo=null;hush();panel.hidden=false;sfx('uiSelect',.5);
+  }
+  function close(){if(!panel)return;panel.hidden=true;panel=null;sfx('uiBack',.4);refresh();canvas.focus({preventScroll:true});}
+  function use(id){
+    if(id==='menu'){location.assign('index.html');return;}
+    if(id==='vega'){speak(B.radio(scene),null);sfx('radio',.35);return;}
+    if(id==='board'){open('panel-board');drawBoard();return;}
+    open('panel-shop');const upgrades=id==='shop';if(!upgrades)ArcadeShopUI.tab='armory';$('shop-title').textContent=upgrades?'Tienda de mejoras':'Armería';$('shop-text').textContent=upgrades?'Cuatro mejoras permanentes. Valen en todas las misiones y con todas las formas.':'Las armas no aparecen por el camino: se compran aquí. Cada dos misiones completadas llega un envío nuevo.';
+    ArcadeShopUI.counter($('shop-host'),{store,sections:upgrades?['upgrades']:['armory','powers'],onChange(){$('base-wallet').textContent=ArcadeProgression.load(store).wallet.toLocaleString('es-CO');}});
+    ($('shop-host').querySelector('button:enabled')||$('shop-close')).focus({preventScroll:true});
+  }
+  // ── Diálogo con la gente ──
+  let speech=null;
+  function speak(line,person){speech={...line,age:0};busy=person;$('talk-name').textContent=line.name;$('talk-text').textContent='';$('base-talk').hidden=false;}
+  function hush(){speech=null;busy=null;$('base-talk').hidden=true;}
+  function interact(){
+    if(panel||going||!loaded)return;const target=B.target(scene,player);
+    if(speech&&speech.age*38<speech.text.length){speech.age=99;return;}
+    if(!target){hush();return;}
+    if(target.kind==='person'){speak(B.talk(scene,target.person),target.person);sfx('uiMove',.5);return;}
+    use(target.id);
+  }
+
+  // ── Tablero ──
+  let chosen=null;
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  function drawBoard(focus=true){
+    refresh();const host=$('board-posters');host.replaceChildren();const wanted=location.hash.slice(1),first=board.open.find(m=>m.id===(chosen||wanted))||board.next;
+    board.open.forEach((m,i)=>{
+      const b=el('button','poster'+(m.done?' done':'')+(m.special?' special':'')+(m===board.next&&!m.done?' next':''));b.type='button';b.dataset.mission=m.id;b.style.setProperty('--tilt',(((i*37)%7-3)*.7)+'deg');
+      const pic=el('span','poster-art');pic.style.backgroundImage='url("'+m.card.art+'")';b.append(pic,el('small','',(m.special?'ESPECIAL ':'MISIÓN ')+String(m.card.n).padStart(2,'0')),el('strong','',m.card.title));
+      b.setAttribute('aria-label',(m.special?'Especial ':'Misión ')+m.card.n+' · '+m.card.title+(m.done?' · completada':m===board.next?' · siguiente':''));
+      b.onclick=()=>pick(m);b.onfocus=()=>pick(m);b.ondblclick=()=>$('board-go').click();host.append(b);});
+    const wait=board.coming;$('board-coming').textContent=wait?'Llegarán más encargos. '+wait.need:'Ya no queda nada por clavar en este tablero.';
+    pick(first);if(focus)host.querySelector('[data-mission="'+first.id+'"]')?.focus({preventScroll:true});
+  }
+  function pick(m){
+    chosen=m.id;for(const b of $('board-posters').children)b.setAttribute('aria-pressed',String(b.dataset.mission===m.id));
+    $('detail-art').style.backgroundImage='url("'+m.card.art+'")';$('detail-kind').textContent=(m.special?'ESPECIAL ':'MISIÓN ')+String(m.card.n).padStart(2,'0')+' · '+m.card.kind;$('detail-title').textContent=m.card.title;$('detail-text').textContent=m.card.text;
+    $('detail-prize').textContent=m.card.prize;$('detail-secrets').textContent=ArcadeMenuShell.secretText(m.secrets,Math.min(m.secrets,ArcadeMissionMap.secretsFound(profile,m.id)));$('detail-stamp').hidden=!m.done;if(innerWidth<=760)panel?.querySelector('.base-card')?.scrollTo?.({top:0,behavior:'smooth'});
+    const kit=m.special||m.done||access.developer?{missing:0}:ArcadeProgression.equipment(profile,m.mission),half=B.halfway(store,m,access.current),note=$('detail-kit'),go=$('board-go'),more=$('board-fresh');
+    note.hidden=!kit.missing||half;note.textContent=kit.missing?(kit.shortfall?'Te faltan '+kit.missing+(kit.missing===1?' mejora':' mejoras')+' y al menos '+kit.shortfall.toLocaleString('es-CO')+' puntos: repite una misión para ganarlos.':'Antes de salir, compra '+kit.missing+(kit.missing===1?' mejora':' mejoras')+' en la tienda.'):'';
+    go.disabled=!!kit.missing&&!half;go.textContent=half?'Continuar donde quedaste':m.done?'Repetir la misión':'Salir a la misión';go.onclick=()=>depart(m,half);more.hidden=!half;more.onclick=()=>depart(m,false);
+  }
+
+  // ── Salida ──
+  function depart(m,resume){
+    if(going)return;going={href:B.link(m,resume)};chosen=null;if(m.mission===1&&!resume)try{ArcadeCampaign.write(store,{...(ArcadeCampaign.read(store)||{}),level:1,inventory});}catch{}
+    if(panel){panel.hidden=true;panel=null;}hush();trip=B.travel(m);Travel.load(trip.by);Travel.preview(trip.id);document.body.classList.add('travelling');$('base-skip').hidden=false;canvas.focus({preventScroll:true});sfx(trip.by==='jeep'||trip.by==='car'||trip.by==='moto'?'reload':'door',.5);
+    seen.visited=true;seen.count=count();remember();
+  }
+  function leave(){if(!going||going.left)return;going.left=true;for(const id of ['helicopter','jeep','wind'])audio.loop(id,0);audio.setRunning(false);location.assign(going.href);}
+  const hum={jeep:['jeep',.35],moto:['jeep',.32],car:['jeep',.4],boat:['jeep',.24],heli:['helicopter',.34],jet:['jetpack',.4]};
+
+  // ── Teclado, ratón, táctil y mando ──
+  const DIRS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ShiftLeft:'run',ShiftRight:'run'};
+  window.addEventListener('keydown',e=>{
+    if(trip){if(['Space','Enter','Escape'].includes(e.code)){e.preventDefault();leave();}return;}
+    if(panel){if(e.key==='Escape'){e.preventDefault();close();}else if(e.key==='Tab'){const list=[...panel.querySelectorAll('button')].filter(b=>!b.disabled&&b.getClientRects().length),i=list.indexOf(document.activeElement);if(list.length){e.preventDefault();list[(i+(e.shiftKey?-1:1)+list.length)%list.length].focus();}}return;}
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(DIRS[e.code]){e.preventDefault();keys.add(DIRS[e.code]);walkTo=null;return;}
+    if(e.target?.tagName==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return;
+    if(e.repeat)return;
+    if(['ArrowUp','KeyW','KeyE','Enter'].includes(e.code)){e.preventDefault();interact();}
+    else if(e.code==='Space'){e.preventDefault();if(speech)interact();else jump=true;}
+    else if(e.code==='Escape'){e.preventDefault();if(speech)hush();else use('menu');}
+    else if(['Digit1','Digit2','Digit3'].includes(e.code))use(['board','shop','armory'][Number(e.code.slice(-1))-1]);
+  });
+  window.addEventListener('keyup',e=>{if(DIRS[e.code])keys.delete(DIRS[e.code]);});window.addEventListener('blur',()=>keys.clear());
+  // Pulsar en el suelo lleva hasta allí; sobre un puesto o una persona, además, se usa.
+  canvas.addEventListener('pointerdown',e=>{
+    if(trip){leave();return;}if(panel||!loaded)return;audio.unlock();canvas.focus({preventScroll:true});if(speech&&speech.age*38<speech.text.length){speech.age=99;return;}
+    const box=canvas.getBoundingClientRect(),x=(e.clientX-box.left)/box.width*canvas.width+camera.x,spot={x},target=B.target(scene,spot);
+    walkTo={x:Math.max(40,Math.min(B.WIDTH-40,target?.kind==='person'?target.person.x+(player.x<target.person.x?-30:30):x)),use:!!target&&(e.clientY-box.top)/box.height>.18};hush();});
+  for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{audio.unlock();use(b.dataset.go);};
+  for(const b of document.querySelectorAll('[data-close]'))b.onclick=close;
+  $('base-skip').onclick=leave;$('base-talk').onclick=()=>{if(speech&&speech.age*38<speech.text.length)speech.age=99;else hush();};
+  for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>audio.unlock(),{capture:true,once:true});
+  document.addEventListener('visibilitychange',()=>audio.setRunning(!document.hidden));
+  let padUp=false;
+  function pad(){const raw=ArcadeControls.decorate({left:keys.has('left'),right:keys.has('right'),run:keys.has('run'),up:false,jumpPressed:false,jumpHeld:false});if(raw.up&&!padUp&&!panel&&!trip)interact();padUp=!!raw.up;return raw;}
+
+  // ── Tiempo ──
+  function step(dt){
+    if(trip){B.advance(trip,dt);const [id,g]=hum[trip.by];audio.loop(id,g*Math.min(1,trip.age*2)*Math.min(1,(B.TRAVEL-trip.age)*1.5),0,1);if(trip.done)leave();return;}
+    B.update(scene,player,dt,busy);if(speech){speech.age+=dt;$('talk-text').textContent=speech.text.slice(0,Math.floor(speech.age*38));}
+    const raw=panel?{}:pad();let input={left:!!raw.left,right:!!raw.right,run:!!raw.run,jumpPressed:jump||!!raw.jumpPressed,jumpHeld:true};jump=false;
+    if(walkTo&&!input.left&&!input.right){const d=walkTo.x-player.x;if(Math.abs(d)<6){const go=walkTo;walkTo=null;if(go.use)interact();}else{input.left=d<0;input.right=d>0;input.run=Math.abs(d)>150;}}
+    if(speech&&(input.left||input.right))hush();
+    mode=P.step(player,input,dt,B.PLATFORMS,{ladders:[],anchors:[]});player.x=Math.max(46,Math.min(B.WIDTH-46,player.x));player.aim={x:player.facing,y:0};player.crouching=false;player.aimHeight=28;ArcadeSoldierAnimation.advanceWalk(player,dt);P.updateIdle(player,input,dt);
+    if(player.grounded&&Math.abs(player.vx)>20){left+=Math.abs(player.vx)*dt;if(left>34){left=0;sfx('step',.16);}}
+    B.camera(camera,player,canvas.width,dt);
+  }
+  const cap=(c,x,y)=>ArcadeMissionKit.drawShooter(c,{...P.createPlayer(),x,y,facing:1,anim:trip?.age||0,aim:{x:1,y:0},aimHeight:28,ground:B.PLATFORMS[0]},{},stats,R.images,powers,B.PLATFORMS);
+  function render(){
+    if(trip){Travel.draw(ctx,trip,canvas.width,canvas.height,cap);return;}
+    R.draw(ctx,scene,{camera,w:canvas.width,h:canvas.height,player,mode,stats,powers,board,inventory,unlocked:slot=>ArcadeArmory.open(slot),target:B.target(scene,player),busy:!!panel||!!speech});
+  }
+  function loop(t){ArcadeControls.poll?.(t);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(loaded){let rest=dt;while(rest>1e-6){const d=Math.min(1/120,rest);step(d);rest-=d;}render();}requestAnimationFrame(loop);}
+  function arrive(){
+    resize();B.camera(camera,player,canvas.width,9);refresh();audio.setRunning(true);audio.loop('wind',.08);
+    try{audio.music?.setTheme?.('marea');audio.music?.setMode?.('explore');}catch{}
+    const news=B.arrivals(seen.count??-1,count());
+    if(!seen.visited)speak({name:'VEGA · PILOTO',text:'Bienvenido a la base, Cap. El tablero está bajo la red de camuflaje: ahí cuelgan los encargos. Muévete con A y D y usa las cosas con W.'},null);
+    else if(news.length)toast('Envío nuevo en la armería: '+news.map(n=>ArcadeArsenal.weapons[n].name).join(' y '));
+    seen.visited=true;seen.count=count();remember();
+    if(location.hash.length>1){chosen=board.open.some(m=>m.id===location.hash.slice(1))?location.hash.slice(1):null;hush();use('board');}
+  }
+  R.load().then(()=>{loaded=true;$('base-loading').hidden=true;arrive();if(new URLSearchParams(location.search).has('debug'))window.__base={player,scene,camera,canvas,step,render,get board(){return board;},get trip(){return trip;},use,close,depart,advance(s){for(let i=0;i<s*120;i++)step(1/120);render();}};}).catch(e=>{console.error(e);$('base-loading').textContent='No se pudo cargar la base. Recarga la página para volver a intentarlo.';});
+  requestAnimationFrame(loop);
+})();

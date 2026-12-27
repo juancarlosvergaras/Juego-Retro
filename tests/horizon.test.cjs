@@ -233,7 +233,7 @@ test('la patrulla de la torre usa la vista y el oído del fusilero y admite guar
 });
 test('los poderes y mejoras comprados funcionan en cubierta y el rayo y el dron conservan sus blancos al reanudar',()=>{
   const Progress=require('../progression'),profile=Progress.fresh();profile.wallet=90000;
-  for(const id of ['life','jet','jump','speed','damage','rate','regen','shield','flame','orbital','drone','turret','cryo','wave','heal'])
+  for(const id of ['melee','damage','skill','speed','shield','flame','orbital','drone','turret','cryo','wave','heal'])
     assert.equal(Progress.buy(profile,id).ok,true,id);
   const s=W.retry({...W.create(9),checkpoint:3});s.grace=0;
   const r=s.rig,n=r.guards[0],gear=Rig.equip(s,profile);n.hp=n.maxHp=500;

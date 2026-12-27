@@ -5,7 +5,7 @@ const Balance=require('../balance'),Aim=require('../mouse-aim'),Kit=require('../
 const Arsenal=require('../arsenal'),Encounter=require('../encounter'),Physics=require('../physics'),Controls=require('../controls');
 const read=f=>fs.readFileSync(require('node:path').join(__dirname,'..',f),'utf8');
 const memory=(data={})=>({getItem:k=>k in data?data[k]:null,setItem:(k,v)=>{data[k]=String(v);},data});
-const pages=fs.readdirSync(require('node:path').join(__dirname,'..')).filter(f=>f.endsWith('.html')&&read(f).includes('developer-mode.js'));
+const pages=fs.readdirSync(require('node:path').join(__dirname,'..')).filter(f=>f.endsWith('.html')&&f!=='base.html'&&read(f).includes('developer-mode.js'));
 
 test('sin ajustes, la tabla de balance devuelve exactamente los valores escritos en las reglas',()=>{
  const b=Balance.create(memory());let seen=0;

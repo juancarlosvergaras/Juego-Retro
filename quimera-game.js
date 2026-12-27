@@ -38,7 +38,7 @@
   ArcadeMissionResults.show({...{kicker:'ESPECIAL 01 · MISIÓN COMPLETADA',title:'El puerto vuelve a respirar',
    stats:[['Puntos',state.score.toLocaleString('es-CO')],['Encuentros superados',state.clears+' / '+Q.waves.length],['Mejor combo','×'+(state.bestCombo||0)],['Tiempo',clock],['Traje recuperado','Centella Azul']],
    epilogue:'Inés pasa lista a bordo del helicóptero de Vega. Están todos. Con Centella, F activa el vuelo y J dispara rayos azules. Las balas rebotan en el traje.'},...L.results?.({state,clock,total:Q.waves.length}),
-   next:{label:'Volver al mapa',run:()=>leave('index.html?menu=levels')},retry:{label:'Repetir el especial',run:()=>leave(PAGE+'?entry=select')}});
+   next:{label:'Volver a la base',run:()=>leave('base.html')},retry:{label:'Repetir el especial',run:()=>leave(PAGE+'?entry=select')}});
  }
  function begin(id){scene=id;sceneTime=0;clear();pointer?.release();presentation?.reset();
   if(id==='ending'){const f=state.player;from={x:f.x,y:f.y,cam:state.cam,fx:look,fy:lift};Object.assign(state,{shots:[],chemicals:[],grenades:[],bikes:[],thrown:[],locked:false,crane:null});}}

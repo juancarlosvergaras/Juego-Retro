@@ -9,7 +9,7 @@ function create(){return{cooldowns:{},beams:[],shake:0,drones:[],turrets:[],mark
 function targets(e){return [...e.enemies.filter(n=>n.hp>0),...(e.boss.active&&e.boss.hp>0?[e.boss]:[]),...(e.finalBoss.active&&e.finalBoss.hp>0?[e.finalBoss]:[]),...(e.tank?.active&&e.tank.hp>0?[e.tank]:[]),...(e.king?.active&&e.king.hp>0&&!['descend','roar'].includes(e.king.phase)?[e.king]:[])];}
 function nearest(e,x,y,range=600){return targets(e).filter(n=>Math.hypot(n.x-x,n.y-30-y)<range).sort((a,b)=>Math.hypot(a.x-x,a.y-30-y)-Math.hypot(b.x-x,b.y-30-y))[0];}
 function damage(e,n,amount){if(n===e.finalBoss)F.damage(n,amount);else if(n===e.boss||n===e.tank){n.hp=Math.max(0,n.hp-amount);n.hit=.18;}else N.damage(n,amount);}
-function blast(s,e,p,x,y,r,amount,color,kind='wave'){for(const n of targets(e))if(Math.hypot(n.x-x,n.y-30-y)<r)damage(e,n,amount*(p.damageBonus||1));s.effects.push({x,y,r,life:.5,duration:.5,color,kind});}
+function blast(s,e,p,x,y,r,amount,color,kind='wave'){for(const n of targets(e))if(Math.hypot(n.x-x,n.y-30-y)<r)damage(e,n,amount*(p.skillBonus||p.damageBonus||1));s.effects.push({x,y,r,life:.5,duration:.5,color,kind});}
 function animate(s,p,dt){
  s.age+=dt;s.shieldFlash=Math.max(0,s.shieldFlash-dt);if(s.lastShield!==null&&p.shield<s.lastShield)s.shieldFlash=.3;s.lastShield=p.shield;
  s.effects=s.effects.filter(f=>(f.life-=dt)>0);s.flame=Math.max(0,s.flame-dt);
@@ -29,9 +29,9 @@ function update(s,e,p,profile,pressed,dt,platforms=[],view={left:0,right:729,top
  const id=profile.equipped,c=C.catalog.find(c=>c.id===id);let message=null;
  if(pressed&&!p.burrow&&c&&profile.owned.includes(id)&&!s.cooldowns[id]&&!p.transform){
   const target=nearest(e,p.x,p.y-30);let used=true;
-  if(id==='cloak'){p.cloak=6;message='Invisibilidad activa · 6 s';}else if(id==='alien'){const list=targets(e).filter(n=>Math.hypot(n.x-p.x,n.y-30-(p.y-30))<520).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)).slice(0,3);if(!list.length){used=false;message='No hay enemigos al alcance.';}else{for(const n of list){damage(e,n,7*(p.damageBonus||1));n.frozen=Math.max(n.frozen||0,1.4);s.effects.push({kind:'alien',x:p.x,y:p.y-30,tx:n.x,ty:n.y-30,r:65,life:.75,duration:.75});}message='¡PULSO DEL VACÍO!';}}else if(id==='flame'){
+  if(id==='cloak'){p.cloak=6;message='Invisibilidad activa · 6 s';}else if(id==='alien'){const list=targets(e).filter(n=>Math.hypot(n.x-p.x,n.y-30-(p.y-30))<520).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)).slice(0,3);if(!list.length){used=false;message='No hay enemigos al alcance.';}else{for(const n of list){damage(e,n,7*(p.skillBonus||p.damageBonus||1));n.frozen=Math.max(n.frozen||0,1.4);s.effects.push({kind:'alien',x:p.x,y:p.y-30,tx:n.x,ty:n.y-30,r:65,life:.75,duration:.75});}message='¡PULSO DEL VACÍO!';}}else if(id==='flame'){
    if(p.form==='wolf'||p.form==='zombie'){used=false;message='Lanzallamas: solo soldado.';}
-   else{const aim=p.aim||{x:p.facing,y:0};s.flame=.16;for(const n of targets(e)){const dx=n.x-p.x,dy=n.y-30-(p.y-30),along=dx*aim.x+dy*aim.y,side=Math.abs(dx*aim.y-dy*aim.x);if(along>0&&along<140&&side<30)damage(e,n,.45*(p.damageBonus||1));}}
+   else{const aim=p.aim||{x:p.facing,y:0};s.flame=.16;for(const n of targets(e)){const dx=n.x-p.x,dy=n.y-30-(p.y-30),along=dx*aim.x+dy*aim.y,side=Math.abs(dx*aim.y-dy*aim.x);if(along>0&&along<140&&side<30)damage(e,n,.45*(p.skillBonus||p.damageBonus||1));}}
   }else if(id==='drone'){if(target)s.drones.push({x:p.x,y:p.y-45,life:6,target});else{used=false;message='No hay enemigos al alcance.';}}
   else if(id==='turret'){if(p.grounded){s.turrets=[{x:p.x,y:p.y-26,life:15,shot:0,angle:0,flash:0,age:0}];}else{used=false;message='Coloca la torreta sobre una plataforma.';}}
   else if(id==='wave')blast(s,e,p,p.x,p.y-25,130,4,'#ffd36b');
@@ -52,12 +52,12 @@ function update(s,e,p,profile,pressed,dt,platforms=[],view={left:0,right:729,top
    const box=n===e.finalBoss?F.box(n):n===e.tank||n===e.king?{x:n.x-n.w/2,y:n.y-n.h,w:n.w,h:n.h}:{x:n.x-(n===e.boss?30:14),y:n.y-(n===e.boss?75:46),w:n===e.boss?60:28,h:n===e.boss?75:46};
    if(n.hp<=0||beam.hits.has(n)||left>=right||box.x+box.w<=left||box.x>=right||box.y+box.h<=view.top||box.y>=view.bottom)continue;
    beam.hits.add(n);
-   damage(e,n,ORBITAL_DAMAGE*(p.damageBonus||1));
+   damage(e,n,ORBITAL_DAMAGE*(p.skillBonus||p.damageBonus||1));
   }
  }
  for(const d of s.drones){d.life-=dt;if(d.target.hp<=0)d.target=nearest(e,d.x,d.y);if(!d.target){d.life=0;continue;}const dx=d.target.x-d.x,dy=d.target.y-30-d.y,len=Math.hypot(dx,dy)||1;const step=Math.min(len,220*dt);d.x+=dx/len*step;d.y+=dy/len*step;if(len<18){blast(s,e,p,d.x,d.y,85,6,'#ffb54b','orbital');d.life=0;}}
  s.drones=s.drones.filter(d=>d.life>0);
- for(const t of s.turrets){ageTurret(t,dt);const n=nearest(e,t.x,t.y,320);if(n){t.angle=Math.atan2(n.y-30-t.y,n.x-t.x);if(t.shot<=0){t.shot=.32;t.flash=.16;e.bullets.push({x:t.x+Math.cos(t.angle)*18,y:t.y+Math.sin(t.angle)*18,vx:Math.cos(t.angle)*500,vy:Math.sin(t.angle)*500,life:.65,damage:1*(p.damageBonus||1),enemy:false,fromTurret:true});}}}
+ for(const t of s.turrets){ageTurret(t,dt);const n=nearest(e,t.x,t.y,320);if(n){t.angle=Math.atan2(n.y-30-t.y,n.x-t.x);if(t.shot<=0){t.shot=.32;t.flash=.16;e.bullets.push({x:t.x+Math.cos(t.angle)*18,y:t.y+Math.sin(t.angle)*18,vx:Math.cos(t.angle)*500,vy:Math.sin(t.angle)*500,life:.65,damage:1*(p.skillBonus||p.damageBonus||1),enemy:false,fromTurret:true});}}}
  s.turrets=s.turrets.filter(t=>t.life>0);
  for(const m of s.marks){m.t-=dt;if(m.t<=0)blast(s,e,p,m.x,m.y,100,8,'#ff8369','orbital');}s.marks=s.marks.filter(m=>m.t>0);
  return message;

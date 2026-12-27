@@ -81,11 +81,11 @@ function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onP
       const row=document.createElement('article'),title=document.createElement('strong'),desc=document.createElement('p'),availability=document.createElement('small'),button=document.createElement('button');
       const level=profile.levels[c.id]||0,owned=profile.owned.includes(c.id),full=c.kind==='upgrade'?level>=c.max:c.kind==='shield'?profile.shield>=10:owned;
       title.textContent=c.name+(c.kind==='upgrade'?' · '+level+'/'+c.max:c.kind==='shield'?' · '+profile.shield+'/10':'');desc.textContent=c.text;
-      button.textContent=owned?(profile.equipped===c.id?'Equipado':'Equipar'):full?'Máximo':'Comprar · '+c.cost.toLocaleString('es-CO')+' ptos';
-      availability.className='shop-availability';availability.textContent=owned?'Poder adquirido':full?'Mejora completa':profile.wallet>=c.cost?'Puedes comprarlo':'Te faltan '+(c.cost-profile.wallet).toLocaleString('es-CO')+' puntos';
+      button.textContent=owned?(profile.equipped===c.id?'Equipado':'Equipar'):full?'Máximo':'Comprar · '+ArcadeProgression.cost(profile,c).toLocaleString('es-CO')+' ptos';
+      availability.className='shop-availability';availability.textContent=owned?'Poder adquirido':full?'Mejora completa':profile.wallet>=ArcadeProgression.cost(profile,c)?'Puedes comprarlo':'Te faltan '+(ArcadeProgression.cost(profile,c)-profile.wallet).toLocaleString('es-CO')+' puntos';
       if(c.rewardOnly&&!owned){button.textContent=c.rewardHint||'Derrota al Soberano';availability.textContent=c.rewardLabel||'Recompensa · Misión 7';}
       button.dataset.upgrade=c.id;
-      button.disabled=owned?profile.equipped===c.id:full||profile.wallet<c.cost||!!c.rewardOnly;
+      button.disabled=owned?profile.equipped===c.id:full||profile.wallet<ArcadeProgression.cost(profile,c)||!!c.rewardOnly;
       button.onclick=()=>{if(owned){profile.equipped=c.id;persist();drawShop();return;}
         const result=ArcadeProgression.buy(profile,c.id);document.getElementById('shop-message').textContent=result.message;
         if(result.ok){ArcadeProgression.apply(profile,player,encounter);persist();drawShop();}

@@ -112,7 +112,7 @@ test('random rewards and the visible choice survive reload, checkpoints and olde
 });
 
 test('each police resupply in the plaza grants only one randomly selected ammunition type',t=>{
- const {s,p,e}=setup(2);s.boss.active=true;s.boss.phase='recover';
+ const {s,p,e}=setup(2);s.boss.active=true;s.boss.phase='recover';e.inventory.owned=[1,3,5];
  const rng=t.mock.method(Math,'random',()=>0);
  for(const [choice,slot] of [[0,3],[.999,5]]){
   rng.mock.mockImplementation(()=>choice);

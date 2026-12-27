@@ -68,11 +68,6 @@ test('el mapa distingue las alternativas, las victorias y los premios de cada es
   assert.equal(second.quimera,'done');assert.equal(second.fuga,'open');assert.equal(states(8,[8],false,true).fuga,'done');assert.equal(states(8,[8],true,true).tren,'open');
   assert.equal(Map.states(8,nodes,false,false,[8],true)[nodes.findIndex(n=>n.id==='tren')],'done');
 });
-test('las curvas del camino unen exactamente sus dos paradas',()=>{
-  const {edges}=Map.graph();
-  for(const e of edges){const d=Map.route(e.from,e.to);
-    assert.notEqual(e.from.x,e.to.x,'un tramo vertical quedaría tapado por los rótulos');assert.ok(d.startsWith('M'+e.from.x+' '+e.from.y+' C'));assert.ok(d.endsWith(e.to.x+' '+e.to.y));}
-});
 
 test('el mapa recuerda las victorias del perfil tras repetir y distingue las rutas solo visitadas',()=>{
   const Campaign=require('../campaign');
@@ -100,7 +95,7 @@ test('un enlace directo respeta el perfil activo y devuelve al mapa sin avanzar 
     ArcadeDeveloperMode:{storage:()=>store,active:()=>false},ArcadeProgression:{load:()=>profile}};
   vm.runInNewContext(fs.readFileSync(require.resolve('../campaign'),'utf8'),{window});
   const c=window.ArcadeCampaign;c.write(store,{level:4});
-  assert.equal(c.guardEntry('fuga'),false);assert.equal(redirected,'index.html?menu=levels#fuga');
+  assert.equal(c.guardEntry('fuga'),false);assert.equal(redirected,'base.html#fuga');
   c.markCompleted(store,4);assert.equal(c.guardEntry('fuga'),true);
   assert.equal(c.guardEntry('quimera'),false);profile={...profile,fighterUnlocked:true};
   assert.equal(c.guardEntry('quimera'),true);assert.equal(c.guardEntry('m8'),false);

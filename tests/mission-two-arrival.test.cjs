@@ -120,7 +120,7 @@ test('real second-mission runtime saves ammunition, equipped powers and cooldown
  const profile=require('../progression.js').fresh();profile.levels.jump=2;profile.owned=['wave'];profile.equipped='wave';
  const initial={'obra10.progress.v1':JSON.stringify(profile),'cap-dollar.campaign.v1':JSON.stringify({version:1,level:2,score:9200,life:6,fuel:440,shield:3,inventory:{selected:4,owned:[1,3,4],ammo:{3:0,4:3}}})};
  const g=await game('?entry=campaign',initial);assert.equal(g.state.player.shield,0,'a bought shield lasts one world: a new mission never starts with it up');g.tick(7);assert.equal(g.state.player.maxJumps,4);g.state.player.shield=3;g.key('KeyJ');g.tick(.04);g.key('KeyJ',false);g.key('KeyG');g.tick(.04);g.key('KeyG',false);g.element('pause-two').click();
- const saved=JSON.parse(g.data.get('cap-dollar.mission-two.v1'));assert.equal(saved.inventory.ammo[4],2);assert.equal(saved.inventory.ammo[3],0);assert.ok(saved.cooldowns.wave>9);assert.equal(saved.score,9200);
+ const saved=JSON.parse(g.data.get('cap-dollar.mission-two.v1'));assert.equal(saved.inventory.ammo[4],2);assert.equal(saved.inventory.ammo[3],36);assert.ok(saved.cooldowns.wave>9);assert.equal(saved.score,9200);
  const resumed=await game('?entry=resume',Object.fromEntries(g.data));assert.equal(resumed.state.combat.inventory.selected,4);assert.equal(resumed.state.combat.inventory.ammo[4],2);assert.equal(resumed.state.player.maxJumps,4);assert.equal(resumed.state.player.shield,3);assert.equal(resumed.state.player.fuel,440);
 });
 
@@ -209,16 +209,16 @@ test('cemetery ground permits sustained arrow diagonal shots with every ranged w
 test('a diagonal J tap just before the weapon is ready is not discarded',async()=>{
  for(const side of ['ArrowLeft','ArrowRight']){
  const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:11900,landed:true,hp:8,shield:99,inventory:{selected:3,owned:[3],ammo:{3:36}}})});
- g.key('ArrowUp');g.key(side);g.key('KeyJ');g.tick(.03);g.key('KeyJ',false);assert.equal(g.state.combat.inventory.ammo[3],35);
+ g.key('ArrowUp');g.key(side);g.key('KeyJ');g.tick(.03);g.key('KeyJ',false);assert.equal(g.state.combat.inventory.ammo[3],71);
  g.tick(.08);g.key('KeyJ');g.key('KeyJ',false);g.tick(.16);
- assert.equal(g.state.combat.inventory.ammo[3],34);const shot=g.state.bullets.filter(b=>!b.enemy).at(-1);assert.equal(Math.sign(shot.vx),side==='ArrowLeft'?-1:1);assert.ok(shot.vy<0);
- g.key('ArrowUp',false);g.key(side,false);g.tick(.5);assert.equal(g.state.combat.inventory.ammo[3],34,'one tap makes one shot');
+ assert.equal(g.state.combat.inventory.ammo[3],70);const shot=g.state.bullets.filter(b=>!b.enemy).at(-1);assert.equal(Math.sign(shot.vx),side==='ArrowLeft'?-1:1);assert.ok(shot.vy<0);
+ g.key('ArrowUp',false);g.key(side,false);g.tick(.5);assert.equal(g.state.combat.inventory.ammo[3],70,'one tap makes one shot');
  }
 });
 
 test('pausing cancels a pending diagonal shot before continuing',async()=>{
  const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:11900,landed:true,hp:8})});g.state.combat.cooldown=.1;
- g.key('ArrowUp');g.key('ArrowRight');g.key('KeyJ');g.key('KeyJ',false);g.tick(.02);g.element('pause-two').click();g.element('play-two').click();g.tick(.3);assert.equal(g.state.combat.inventory.ammo[3],36);
+ g.key('ArrowUp');g.key('ArrowRight');g.key('KeyJ');g.key('KeyJ',false);g.tick(.02);g.element('pause-two').click();g.element('play-two').click();g.tick(.3);assert.equal(g.state.combat.inventory.ammo[3],72);
 });
 
 test('releasing J and one arrow before the next frame preserves the requested diagonal',async()=>{

@@ -17,7 +17,7 @@
     {n:9,href:'level-nine.html',art:'assets/thumbs/mision-09.webp',alt:'Hidroplano sobre el delta industrial',title:'Marea de hierro',kind:'RÍO Y PETRÓLEO',text:'Tres barcos bajan por el delta con los testigos del Consorcio, y alguien les cerró las compuertas. El mando está en lo alto de una torre petrolera y el agua ya empieza a bajar.',prize:'Acceso a Último vector',help:'J dispara. En el bote también puedes apuntar con el ratón y disparar con clic o X. K lanza torpedos en el agua y granadas a pie. Sube con ↑.'},
     {n:10,href:'level-ten.html',art:'assets/thumbs/mision-10.webp',alt:'Interceptor sobre el archipiélago Cénit',title:'Último vector',kind:'BATALLA AÉREA',text:'El Cénit vuela sin tripulación y borra, uno a uno, a quienes vieron al Consorcio. El siguiente renglón es un convoy lleno de testigos. Vega abre las dos cabinas: esta vez vuelan juntos.',prize:'Un paso más hacia Puerto Cobalto',help:'Apunta con el ratón y dispara con clic izquierdo o usa J. Clic derecho o K lanza el misil cuando hay blanco fijado. Espacio da turbo. Cada antena derribada retrasa la lanza del Cénit.'}
   ];
-  // Los cuatro mundos especiales usan la misma ficha; el mapa los coloca en su sitio.
+  // Los cuatro mundos especiales usan la misma ficha; todas cuelgan del tablero de la base (base.js).
   const specials=[
     {id:'quimera',n:1,href:'quimera.html',art:'assets/thumbs/especial-quimera.webp',alt:'Muelle del distrito Quimera de noche',title:'Distrito Quimera',kind:'COMBATE CALLEJERO',text:'Las dos de la madrugada en el muelle. Alguien golpea una tubería: tres golpes, silencio, tres golpes. El turno de noche sigue encerrado en el laboratorio y el agua sube.',prize:'Centella Azul: vuelo, rayos oculares y rebote de balas',help:'Cruza el muelle a golpes, vence al Lobo Negro y al artillero, y saca al turno de noche del laboratorio de Varela.'},
     {id:'fuga',n:2,href:'fuga.html',art:'assets/thumbs/especial-fuga.webp',alt:'Carretera costera al atardecer',title:'Fuga del Sol',kind:'PERSECUCIÓN',text:'Un coupé negro huye por la costa con la página que alguien arrancó de los registros. A medianoche zarpa su barco, y quedan veinticuatro kilómetros de carretera hasta el puerto.',prize:'Poder de invisibilidad',help:'Conduce y dispara por la costa, destruye la cisterna y detén al Notario en Puerto Medianoche.'},
@@ -28,14 +28,7 @@
   // Ficha única: dónde y por qué (historia, sin contar jefes), qué se gana y cuántas ventajas
   // secretas esconde el mundo. Una ventaja secreta es una mejora permanente que la misión no obliga
   // a encontrar; aquí se dice cuántas hay, nunca cuál es ni dónde está.
-  // `entry` hace que la página empiece a jugar al cargar, sin pasar por su portada; en los
-  // especiales, `resume` respeta el punto de control.
   function secretText(total,found=0){return !total?'ninguna':found+' de '+total+(total===1?' encontrada':' encontradas');}
-  function card(m){
-    const total=m.secrets??1,body='<img loading="lazy" decoding="async" src="'+m.art+'" alt="'+m.alt+'"><div><small>'+(m.id?'ESPECIAL ':'MISIÓN ')+two(m.n)+' · '+m.kind+'</small><strong>'+m.title+'</strong><span>'+m.text+'</span>'
-      +'<em class="mission-prize"><b>Ganas</b> '+m.prize+'</em><em class="mission-secret" data-total="'+total+'"><b>Ventajas secretas</b> <i>'+secretText(total)+'</i></em></div>';
-    return m.n===1&&!m.id?'<button class="secondary mission-card" data-start-level="1">'+body+'</button>':'<a class="secondary mission-card" href="'+m.href+'?entry='+(m.id?'resume':'select')+'">'+body+'</a>';
-  }
   function markup(mission){
     const here=specials.find(m=>m.id===mission)||missions.find(m=>m.n===mission)||missions[0];
     return '<div class="menu-art" aria-hidden="true"></div>'
@@ -44,16 +37,16 @@
       +'<section data-menu-page="home"><p id="menu-loading" class="menu-tagline" role="status">Preparando la misión…</p>'
       +'<nav class="menu-actions" aria-label="Menú">'
       +'<button id="menu-play" class="primary" disabled>Jugar</button>'
-      +'<button class="secondary" data-open-menu="levels">Misiones</button>'
-      +'<button id="menu-shop" class="secondary" data-open-menu="shop" hidden>Tienda del cazador</button>'
+      +'<button id="menu-continue" class="secondary" type="button" hidden>Continuar la misión</button>'
+      +'<button id="menu-base" class="secondary" type="button" hidden>Volver a la base</button>'
+      +'<button id="menu-shop" class="secondary" data-open-menu="shop" hidden>Tienda y armería</button>'
       +'<button class="secondary" data-open-menu="settings">Ajustes</button>'
       +'<button class="secondary" data-open-menu="help">Ayuda y controles</button>'
       +'<button id="menu-restart" class="secondary" type="button" hidden>Reiniciar misión</button>'
       +'<button id="menu-developer" class="secondary" type="button">Modo desarrollador temporal</button>'
       +'<button id="menu-exit" class="secondary">Salir</button>'
       +'</nav></section>'
-      +'<section data-menu-page="levels" hidden><h2>Misiones</h2><div class="level-choices">'+missions.map(card).join('')+'</div></section>'
-      +'<section data-menu-page="shop" hidden><h2>Tienda del cazador</h2><div id="menu-shop-host" class="menu-shop-host"></div></section>'
+      +'<section data-menu-page="shop" hidden><h2>Tienda de mejoras y armería</h2><div id="menu-shop-host" class="menu-shop-host"></div></section>'
       +'<section data-menu-page="settings" hidden><h2>Ajustes</h2>'
       +'<fieldset class="difficulty-settings"><legend>Dificultad</legend><div id="difficulty-choices"></div><p id="difficulty-description" class="menu-tip"></p><p class="menu-tip">Se aplica al continuar y se conserva para las próximas partidas.</p></fieldset>'
       +'<fieldset class="controls-settings"><legend>Controles</legend><p class="menu-tip">Sensibilidad horizontal y vertical del mouse, teclas a tu gusto y botones del mando.</p><div data-controls-host></div></fieldset>'
@@ -64,9 +57,15 @@
       +'<button id="menu-back" class="menu-back" hidden>← Volver</button><p class="menu-signature">CAP DOLLAR, THE HUNTER</p>'
       +'</div>';
   }
-  const api={missions,specials,markup,card,secretText};
+  // Las misiones se eligen en la base: los enlaces antiguos al mapa llevan a su tablero.
+  function toBase(location){
+    const query=new URLSearchParams(location?.search||'');if(query.get('menu')!=='levels')return '';
+    query.delete('menu');const rest=String(query);return 'base.html'+(rest?'?'+rest:'')+(location.hash||'#tablero');
+  }
+  const api={missions,specials,markup,secretText,toBase};
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
   const layer=root.document.getElementById('main-menu');
+  {const base=toBase(root.location);if(layer&&base){root.location.replace(base);return;}}
   if(layer&&!layer.querySelector('[data-menu-page]')){
     layer.innerHTML=markup(specials.some(m=>m.id===layer.dataset.mission)?layer.dataset.mission:Number(layer.dataset.mission)||1);
     layer.setAttribute('aria-label','Menú');

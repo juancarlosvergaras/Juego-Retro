@@ -164,7 +164,7 @@
   if(!nearest)return false;
   const {n,box}=nearest,move=fighterMove(p),row=move.row,heavy=boss(n);
   const strength=heavy?move.bossDamage:move.damage;
-  const raw=strength*(p.damageBonus||1),before=n.hp;
+  const raw=strength*(p.meleeBonus||p.damageBonus||1),before=n.hp;
   applyDamage(n,heavy||!(n.maxHp>0)?raw:Math.min(raw,n.maxHp*.46));
   if(n.hp===before)return false;
   const x=Math.max(box.x,Math.min(box.x+box.w,b.x)),y=Math.max(box.y,Math.min(box.y+box.h,b.y));

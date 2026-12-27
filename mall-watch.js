@@ -75,7 +75,7 @@
   for(const d of s.drops){
    d.age+=dt;if(d.y<FLOOR||d.vy<0){d.vy+=620*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y>=FLOOR&&d.vy>0){d.y=FLOOR;d.vy=d.vy>90?-d.vy*.32:0;d.vx*=.5;}}
    if(d.age<.35||Math.abs(p.x-d.x)>34||Math.abs(p.y-d.y)>60)continue;d.taken=true;
-   if(d.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.food);emit(s,'pickup',{text:'Refresco frío · +'+Dano.heal.food+' de vida'});}else{Arsenal.grantAmmo(e.inventory,d.slot,d.slot===5?40:12);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[d.slot].name});}
+   if(d.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.food);emit(s,'pickup',{text:'Refresco frío · +'+Dano.heal.food+' de vida'});}else{const got=Arsenal.grantAmmo(e.inventory,d.slot,d.slot===5?40:12);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[got].name});}
   }
   s.drops=s.drops.filter(d=>!d.taken);
  }

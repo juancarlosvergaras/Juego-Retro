@@ -17,14 +17,14 @@
       zoom:1+.08*(1-ease(span(t,0,2.2)))+(PLAY-1)*ease(span(t,ARRIVED+.7,INTRO)),fy:t<ARRIVED+.7?410:playFy(SPOT.y),done:t>=INTRO};
   }
   // ── Salida: la caja, las dos armas, la locomotora sin nadie a los mandos y el amanecer ──
-  const CHEST={x:10915,y:318},STAND={x:11024,y:384},SHOT=10430,PACE=300,LOCO=402;
+  const CHEST={x:13275,y:318},STAND={x:13384,y:384},SHOT=12790,PACE=300,LOCO=402;
   function cues(from){
     const walk=.9+Math.abs(STAND.x-from.x)/PACE,open=walk+.55,rise=open+.35,take=rise+2.1,horn=take+.35,toss=horn+1.25,stick=toss+.55,fire=stick+.55,hit=fire+.8,boom=hit+.5,rest=boom+1,people=rest+.35,win=people+2.3,end=win+3;
     return{walk,open,rise,take,horn,toss,stick,fire,hit,boom,rest,people,win,end};
   }
   function train(t,q){
-    if(t<q.stick)return 10336-340*(q.stick-t);
-    return t<q.boom?lerp(10336,10440,span(t,q.stick,q.boom)):10440+34*ease(span(t,q.boom,q.rest));
+    if(t<q.stick)return 12696-340*(q.stick-t);
+    return t<q.boom?lerp(12696,12800,span(t,q.stick,q.boom)):12800+34*ease(span(t,q.boom,q.rest));
   }
   function ending(t,from){
     const q=cues(from),w=span(t,.9,q.walk),cam=lerp(from.cam,SHOT,ease(span(t,.7,q.walk+.4))),loco=train(t,q);

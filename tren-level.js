@@ -21,7 +21,7 @@
    audio.loop('train',now>q.horn&&now<q.boom?.34:0,-.5,1.3);if(now>=q.end)endScene();
   }
  }
- window.ArcadeBrawlLevel={id:'tren',page:'tren.html',save:'cap-dollar.tren.v1',rules:Q,stage:Stage,art:ArcadeTrenRenderer,story:ArcadeTrenStory,finish:11000,nook:{x:2137,y:176},final:'engineer',flags:[2,8,14,16],direct,
+ window.ArcadeBrawlLevel={id:'tren',page:'tren.html',save:'cap-dollar.tren.v1',rules:Q,stage:Stage,art:ArcadeTrenRenderer,story:ArcadeTrenStory,finish:13360,nook:{x:2137,y:176},final:'engineer',flags:[2,8,14,18,22],direct,
   prize:profile=>{profile.arsenalUnlocked=true;},
   text:{start:'Cruza el vestíbulo hasta el andén 13',pause:'El expreso queda detenido mientras consultas el menú.',unsaved:'El navegador bloqueó el guardado de las armas nuevas. Puedes volver a intentarlo.',arrival:'Estación Central · Llegada',rescue:'Taller del Expreso · Final',enter:'Entrar en la estación'},
   loops(audio,s){audio.loop('train',Q.moving(s)?.05+.17*Math.min(1,s.ride.v/500):0,0,Math.max(.25,s.ride.v/520));},
@@ -30,7 +30,7 @@
   bosses:{porter:['ESTIBADOR 6','Llévalo a las vías cuando suene el silbato, o haz que se estrelle'],inspector:['EL REVISOR','Se aparta de tus golpes · Castígalo tras la embestida'],gunner:['ARTILLERO DEL CONVOY','Cruza su línea entre ráfagas y pega cuando recaliente'],engineer:['HOLLÍN, EL MAQUINISTA','Lee qué coge: llave, bidón, rueda, cadena o gancho']},
   fallen:{porter:'La carga se queda en el patio',inspector:'El andén 13 queda libre',gunner:'Nadie más dispara desde la lona',engineer:'La caja sigue latiendo al fondo del taller'},
   said:{overheat:'¡Cañón recalentado! Acércate al artillero',doors:'',whistle:'El Expreso 13 está en marcha',stopped:'Terminal de la Sierra · Baja y sigue',dazed:'¡Está mareado! Es tu momento',lever:'¡Freno de emergencia! Todos al suelo menos tú',brakes:'El tren frena: llegas a la terminal'},
-  ambush:s=>['¡Los mozos no están para maletas!','¡Vigilantes! Que no te rodeen',,,'¡Emboscada en el andén! Vigila la puerta de servicio',,'¡Bajan por las trampillas del techo!',,,,'¡Aerosoldados! Patada en salto para derribarlos',,,,'¡La terminal estaba esperando!',,'Vías en servicio: sal de los raíles cuando suene el silbato',,'Taller: el puente grúa se mueve solo'][s.wave]||(Q.place(s)==='train'?s.wave%2?'¡Vienen de los dos lados del coche!':'¡Emboscada a bordo! Cúbrete cuando chirríen los frenos':'¡Emboscada! Que no te rodeen'),
+  ambush:s=>['¡Los mozos no están para maletas!','¡Vigilantes! Que no te rodeen',,,'¡Emboscada en el andén! Vigila la puerta de servicio',,'¡Bajan por las trampillas del techo!',,,,'¡Aerosoldados! Patada en salto para derribarlos',,,,'¡La terminal estaba esperando!',,'Vías en servicio: sal de los raíles cuando suene el silbato',,'¡Patio de trenes! Saltan desde los techos de los vagones',,'Vías en servicio otra vez: deja pasar la locomotora',,'Taller: el puente grúa se mueve solo'][s.wave]||(Q.place(s)==='train'?s.wave%2?'¡Vienen de los dos lados del coche!':'¡Emboscada a bordo! Cúbrete cuando chirríen los frenos':'¡Emboscada! Que no te rodeen'),
   objective(s,chief,left){
    if(chief)return'Derrota '+({inspector:'al Revisor',porter:'al Estibador 6',gunner:'al artillero',engineer:'a Hollín'})[chief.kind];
    if(s.locked)return'Despeja la emboscada: '+left+(left===1?' rival':' rivales');

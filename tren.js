@@ -1,12 +1,12 @@
 (function(root){
   'use strict';
   // Especial 03 · Expreso 13. Mismo combate que el Distrito Quimera (quimera.js) sobre otro nivel:
-  // vestíbulo, andén, cuatro coches en marcha, terminal, patio de vías y taller. Aquí viven el viaje
+  // vestíbulo, andén, cuatro coches en marcha, terminal, patio de vías, patio de trenes y taller. Aquí viven el viaje
   // del tren, los frenazos, lo que se cae o se lanza y el maquinista con sus cinco ataques.
   // El tren va cerrado: se sube y se baja por las puertas del costado, como en un metro.
   const Base=typeof module!=='undefined'&&module.exports?require('./quimera'):root.ArcadeQuimera;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
-  const zones=['Gran vestíbulo','Galería de taquillas','Andén 13','Coche de pasajeros','Coche restaurante','Vagón de carga','Furgón de correo','Terminal de la Sierra','Patio de vías','Taller del Expreso'];
+  const zones=['Gran vestíbulo','Galería de taquillas','Andén 13','Coche de pasajeros','Coche restaurante','Vagón de carga','Furgón de correo','Terminal de la Sierra','Patio de vías','Patio de trenes','Apartadero','Taller del Expreso'];
   // El tren ocupa este tramo del mundo. Andén, tren y terminal son tres lugares: nunca se ven a la vez.
   const TRAIN={from:3010,to:7810,coach:1200},CLOSE=6,ARRIVE=14;
   // Puerta del andén, sitio de Cap ya dentro, puerta de salida del furgón y sitio en la terminal.
@@ -31,8 +31,13 @@
     {x:8650,door:60,cast:[right('foreman'),shutter('robot'),left('knife'),air(),right('knife')]},
     {x:9470,hazard:'loco',cast:[right('batter'),left('rifle'),right('porter'),air(),left('knife')]},
     {x:9880,hazard:'loco',cast:[right('robot'),left('warden'),right('rifle'),air(),left('batter'),right('knife')]},
-    {x:10660,hazard:'crane',door:20,cast:[shutter('robot'),right('foreman'),left('foreman'),roof('batter'),right('warden')]},
-    {x:11080,cast:[{kind:'engineer',route:'cab'}]}
+    // Patio de trenes: vagones apartados a un lado y las vías en servicio al otro.
+    {x:10650,hazard:'loco',cast:[roof('knife'),right('foreman'),roof('batter'),left('rifle'),right('warden')]},
+    {x:11060,cast:[air(),left('robot'),roof('foreman'),right('knife'),air(),left('batter')]},
+    {x:11470,hazard:'loco',cast:[right('robot'),roof('knife'),left('warden'),roof('batter'),right('rifle'),roof('knife')]},
+    {x:11880,hazard:'cart',cast:[left('foreman'),right('robot'),roof('rifle'),left('knife'),roof('foreman')]},
+    {x:13020,hazard:'crane',door:20,cast:[shutter('robot'),right('foreman'),left('foreman'),roof('batter'),right('warden')]},
+    {x:13440,cast:[{kind:'engineer',route:'cab'}]}
   ];
   const foes={
     inspector:{like:'blackWolf',hp:150,speed:168,wind:.52,reach:74,damage:14,boss:true},
@@ -43,7 +48,7 @@
     brake:{label:'Freno de emergencia',like:'stack',tip:'brake',hp:14,width:40,height:100,score:120},
     trolley:{label:'Carro de equipajes',like:'stack',tip:'trolley',rolls:true,hp:34,width:104,height:86,score:160},
     bench:{label:'Banco',like:'stack',hp:26,width:108,height:50,score:110},
-    kiosk:{label:'Quiosco de prensa',like:'van',hp:140,width:190,height:150,score:1500,food:true},
+    kiosk:{label:'Quiosco de prensa',like:'van',hp:140,width:190,height:150,score:1500},
     panel:{label:'Cuadro eléctrico',like:'generator',hp:42,width:76,height:112,score:250},
     table:{label:'Mesa servida',like:'fish',hp:20,width:92,height:62,score:100},
     cage:{label:'Jaula de correo',like:'stack',hp:40,width:88,height:106,score:180},
@@ -61,12 +66,13 @@
     [12,'cage',-240],[12,'cage',60],[12,'cask',290,420],[13,'cage',-130],[13,'cage',130],[13,'panel',10],
     [14,'bench',-290],[14,'vending',110],[14,'trolley',300],[15,'hydrant',-120],[15,'kiosk',260],
     [16,'panel',-230],[16,'cask',240,420],[17,'boiler',-240],[17,'panel',150],
-    [18,'rack',-260],[18,'boiler',140],[19,'rack',-380],[19,'boiler',-60],[19,'rack',210]
+    [18,'panel',-200],[18,'cask',220,420],[19,'cage',120],[20,'panel',60],[20,'cask',-230,420],[21,'cage',-160],
+    [22,'rack',-260],[22,'boiler',140],[23,'rack',-380],[23,'boiler',-60],[23,'rack',210]
   ];
-  const barrelSpots=[[2330,322],[2640,420],[5660,420],[6080,322],[9290,420],[9690,322],[10080,420],[10440,322],[10760,424],[11290,322]];
-  // Cuatro cajas con botiquín en todo el trayecto y uno más tras cada jefe y antes del maquinista.
-  const supplySpots=[[4,-186],[9,-120],[13,-20],[17,-60]],meals=[5,11,16,18];
-  const ventSpots=[[2240,398,1.2],[2590,338,3.1],[8420,372,0],[8840,398,2.4],[9330,338,2.2],[9620,398,.8],[10120,372,3.3],[10500,398,1.1]];
+  const barrelSpots=[[2330,322],[2640,420],[5660,420],[6080,322],[9290,420],[9690,322],[10080,420],[11240,420],[12040,322],[12800,322],[13120,424],[13650,322]];
+  // Cinco cajas con botiquín en todo el trayecto y uno más tras cada jefe de zona y antes del maquinista.
+  const supplySpots=[[4,-186],[9,-120],[13,-20],[18,40],[22,-60]],meals=[5,11,16,22];
+  const ventSpots=[[2240,398,1.2],[2590,338,3.1],[8420,372,0],[8840,398,2.4],[9330,338,2.2],[9620,398,.8],[10120,372,3.3],[12860,398,1.1]];
   const riders={
     // Tractor de equipajes: se puede reventar de una patada voladora.
     cart:{speed:540,warn:1.15,every:7.5,half:66,reach:44,depth:20,damage:15,foe:26},

@@ -12,7 +12,7 @@
     inspector:'assets/sprites/tren-revisor.webp',engineer:'assets/sprites/tren-maquinista.webp',steps_inspector:'assets/sprites/tren-pasos-revisor.webp',steps_engineer:'assets/sprites/tren-pasos-maquinista.webp',
     steps_fighter:'assets/sprites/quimera-pasos-fighter.webp',steps_knife:'assets/sprites/quimera-pasos-knife.webp',steps_rifle:'assets/sprites/quimera-pasos-rifle.webp',steps_warden:'assets/sprites/quimera-pasos-warden.webp',steps_robot:'assets/sprites/quimera-pasos-robot.webp',steps_batter:'assets/sprites/quimera-pasos-batter.webp',steps_foreman:'assets/sprites/quimera-pasos-foreman.webp',
     steps_capBat:'assets/sprites/quimera-pasos-capBat.webp',steps_capAlloy:'assets/sprites/quimera-pasos-capAlloy.webp',steps_capRifle:'assets/sprites/quimera-pasos-capRifle.webp',steps_capPistol:'assets/sprites/quimera-pasos-capPistol.webp',
-    hall:'assets/worlds/tren-vestibulo.webp',platform:'assets/worlds/tren-anden.webp',terminal:'assets/worlds/tren-terminal.webp',yard:'assets/worlds/tren-patio.webp',workshop:'assets/worlds/tren-taller.webp',land:'assets/worlds/tren-paisaje.webp',
+    hall:'assets/worlds/tren-vestibulo.webp',platform:'assets/worlds/tren-anden.webp',terminal:'assets/worlds/tren-terminal.webp',yard:'assets/worlds/tren-patio.webp',siding:'assets/worlds/tren-apartadero.webp',workshop:'assets/worlds/tren-taller.webp',land:'assets/worlds/tren-paisaje.webp',
     coach0:'assets/sprites/tren-pasajeros.webp',coach1:'assets/sprites/tren-restaurante.webp',coach2:'assets/sprites/tren-carga.webp',coach3:'assets/sprites/tren-correo.webp',parts:'assets/sprites/tren-piezas.webp',side:'assets/sprites/tren-fachada.webp',doors:'assets/sprites/tren-puertas.webp',ends:'assets/sprites/tren-extremo.webp',canvas:'assets/sprites/tren-lona.webp',track:'assets/sprites/tren-via.webp',
     access:'assets/sprites/tren-accesos.webp',front:'assets/sprites/tren-frente.webp',furniture:'assets/sprites/tren-mobiliario.webp',vehicles:'assets/sprites/tren-vehiculos.webp',things:'assets/sprites/tren-objetos.webp',flames:'assets/sprites/fuga-llamas-8.webp',prize:'assets/sprites/armas-premio.webp',
     objects:'assets/sprites/quimera-objetos.webp',fixtures:'assets/sprites/quimera-mobiliario.webp',fauna:'assets/sprites/tren-fauna.webp',supplies:'assets/sprites/quimera-suministros.png',actions:'assets/sprites/quimera-acciones.webp',armed:'assets/sprites/quimera-armados-claves.webp',loot:'assets/sprites/quimera-armas-suelo.webp',
@@ -20,23 +20,23 @@
   // Recortes de tren-objetos.webp: x, y, ancho, alto.
   const items={wrench:[0,0,72,32],drum:[72,0,56,72],wheel:[128,0,80,80],gear:[208,0,56,56],anvil:[264,0,72,52],piston:[336,0,40,64],toolbox:[376,0,64,52],case:[0,80,56,44],hook:[56,80,40,52],axle:[96,80,190,206]};
   // Estaciones: principio en el mundo, ancho e imagen. Las juntas se tapan con un pilar de sillería.
-  const START=[['hall',0,2050],['platform',2050,960],['more',3010,960]],END=[['terminal',T.to,1250],['yard',9060,1180],['workshop',10240,1180]];
-  const piers=[[0,1.1],[2050,1.16],[9060,1.16],[10240,1.2]];
+  const START=[['hall',0,2050],['platform',2050,960],['more',3010,960]],END=[['terminal',T.to,1250],['yard',9060,1180],['siding',10240,2360],['workshop',12600,1180]];
+  const piers=[[0,1.1],[2050,1.16],[9060,1.16],[10240,1.16],[12600,1.2]];
   // Luz de cada zona y farolas pintadas: mundo, altura, radio, tono y fuerza.
-  const moods=[[1000,[206,196,214]],[1980,[206,196,214]],[2120,[186,198,206]],[2960,[186,198,206]],[3120,[206,190,176]],[4130,[206,190,176]],[4290,[214,190,172]],[5330,[214,190,172]],[5500,[196,176,176]],[6530,[202,180,174]],[6700,[196,172,162]],[7740,[196,176,166]],[7900,[212,198,186]],[8980,[212,198,186]],[9140,[190,166,188]],[10160,[196,170,186]],[10330,[192,172,178]],[11390,[192,172,178]]];
+  const moods=[[1000,[206,196,214]],[1980,[206,196,214]],[2120,[186,198,206]],[2960,[186,198,206]],[3120,[206,190,176]],[4130,[206,190,176]],[4290,[214,190,172]],[5330,[214,190,172]],[5500,[196,176,176]],[6530,[202,180,174]],[6700,[196,172,162]],[7740,[196,176,166]],[7900,[212,198,186]],[8980,[212,198,186]],[9140,[190,166,188]],[10160,[196,170,186]],[10340,[206,178,178]],[12500,[206,178,178]],[12690,[192,172,178]],[13750,[192,172,178]]];
   const lamps=[...[1184,1339,1494].map(x=>[x,190,150,1,.4]),...[0,1,2,3,4].map(i=>[2146+i*192,120,150,3,.34]),...[244,560,726,1072].map(x=>[T.from+x,110,150,1,.42]),...[108,276,452,580,708,876,1044].map(x=>[T.from+1200+x,106,140,1,.36]),
-    ...[237,808,1053].map(x=>[9060+x,72,190,4,.5]),...[112,330,660,984].map(x=>[10240+x,120,190,1,.46]),[10240+936,232,170,4,.5]];
+    ...[237,808,1053].map(x=>[9060+x,72,190,4,.5]),...[112,330,660,984].map(x=>[12600+x,120,190,1,.46]),[12600+936,232,170,4,.5],...[26,1150,1868].map(x=>[10240+x,60,230,1,.4])];
   const frontRect=[[0,0,150,460],[152,0,150,300],[304,0,380,170],[686,0,420,170],[0,462,380,200],[382,172,130,490],[514,172,110,420],[626,172,380,190]];
-  const front=[[620,2],[1130,0],[1560,1],[1900,2],[2300,1],[3180,3],[3960,3],[6760,7],[7480,7],[8060,2],[8900,0],[9360,5],[9960,4],[10470,6],[11240,6]];
-  const CHEST={x:10915,y:318};
-  const theme={shift,paths,front,frontRect,hung:[1,6],tall:[0,5],legend:'LEYENDA DEL RIEL',wet:()=>false,skinOf:x=>x<T.from?0:x<10240?1:2,
+  const front=[[620,2],[1130,0],[1560,1],[1900,2],[2300,1],[3180,3],[3960,3],[6760,7],[7480,7],[8060,2],[8900,0],[9360,5],[9960,4],[10980,5],[11700,4],[12330,7],[12830,6],[13600,6]];
+  const CHEST={x:13275,y:318};
+  const theme={shift,paths,front,frontRect,hung:[1,6],tall:[0,5],legend:'LEYENDA DEL RIEL',wet:()=>false,skinOf:x=>x<T.from?0:x<12600?1:2,
     labels:{batter:'MOZO DE CUERDA',foreman:'JEFE DE ANDÉN',rifle:'VIGILANTE',knife:'CARTERISTA',warden:'GUARDIÁN',jet:'AEROSOLDADO',robot:'AUTÓMATA',gunner:'ARTILLERO DEL CONVOY',inspector:'EL REVISOR',porter:'ESTIBADOR 6',engineer:'HOLLÍN, EL MAQUINISTA'},
     brutes:{porter:{fall:'porterFall',steps:'steps_porter',wind:['guard',6,1],hit:['throw',1,16]}},uses:{trolley:'PATADA · LÁNZALO RODANDO',brake:'GOLPÉALO · FRENA EL TREN',generator:'RÓMPELO · DESCARGA ALREDEDOR'},
     stance:{inspector:74,porter:73,engineer:76},acts:{inspector:{pounce:'cross',jab:'cross',win:'guard',kick:'cross'}},portraits:{inspector:[31,14,43,43],porter:[31,14,43,43],engineer:[33,112,46,46]},scene};
   // Viajeros del reparto civil (civiles-huyendo-v2.png mira a la izquierda).
   function civil(c,art,r,x,y){const m=.36*(r.y-80)/286,row=[0,2,3][Math.round(r.x+(r.id||0))%3|0]??0;c.fillStyle='rgba(5,6,14,.5)';c.beginPath();c.ellipse(x,y,46*m,11*m,0,0,7);c.fill();c.save();c.translate(Math.round(x),y);c.scale(-r.dir,1);c.drawImage(art.civil,(Math.floor(r.t*11)%6)*256+2,(r.look??(r.look=row))*256,252,254,-126*m,-246*m,252*m,254*m);c.restore();}
   const Life=root.ArcadeQuimeraLife.build(Q,{wet:()=>false,runner:civil,fleeing:[0,2,4,14,16],tankTone:4,
-    birds:[230,262,560,980,1012,1040,1520,1780,1812,2300,2620,2650,8120,8150,8420,8700,8940,9240,9560,9592,9980],rats:[2240,2520,2840,5560,6100,9180,9640,10060,10420,10900],
+    birds:[230,262,560,980,1012,1040,1520,1780,1812,2300,2620,2650,8120,8150,8420,8700,8940,9240,9560,9592,9980,10420,10452,10900,11330,11360,11980,12240],rats:[2240,2520,2840,5560,6100,9180,9640,10060,10700,11560,12100,12780,13260],
     calm:{kiosk:true},spills:{boiler:['#5a3a34','#f0b078',86,22],table:['#6a2634','#e0a0a8',34,9]},
     cells:{brake:[0,0,72,112,36,102,'brake'],trolley:[0,0,150,122,75,110,'furniture'],bench:[450,0,150,84,75,72,'furniture'],kiosk:[0,122,260,196,130,178,'furniture'],panel:[0,318,112,146,56,134,'furniture'],table:[336,318,140,96,70,84,'furniture'],cage:[0,464,126,136,63,124,'furniture'],rack:[378,464,152,156,76,144,'furniture'],boiler:[0,620,140,168,70,156,'furniture']},
     debris:{brake:['#ba2e2c','#cea04e','#3a3844'],trolley:['#8e5834','#4c6070','#cbb58c'],bench:['#a4663c','#7a4a2c','#46605a'],kiosk:['#f0e4cc','#c83c34','#2c5c50'],panel:['#7c8884','#e0b03e','#4a4450'],table:['#ece2ce','#8c5234','#cfe0e8'],cage:['#ece2ca','#b29c74','#8c929e'],rack:['#926842','#5c7686','#c0c4d0'],boiler:['#7c5c54','#d6a452','#4a3c40']},

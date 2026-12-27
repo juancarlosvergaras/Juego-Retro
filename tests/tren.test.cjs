@@ -31,7 +31,7 @@ function run(from,{cap=60*20,god=false}={}){
 }
 
 test('El tren reutiliza el combate de Quimera sin alterarlo',()=>{
-  assert.equal(Q.waves.length,18);assert.equal(T.waves.length,20);assert.equal(T.zones.length,10);
+  assert.equal(Q.waves.length,18);assert.equal(T.waves.length,24);assert.equal(T.zones.length,12);
   assert.notEqual(T.update,Q.update);assert.equal(T.moves,T.moves);assert.ok(!Q.foes.engineer&&T.foes.engineer.boss);
   assert.deepEqual(Object.keys(Q.create()).filter(k=>['ride','jolt','props'].includes(k)),[],'Quimera no carga el viaje');
   for(let i=1;i<T.waves.length;i++)assert.ok(T.waves[i].x-T.waves[i-1].x>=350,'encuentro '+i);
@@ -67,7 +67,7 @@ test('La llegada frena sin saltos y se baja por la puerta del furgón cuando se 
   assert.deepEqual(phases,['cruise','braking','docked','arrived','alight','landing','open']);assert.ok(s.player.x>T.TRAIN.to);
 });
 test('Reanudar en cada puesto deja el viaje en su sitio',()=>{
-  for(const [wave,phase,place]of [[0,'waiting','start'],[6,'closing','train'],[8,'cruise','train'],[12,'cruise','train'],[14,'open','end'],[18,'open','end']]){const s=at(wave);assert.equal(s.ride.phase,phase,'puesto '+wave);assert.equal(T.place(s),place);assert.equal(T.checkpoint(s).checkpoint,wave);}
+  for(const [wave,phase,place]of [[0,'waiting','start'],[6,'closing','train'],[8,'cruise','train'],[12,'cruise','train'],[14,'open','end'],[18,'open','end'],[22,'open','end']]){const s=at(wave);assert.equal(s.ride.phase,phase,'puesto '+wave);assert.equal(T.place(s),place);assert.equal(T.checkpoint(s).checkpoint,wave);}
 });
 test('El frenazo avisa, arrastra a quien no se cubre y tira equipaje',()=>{
   const go=guard=>{const s=at(6);s.wave=7;s.god=true;Object.assign(s.ride,{phase:'cruise',v:600,d:3000});s.player.x=T.waves[7].x;s.player.y=366;const seen=[];s.locked=false;
@@ -81,7 +81,7 @@ test('La locomotora de maniobras avisa, va por sus vías y no se puede derribar'
   assert.equal(loco.kind,'loco');assert.ok(warned>1.4);assert.ok(T.riders.loco.lanes.includes(loco.y));
   s.player.immune=0;s.player.y=loco.y;s.player.z=60;loco.x=s.player.x;T.strike(s,{...s.enemies[0]},0);T.update(s,{attack:'kick'},DT);assert.ok(!loco.wreck);
 });
-const duel=(phase=1)=>{const s=at(18);s.wave=19;s.supplies=[];s.fixtures=[];s.barrels=[];s.player.x=T.waves[19].x;step(s,200,{guard:true});const n=s.enemies.find(T.isEngineer);assert.ok(n&&!n.entry);n.tech=null;n.turn=0;n.cool=0;s.props=[];s.slicks=[];s.player.hp=100;s.player.stun=0;if(phase===2){n.phase=2;n.called=true;}return{s,n};};
+const duel=(phase=1)=>{const s=at(22);s.wave=23;s.supplies=[];s.fixtures=[];s.barrels=[];s.player.x=T.waves[23].x;step(s,200,{guard:true});const n=s.enemies.find(T.isEngineer);assert.ok(n&&!n.entry);n.tech=null;n.turn=0;n.cool=0;s.props=[];s.slicks=[];s.player.hp=100;s.player.stun=0;if(phase===2){n.phase=2;n.called=true;}return{s,n};};
 test('El maquinista tiene cinco ataques distintos y los usa todos en cada mitad',()=>{
   assert.equal(Object.keys(T.level.techniques).length,5);
   for(const phase of [1,2]){const {s,n}=duel(phase);s.god=true;s.player.respawnProtection=99;const seen=new Set();for(let i=0;i<60*120;i++){T.update(s,{},DT);if(n.tech)seen.add(n.tech.kind);}
@@ -101,7 +101,7 @@ test('Devolver la rueda aturde al maquinista y le hace más daño',()=>{
   assert.ok(seen.includes('parry')&&seen.includes('dazed'));assert.ok(hp-n.hp>=30);assert.equal(s.player.hp,100);
 });
 test('Un recorrido automático va de la estación al taller y termina la pelea',()=>{
-  const {s,log}=run(0,{god:true});assert.equal(s.mode,'won','encuentro '+s.wave);assert.equal(s.clears,20);
+  const {s,log}=run(0,{god:true});assert.equal(s.mode,'won','encuentro '+s.wave);assert.equal(s.clears,24);
   for(const e of ['doors','whistle','jolt','brakes','stopped','phase','loco','cart'])assert.ok(log.events.has(e),e);
   assert.ok(s.age>200&&s.age<900,'dura '+Math.round(s.age)+' s');
   if(process.env.TREN)console.log('dur',Math.round(s.age),'golpes',log.hurt,JSON.stringify(log.waves));
@@ -110,7 +110,7 @@ test('La entrada acaba donde empieza el juego y el final arranca donde acabó la
   globalThis.ArcadeTren=T;const Stage=require('../tren-stage')&&globalThis.ArcadeTrenStage||require('../tren-stage'),last=Stage.intro(Stage.INTRO),start=T.create();
   assert.ok(Math.abs(last.cam-start.cam)<1);assert.ok(Math.abs(last.hero.x-start.player.x)<1&&Math.abs(last.hero.y-start.player.y)<1);assert.ok(Math.abs(last.zoom-Stage.PLAY)<.001);
   let before=Stage.intro(0);for(let t=DT;t<Stage.INTRO;t+=DT){const now=Stage.intro(t);assert.ok(Math.abs(now.cam-before.cam)<13,'cámara en '+t+': '+(now.cam-before.cam));assert.ok(Math.abs(now.zoom-before.zoom)<.03,'zoom en '+t);before=now;}
-  for(const x of [10560,10930,11250]){const from={x,y:380,cam:T.maxCam},cues=Stage.cues(from);let old=Stage.ending(0,from);assert.ok(Math.abs(old.cam-from.cam)<1);assert.ok(Math.abs(old.zoom-Stage.PLAY)<.001);
+  for(const x of [12920,13290,13610]){const from={x,y:380,cam:T.maxCam},cues=Stage.cues(from);let old=Stage.ending(0,from);assert.ok(Math.abs(old.cam-from.cam)<1);assert.ok(Math.abs(old.zoom-Stage.PLAY)<.001);
     for(let t=DT;t<cues.end;t+=DT){const now=Stage.ending(t,from);assert.ok(Math.abs(now.cam-old.cam)<14,'cámara final en '+t);assert.ok(Math.abs(now.zoom-old.zoom)<.03,'zoom final en '+t);old=now;}}
 });
 test('La página carga las piezas en orden, el mapa la abre tras Nueva York y ganar entrega el arsenal',()=>{
@@ -119,4 +119,12 @@ test('La página carga las piezas en orden, el mapa la abre tras Nueva York y ga
   assert.ok(at('quimera-life.js')<at('quimera-renderer.js')&&at('quimera-renderer.js')<at('tren-renderer.js'));assert.doesNotMatch(html,/quimera-stage|quimera-story/);
   const Campaign=require('../campaign');assert.equal(Campaign.available('tren',8,[1,2,3,5,6],true),false);assert.equal(Campaign.available('tren',9,[8],true),true);assert.equal(Campaign.available('tren',9,[8],false),false,'aquí pelea el luchador');
   assert.match(fs.readFileSync('tren-level.js','utf8'),/profile\.arsenalUnlocked=true/);
+});
+test('el patio de trenes queda entre el patio de vías y el taller, con cuatro encuentros propios',()=>{
+  const fs=require('node:fs'),code=fs.readFileSync('tren-renderer.js','utf8'),Stage=require('../tren-stage');
+  assert.match(code,/\['yard',9060,1180\],\['siding',10240,2360\],\['workshop',12600,1180\]/);
+  for(const f of ['assets/worlds/tren-apartadero.webp','assets/sprites/build-tren-patio-largo.py'])assert.ok(fs.existsSync(f),f);
+  assert.equal(T.waves.filter(w=>w.x>10240&&w.x<12600).length,4);assert.equal(T.zones[9],'Patio de trenes');assert.equal(T.zones[11],'Taller del Expreso');
+  // El final ocurre dentro del taller, con la caja y el tren sobre su suelo.
+  for(const x of [Stage.CHEST.x,Stage.STAND.x])assert.ok(x>12600&&x<T.worldEnd);
 });

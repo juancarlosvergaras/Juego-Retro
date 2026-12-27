@@ -35,7 +35,7 @@ test('el carro de equipajes sale rodando de una patada y arrolla',()=>{
  T.update(s,{attack:'kick'},DT);const log=run(s,110);assert.ok(log.includes('roll'));assert.ok(n.hp<hp);assert.equal(s.known.trolley,true);
 });
 test('Hollín enseña sus cinco ataques en orden y después los baraja',()=>{
- const {s,n,p}=arena('engineer',19,200);n.cool=0;s.god=true;const seen=[];let last=null;
+ const {s,n,p}=arena('engineer',23,200);n.cool=0;s.god=true;const seen=[];let last=null;
  for(let i=0;i<120*150&&seen.length<15;i++){n.hp=n.maxHp;n.phase=undefined;s.props=[];s.slicks=[];p.x=n.x-150<s.arenaLeft+40?n.x+150:n.x-150;p.y=n.y;p.stun=0;T.update(s,{},DT);if(n.tech&&n.tech!==last){last=n.tech;seen.push(n.tech.kind);}}
  assert.deepEqual(seen.slice(0,5),T.patterns[0]);assert.equal(seen.length,15);assert.notDeepEqual(seen.slice(5,10),T.patterns[0]);
  assert.deepEqual([...new Set(seen.slice(5,10))].sort(),[...T.patterns[0]].sort());for(let i=1;i<15;i++)assert.notEqual(seen[i],seen[i-1]);

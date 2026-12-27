@@ -32,17 +32,19 @@
     {id:'towerCap',who:cap,text:'Entonces que oiga esto: ya voy.',when:s=>s.wave>=14&&phase(s,'open'),after:'tower',until:s=>s.wave>17},
     {id:'porter',who:nadia,text:'Ese autómata mueve vagones él solo. No sabe esquivar, Cap. Espera al silbato y déjalo encima de los raíles.',when:s=>s.enemies.some(n=>n.kind==='porter'&&!n.entry),urgent:true,until:s=>s.wave>16},
     {id:'loco',who:vega,text:'¡Locomotora de maniobras! No se sale de sus raíles y no frena por nadie. Déjale delante a los suyos.',when:s=>s.wave>=16&&s.bikes.length>0,urgent:true,until:s=>s.wave>17},
-    {id:'shop',who:hollin,text:'Límpiate los pies. Aquí entran los que ya no funcionan.',when:s=>s.wave===18,until:s=>s.wave>18},
-    {id:'shopCap',who:cap,text:'Vengo por ella. Y por mi silueta.',when:s=>s.wave===18,after:'shop',until:s=>s.wave>19},
-    {id:'boss',who:nadia,text:'¡Tira lo que encuentra! Si cruza un brazo, viene la llave: cúbrete justo a tiempo y se la devuelves.',when:s=>on(s,19),urgent:true},
-    {id:'bossWheel',who:nadia,text:'La rueda, por encima de un salto. El gancho, desde lejos. Y si tira de la cadena, mira al techo.',when:s=>on(s,19),after:'boss'},
+    {id:'siding',who:nadia,text:'Ese es el patio de trenes. Los vagones llevan años parados, pero alguien duerme encima. Mira a los techos.',when:s=>s.wave===18,urgent:true,until:s=>s.wave>19},
+    {id:'sidingHollin',who:hollin,text:'Cada vagón de ahí fuera me lo trajeron roto. Tú vas a ser el siguiente de la fila.',when:s=>s.wave===20,until:s=>s.wave>21},
+    {id:'shop',who:hollin,text:'Límpiate los pies. Aquí entran los que ya no funcionan.',when:s=>s.wave===22,until:s=>s.wave>22},
+    {id:'shopCap',who:cap,text:'Vengo por ella. Y por mi silueta.',when:s=>s.wave===22,after:'shop',until:s=>s.wave>23},
+    {id:'boss',who:nadia,text:'¡Tira lo que encuentra! Si cruza un brazo, viene la llave: cúbrete justo a tiempo y se la devuelves.',when:s=>on(s,23),urgent:true},
+    {id:'bossWheel',who:nadia,text:'La rueda, por encima de un salto. El gancho, desde lejos. Y si tira de la cadena, mira al techo.',when:s=>on(s,23),after:'boss'},
     {id:'rage',who:boss,text:'¡Eso no tenía arreglo! ¡Tú tampoco!',when:s=>s.enemies.some(n=>n.kind==='engineer'&&n.phase===2),urgent:true},
     {id:'rageEnd',who:nadia,text:'Se ha soltado del todo. Apártate del aceite ardiendo y no le des respiro cuando se quede mareado.',when:s=>s.enemies.some(n=>n.kind==='engineer'&&n.phase===2),after:'rage'}
   ];
   function mount(host){
     root.ArcadeStorySprites?.load?.('nadia');
     return root.ArcadeMissionOneStory.mount(host,{briefing,beats,scenes:'tren',eyebrow:'ESPECIAL 03 · EXPRESO 13',startLabel:'Entrar en la estación',
-      ambient:/^(start|startCap|startEnd|moving|cargo|cargoCap|cargoEnd|open|mail|tower|towerCap|shop|shopCap)$/,series:/^(cargo|start)/});
+      ambient:/^(start|startCap|startEnd|sidingHollin|moving|cargo|cargoCap|cargoEnd|open|mail|tower|towerCap|shop|shopCap)$/,series:/^(cargo|start)/});
   }
   const api={briefing,beats,mount};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeTrenStory=api;

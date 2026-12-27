@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T163058Z
+
+La misión 10 alarga su tramo 2D con cargueros, un puerto gigante y la Duquesa de Hierro, y el Cénit crece y pierde torretas por fases. Pasaron las 1.493 pruebas y se verificaron los 750 archivos públicos. [Cambios y verificación](releases/20261227T163058Z.md).
+
 ## Publicado en Mac mini · 20261227T160535Z
 
 La nave de la misión 10 vuelve a mirar al frente, se apunta mejor con teclado y los enemigos ya no se ponen encima de la nave en la vista 3D. Pasaron las 1.485 pruebas y se verificaron los 742 archivos públicos. [Cambios y verificación](releases/20261227T160535Z.md).

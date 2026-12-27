@@ -16,7 +16,7 @@
   ].map(([id,label,icon])=>({id,label,icon}));
   const table=[
     // id, etiqueta, original, mínimo, máximo, paso, unidad
-    ['player.health','Vida inicial',6,1,30,1,'puntos'],
+    ['player.life','Vida inicial',100,10,500,5,'puntos'],
     ['player.walk','Velocidad al caminar',145,60,320,5,'px/s'],
     ['player.run','Velocidad al correr',220,100,460,5,'px/s'],
     ['player.crouch','Velocidad agachado',65,20,160,5,'px/s'],

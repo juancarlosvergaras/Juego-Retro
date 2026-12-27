@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
   const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
   const ARENA={x:24,y:-140,w:681,ladderX:160,bottom:235};
@@ -40,8 +40,8 @@
     if(b.phase==='track'){b.marker=groundTarget(p,platforms);if(b.age>=1.1){b.phase='lock';b.age=0;}return;}
     if(b.phase==='lock'){if(b.age>=.75){b.phase='slam';b.age=0;b.x=b.marker.x;b.slamStart=Math.min(b.marker.y-650,b.y);b.slamHit=false;}return;}
     if(b.phase==='slam'){const t=Math.min(1,b.age/.45);const previousY=b.y;b.y=b.slamStart+(b.marker.y-b.slamStart)*t*t;
-      if(!b.slamHit&&Math.abs(p.x-b.x)<52&&b.y>=p.y-(p.h||46)&&previousY<=p.y){hurt(e,p,b.x,false,2);b.slamHit=true;}
-      if(t===1){b.y=b.marker.y;b.marker=null;b.phase='impact';b.age=0;e.explosions.push({x:b.x,y:b.y-3,radius:100,life:.65});if(!b.slamHit&&Math.abs(p.x-b.x)<100&&p.y>b.y-105&&p.y<b.y+25)hurt(e,p,b.x,false,2);}return;}
+      if(!b.slamHit&&Math.abs(p.x-b.x)<52&&b.y>=p.y-(p.h||46)&&previousY<=p.y){hurt(e,p,b.x,false,Dano.foe.wolfSlam);b.slamHit=true;}
+      if(t===1){b.y=b.marker.y;b.marker=null;b.phase='impact';b.age=0;e.explosions.push({x:b.x,y:b.y-3,radius:100,life:.65});if(!b.slamHit&&Math.abs(p.x-b.x)<100&&p.y>b.y-105&&p.y<b.y+25)hurt(e,p,b.x,false,Dano.foe.wolfSlam);}return;}
     if(b.phase==='impact'){if(b.age>=1.1){b.phase='chase';b.age=0;b.leapWait=3.6;}return;}
     const floor=platforms.find(s=>Math.abs(s.y-b.y)<2&&b.x>=s.x&&b.x<=s.x+s.w),west=(floor?floor.x:ARENA.x)+52,east=(floor?floor.x+floor.w:ARENA.x+ARENA.w)-52;
     // Embestida de punta a punta: se va a un extremo, se agacha para avisar y cruza la azotea. Solo se esquiva saltándola.
@@ -49,7 +49,7 @@
     if(b.phase==='dashWarn'){if(b.age>=(b.dashes?DASH.warn*.7:DASH.warn)){b.phase='dash';b.age=0;b.landed=false;}return;}
     if(b.phase==='dash'){
       b.x+=b.facing*Math.min(DASH.speed*tune('bosses.speed',1)*dt,Math.abs(b.dashTo-b.x));
-      if(!b.landed&&Math.abs(p.x-b.x)<DASH.reach+(p.w||24)/2-6&&p.y>b.y-DASH.height&&p.y-(p.h||46)<b.y){hurt(e,p,b.x,false,2);b.landed=true;}
+      if(!b.landed&&Math.abs(p.x-b.x)<DASH.reach+(p.w||24)/2-6&&p.y>b.y-DASH.height&&p.y-(p.h||46)<b.y){hurt(e,p,b.x,false,Dano.foe.wolfDash);b.landed=true;}
       if(Math.abs(b.dashTo-b.x)<2){
         // Con menos de media vida vuelve por el mismo camino.
         if(b.hp<b.maxHp/2&&!b.dashes){b.dashes=1;b.phase='dashWarn';b.age=0;b.facing=-b.facing;b.dashTo=b.facing>0?east:west;}
@@ -63,7 +63,7 @@
     const dx=p.x-b.x;b.facing=dx<0?-1:1;
     if(b.phase==='chase'){if(Math.abs(dx)>95){const support=platforms.find(s=>Math.abs(s.y-b.y)<2&&b.x>=s.x&&b.x<=s.x+s.w);b.x=Math.max(support?support.x+35:110,Math.min(support?support.x+support.w-35:620,b.x+b.facing*138*tune('bosses.speed',1)*dt));}else if(Math.abs(p.y-b.y)<100){b.phase='zWindup';b.age=0;b.landed=false;}}
     else if(b.phase==='zWindup'&&b.age>=.42){b.phase='zClaw';b.age=0;}
-    else if(b.phase==='zClaw'){if(!b.landed&&b.age>=.12&&b.age<.4&&dx*b.facing>=-15&&Math.abs(dx)<145&&Math.abs(p.y-b.y)<105){hurt(e,p,b.x,false,2);b.landed=true;}if(b.age>=.5){b.phase='zRecover';b.age=0;}}
+    else if(b.phase==='zClaw'){if(!b.landed&&b.age>=.12&&b.age<.4&&dx*b.facing>=-15&&Math.abs(dx)<145&&Math.abs(p.y-b.y)<105){hurt(e,p,b.x,false,Dano.foe.wolfClaw);b.landed=true;}if(b.age>=.5){b.phase='zRecover';b.age=0;}}
     else if(b.phase==='zRecover'&&b.age>=.45){b.phase='chase';b.age=0;}
   }
   function melee(b,p,range,amount){if(b&&Math.abs(b.y-p.y)<70&&Math.abs(b.x-p.x)<range+20&&(b.x-p.x)*p.facing>=-10)damage(b,amount);}
@@ -89,8 +89,8 @@
     b.recoil=Math.max(0,b.recoil-dt);b.missileWait-=dt;
     for(const m of b.missiles){
       m.t+=dt;
-      const pos=missilePosition(m);if(m.t>.7&&!m.hit&&Math.abs(pos.x-p.x)<22&&pos.y>p.y-(p.h||46)&&pos.y<p.y+8){m.hit=true;hurt(e,p,pos.x);e.explosions.push({x:pos.x,y:pos.y,radius:48,life:.55});}
-      if(m.t>=2.1&&!m.hit){m.hit=true;e.explosions.push({x:m.targetX,y:(m.targetY??ARENA.y)-4,radius:48,life:.55});if(Math.abs(p.x-m.targetX)<48&&p.y>(m.targetY??ARENA.y)-65&&p.y<(m.targetY??ARENA.y)+25)hurt(e,p,m.targetX);}
+      const pos=missilePosition(m);if(m.t>.7&&!m.hit&&Math.abs(pos.x-p.x)<22&&pos.y>p.y-(p.h||46)&&pos.y<p.y+8){m.hit=true;hurt(e,p,pos.x,false,Dano.foe.blackMissile);e.explosions.push({x:pos.x,y:pos.y,radius:48,life:.55});}
+      if(m.t>=2.1&&!m.hit){m.hit=true;e.explosions.push({x:m.targetX,y:(m.targetY??ARENA.y)-4,radius:48,life:.55});if(Math.abs(p.x-m.targetX)<48&&p.y>(m.targetY??ARENA.y)-65&&p.y<(m.targetY??ARENA.y)+25)hurt(e,p,m.targetX,false,Dano.foe.blackMissile);}
     }
     b.missiles=b.missiles.filter(m=>!m.hit);
     if(b.frozen>0){b.frozen=Math.max(0,b.frozen-dt);b.age=Math.max(0,b.age-dt);return;}
@@ -112,7 +112,7 @@
     }else if(b.phase==='windup'&&b.age>=.48){b.phase='attack';b.age=0;}
     else if(b.phase==='attack'){
       const reach=b.kind==='kick'?112:95;
-      if(!b.landed&&b.age>=.07&&b.age<.23&&dx*b.facing>=-12&&Math.abs(dx)<reach&&p.y>b.y-55&&p.y<b.y+25){hurt(e,p,b.x);b.landed=true;}
+      if(!b.landed&&b.age>=.07&&b.age<.23&&dx*b.facing>=-12&&Math.abs(dx)<reach&&p.y>b.y-55&&p.y<b.y+25){hurt(e,p,b.x,false,b.kind==='kick'?Dano.foe.blackKick:Dano.foe.blackClaw);b.landed=true;}
       if(b.age>=.28){b.phase='recover';b.age=0;}
     }else if(b.phase==='recover'&&b.age>=.72){b.phase='chase';b.age=0;}
   }

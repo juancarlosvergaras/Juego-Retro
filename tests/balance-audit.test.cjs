@@ -66,9 +66,9 @@ test('mission-combat.js: la granada propia hiere igual en todas las dificultades
   const [,make]=engines()[1];
   for(const level of D.levels){
     const own=make();own.e.combatDamage=level.damage;own.e.bullets=[{x:own.p.x,y:own.p.y-20,vx:0,vy:0,gravity:0,life:.01,slot:9,damage:4,enemy:false}];own.tick({}, .02);
-    assert.equal(own.e.hp,8-2,level.name+': granada propia a quemarropa');
+    assert.equal(own.e.hp,75,level.name+': granada propia a quemarropa');
     const hostile=make();hostile.e.combatDamage=level.damage;hostile.e.bullets=[{x:hostile.p.x,y:hostile.p.y-25,vx:0,vy:0,life:1,enemy:true}];hostile.tick();
-    assert.equal(hostile.e.hp,8-level.damage,level.name+': bala enemiga');
+    assert.equal(hostile.e.hp,100-10*level.damage,level.name+': bala enemiga');
   }
 });
 test('hurtPlayer solo deja de escalar cuando se le pide',()=>{
@@ -77,23 +77,23 @@ test('hurtPlayer solo deja de escalar cuando se le pide',()=>{
   E.hurtPlayer(e,p,0,false,1);assert.equal(e.hp,E.START_HP-3);
 });
 
-test('el soldado empieza con un punto más de vida y la tienda parte de la misma cifra',()=>{
-  assert.equal(E.START_HP,6);assert.equal(U.START_HP,E.START_HP);
-  const e=E.createEncounter(),p=P.createPlayer();assert.equal(e.hp,6);assert.equal(e.maxHp,6);
-  U.apply(U.fresh(),p,e,true);assert.equal(e.maxHp,6);
-  E.transformWolf(e,p);assert.equal(e.maxHp,U.WOLF_HP,'la vida tras vencer al Capataz no cambia');
+test('el soldado empieza con cien de vida y la tienda parte de la misma cifra',()=>{
+  assert.equal(E.START_HP,100);assert.equal(U.START_HP,E.START_HP);
+  const e=E.createEncounter(),p=P.createPlayer();assert.equal(e.hp,100);assert.equal(e.maxHp,100);
+  U.apply(U.fresh(),p,e,true);assert.equal(e.maxHp,100);
+  E.transformWolf(e,p);assert.equal(e.maxHp,100,'el lobo parte de la misma vida');
 });
-test('un botiquín rojo devuelve lo que quita un golpe en cada dificultad',()=>{
-  assert.deepEqual(D.levels.map(l=>M.redHeal({combatDamage:l.damage})),[1,1,2,2]);
+test('un botiquín rojo cura más cuanto más duelen los golpes',()=>{
+  assert.deepEqual(D.levels.map(l=>M.redHeal({combatDamage:l.damage})),[20,20,30,40]);
   for(const level of D.levels){
-    const e={hp:1,maxHp:6,combatDamage:level.damage,dead:false},kit={id:0,type:'red',x:100,y:100,taken:false};
+    const e={hp:1,maxHp:100,combatDamage:level.damage,dead:false},kit={id:0,type:'red',x:100,y:100,taken:false};
     const healed=M.collect(e,{x:100,y:100},[kit]);
-    assert.equal(healed.amount,Math.ceil(level.damage),level.name);assert.ok(healed.amount>=level.damage,'compensa al menos un golpe');assert.equal(kit.taken,true);
+    assert.equal(healed.amount,M.redHeal(e),level.name);assert.ok(healed.amount>=10*level.damage,'compensa al menos un golpe');assert.equal(kit.taken,true);
     assert.deepEqual(Object.keys(kit).sort(),['id','taken','type','x','y'],'el botiquín guardado no cambia de forma');
   }
   // Nunca supera el máximo y el botiquín completo sigue llenando la vida.
-  const nearFull={hp:5,maxHp:6,combatDamage:2,dead:false};assert.equal(M.collect(nearFull,{x:0,y:0},[{type:'red',x:0,y:0}]).amount,1);assert.equal(nearFull.hp,6);
-  const full={hp:1,maxHp:6,combatDamage:2,dead:false};assert.equal(M.collect(full,{x:0,y:0},[{type:'full',x:0,y:0}]).full,true);assert.equal(full.hp,6);
+  const nearFull={hp:99,maxHp:100,combatDamage:2,dead:false};assert.equal(M.collect(nearFull,{x:0,y:0},[{type:'red',x:0,y:0}]).amount,1);assert.equal(nearFull.hp,100);
+  const full={hp:1,maxHp:100,combatDamage:2,dead:false};assert.equal(M.collect(full,{x:0,y:0},[{type:'full',x:0,y:0}]).full,true);assert.equal(full.hp,100);
 });
 
 // ---- Economía ----

@@ -24,7 +24,7 @@
     {id:'truck',who:VEGA,text:'¡Un blindado cierra la avenida! Sal de las marcas y salta cuando embista.',when:c=>c.truck,urgent:true,until:c=>c.truckDown||c.floor>=2},
     {id:'truckDown',who:LEY,text:'Llevamos una semana delante de esa cosa. La plaza es toda tuya, cazador.',when:c=>c.truckDown,after:'truck',until:up(2)},
     {id:'joined',who:LEY,text:'¡Vamos contigo, cazador! A ese hombre le debemos unas esposas desde hace años.',when:c=>c.allies>0,until:up(2)},
-    {id:'hurt',who:VEGA,text:'Estás sangrando. Hay botiquines en la acera: no pases de largo.',when:c=>c.hp<=3&&c.hp>0},
+    {id:'hurt',who:VEGA,text:'Estás sangrando. Hay botiquines en la acera: no pases de largo.',when:c=>c.hp<=35&&c.hp>0},
     {id:'offer',who:JEFE,text:'Cada lote que cazaste salió de mi bolsillo. Técnicamente, cazador, llevas años en mi nómina.',when:c=>c.floor===0&&c.x>3200,until:up(1)},
     {id:'offerCap',who:CAP,text:'Entonces vengo a cobrar lo atrasado.',when:c=>c.floor===0&&c.x>3200,after:'offer',until:up(1)},
     {id:'midtown',who:VEGA,text:'Midtown. La línea policial aguanta por ti. La plaza está al final de la avenida.',when:up(1),until:up(2)},

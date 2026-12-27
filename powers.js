@@ -1,5 +1,5 @@
 (function(root){
-'use strict';
+'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
 const N=typeof module!=='undefined'&&module.exports?require('./enemies.js'):root.ArcadeEnemies;
 const F=typeof module!=='undefined'&&module.exports?require('./final-boss.js'):root.ArcadeFinalBoss;
 const C=typeof module!=='undefined'&&module.exports?require('./progression.js'):root.ArcadeProgression;
@@ -25,7 +25,7 @@ function update(s,e,p,profile,pressed,dt,platforms=[],view={left:0,right:729,top
  p.cloak=Math.max(0,(p.cloak||0)-dt);
  animate(s,p,dt);
  for(const k in s.cooldowns)s.cooldowns[k]=Math.max(0,s.cooldowns[k]-dt);
- s.quiet=p.hurt>0?0:s.quiet+dt;if(p.regenLevel&&e.hp<e.maxHp&&s.quiet>=30-p.regenLevel*3){e.hp=Math.min(e.maxHp,e.hp+1);s.quiet=0;p.healGlow=.7;s.effects.push({kind:'heal',x:p.x,y:p.y-28,r:45,life:.8,duration:.8});}
+ s.quiet=p.hurt>0?0:s.quiet+dt;if(p.regenLevel&&e.hp<e.maxHp&&s.quiet>=30-p.regenLevel*3){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.small);s.quiet=0;p.healGlow=.7;s.effects.push({kind:'heal',x:p.x,y:p.y-28,r:45,life:.8,duration:.8});}
  const id=profile.equipped,c=C.catalog.find(c=>c.id===id);let message=null;
  if(pressed&&!p.burrow&&c&&profile.owned.includes(id)&&!s.cooldowns[id]&&!p.transform){
   const target=nearest(e,p.x,p.y-30);let used=true;
@@ -36,7 +36,7 @@ function update(s,e,p,profile,pressed,dt,platforms=[],view={left:0,right:729,top
   else if(id==='turret'){if(p.grounded){s.turrets=[{x:p.x,y:p.y-26,life:15,shot:0,angle:0,flash:0,age:0}];}else{used=false;message='Coloca la torreta sobre una plataforma.';}}
   else if(id==='wave')blast(s,e,p,p.x,p.y-25,130,4,'#ffd36b');
   else if(id==='cryo'){for(const n of targets(e))if(Math.hypot(n.x-p.x,n.y-p.y)<180)n.frozen=3;s.effects.push({x:p.x,y:p.y-30,r:180,life:.65,duration:.65,kind:'cryo',color:'#90eaff'});}
-  else if(id==='heal'){if(e.hp<e.maxHp){e.hp=Math.min(e.maxHp,e.hp+3);p.healGlow=.7;s.effects.push({kind:'heal',x:p.x,y:p.y-28,r:45,life:.8,duration:.8});}else{used=false;message='Ya tienes la vida completa.';}}
+  else if(id==='heal'){if(e.hp<e.maxHp){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);p.healGlow=.7;s.effects.push({kind:'heal',x:p.x,y:p.y-28,r:45,life:.8,duration:.8});}else{used=false;message='Ya tienes la vida completa.';}}
   else if(id==='orbital'){s.beams.push({x:p.x,y:p.y,r:145,age:0,hits:new Set()});message='¡SUPER RAYO ORBITAL!';}
   if(used)s.cooldowns[id]=c.cooldown*(p.powerRecharge||1);
  }

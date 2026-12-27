@@ -25,7 +25,7 @@
     {id:'voice',who:VOICE,text:'Mordido… Te oigo el pulso desde aquí abajo. Camina. Los demás ya han llegado.',when:c=>c.x>1500&&!c.inside},
     {id:'voiceAsk',who:CAP,text:'Vega, ¿has dicho algo?',when:c=>c.x>1500&&!c.inside,after:'voice'},
     {id:'voiceNo',who:VEGA,text:'No he abierto el canal, Cap. ¿A quién estás oyendo?',when:c=>c.x>1500&&!c.inside,after:'voiceAsk'},
-    {id:'hurt',who:VEGA,text:'Estás perdiendo sangre. Busca un botiquín rojo entre los escombros.',when:c=>c.hp<=3&&c.hp>0},
+    {id:'hurt',who:VEGA,text:'Estás perdiendo sangre. Busca un botiquín rojo entre los escombros.',when:c=>c.hp<=35&&c.hp>0},
     {id:'tank',who:VEGA,text:'¡Tanque de asedio cortando la avenida! Los explosivos le hacen daño de verdad; no te quedes delante del cañón.',when:c=>c.tankNear,urgent:true,until:c=>c.tankDown},
     {id:'tankDown',who:CAP,text:'Tanque fuera. Llevaba munición para un mes. No esperaban a un hombre: esperaban a un ejército.',when:c=>c.tankDown},
     {id:'giants',who:CAP,text:'Máquinas de guerra del tamaño de un edificio, apagadas en mitad de la calle. Mejor que sigan dormidas.',when:c=>c.x>4600&&!c.inside},

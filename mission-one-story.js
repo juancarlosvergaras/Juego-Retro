@@ -22,7 +22,7 @@
     {id:'start',who:VEGA,text:'Aquí Vega. Veinte pisos y una azotea donde recogerte. A las dos entro yo.',when:c=>c.arrived},
     {id:'workers',who:CAP,text:'Los obreros no huyen de mí. Lo que temen está más arriba.',when:c=>c.workersAlerted},
     {id:'militia',who:VEGA,text:'Eso es milicia: cobran por que nadie suba. Cúbrete.',when:c=>c.enemyAlert},
-    {id:'hurt',who:VEGA,text:'Te oigo respirar mal, Cap. Busca un botiquín rojo.',when:c=>c.hp<=2&&c.hp>0&&!c.won},
+    {id:'hurt',who:VEGA,text:'Te oigo respirar mal, Cap. Busca un botiquín rojo.',when:c=>c.hp<=30&&c.hp>0&&!c.won},
     {id:'floor5',who:SPEAKER,text:'Hay un hombre en el piso cinco. Que nadie le abra la puerta de arriba.',when:c=>c.floor>=5},
     {id:'floor10',who:VEGA,text:'Mitad del camino. Veo dos focos de calor. El contrato hablaba de uno.',when:c=>c.floor>=10},
     {id:'floor15',who:SPEAKER,text:'Yo también subí a cobrar, cazador. Baja mientras tengas manos.',when:c=>c.floor>=15},

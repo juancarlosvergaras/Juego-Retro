@@ -11,10 +11,10 @@ test('una ventaja se concede una vez, se guarda y se recupera',()=>{
  assert.ok(Secrets.grant(profile,'m1'));assert.ok(!Secrets.grant(profile,'m1'));assert.ok(!Secrets.grant(profile,'inventado'));
  Progression.save(profile,store);assert.deepEqual(Progression.load(store).secrets,['m1']);assert.deepEqual(Secrets.clean(['m1','m1','x',4]),['m1']);assert.deepEqual(Secrets.clean('m1'),[]);reset();
 });
-test('los cinco corazones suman cinco puntos de vida y curan lo que añaden',()=>{
+test('los cinco corazones suman cincuenta puntos de vida y curan lo que añaden',()=>{
  const profile=Progression.fresh(),p=body(),e=gear();Progression.apply(profile,p,e,true);const base=e.maxHp;e.hp=2;
  for(const s of Secrets.list.filter(s=>s.kind==='life')){Secrets.grant(profile,s.id);Progression.apply(profile,p,e);}
- assert.equal(e.maxHp,base+5);assert.equal(e.hp,7);reset();
+ assert.equal(e.maxHp,base+50);assert.equal(e.hp,52);reset();
 });
 test('munición, combustible, daño, poderes, puntos, protección y vidas mejoran de verdad',()=>{
  const profile=Progression.fresh(),p=body(),e=gear();Progression.apply(profile,p,e,true);const before={fuel:p.fuelMax,damage:p.damageBonus,power:p.powerRecharge,grace:Difficulty.get('normal').grace,lives:Progression.lifeInterval(profile),car:Progression.vehicle(profile).armor};

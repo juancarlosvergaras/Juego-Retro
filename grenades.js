@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const radius=85, windup=.46;
   // Side-view soldiers use the same bouncing projectile and platform collisions as the player.
   function hand(n){
@@ -23,7 +23,7 @@
     if(n.throwAge>=windup){
       const from=hand(n),t=.72+Math.abs(n.throwX-from.x)/900,gravity=500;
       bullets.push({...from,vx:(n.throwX-from.x)/t,vy:(n.throwY-4-from.y)/t-gravity*t/2,
-        gravity,life:3,age:0,enemy:true,slot:9,blastRadius:radius,damage:2});
+        gravity,life:3,age:0,enemy:true,slot:9,blastRadius:radius,damage:Dano.foe.grenade});
       n.throwAge=null;n.grenadeWait=5.4;n.shot=Math.max(.85,n.shot||0);
     }
     return true;

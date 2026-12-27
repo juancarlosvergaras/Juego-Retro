@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
   const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize.js'):root.ArcadeArsenalPrize;
   const Gold=typeof module!=='undefined'&&module.exports?require('./arsenal-key.js'):root.ArcadeGoldenKey;
@@ -10,7 +10,7 @@
   const Medkits=typeof module!=='undefined'&&module.exports?require('./medkits.js'):root.ArcadeMedkits;
   const Impact=typeof module!=='undefined'&&module.exports?require('./impact-effects.js'):root.ArcadeImpact;
   // Vida con la que empieza el soldado antes de vencer al Capataz (progression.js suma las mejoras).
-  const START_HP=6;
+  const START_HP=Dano.LIFE;
   function createEncounter({pickups}={}){return{medkits:Medkits.create(),finalBoss:Final.create(),finalWon:false,enemies:Enemies.create(),inventory:Arsenal.createInventory(),pickups:pickups??Arsenal.createPickups({owned:[1,3]}),boss:{x:550,y:235,hp:26,maxHp:26,t:0,shot:1.4,active:false},hp:START_HP,maxHp:START_HP,invincible:0,cooldown:0,flash:0,bullets:[],explosions:[],won:false,dead:false};}
   function chip(e,x,y,surface,power=1){
     e.debris??=[];const metal=surface.kind==='scaffold'||surface.kind==='ledge';
@@ -57,7 +57,7 @@
     const radius=b.blastRadius||Grenades.radius,y=b.armed?b.floorY:b.y;
     e.explosions.push(Impact.create(b.x,y,radius,'grenade'));
     const nearestY=Math.max(p.y-(p.h||46),Math.min(p.y,y));
-    if(Math.hypot(p.x-b.x,nearestY-y)<=radius)hurtPlayer(e,p,b.x,!!b.tankGrenade,b.damage||2);
+    if(Math.hypot(p.x-b.x,nearestY-y)<=radius)hurtPlayer(e,p,b.x,!!b.tankGrenade,b.damage||Dano.foe.grenade);
     Enemies.friendlyFire(e.enemies,b.x,y,radius);
   }
   // scaled=false: daño que el jugador se causa a sí mismo; la dificultad no lo multiplica.
@@ -66,10 +66,10 @@
     const h=!actor.kind&&actor.form==='soldier'&&actor.grounded&&actor.crouching?Math.min(standing,35):standing;
     return{x:actor.x-w/2,y:actor.y-h,w,h,thickness:h};
   }
-  function hurtPlayer(e,p,sourceX,projectile=false,amount=1,scaled=true){
+  function hurtPlayer(e,p,sourceX,projectile=false,amount=Dano.foe.touch,scaled=true){
     if(p.respawnProtection>0||e.developerInvulnerable||e.invincible||e.dead||p.burrow||(projectile&&p.cloak>0))return false;
     if(projectile&&p.shield>0){p.shield--;p.shieldFlash=.2;return false;}
-    amount*=(scaled?e.combatDamage||1:1)*(p.form==='zombie'?.5:1);
+    amount*=(scaled?e.combatDamage||1:1)*(p.form==='zombie'?.5:1);amount=amount>0?Math.max(1,Math.round(amount)):0;
     // Daño a cero (ajuste de balance): el golpe se ignora por completo.
     if(amount<=0)return false;
     e.damageTaken=(e.damageTaken||0)+amount;e.hp=Math.max(0,e.hp-amount);if(e.hp===0)e.dead=true;e.invincible=e.hitProtection||1.2;p.hurt=.32;p.hitDirection=p.x<sourceX?-1:1;p.vx=p.hitDirection*210;
@@ -77,7 +77,7 @@
     return true;
   }
   function applyFallDamage(e,p){
-    const damage=p.fallDamage||0;p.fallDamage=0;
+    const damage=(p.fallDamage||0)*Dano.own.fall;p.fallDamage=0;
     // La caída no escala con la dificultad, pero respeta la protección tras un golpe o al reaparecer.
     if(p.respawnProtection>0||e.developerInvulnerable||e.invincible>0||damage<=0||p.form==='wolf'||p.form==='zombie'||e.dead||p.burrow)return false;
     e.hp=Math.max(0,e.hp-damage);e.damageTaken=(e.damageTaken||0)+damage;e.invincible=1.2;
@@ -111,7 +111,7 @@
     // La animación de muerte del Capataz arranca aunque el cazador caiga en el mismo instante; la transformación espera a la reaparición.
     if(e.boss.hp<=0&&e.boss.deathAge===undefined){Object.assign(e.boss,{deathAge:0,death:3.2,phase:'dead',flash:0,ladder:null,traverse:null,descending:false,vy:0});}
     if(e.dead)return;
-p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?require('./zombie-form'):root.ArcadeZombieForm).setBody(p,'wolf');p.heroFlight=false;p.jetpack=false;p.transform=1.2;p.claw=0;e.maxHp=2+(root.ArcadeBalance?.get?.('player.health')??START_HP)+(p.healthBonus||0);e.hp=e.maxHp;e.invincible=1.5;e.bullets=[];e.boss.active=false;e.won=true;}
+p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?require('./zombie-form'):root.ArcadeZombieForm).setBody(p,'wolf');p.heroFlight=false;p.jetpack=false;p.transform=1.2;p.claw=0;e.maxHp=(root.ArcadeBalance?.get?.('player.life')??START_HP)+(p.healthBonus||0);e.hp=e.maxHp;e.invincible=1.5;e.bullets=[];e.boss.active=false;e.won=true;}
   function transformationFrame(p){const progress=Math.max(0,Math.min(7,Math.floor((1.2-p.transform)/1.2*8)));return p.form==='soldier'?7-progress:progress;}
   function hitForeman(b,damage){
     if(b.hp<=0||!(damage>0))return;
@@ -229,7 +229,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     if(!(b.burst>0)||(b.burstWait-=dt)>0)return;
     b.burst--;b.burstWait=BURST_GAP;
     const g=Final.whiteGun(b,p),v=Final.BULLET;b.flash=.16;b.gunAim=g;
-    e.bullets.push({x:g.x,y:g.y,vx:g.facing*Math.cos(g.angle)*v,vy:Math.sin(g.angle)*v,life:Math.max(3,Math.hypot(p.x-g.x,p.y-25-g.y)/v+.15),enemy:true,foreman:true});
+    e.bullets.push({x:g.x,y:g.y,vx:g.facing*Math.cos(g.angle)*v,vy:Math.sin(g.angle)*v,life:Math.max(3,Math.hypot(p.x-g.x,p.y-25-g.y)/v+.15),enemy:true,foreman:true,damage:Dano.foe.chiefGun});
   }
   function updateEncounter(e,p,input,dt,platforms=[]){
     if(e.dead)return;
@@ -280,7 +280,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
         b.burst=0;
       }else if(b.phase==='kick'){
         b.kickAge+=bossDt;
-        if(!b.kickHit&&b.kickAge>.35&&b.kickAge<.58&&near){hurtPlayer(e,p,b.x);b.kickHit=true;}
+        if(!b.kickHit&&b.kickAge>.35&&b.kickAge<.58&&near){hurtPlayer(e,p,b.x,false,Dano.foe.chiefKick);b.kickHit=true;}
         if(b.kickAge>.9){b.phase='move';b.kickWait=1.5;b.shot=Math.max(b.shot,.6);}
       }else if(near&&b.kickWait===0){b.phase='kick';b.kickAge=0;b.kickHit=false;b.flash=0;}
       else{
@@ -323,7 +323,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
       if(bullet.slot===9&&!bullet.enemy){
         stepGrenade(bullet,dt,platforms,bullet.limpet?prey:null,preyBox);
         if(bullet.life===0){
-          const selfDistance=Math.hypot(bullet.x-p.x,bullet.y-Math.max(p.y-(p.h||46),Math.min(p.y,bullet.y)));if(selfDistance<85)hurtPlayer(e,p,bullet.x,false,selfDistance<45?2:1,false);
+          const selfDistance=Math.hypot(bullet.x-p.x,bullet.y-Math.max(p.y-(p.h||46),Math.min(p.y,bullet.y)));if(selfDistance<85)hurtPlayer(e,p,bullet.x,false,selfDistance<45?Dano.own.blastNear:Dano.own.blastFar,false);
           const radius=85,held=bullet.stuck?.n||null,direct=held?Arsenal.impactDamage(bullet):bullet.damage;Enemies.area(e.enemies.filter(n=>n!==held),bullet.x,bullet.y,radius,bullet.damage);if(held&&held===e.finalBoss)Final.damage(held,direct);else{if(held&&held!==b)Enemies.damage(held,direct);Final.area(e.finalBoss,bullet.x,bullet.y,radius,bullet.damage);}e.explosions.push(Impact.create(bullet.x,bullet.y,radius,bullet.slot===6?'rocket':'grenade'));
           const nearX=Math.max(b.x-30,Math.min(b.x+30,bullet.x)),nearY=Math.max(b.y-75,Math.min(b.y,bullet.y));
           if(b.hp>0&&Math.hypot(bullet.x-nearX,bullet.y-nearY)<=radius){hitForeman(b,held===b?direct:bullet.damage);if(!b.hp){transformWolf(e,p);return;}}
@@ -350,13 +350,13 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
       if(target===p&&Arsenal.reflect(p,bullet))continue;
       bullet.life=0;
       if(surface)chip(e,bullet.x,bullet.y,surface);
-      else if(target===p)hurtPlayer(e,p,bullet.x-bullet.vx*.05,true,bullet.damage||1);
+      else if(target===p)hurtPlayer(e,p,bullet.x-bullet.vx*.05,true,bullet.damage||Dano.foe.rifle);
       else if(target===e.finalBoss)Final.damage(target,bullet.damage||1);
       else if(target===b){hitForeman(b,bullet.damage||1);b.active=b.hp>0;if(!b.hp){transformWolf(e,p);return;}}
       else Enemies.damage(target,bullet.damage||1);
     }
-    for(const n of e.enemies)if(Enemies.contact(n,p,platforms,segmentHit))hurtPlayer(e,p,n.x,n.kind==='knife');
-    if(b.active&&!e.invincible&&!(p.cloak>0)&&Math.abs(p.x-b.x)<36&&Math.abs(p.y-b.y)<55){hurtPlayer(e,p,b.x);}
+    for(const n of e.enemies)if(Enemies.contact(n,p,platforms,segmentHit))hurtPlayer(e,p,n.x,n.kind==='knife',Dano.touch(n.kind));
+    if(b.active&&!e.invincible&&!(p.cloak>0)&&Math.abs(p.x-b.x)<36&&Math.abs(p.y-b.y)<55){hurtPlayer(e,p,b.x,false,Dano.foe.chiefTouch);}
     // Los proyectiles se resuelven después del turno del jefe. Si ambos caen
     // aquí, el guardado de la muerte no tendrá otro turno para registrar la baja.
     if(e.finalBoss.stage===2&&e.finalBoss.hp<=0)e.finalWon=true;

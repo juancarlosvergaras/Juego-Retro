@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  const common=typeof module!=='undefined'&&module.exports,P=common?require('./physics'):root.ArcadePhysics,N=common?require('./enemies'):root.ArcadeEnemies,E=common?require('./encounter'):root.ArcadeEncounter;
  const Arsenal=common?require('./arsenal'):root.ArcadeArsenal,Stage=common?require('./new-york-stage'):root.ArcadeNewYorkStage;
  const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
@@ -82,7 +82,7 @@
  function pace(n,dt,step){n.march=(n.march||0)+Math.min(2.4,Math.abs(n.vx||0)/step)*8*dt;}
  function enemyUpdate(n,p,dt,bullets,platforms=[]){if(!['cityAssault','cityGrenadier'].includes(n.kind))return false;n.age=(n.age||0)+dt;n.anim+=dt;n.hit=Math.max(0,n.hit-dt);n.flash=Math.max(0,n.flash-dt);if(n.hp<=0){n.death=Math.max(0,n.death-dt);return true;}if(n.frozen>0){n.frozen=Math.max(0,n.frozen-dt);return true;}const dx=p.x-n.x,dy=p.y-n.y;if(Math.abs(dx)>570*tune('enemies.sight')||Math.abs(dy)>210){n.shot=Math.max(1,n.shot);n.vx=0;return true;}n.facing=dx<0?-1:1;n.vx=Math.abs(dx)>280?n.facing*(n.kind==='cityAssault'?85:35)*tune('enemies.speed'):0;const dir=Math.sign(n.vx),blocked=platforms.some(pl=>pl.solid&&Math.abs(pl.x+pl.w/2-n.x)<pl.w/2+35&&pl.y<n.y);n.speedBonus=(n.kind==='cityAssault'?85/145:35/145)*tune('enemies.speed');P.step(n,{left:dir<0,right:dir>0,jumpPressed:blocked&&n.grounded},dt,platforms);pace(n,dt,n.kind==='cityAssault'?30:20);n.shot-=dt;
   if(n.kind==='cityAssault'&&n.shot<=0&&Math.abs(dx)>RANGE)n.shot=.4;
-  if(n.kind==='cityAssault'&&n.shot<=0){const x=n.x+n.facing*22,y=n.y-35;const a=Math.atan2(dy+7,dx);bullets.push({x,y,vx:Math.cos(a)*340*tune('enemies.bullet'),vy:Math.sin(a)*340*tune('enemies.bullet'),life:2,enemy:true,fromSoldier:true});n.burst=(n.burst||0)+1;n.shot=n.burst%3?.16:2.1*tune('enemies.reload');n.flash=.22;}return true;
+  if(n.kind==='cityAssault'&&n.shot<=0){const x=n.x+n.facing*22,y=n.y-35;const a=Math.atan2(dy+7,dx);bullets.push({x,y,vx:Math.cos(a)*340*tune('enemies.bullet'),vy:Math.sin(a)*340*tune('enemies.bullet'),life:2,enemy:true,fromSoldier:true,damage:Dano.foe.burst});n.burst=(n.burst||0)+1;n.shot=n.burst%3?.16:2.1*tune('enemies.reload');n.flash=.22;}return true;
  }
  // `index` es el turno dentro del distrito: cruce × 6; los pares vienen hacia la cámara y los impares se van.
  function trafficAt(time,index,floor=0){
@@ -197,7 +197,7 @@
     s.trafficWarning=car.id;emit(s,'trafficHorn',{x:car.center});
    }
    if(s.trafficWait>0||!car.active)continue;
-   if(!p.burrow&&s.playerCarHit!==car.id&&meetsCar(car,p)&&E.hurtPlayer(e,p,car.x,false,2))s.playerCarHit=car.id;
+   if(!p.burrow&&s.playerCarHit!==car.id&&meetsCar(car,p)&&E.hurtPlayer(e,p,car.x,false,Dano.foe.car))s.playerCarHit=car.id;
    for(const n of s.enemies)if(n.hp>0&&!n.scriptedAI&&n.carHit!==car.id&&meetsCar(car,n)){N.damage(n,2);n.carHit=car.id;}
   }
  }
@@ -250,13 +250,13 @@
   s.activePickup=null;
   if(item.type==='star'){
    s.stars.add(item.id);emit(s,'points',{amount:400,text:'Estrella de la ciudad'});
-  }else if(item.type==='health')e.hp=Math.min(e.maxHp,e.hp+3);
+  }else if(item.type==='health')e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);
   else if(item.type==='fuel')p.fuel=p.fuelMax;
   else{
    if(!e.inventory.owned.includes(item.slot))e.inventory.owned.push(item.slot);
    e.inventory.ammo[item.slot]=(e.inventory.ammo[item.slot]||0)+(item.slot===6?5:40);
   }
-  const message={health:'Botiquín · +3 salud',fuel:'Gasolina recuperada',ammo:'Arma y munición recogidas',star:'Estrella recogida'};
+  const message={health:'Botiquín · +'+Dano.heal.big+' de vida',fuel:'Gasolina recuperada',ammo:'Arma y munición recogidas',star:'Estrella recogida'};
   emit(s,'pickup',{text:message[item.type]});
  }
  // Lo que suena mientras el Titán se desploma.
@@ -277,7 +277,7 @@
   for(const n of s.enemies)if(n.hp<=0&&!s.awarded.has(n.id)){s.awarded.add(n.id);emit(s,'points',{amount:n.kind==='armored'?1500:n.kind==='drone'?150:180,text:n.kind==='armored'?'Blindado destruido':n.kind==='drone'?'Dron derribado':'Soldado neutralizado'});}
   if(s.floor<2){for(const x of checkpoints)if(p.x>x&&s.checkpointX<x){s.checkpointX=x;emit(s,'checkpoint',{text:'CHECK POINT · Puesto policial',keepPowers:true});}collectPickup(s,p,e);}
   bossUpdate(s,p,e,dt);e.enemies=s.floor===2&&s.boss.active&&!s.boss.invulnerable&&s.boss.phase!=='arrival'&&s.boss.phase!=='robotArrival'?[s.boss,...s.enemies]:s.enemies;
-  if(s.ending<0){War.update(s,p,e,dt,emit);for(const x of s.carBlasts.splice(0))War.burst(s,x,p,e,emit,{radius:110,foe:5,self:1});traffic(s,p,e,dt);allies(s,p,e,dt);}if(s.floor===2&&s.boss.active&&!s.boss.invulnerable){s.supplyAge+=dt;if(s.supplyAge>10){s.supplyAge=0;const slot=Math.random()<.5?3:5;Arsenal.grantAmmo(e.inventory,slot,35);emit(s,'pickup',{text:'La policía te entrega munición'});}}return s.events;
+  if(s.ending<0){War.update(s,p,e,dt,emit);for(const x of s.carBlasts.splice(0))War.burst(s,x,p,e,emit,{radius:110,foe:5,self:Dano.foe.strike});traffic(s,p,e,dt);allies(s,p,e,dt);}if(s.floor===2&&s.boss.active&&!s.boss.invulnerable){s.supplyAge+=dt;if(s.supplyAge>10){s.supplyAge=0;const slot=Math.random()<.5?3:5;Arsenal.grantAmmo(e.inventory,slot,35);emit(s,'pickup',{text:'La policía te entrega munición'});}}return s.events;
  }
  function snapshot(s,p){const departing=s.travel>=0&&s.travel<SWITCH,scene=s.intro<INTRO,at=s.ending>=0&&s.exit?s.exit:p;return{floor:s.floor,elapsed:s.elapsed,bossX:s.boss.x,streetHealth:{...s.streetHealth},trafficTime:s.time,vehicleDamage:Object.fromEntries([...s.vehicleDamage].map(([key,d])=>[key,{hp:d.hp,clock:d.clock,stamp:d.stamp}])),x:departing?widths[s.floor]-200:scene?s.x:at.x,y:departing||scene||s.ending>=0?FLOOR:p.y,checkpointX:s.checkpointX,started:s.intro>=INTRO,ending:s.ending>=0,endingTime:s.ending,complete:s.complete,broken:[...s.broken],awarded:[...s.awarded],taken:[...s.taken],pickupTypes:s.districtLoot.map(items=>items.map(item=>item.type)),activePickupId:s.activePickup?.id||null,stars:[...s.stars],recruited:[...s.recruited]};}
  function retry(s){return create({...snapshot(s,{x:s.checkpointX,y:FLOOR}),x:s.checkpointX,y:FLOOR,ending:false,complete:false,started:true},s.difficulty,s.bossDifficulty);}

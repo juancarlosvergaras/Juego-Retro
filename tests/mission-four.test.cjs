@@ -44,8 +44,8 @@ test('when the rig arrives the escort clears the road and only its two guards ri
  const again={s:R.retry(g.s),p:g.p,e:g.e};again.s.distance=R.LENGTH-5;tick(again,1,{run:true});assert.ok(again.s.boss.active);assert.equal(again.s.enemies.filter(n=>n.guard).length,0);
 });
 test('a pothole always throws the bike, even when the hit itself is spared',()=>{
- for(const spared of [false,true]){const g=game(100);g.s.obstacles=[{id:0,distance:104,lane:414,type:'pothole',used:false}];g.e.invincible=0;g.s.hitWait=spared?5:0;const hp=g.e.hp;
-  tick(g,.2);assert.ok(g.s.crash>0,'thrown'+(spared?' while protected':''));assert.equal(g.e.hp,spared?hp:hp-1);}
+ for(const spared of [false,true]){const g=game(100);g.s.obstacles=[{id:0,distance:104,lane:414,type:'pothole',used:false}];g.e.hp=100;g.e.invincible=0;g.s.hitWait=spared?5:0;const hp=g.e.hp;
+  tick(g,.2);assert.ok(g.s.crash>0,'thrown'+(spared?' while protected':''));assert.equal(g.e.hp,spared?hp:hp-14);}
  const air=game(100);air.s.obstacles=[{id:0,distance:104,lane:414,type:'pothole',used:false}];air.s.jump=60;air.s.jumpV=200;tick(air,.2);assert.equal(air.s.crash,0,'jumping still clears it');
 });
 test('play time survives a retry and a reload, and the introduction does not count',()=>{
@@ -189,7 +189,7 @@ test('mission 4 has its briefing, objectives and a radio that follows the chase'
  assert.ok(Story.briefing.length>=3&&Story.briefing.length<=5);for(const page of Story.briefing)assert.ok(!page.objectives&&page.text.length<=150,'narration, no objectives');assert.ok(Story.config.outro.length>=2);
  assert.equal(Story.config.scenes,'four');assert.match(Story.config.eyebrow,/^MISIÓN 04/);assert.ok(Story.config.epilogue.length>40);
  const ids=Story.beats.map(b=>b.id);assert.equal(new Set(ids).size,ids.length);
- const base={riding:false,vehicles:0,jets:0,rampNear:false,crashed:false,hp:8,distance:0,bossActive:false,bossStage:0,reward:false},fired=c=>Story.beats.filter(b=>b.when({...base,...c})).map(b=>b.id);
+ const base={riding:false,vehicles:0,jets:0,rampNear:false,crashed:false,hp:100,distance:0,bossActive:false,bossStage:0,reward:false},fired=c=>Story.beats.filter(b=>b.when({...base,...c})).map(b=>b.id);
  assert.deepEqual(fired({}),[]);assert.deepEqual(fired({riding:true}),['start']);assert.deepEqual(fired({vehicles:2}),['escort']);assert.deepEqual(fired({jets:1}),['jets']);
  assert.deepEqual(fired({crashed:true}),['crash']);assert.deepEqual(fired({hp:3}),['hurt']);assert.deepEqual(fired({hp:0}),[]);assert.deepEqual(fired({distance:9000}),['brasa','brasaCap','gap','gapAsk','mid','cargo','near']);
  assert.deepEqual(fired({bossActive:true,bossStage:2}),['boss','bossTip','turret','last','lastTip']);assert.deepEqual(fired({bossDown:true,boarding:true,reward:true}),['burn','tank','sea']);

@@ -18,7 +18,7 @@
     {id:'puerto',kind:'life',name:'Corazón de cobalto'}
   ];
   const kinds=['life','ammo','fuel','power','points','guard','damage','lives'];
-  const gains={life:'+1 de salud máxima',ammo:'+25 % de munición en cada recogida y compra',fuel:'+5 segundos de jetpack',power:'los poderes se recargan un 15 % antes',points:'+15 % de puntos para la tienda',guard:'+35 % de protección tras cada golpe',damage:'+10 % de daño',lives:'una vida extra cada 4.000 puntos'};
+  const gains={life:'+10 de vida máxima',ammo:'+25 % de munición en cada recogida y compra',fuel:'+5 segundos de jetpack',power:'los poderes se recargan un 15 % antes',points:'+15 % de puntos para la tienda',guard:'+35 % de protección tras cada golpe',damage:'+10 % de daño',lives:'una vida extra cada 4.000 puntos'};
   const tones={life:'255,96,104',ammo:'255,206,110',fuel:'96,226,240',power:'130,255,248',points:'255,222,130',guard:'140,186,255',damage:'255,140,96',lives:'220,228,255'};
   const byId=Object.fromEntries(list.map(s=>[s.id,s]));
   const clean=raw=>Array.isArray(raw)?list.filter(s=>raw.includes(s.id)).map(s=>s.id):[];

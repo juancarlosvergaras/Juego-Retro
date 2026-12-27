@@ -84,7 +84,7 @@ test('touching a rifle guard leaves the fighter free to strike, while a knife sl
   assert.equal(Enemies.contact(n,p,[floor],Encounter.segmentHit),false);
 });
 test('the rider can strike alongside an opponent without taking collision damage, but the same track is dangerous',()=>{
-  for(const [offset,expectedHp] of [[-20,8],[0,7]]){
+  for(const [offset,expectedHp] of [[-20,100],[0,88]]){
     const s=Road.create({distance:100}),p={...Physics.createPlayer(),form:'fighter',x:200,lane:414,onMotorcycle:true};
     const e=Mission.create(Arsenal.createInventory()),n=Road.spawn(s,0);
     Object.assign(n,{x:229,targetX:229,y:414+offset,shot:8});s.hitWait=0;s.enemies.push(n);

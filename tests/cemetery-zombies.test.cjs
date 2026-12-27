@@ -21,7 +21,7 @@ test('each emergence wakes near the player, plays six frames and warns before pl
   N.update([n],{...p,x:n.x-900},1,floor,shots,E.segmentHit);assert.equal(n.phase,'dormant');
   const frames=new Set();for(let i=0;i<215;i++){N.update([n],p,1/120,floor,shots,E.segmentHit);frames.add(Z.pose(n).frame);assert.equal(shots.length,0);}
   assert.equal(frames.size,6);for(let i=0;i<120;i++)N.update([n],p,1/120,floor,shots,E.segmentHit);assert.equal(shots.length,0);
-  for(let i=0;i<180;i++)N.update([n],p,1/120,floor,shots,E.segmentHit);assert.ok(shots.length>=1);assert.ok(shots.every(b=>b.zombiePlasma&&b.vx<0&&b.damage===1));
+  for(let i=0;i<180;i++)N.update([n],p,1/120,floor,shots,E.segmentHit);assert.ok(shots.length>=1);assert.ok(shots.every(b=>b.zombiePlasma&&b.vx<0&&b.damage===12));
  }
 });
 test('zombie walking uses collision and stops at barricades while attacks reach through',()=>{

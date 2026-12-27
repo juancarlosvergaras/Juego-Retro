@@ -15,7 +15,7 @@ test('red turret bullets cross multiple platforms and respect player shields in 
  const e=mission===1?E.createEncounter():C.create(A.createInventory()),p=Object.assign(P.createPlayer(),{x:400,y:620,form:'soldier',shield}),powers=V.create(),profile=U.fresh();e.enemies=[];e.won=true;e.boss.hp=0;e.tank=null;
  e.bullets=[{x:400,y:220,vx:0,vy:245,life:3.2,enemy:true,fromSoldier:true,fromTurret:turret}];const initial=e.hp;
  for(let i=0;i<220;i++){if(mission===1)E.updateEncounter(e,p,{},1/120,floors);else C.update(e,p,{},1/120,floors,powers,profile);}
- assert.equal(e.hp,initial-(turret&&!shield?1:0));assert.equal(p.shield,turret?0:shield);assert.equal(e.bullets.length,0);
+ assert.equal(e.hp,initial-(turret&&!shield?10:0));assert.equal(p.shield,turret?0:shield);assert.equal(e.bullets.length,0);
  }
 });
 test('ground and solid cover still stop turret fire while ordinary platforms do not',()=>{

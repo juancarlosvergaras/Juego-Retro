@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const physics=typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics;
   const anim=typeof module!=='undefined'&&module.exports?require('./soldier-animation'):root.ArcadeSoldierAnimation;
   const node=typeof module!=='undefined'&&module.exports;
@@ -236,7 +236,7 @@
     p.aimHeight=p.crouching?20:28;
     p.crouching=!!pose.crouching;
     helpers={...helpers,hurt:(state,amount,x=r.boss.x,projectile=false)=>{
-      if(!state.grace&&!state.god)encounter.hurtPlayer(e,p,x,projectile,Math.max(1,Math.round(amount/9)));
+      if(!state.grace&&!state.god)encounter.hurtPlayer(e,p,x,projectile,Math.round(amount*1.25));
     }};
     p.x=clamp(p.x,23,704);anim.advanceWalk(p,dt);
     r.trigger=!!i.jump;r.crouch=!!pose.crouching;

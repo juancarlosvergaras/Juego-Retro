@@ -29,7 +29,7 @@
     {id:'nineAsk',who:CAP,text:'¿El 09? Vega, ¿de quién hablan?',when:c=>c.x>900,after:'nine',until:past},
     {id:'nineNo',who:VEGA,text:'No lo sé, Cap. Pero todos se han girado hacia ti.',when:c=>c.x>900,after:'nineAsk',until:past},
     {id:'jets',who:VEGA,text:'¡Soldados con mochila propulsora! Vienen por arriba: apunta en diagonal o sube a las pasarelas.',when:c=>c.jetSeen,urgent:true},
-    {id:'hurt',who:VEGA,text:'Te han dado, Cap. Hay botiquines rojos repartidos por la cubierta.',when:c=>c.hp<=3&&c.hp>0},
+    {id:'hurt',who:VEGA,text:'Te han dado, Cap. Hay botiquines rojos repartidos por la cubierta.',when:c=>c.hp<=35&&c.hp>0},
     {id:'price',who:DECK,text:'Recordatorio: al 09 lo mordió el 06. Entero vale más que ustedes. Apunten a las piernas.',when:c=>c.x>2900,until:past},
     {id:'mid',who:CAP,text:'El 06 era el lobo blanco. Me han puesto número, Vega. Como a las cajas de la cripta.',when:c=>c.x>2900,after:'price',until:past},
     {id:'towers',who:VEGA,text:'Entonces no te persiguen, Cap. Te están esperando.',when:c=>c.x>4300,until:past},

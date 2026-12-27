@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  const common=typeof module!=='undefined'&&module.exports,P=common?require('./physics'):root.ArcadePhysics,N=common?require('./enemies'):root.ArcadeEnemies,E=common?require('./encounter'):root.ArcadeEncounter;
  const Arsenal=common?require('./arsenal'):root.ArcadeArsenal;
  const Shoppers=common?require('./mall-shoppers'):root.ArcadeMallShoppers;
@@ -264,16 +264,16 @@
   else if(b.phase==='recover'&&b.age>rest){b.cycle++;if(!throwAtPlayer())next('fistWarn');}
   for(const h of s.hazards){h.age+=dt;h.life-=dt;if(h.type==='aimedRock'){
     h.x+=h.vx*dt;h.y+=h.vy*dt+.5*h.gravity*dt*dt;h.vy+=h.gravity*dt;
-    if(Math.abs(h.x-p.x)<(p.w||28)/2+13&&h.y>=p.y-(p.h||46)-13&&h.y<=p.y+13){E.hurtPlayer(e,p,h.x,false,2);h.life=0;}
+    if(Math.abs(h.x-p.x)<(p.w||28)/2+13&&h.y>=p.y-(p.h||46)-13&&h.y<=p.y+13){E.hurtPlayer(e,p,h.x,false,Dano.foe.giantThrow);h.life=0;}
     if(h.y>=FLOOR){h.life=0;s.debris.push({x:h.x,y:FLOOR,age:0});}
-   }else if(h.type==='wave'){h.x+=(h.dir||-1)*290*dt;if(Math.abs(p.x-h.x)<h.radius&&p.y>FLOOR-43)E.hurtPlayer(e,p,h.x,false,2);}else if(h.type==='fist'){if(h.age>.25&&h.age<.49&&Math.abs(p.x-h.x)<h.radius&&p.y>FLOOR-100)E.hurtPlayer(e,p,h.x,false,2);}else{h.x+=(h.vx||0)*dt;h.vy+=620*dt;h.y+=h.vy*dt;if(Math.abs(p.x-h.x)<35&&Math.abs(p.y-28-h.y)<40)E.hurtPlayer(e,p,h.x,false,2);if(h.y>=FLOOR){h.life=0;s.debris.push({x:h.x,y:FLOOR,age:0});}}}s.hazards=s.hazards.filter(h=>h.life>0);
+   }else if(h.type==='wave'){h.x+=(h.dir||-1)*290*dt;if(Math.abs(p.x-h.x)<h.radius&&p.y>FLOOR-43)E.hurtPlayer(e,p,h.x,false,Dano.foe.giantWave);}else if(h.type==='fist'){if(h.age>.25&&h.age<.49&&Math.abs(p.x-h.x)<h.radius&&p.y>FLOOR-100)E.hurtPlayer(e,p,h.x,false,Dano.foe.giantFist);}else{h.x+=(h.vx||0)*dt;h.vy+=620*dt;h.y+=h.vy*dt;if(Math.abs(p.x-h.x)<35&&Math.abs(p.y-28-h.y)<40)E.hurtPlayer(e,p,h.x,false,Dano.foe.giantRock);if(h.y>=FLOOR){h.life=0;s.debris.push({x:h.x,y:FLOOR,age:0});}}}s.hazards=s.hazards.filter(h=>h.life>0);
  }
  function pickups(s){
   if(s.floor===3)return [];
   return [['kit',400,'health'],['ammo',1410,'ammo'],['star',1980,'star'],['fuel',widths[s.floor]-650,'fuel']].map(([id,x,type])=>
    ({id:s.floor+'-'+id,type,x,y:FLOOR,amount:3,slot:type==='ammo'?s.supplySlots[s.floor]:undefined}));
  }
- function collect(s,p,e){for(const item of pickups(s)){const id=item.id;if(s.taken.has(id)||Math.abs(p.x-item.x)>38||Math.abs(p.y-FLOOR)>60)continue;s.taken.add(id);if(item.type==='star'){s.stars.add(id);emit(s,'points',{amount:400,text:'Estrella del centro comercial'});}else if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+3);emit(s,'pickup',{text:'Botiquín · +3 salud'});}else if(item.type==='fuel'){p.fuel=p.fuelMax;emit(s,'pickup',{text:'Gasolina al máximo'});}else{Arsenal.grantAmmo(e.inventory,item.slot,item.slot===6?5:45);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[item.slot].name});}}}
+ function collect(s,p,e){for(const item of pickups(s)){const id=item.id;if(s.taken.has(id)||Math.abs(p.x-item.x)>38||Math.abs(p.y-FLOOR)>60)continue;s.taken.add(id);if(item.type==='star'){s.stars.add(id);emit(s,'points',{amount:400,text:'Estrella del centro comercial'});}else if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);emit(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else if(item.type==='fuel'){p.fuel=p.fuelMax;emit(s,'pickup',{text:'Gasolina al máximo'});}else{Arsenal.grantAmmo(e.inventory,item.slot,item.slot===6?5:45);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[item.slot].name});}}}
  function update(s,p,e,input,dt){s.events=s.pending;s.pending=[];dt=clamp(dt,0,.05);s.time+=dt;
   // The treads run upward, and downward while somebody rides them down.
   s.beltSpeed+=clamp((s.stairs.dir||1)*beltSpeed-s.beltSpeed,-700*dt,700*dt);s.belt+=s.beltSpeed*dt;

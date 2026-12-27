@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const CENTER=4050,LEFT=3770,RIGHT=4310,SIZE=1.35;
   const HATCH={x:-33,y:-89},RACK={x:-82,y:-104,w:34,h:20};
   // The exposed upper body keeps human proportions on the enlarged tank.
@@ -56,7 +56,7 @@
     if(t.crewAge===null&&t.crewCooldown<=0){t.crewAge=0;t.crewThrown=false;t.crewFacing=p.x<t.x?-1:1;}
     if(t.crewAge!==null){
       t.crewAge+=dt;t.facing=t.crewFacing;t.speed=0;
-      if(!t.crewThrown&&t.crewAge>=1.25){t.crewThrown=true;const {x,y}=grenadeOrigin(t),gravity=420,vy=-250,targetY=Math.max(y-60,Math.min(t.y-4,p.y-4)),flight=(250+Math.sqrt(62500+2*gravity*(targetY-y)))/gravity;bullets.push({x,y,vx:Math.max(-300,Math.min(300,(p.x-x)/Math.max(.7,flight))),vy,gravity,life:2.3,age:0,enemy:true,tankGrenade:true,slot:9,damage:2});}
+      if(!t.crewThrown&&t.crewAge>=1.25){t.crewThrown=true;const {x,y}=grenadeOrigin(t),gravity=420,vy=-250,targetY=Math.max(y-60,Math.min(t.y-4,p.y-4)),flight=(250+Math.sqrt(62500+2*gravity*(targetY-y)))/gravity;bullets.push({x,y,vx:Math.max(-300,Math.min(300,(p.x-x)/Math.max(.7,flight))),vy,gravity,life:2.3,age:0,enemy:true,tankGrenade:true,slot:9,damage:Dano.foe.grenade});}
       if(t.crewAge>=2.3){t.crewAge=null;t.crewCooldown=6.5;t.cannon=Math.max(t.cannon,.8);}
       return;
     }
@@ -64,8 +64,8 @@
     const oldX=t.x;t.speed+=(t.drive*62-t.speed)*(1-Math.exp(-3.5*dt));t.x=Math.max(LEFT,Math.min(RIGHT,t.x+t.speed*dt));if(t.x===LEFT&&t.drive<0||t.x===RIGHT&&t.drive>0)t.drive*=-1;t.travel+=Math.abs(t.x-oldX);t.treadTravel+=t.x-oldX;
     t.cannon-=dt;t.missile-=dt;
     if(t.cannon<=.75&&!t.cannonAim)t.cannonAim={x:p.x,y:p.y-24};
-    if(t.cannon<=0){const {x,y}=mount(t,107,-79),aim=t.cannonAim||p,angle=Math.atan2(aim.y-y,aim.x-x);bullets.push({x,y,vx:Math.cos(angle)*310,vy:Math.sin(angle)*310,life:Math.max(3.5,Math.hypot(aim.x-x,aim.y-y)/310+.15),age:0,enemy:true,tankShell:true,damage:2});t.flash=.3;t.cannon=3.6;t.cannonAim=null;}
-    if(t.missile<=0){for(const offset of [RACK.x+8,RACK.x+25])bullets.push({...mount(t,offset,RACK.y),vx:t.facing*75,vy:-175,life:4.5,age:0,enemy:true,tankMissile:true,damage:2,target:{x:p.x,y:p.y-22}});t.launchFlash=.35;t.missile=6.2;}
+    if(t.cannon<=0){const {x,y}=mount(t,107,-79),aim=t.cannonAim||p,angle=Math.atan2(aim.y-y,aim.x-x);bullets.push({x,y,vx:Math.cos(angle)*310,vy:Math.sin(angle)*310,life:Math.max(3.5,Math.hypot(aim.x-x,aim.y-y)/310+.15),age:0,enemy:true,tankShell:true,damage:Dano.foe.tankShell});t.flash=.3;t.cannon=3.6;t.cannonAim=null;}
+    if(t.missile<=0){for(const offset of [RACK.x+8,RACK.x+25])bullets.push({...mount(t,offset,RACK.y),vx:t.facing*75,vy:-175,life:4.5,age:0,enemy:true,tankMissile:true,damage:Dano.foe.tankMissile,target:{x:p.x,y:p.y-22}});t.launchFlash=.35;t.missile=6.2;}
   }
   function steer(b,dt){if(b.slot!==9)b.age=(b.age||0)+dt;if(!b.tankMissile||b.age<.3||b.age>1.15)return;const dx=b.target.x-b.x,dy=b.target.y-b.y,d=Math.hypot(dx,dy)||1,k=1-Math.exp(-5*dt);b.vx+=(dx/d*235-b.vx)*k;b.vy+=(dy/d*235-b.vy)*k;}
   function motion(t){const elapsed=.3-t.flash;return{bob:t.hp>0?Math.sin(t.travel/11)*.65*Math.min(1,Math.abs(t.speed)/40):0,recoil:t.hp>0&&t.flash>0?Math.sin(Math.min(1,elapsed/.055)*Math.PI/2)*Math.exp(-elapsed*7)*7:0,sink:t.hp<=0?Math.min(1,Math.max(0,(t.deathAge-.45)/.9)):0,trackFrame:Math.floor(t.travel/7)%4};}

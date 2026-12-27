@@ -43,9 +43,9 @@ test('el mordisco se salta y los tentáculos dejan hueco entre marca y marca',()
  const t=duel();cast(t,'lash');const marks=t.b.targets.slice();assert.ok(marks.length>=4);for(let i=1;i<marks.length;i++)assert.ok(marks[i]-marks[i-1]-2*F.REACH.lash>=40);
  hp=t.e.hp;t.p.x=marks[1]+F.REACH.step/2;until(t,'lash');for(let i=0;i<1.4/dt;i++){t.s.hazards=t.s.hazards.filter(h=>h.type==='tentacle');step(t);if(t.b.phase!=='lash')break;}assert.equal(t.e.hp,hp);
 });
-test('a media vida ruge, se enciende una vez y devuelve dos de salud',()=>{
- const g=duel();g.e.maxHp=8;g.e.hp=4;g.b.hp=g.b.maxHp*.49;let rage=0,roar=false;for(let i=0;i<6/dt;i++){g.e.invincible=9;rage+=step(g).filter(v=>v.type==='rage').length;roar||=g.b.phase==='roar';}
- assert.equal(rage,1);assert.ok(roar);assert.equal(g.e.hp,6);
+test('a media vida ruge, se enciende una vez y devuelve parte de la vida',()=>{
+ const g=duel();g.e.maxHp=100;g.e.hp=40;g.b.hp=g.b.maxHp*.49;let rage=0,roar=false;for(let i=0;i<6/dt;i++){g.e.invincible=9;rage+=step(g).filter(v=>v.type==='rage').length;roar||=g.b.phase==='roar';}
+ assert.equal(rage,1);assert.ok(roar);assert.equal(g.e.hp,60);
 });
 test('muera donde muera, acaba en el suelo y a la vista para la escena final',()=>{
  for(const kind of ['climb','dive','bite']){const g=duel();cast(g,kind);until(g,{climb:'ceiling',dive:'riseWarn',bite:'bite'}[kind]);step(g);g.b.hp=0;for(let i=0;i<1/dt;i++)S.update(g.s,g.p,g.e,{},dt);assert.ok(g.s.ending>0);assert.equal(g.b.y,FLOOR);assert.equal(g.b.hidden,false);assert.equal(g.b.flip,false);assert.equal(g.b.sink,0);}

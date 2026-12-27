@@ -100,7 +100,7 @@ test('shoulder rush only damages during the lunge and can be jumped',()=>{
   const g=game({inside:true,started:true},'soldier'),b=g.s.boss;b.x=470;g.p.x=555;
   g.e.invincible=0;g.s.hitWait=0;const hp=g.e.hp;tick(g,1.98);assert.equal(g.e.hp,hp);
   tick(g,1/120,{jumpPressed:jump});tick(g,.65);assert.ok(b.x>g.p.x);
-  assert.equal(g.e.hp,hp-(jump?0:2));
+  assert.equal(g.e.hp,hp-(jump?0:28));
  }
 });
 test('inside the submarine jumping avoids floor electric hazard, while standing suffers damage',()=>{const g=game({inside:true,started:true});g.e.invincible=0;g.s.hitWait=0;g.s.hazards=[{stage:'electric',x:g.p.x,y:S.FLOOR-8,age:.12,radius:76}];g.p.y=S.FLOOR-100;g.p.vy=0;const hp=g.e.hp;tick(g,.02);assert.equal(g.e.hp,hp);g.p.y=S.FLOOR;tick(g,.02);assert.ok(g.e.hp<hp);});

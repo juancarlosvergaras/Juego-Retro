@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  // Vigilancia de la misión 06: detectores que dan la alarma, cámaras que siguen a quien pasa, máquinas
  // expendedoras que se rompen y el escudero, el guardia que solo se vence por la espalda o cansado.
  // Reglas y estado; el dibujo está en mall-fx.js.
@@ -34,7 +34,7 @@
   }else if(n.state==='brace'){n.vx=0;if(n.stateAge>=MOVE.brace){n.struck=false;turn(n,'charge');emit(s,'squire',{act:'charge',x:n.x,y:n.y});}}
   else if(n.state==='charge'){
    const from=n.x;go(n.facing*MOVE.speed*tune('enemies.speed'));
-   if(!n.struck&&Math.abs(p.x-n.x)<38&&Math.abs(p.y-n.y)<48){n.struck=true;if(E.hurtPlayer(e,p,n.x,false,2)){p.vx=n.facing*330;emit(s,'squire',{act:'bash',x:n.x,y:n.y});}n.stateAge=Math.max(n.stateAge,MOVE.charge-.12);}
+   if(!n.struck&&Math.abs(p.x-n.x)<38&&Math.abs(p.y-n.y)<48){n.struck=true;if(E.hurtPlayer(e,p,n.x,false,Dano.foe.slam)){p.vx=n.facing*330;emit(s,'squire',{act:'bash',x:n.x,y:n.y});}n.stateAge=Math.max(n.stateAge,MOVE.charge-.12);}
    if(n.stateAge>=MOVE.charge||Math.abs(n.x-from)<.01){turn(n,'tired');n.vx=0;emit(s,'squire',{act:'tired',x:n.x,y:n.y});}
   }else{n.vx=0;if(n.stateAge>=MOVE.tired){turn(n,'march');n.wait=1.5*tune('enemies.reload');}}
  }
@@ -75,7 +75,7 @@
   for(const d of s.drops){
    d.age+=dt;if(d.y<FLOOR||d.vy<0){d.vy+=620*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y>=FLOOR&&d.vy>0){d.y=FLOOR;d.vy=d.vy>90?-d.vy*.32:0;d.vx*=.5;}}
    if(d.age<.35||Math.abs(p.x-d.x)>34||Math.abs(p.y-d.y)>60)continue;d.taken=true;
-   if(d.type==='health'){e.hp=Math.min(e.maxHp,e.hp+2);emit(s,'pickup',{text:'Refresco frío · +2 salud'});}else{Arsenal.grantAmmo(e.inventory,d.slot,d.slot===5?40:12);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[d.slot].name});}
+   if(d.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.food);emit(s,'pickup',{text:'Refresco frío · +'+Dano.heal.food+' de vida'});}else{Arsenal.grantAmmo(e.inventory,d.slot,d.slot===5?40:12);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[d.slot].name});}
   }
   s.drops=s.drops.filter(d=>!d.taken);
  }

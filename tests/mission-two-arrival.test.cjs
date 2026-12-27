@@ -7,7 +7,7 @@ test('parachute settles on the walking plane without a position discontinuity',(
 test('campaign transfers score, ammunition and remaining supplies without mutating the first mission',()=>{
  const memory=new Map(),store={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)},inventory={selected:4,ammo:{4:12}};
  campaign.transfer(store,{fuel:200,shield:3},{hp:6,inventory},{total:5200});inventory.ammo[4]=0;
- const next=campaign.read(store);assert.equal(next.score,5200);assert.equal(next.hp,6);assert.equal(next.fuel,200);assert.equal(next.inventory.ammo[4],12);assert.equal(next.level,2);
+ const next=campaign.read(store);assert.equal(next.score,5200);assert.equal(next.life,6);assert.equal(next.fuel,200);assert.equal(next.inventory.ammo[4],12);assert.equal(next.level,2);
  assert.equal(campaign.read({getItem(){throw Error();}}),null);
 });
 test('mission two includes twenty zombies and remembers their defeat separately from soldiers',async()=>{
@@ -38,7 +38,7 @@ async function game(query='?entry=select',initial={},setup){
  const element=id=>{if(!elements.has(id))elements.set(id,{hidden:false,textContent:'',style:{},parentElement:{setAttribute(){}},setAttribute(){},focus(){},events:{},addEventListener(name,fn){this.events[name]=fn;},setPointerCapture(id){this.captured=id;},dispatch(name,event={}){this.events[name]?.({pointerId:1,button:0,preventDefault(){},...event});},querySelector(){return element('back');},getBoundingClientRect(){return{width:1296,height:729};},getContext(){return{};},width:960,height:540,click(){this.onclick?.();}});return elements.get(id);};
  const window={ArcadeMouseAim:require('../mouse-aim'),ArcadeSkyExpedition:require('../sky-expedition'),addEventListener:(name,fn)=>listeners[name]=fn,ArcadeMainMenu:{create(options){menuCallbacks=options;return{isOpen:()=>false,ready({autoPlay}){if(autoPlay)options.onPlay();},show(){options.onPause();}};}}};
  const context={ArcadeJetpackRenderer:require('../jetpack-renderer'),ArcadeCheckpoints:require('../checkpoints'),ArcadeWreckedCars:require('../wrecked-cars'),ArcadeZombieForm:{...require('../zombie-form'),setSheet(){},setExtra(){},setPlayerSheets(){},setIdleSheet(){},setRunSheet(){},setShockSheet(){}},ArcadeStormZombie:require('../storm-zombie'),ArcadeMausoleumKing:{...require('../mausoleum-king'),prepareAtlas:()=>({}),prepareZombieStrips:()=>({}),setRockSheet(){}},ArcadeCemeteryBat:require('../cemetery-bat'),ArcadeCemeteryZombies:require('../cemetery-zombies'),ArcadeWaterCrater:{...require("../water-crater.js"),prepareSprite:image=>image},window,console,Math,Set,Map,Number,JSON,URLSearchParams,ArcadeImpact:require('../impact-effects.js'),location:{search:query,assign:url=>navigation=url},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},document:{getElementById:element,querySelector:element,querySelectorAll:()=>[],addEventListener(){}},ResizeObserver:class{constructor(callback){resizeCallback=callback;}observe(){}},Image:class{set src(v){requestedImages.push(v);queueMicrotask(()=>this.onload());}},requestAnimationFrame:fn=>frame=fn,
- ArcadeMissionCombat:require('../mission-combat.js'),ArcadeCityTank:require('../city-tank.js'),ArcadeMissionTwoLoot:require('../mission-two-loot.js'),ArcadeScore:require('../score.js'),ArcadeDifficulty:require('../difficulty.js'),ArcadeArsenal:require('../arsenal.js'),ArcadePowers:require('../powers.js'),ArcadeSoundEvents:require('../sound-events.js'),ArcadeMissionHud:{create:()=>({update(){}})},ArcadePowerSprites:{setSpriteSheet(){},setOrbitalSheet(){}},prepareWhiteDeath:image=>image,ArcadePhysics:require('../physics.js'),ArcadeLevelTwo:require('../level-two.js'),ArcadeParachute:parachute,ArcadeCampaign:campaign,ArcadeProgression:require('../progression.js'),ArcadeSoldierAnimation:require('../soldier-animation.js'),
+ ArcadeDamage:require('../dano.js'),ArcadeMissionCombat:require('../mission-combat.js'),ArcadeCityTank:require('../city-tank.js'),ArcadeMissionTwoLoot:require('../mission-two-loot.js'),ArcadeScore:require('../score.js'),ArcadeDifficulty:require('../difficulty.js'),ArcadeArsenal:require('../arsenal.js'),ArcadePowers:require('../powers.js'),ArcadeSoundEvents:require('../sound-events.js'),ArcadeMissionHud:{create:()=>({update(){}})},ArcadePowerSprites:{setSpriteSheet(){},setOrbitalSheet(){}},prepareWhiteDeath:image=>image,ArcadePhysics:require('../physics.js'),ArcadeLevelTwo:require('../level-two.js'),ArcadeParachute:parachute,ArcadeCampaign:campaign,ArcadeProgression:require('../progression.js'),ArcadeSoldierAnimation:require('../soldier-animation.js'),
  ArcadeAudio:{create:()=>({play(){},loop(){},setRunning(){},unlock(){}})},ArcadeCharacterWheel:{create:()=>({setSprites(){},update(...args){wheelState=args;}})},ArcadeLevelTwoRenderer:{create:()=>({draw(_ctx,state,camera){view={state,camera};}})},SOLDIER_V2_FRAMES:[[[0,0,10,10]]],ACTION_FRAMES:{wolf:[[0,0,0,0,0,0,0,[0,0,10,10]]]}};
  setup?.(context,element);
  vm.runInNewContext(fs.readFileSync(require.resolve('../level-two-game.js'),'utf8'),context);await new Promise(resolve=>setImmediate(resolve));
@@ -118,7 +118,7 @@ test('pause freezes the arrival and resume preserves form and checkpoint',async(
 });
 test('real second-mission runtime saves ammunition, equipped powers and cooldowns across reload',async()=>{
  const profile=require('../progression.js').fresh();profile.levels.jump=2;profile.owned=['wave'];profile.equipped='wave';
- const initial={'obra10.progress.v1':JSON.stringify(profile),'cap-dollar.campaign.v1':JSON.stringify({version:1,level:2,score:9200,hp:6,fuel:440,shield:3,inventory:{selected:4,owned:[1,3,4],ammo:{3:0,4:3}}})};
+ const initial={'obra10.progress.v1':JSON.stringify(profile),'cap-dollar.campaign.v1':JSON.stringify({version:1,level:2,score:9200,life:6,fuel:440,shield:3,inventory:{selected:4,owned:[1,3,4],ammo:{3:0,4:3}}})};
  const g=await game('?entry=campaign',initial);assert.equal(g.state.player.shield,0,'a bought shield lasts one world: a new mission never starts with it up');g.tick(7);assert.equal(g.state.player.maxJumps,4);g.state.player.shield=3;g.key('KeyJ');g.tick(.04);g.key('KeyJ',false);g.key('KeyG');g.tick(.04);g.key('KeyG',false);g.element('pause-two').click();
  const saved=JSON.parse(g.data.get('cap-dollar.mission-two.v1'));assert.equal(saved.inventory.ammo[4],2);assert.equal(saved.inventory.ammo[3],0);assert.ok(saved.cooldowns.wave>9);assert.equal(saved.score,9200);
  const resumed=await game('?entry=resume',Object.fromEntries(g.data));assert.equal(resumed.state.combat.inventory.selected,4);assert.equal(resumed.state.combat.inventory.ammo[4],2);assert.equal(resumed.state.player.maxJumps,4);assert.equal(resumed.state.player.shield,3);assert.equal(resumed.state.player.fuel,440);
@@ -130,10 +130,10 @@ test('new missions refill upgraded health, while resuming keeps saved damage eve
  for(const query of ['?entry=campaign','?entry=select','?entry=resume']){
   const initial={'obra10.progress.v1':JSON.stringify(profile),'cap-dollar.campaign.v1':JSON.stringify(carry)};
   if(query!=='?entry=resume')initial['cap-dollar.mission-two.v1']=JSON.stringify({x:240,landed:true,hp:2});
-  const g=await game(query,initial);assert.equal(g.state.combat.maxHp,13);assert.equal(g.state.combat.hp,13);
+  const g=await game(query,initial);assert.equal(g.state.combat.maxHp,150);assert.equal(g.state.combat.hp,150);
   assert.equal(g.state.combat.inventory.ammo[4],12);assert.equal(g.state.player.shield,query==='?entry=resume'?3:0,'only a resumed mission keeps its shield');assert.equal(g.state.player.fuel,440);
-  g.state.combat.hp=10;g.element('pause-two').click();const saved=JSON.parse(g.data.get('cap-dollar.mission-two.v1'));assert.equal(saved.hp,10);assert.equal(saved.landed,false);assert.equal(saved.score,9200);
-  const resumed=await game('?entry=resume',Object.fromEntries(g.data));assert.equal(resumed.state.combat.hp,10);assert.equal(resumed.state.combat.maxHp,13);
+  g.state.combat.hp=10;g.element('pause-two').click();const saved=JSON.parse(g.data.get('cap-dollar.mission-two.v1'));assert.equal(saved.life,10);assert.equal(saved.landed,false);assert.equal(saved.score,9200);
+  const resumed=await game('?entry=resume',Object.fromEntries(g.data));assert.equal(resumed.state.combat.hp,10);assert.equal(resumed.state.combat.maxHp,150);
  }
 });
 test('city kills award points once and stay defeated after continuing',async()=>{
@@ -169,7 +169,7 @@ test('mission two settings preserve boss damage and show the shared health bar o
  Object.assign(g.state.player,{x:3500,y:620,grounded:true});g.tick(.1);assert.equal(g.element('boss-hud').hidden,false);assert.equal(g.element('boss-title').textContent,'SUBJEFE · TANQUE DE ASEDIO');
  Object.assign(g.state.player,{x:500,y:620});g.tick(.1);assert.equal(g.element('boss-hud').hidden,true);
  Object.assign(g.state.player,{x:tank.x-400,y:620});g.tick(.1);assert.equal(g.element('boss-hud').hidden,false);assert.equal(g.element('boss-fill').style.width,'50%');
- tank.hp=0;g.tick(.1);assert.equal(g.element('boss-hud').hidden,false);assert.equal(g.element('boss-title').textContent,'SUBJEFE · TANQUE DESTRUIDO');assert.equal(g.element('boss-fill').style.width,'0%');assert.equal(g.element('boss-value').textContent,'0 / '+tank.maxHp);
+ tank.hp=0;g.tick(.1);assert.equal(g.element('boss-hud').hidden,false);assert.equal(g.element('boss-title').textContent,'SUBJEFE · TANQUE DESTRUIDO');assert.equal(g.element('boss-fill').style.width,'0%');assert.equal(g.element('boss-value').textContent,'0 / '+tank.maxHp*10);
  g.tick(2.6);assert.equal(g.element('boss-hud').hidden,true);
  g.element('pause-two').click();const resumed=await game('?entry=resume',Object.fromEntries(g.data));assert.equal(resumed.element('boss-hud').hidden,true);
 });
@@ -298,7 +298,7 @@ test('scene change clears projectiles, lingering impacts and unfinished melee ac
 
 test('partial old saves with malformed optional collections still load a playable mission',async()=>{
  const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:9700,landed:true,hp:6,defeated:{},interiorDefeated:{},loot:{stars:{},weapons:9,medkits:false,fuelTanks:{}}})});
- assert.equal(g.state.combat.hp,6);assert.equal(g.state.loot.stars.length,5);assert.equal(g.state.loot.weapons.length,12);
+ assert.equal(g.state.combat.hp,100);assert.equal(g.state.loot.stars.length,5);assert.equal(g.state.loot.weapons.length,12);
  g.key('KeyD');g.tick(.2);assert.ok(g.state.player.x>9700);
 });
 

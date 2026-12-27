@@ -1,8 +1,8 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
   const common=typeof module!=='undefined'&&module.exports,A=common?require('./arsenal.js'):root.ArcadeArsenal,E=common?require('./encounter.js'):root.ArcadeEncounter,V=common?require('./powers.js'):root.ArcadePowers,N=common?require('./enemies.js'):root.ArcadeEnemies,T=common?require('./city-tank.js'):root.ArcadeCityTank;
-  function create(inventory){return{inventory,won:true,hp:8,maxHp:8,invincible:0,dead:false,cooldown:0,flash:0,bullets:[],explosions:[],debris:[],enemies:[],boss:{active:false,hp:0},finalBoss:{active:false,hp:0}};}
+  function create(inventory){return{inventory,won:true,hp:Dano.LIFE,maxHp:Dano.LIFE,invincible:0,dead:false,cooldown:0,flash:0,bullets:[],explosions:[],debris:[],enemies:[],boss:{active:false,hp:0},finalBoss:{active:false,hp:0}};}
   const Prize=common?require('./arsenal-prize'):root.ArcadeArsenalPrize;
   const Gold=common?require('./arsenal-key'):root.ArcadeGoldenKey;
   const Cars=common?require('./wrecked-cars'):root.ArcadeWreckedCars;
@@ -139,7 +139,7 @@
         b.x+=dx*(contact??1);b.y+=dy*(contact??1);b.life=contact===null?b.life-travel:0;
         contactPlatform?.impact?.(b.carShot??b,b.enemy?Cars.ENEMY:1,b);
         if(contactPlatform?.kind==='wreck')e.damageCar?.(contactPlatform.car,b.carShot??b,b.enemy?Cars.ENEMY:1,b);
-        if(target===p){if(A.reflect(p,b))continue;if(!b.tankShell&&!b.tankMissile)E.hurtPlayer(e,p,b.x-b.vx*.05,true,b.damage||1);}
+        if(target===p){if(A.reflect(p,b))continue;if(!b.tankShell&&!b.tankMissile)E.hurtPlayer(e,p,b.x-b.vx*.05,true,b.damage||Dano.foe.rifle);}
         else if(target&&b.slot!==6){const k=pierce(target,b);strike(e,target,(b.damage||1)*k);if(k<1&&target.hp>0)target.hit=0;}
         else if(target)b.struck=target;
         else if(contact!==null&&b.slot!==6&&!b.zombiePlasma)E.chip(e,b.x,b.y,{kind:'deck'});
@@ -153,13 +153,13 @@
           if(Math.hypot(dx,dy)<=radius)box.impact(b.carShot??b,1,b);
         }area(e,b.x,b.y,radius,b.damage||4,b.struck||null,A.impactDamage(b));e.explosions.push(Impact.create(b.x,b.y,radius,b.slot===6?'rocket':'grenade'));
         // La granada propia hiere igual en todas las dificultades.
-        if(b.slot===9){const d=Math.hypot(b.x-p.x,b.y-Math.max(p.y-(p.h||46),Math.min(p.y,b.y)));if(d<85)E.hurtPlayer(e,p,b.x,false,d<45?2:1,false);}
+        if(b.slot===9){const d=Math.hypot(b.x-p.x,b.y-Math.max(p.y-(p.h||46),Math.min(p.y,b.y)));if(d<85)E.hurtPlayer(e,p,b.x,false,d<45?Dano.own.blastNear:Dano.own.blastFar,false);}
       }
       if(b.life<=0&&b.slot===9&&b.enemy&&(b.armed||b.tankGrenade)){E.enemyBlast(e,p,b);scorch(e,b,b.blastRadius||85);}
       if(b.life<=0&&(b.tankShell||b.tankMissile)){const radius=b.tankShell?65:55;e.explosions.push(Impact.create(b.x,b.y,radius,'rocket'));scorch(e,b,radius);const distance=Math.hypot(b.x-Math.max(p.x-12,Math.min(p.x+12,b.x)),b.y-Math.max(p.y-(p.h||46),Math.min(p.y,b.y)));if(distance<radius)E.hurtPlayer(e,p,b.x-b.vx*.05,true,b.damage);}
     }
-    for(const n of e.enemies)if(N.contact(n,p,platforms,E.segmentHit))E.hurtPlayer(e,p,n.x,n.kind==='knife'||n.kind==='bat');
-    if(e.tank?.hp>0&&Math.abs(e.tank.x-p.x)<e.tank.w/2+10&&p.y>e.tank.y-45&&p.y-(p.h||46)<e.tank.y)E.hurtPlayer(e,p,e.tank.x,false,2);
+    for(const n of e.enemies)if(N.contact(n,p,platforms,E.segmentHit))E.hurtPlayer(e,p,n.x,n.kind==='knife'||n.kind==='bat',Dano.touch(n.kind));
+    if(e.tank?.hp>0&&Math.abs(e.tank.x-p.x)<e.tank.w/2+10&&p.y>e.tank.y-45&&p.y-(p.h||46)<e.tank.y)E.hurtPlayer(e,p,e.tank.x,false,Dano.foe.tankTouch);
     Cars.tick(e.cars||[],dt);Cars.sync(e.cars||[],platforms,e.pickups||[]);e.bullets=e.bullets.filter(b=>b.life>0);advanceImpacts(e,dt,platforms);return message;
   }
   // At victory the weapon can finish recoiling and its impact can burn out.

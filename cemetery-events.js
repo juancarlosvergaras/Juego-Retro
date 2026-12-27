@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   // El cementerio como tramo con ritmo propio: altura (tumbas a las que subir),
   // recompensa por explorar (lápidas), peligro que se puede leer y usar
   // (rayos), terreno que frena (manos) y un combate cerrado a mitad de camino.
@@ -33,7 +33,7 @@
   function inZone(p,inside){return !inside&&p.x>ZONE.from&&p.x<ZONE.to;}
   // Factor de velocidad: las manos frenan solo a quien pisa el suelo entre ellas.
   function slow(s,p,inside){if(inside||!p.grounded||p.jetpack||p.burrow||Math.abs(p.y-GROUND)>3)return 1;return HANDS.some(h=>p.x>h.x&&p.x<h.x+h.w)?.55:1;}
-  function drop(id){const r=hash(id*7.3+2);return r<.4?{kind:'ammo',amount:12}:r<.75?{kind:'points',amount:150}:r<.9?{kind:'health',amount:1}:{kind:'ammo',amount:20};}
+  function drop(id){const r=hash(id*7.3+2);return r<.4?{kind:'ammo',amount:12}:r<.75?{kind:'points',amount:150}:r<.9?{kind:'health',amount:Dano.heal.small}:{kind:'ammo',amount:20};}
   function spawnZombie(x,id,variant,player){
     const n=Z.create([],[{kind:'ground',x:0,y:GROUND,w:18000}])[variant];
     return Object.assign(n,{id,x,y:GROUND,homeX:x,homeY:GROUND,spawnType:'earth',phase:'waking',wakeAge:0,alert:true,facing:player.x<x?-1:1,ambush:true});
@@ -61,7 +61,7 @@
     if(s.strike){
       const k=s.strike;k.age+=dt;
       if(!k.hit&&k.age>=STRIKE.warn){k.hit=true;events.push({type:'strike',x:k.x});
-        if(Math.abs(p.x-k.x)<STRIKE.radius&&p.y>GROUND-70&&!p.burrow&&ctx.hurt)ctx.hurt(e,p,k.x,false,1);
+        if(Math.abs(p.x-k.x)<STRIKE.radius&&p.y>GROUND-70&&!p.burrow&&ctx.hurt)ctx.hurt(e,p,k.x,false,Dano.foe.strike);
         for(const n of enemies||[])if(n.hp>0&&Math.abs(n.x-k.x)<STRIKE.reach&&Math.abs(n.y-GROUND)<60&&(n.kind!=='zombie'||n.phase==='active'))ctx.damage?.(n,2);
         for(const stone of s.stones)if(stone.hp>0&&Math.abs(stone.x-k.x)<STRIKE.reach){stone.hp=0;events.push({type:'stone',stone,drop:drop(stone.id)});}
         for(let i=0;i<10;i++)s.debris.push({x:k.x+(hash(i+s.time)-.5)*20,y:GROUND-2,vx:(hash(i*3+s.time)-.5)*190,vy:-80-hash(i+1)*150,life:.8,size:2,hot:true});}

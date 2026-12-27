@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  // La guerra en las avenidas de la misión 08: drones de asalto, el blindado que cierra Midtown y el
  // mobiliario que se rompe (bocas de riego, bombonas y carritos). Reglas; el dibujo, en new-york-fx.js.
  const common=typeof module!=='undefined'&&module.exports;
@@ -9,7 +9,7 @@
  const CURB=436;
  const FLOOR=472,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=u=>{u=clamp(u);return u*u*(3-2*u);};
  const GAS=[[1600,3310,4000,6570],[1600,3160,5700]],HYDRANTS=[[1760,4160,5540,7690],[1760,3310,4160,6570]],CARTS=[[3160,5700],[4000,5566]],DRONES=[[1700,2650,3350,5250,6100,7300],[900,1750,4450,5300,6000]];
- const BOX={gas:{w:44,h:50,hp:1},hydrant:{w:20,h:40,hp:2},cart:{w:60,h:46,hp:3}},BLAST={radius:118,foe:6,self:2},JET={life:7,half:24,push:-560};
+ const BOX={gas:{w:44,h:50,hp:1},hydrant:{w:20,h:40,hp:2},cart:{w:60,h:46,hp:3}},BLAST={radius:118,foe:6,self:Dano.foe.grenade},JET={life:7,half:24,push:-560};
  const blast=(e,x,y,r,kind='rocket')=>e.explosions.push(Impact.create(x,y,r,kind));
  // ── Mobiliario ──
  function breakables(s){
@@ -35,7 +35,7 @@
  function updateDrops(s,p,e,dt,emit){
   for(const d of s.drops){d.age+=dt;if(d.y<FLOOR||d.vy<0){d.vy+=620*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y>=FLOOR&&d.vy>0){d.y=FLOOR;d.vy=d.vy>90?-d.vy*.32:0;d.vx*=.5;}}
    if(d.age<.35||Math.abs(p.x-d.x)>34||Math.abs(p.y-d.y)>60)continue;d.taken=true;
-   if(d.type==='health'){e.hp=Math.min(e.maxHp,e.hp+2);emit(s,'pickup',{text:'Almuerzo de carrito · +2 salud'});}else{Arsenal.grantAmmo(e.inventory,d.slot,40);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[d.slot].name});}}
+   if(d.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.food);emit(s,'pickup',{text:'Almuerzo de carrito · +'+Dano.heal.food+' de vida'});}else{Arsenal.grantAmmo(e.inventory,d.slot,40);emit(s,'pickup',{text:'Munición · '+Arsenal.weapons[d.slot].name});}}
   s.drops=s.drops.filter(d=>!d.taken);
  }
  // El chorro de la boca rota lanza hacia arriba a quien se para encima; la caída no duele.
@@ -64,7 +64,7 @@
   n.tilt+=(clamp(n.vx/900,-.22,.22)-n.tilt)*Math.min(1,dt*6);
   if(n.state==='fly'){if(near&&n.wait<=0&&Math.abs(dx)<330&&n.y>floor-270){n.state='lock';n.stateAge=0;n.aim=null;emit(s,'drone',{act:'lock',x:n.x});}}
   else if(n.state==='lock'){if(n.stateAge<FLY.lock-FLY.hold||!n.aim)n.aim={x:p.x,y:p.y-24};if(n.stateAge>=FLY.lock){n.state='fire';n.stateAge=0;n.shots=0;}}
-  else{if(n.stateAge>=n.shots*.13&&n.shots<3){const m=muzzle(n),a=Math.atan2(n.aim.y-m.y,n.aim.x-m.x),v=350*tune('enemies.bullet');e.bullets.push({x:m.x,y:m.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:2,enemy:true,fromSoldier:true});n.shots++;n.flash=.1;emit(s,'streetSound',{name:'rifle',x:n.x,gain:.6});}
+  else{if(n.stateAge>=n.shots*.13&&n.shots<3){const m=muzzle(n),a=Math.atan2(n.aim.y-m.y,n.aim.x-m.x),v=350*tune('enemies.bullet');e.bullets.push({x:m.x,y:m.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:2,enemy:true,fromSoldier:true,damage:Dano.foe.burst});n.shots++;n.flash=.1;emit(s,'streetSound',{name:'rifle',x:n.x,gain:.6});}
    if(n.stateAge>.6){n.state='fly';n.wait=FLY.rest*tune('enemies.reload');n.aim=null;n.side=-n.side;}}
  }
  const muzzle=n=>({x:n.x+n.facing*22,y:n.y-6});
@@ -132,19 +132,19 @@
   else if(n.state==='gunWarn'){n.aim+=(want-n.aim)*Math.min(1,dt*(n.stateAge<.75?7:0));if(n.stateAge>=1)next('gun');}
   else if(n.state==='gun'){
    // La ráfaga barre despacio hacia donde va el cazador: se esquiva saltando o agachándose.
-   n.aim+=clamp(want-n.aim,-.34*dt,.34*dt);if(n.shots<9&&n.stateAge>=n.shots*.13){const m=gunAt(n),v=360*tune('enemies.bullet');e.bullets.push({x:m.x,y:m.y,vx:-Math.cos(n.aim)*v,vy:Math.sin(n.aim)*v,life:2.4,enemy:true,fromSoldier:true});n.shots++;n.flash=.09;if(n.shots%2)emit(s,'streetSound',{name:'minigun',x:n.x,gain:.7});}
+   n.aim+=clamp(want-n.aim,-.34*dt,.34*dt);if(n.shots<9&&n.stateAge>=n.shots*.13){const m=gunAt(n),v=360*tune('enemies.bullet');e.bullets.push({x:m.x,y:m.y,vx:-Math.cos(n.aim)*v,vy:Math.sin(n.aim)*v,life:2.4,enemy:true,fromSoldier:true,damage:Dano.foe.truckGun});n.shots++;n.flash=.09;if(n.shots%2)emit(s,'streetSound',{name:'minigun',x:n.x,gain:.7});}
    if(n.stateAge>1.6)follow('gun');}
   else if(n.state==='mortarWarn'){if(!n.marks.length)n.marks=[-104,0,104].concat(frenzy?[208]:[]).map(d=>clamp(p.x+d,s.camera.x+20,n.x-120));if(n.stateAge>=1.05){const from={x:n.x+58,y:n.y-116};for(const to of n.marks)s.shells.push({x:from.x,y:from.y,x0:from.x,y0:from.y,to,age:0,life:.95});emit(s,'streetSound',{name:'rocket',x:n.x});next('mortar');}}
   else if(n.state==='mortar'){if(n.stateAge>1.5)follow('mortar');}
   else if(n.state==='ramWarn'){if(n.stateAge>=1.1){n.struck=false;next('ram');}}
   else if(n.state==='ram'){
    const reach=TRUCK.stop-TRUCK.front,u=n.stateAge,x=u<1.15?TRUCK.stop-reach*ease(u/1.15):TRUCK.stop-reach*(1-ease((u-1.5)/1.5));go(x);
-   if(u<1.2&&!n.struck&&Math.abs(p.x-(n.x-100))<34&&p.y>FLOOR-74){n.struck=true;if(E.hurtPlayer(e,p,n.x,false,2))p.vx=-420;emit(s,'truck',{act:'bash',x:p.x});}
+   if(u<1.2&&!n.struck&&Math.abs(p.x-(n.x-100))<34&&p.y>FLOOR-74){n.struck=true;if(E.hurtPlayer(e,p,n.x,false,Dano.foe.truckBash))p.vx=-420;emit(s,'truck',{act:'bash',x:p.x});}
    if(u>3.05)follow('ram');}
   else if(n.state==='rest'&&n.stateAge>(frenzy?.8:1.5)*tune('bosses.reload')){n.cycle++;start(PLANS[n.cycle%3][0]);}
  }
  function updateShells(s,p,e,emit,dt){
-  for(const h of s.shells){h.age+=dt;const u=clamp(h.age/h.life);h.x=h.x0+(h.to-h.x0)*u;h.y=h.y0+(FLOOR-6-h.y0)*u-190*Math.sin(u*Math.PI);if(u<1)continue;h.done=true;blast(e,h.to,FLOOR-10,58);emit(s,'crash',{x:h.to});if(Math.abs(p.x-h.to)<50&&p.y>FLOOR-60)E.hurtPlayer(e,p,h.to,false,1);}
+  for(const h of s.shells){h.age+=dt;const u=clamp(h.age/h.life);h.x=h.x0+(h.to-h.x0)*u;h.y=h.y0+(FLOOR-6-h.y0)*u-190*Math.sin(u*Math.PI);if(u<1)continue;h.done=true;blast(e,h.to,FLOOR-10,58);emit(s,'crash',{x:h.to});if(Math.abs(p.x-h.to)<50&&p.y>FLOOR-60)E.hurtPlayer(e,p,h.to,false,Dano.foe.truckShell);}
   s.shells=s.shells.filter(h=>!h.done);
  }
  const fighting=s=>s.enemies.some(n=>n.kind==='armored'&&!(n.state==='dead'&&n.stateAge>2.2));

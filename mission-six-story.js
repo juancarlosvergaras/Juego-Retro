@@ -30,7 +30,7 @@
     {id:'alarm',who:VEGA,text:'El detector ha dado la alarma. En la próxima planta, reviéntalo a tiros antes de cruzarlo.',when:c=>c.alarm,until:up(3)},
     {id:'camera',who:VEGA,text:'Te sigue una cámara. Sal de su luz o apágala de un tiro: si te fija, llama a un guardia.',when:c=>c.camera,until:up(3)},
     {id:'squire',who:VEGA,text:'Ese lleva escudo: de frente no le entran las balas. Deja que embista y dale cuando se canse.',when:c=>c.squire,until:up(3)},
-    {id:'hurt',who:VEGA,text:'Te están dando duro. Hay un botiquín al inicio de cada planta.',when:c=>c.hp<=3&&c.hp>0},
+    {id:'hurt',who:VEGA,text:'Te están dando duro. Hay un botiquín al inicio de cada planta.',when:c=>c.hp<=35&&c.hp>0},
     {id:'floor2',who:VOZ,text:'Atención, galerías: el cero nueve está mirando vitrinas. Que nadie le estropee el embalaje.',when:up(1),until:up(2)},
     {id:'showcase',who:CAP,text:'Una vitrina vacía. Mi silueta, mi número… Lote 09, reservado.',when:c=>c.showcase,urgent:true,until:up(2)},
     {id:'showcaseVoice',who:VOZ,text:'Por favor, no toque la vitrina. La estrenará usted esta misma noche.',when:c=>c.showcase,after:'showcase',until:up(2)},

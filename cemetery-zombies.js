@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const P=typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics;
   const TYPES=['earth','sleep','grave'],DURATION=1.8,SCALE=.27;
   const FRAMES=[
@@ -47,7 +47,7 @@
     if(n.recoil>0){n.recoil=Math.max(0,n.recoil-dt);n.speedBonus=.5;P.step(n,{left:n.facing>0,right:n.facing<0},dt,platforms);n.speedBonus=base;return;}
     if(n.attackAge!==null){
       const before=n.attackAge;n.attackAge+=dt;n.vx=0;P.step(n,{},dt,platforms);
-      if(before<.6&&n.attackAge>=.6){const x=n.x+n.facing*16,y=n.y-34,tx=n.aim.x-x,ty=n.aim.y-y,d=Math.hypot(tx,ty)||1;bullets.push({x,y,vx:tx/d*190,vy:ty/d*190,life:4.3,age:0,enemy:true,zombiePlasma:true,damage:1});n.flash=.15;}
+      if(before<.6&&n.attackAge>=.6){const x=n.x+n.facing*16,y=n.y-34,tx=n.aim.x-x,ty=n.aim.y-y,d=Math.hypot(tx,ty)||1;bullets.push({x,y,vx:tx/d*190,vy:ty/d*190,life:4.3,age:0,enemy:true,zombiePlasma:true,damage:Dano.foe.plasma});n.flash=.15;}
       if(n.attackAge>=1.05)n.attackAge=null;
       return;
     }

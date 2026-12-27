@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const turn=(typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics).jumpTurn;
   const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize.js'):root.ArcadeArsenalPrize;
   const Gold=typeof module!=='undefined'&&module.exports?require('./arsenal-key.js'):root.ArcadeGoldenKey;
@@ -9,13 +9,13 @@
   const weapons=[null,
     {name:'Cuchillo',ammo:null,damage:2,range:48,rate:.32,row:0,noise:QUIET_NOISE},
     {name:'Hacha',ammo:null,damage:4,range:68,rate:.5,row:1,noise:QUIET_NOISE},
-    {name:'Pistola',ammo:36,damage:1,speed:510,rate:.24,row:3},
-    {name:'Escopeta',ammo:16,damage:1,speed:420,rate:.7,pellets:5,life:.55,row:2},
+    {name:'Pistola',ammo:36,damage:1.3,speed:510,rate:.24,row:3},
+    {name:'Escopeta',ammo:16,damage:1.1,speed:420,rate:.7,pellets:5,life:.55,row:2},
     {name:'AK',ammo:90,damage:1,speed:600,rate:.11,row:4},
     {name:'Lanzamisiles',ammo:6,damage:5,impact:15,speed:300,rate:1,row:5},
-    {name:'Arco',ammo:20,damage:2,speed:420,rate:.6,bow:3,noise:QUIET_NOISE},
-    {name:'Ballesta',ammo:15,damage:3,speed:540,rate:.85,bow:4,noise:220},
-    {name:'Granadas',ammo:8,damage:4,speed:260,rate:.9,gravity:420,life:3}
+    {name:'Arco',ammo:20,damage:2.4,speed:420,rate:.6,bow:3,noise:QUIET_NOISE},
+    {name:'Ballesta',ammo:15,damage:3.5,speed:540,rate:.85,bow:4,noise:220},
+    {name:'Granadas',ammo:8,damage:4.5,speed:260,rate:.9,gravity:420,life:3}
   ];
   function noiseRadius(slot){return weapons[slot]?.noise??GUN_NOISE;}
   // El proyectil conserva en damage las mejoras del jugador: el impacto directo guarda la misma proporción.
@@ -141,7 +141,7 @@
   }
   function reflect(p,b){
     if(p.form!=='hero'||!b.enemy||b.slot===6||b.slot===9||b.gravity||b.type==='missile'||b.type==='torpedo'||b.plasma||b.zombiePlasma||b.stormRay||b.tankShell||b.tankMissile||b.tankGrenade||b.alienLaser)return false;
-    b.enemy=false;b.vx=-b.vx;b.vy=-b.vy;b.life=Math.max(b.life,.9);b.damage=b.damage||2;b.reflected=true;return true;
+    b.enemy=false;b.vx=-b.vx;b.vy=-b.vy;b.life=Math.max(b.life,.9);b.damage=Math.max(2,(b.damage||0)/Dano.SHOWN);b.reflected=true;return true;
   }
   function fire(inv,p){
       if(p.form==='tank'||p.form==='fighter'||p.form==='hero')return (typeof module!=='undefined'&&module.exports?require('./advanced-forms'):root.ArcadeAdvancedForms).shot(p);

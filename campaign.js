@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=()=>typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const key='cap-dollar.campaign.v1';
   const firstKey='cap-dollar.mission-one-loadout.v1';
   const number=(n,f=0)=>Number.isFinite(n)?Math.max(0,n):f;
@@ -60,7 +60,7 @@
       return [];
     });
   }
-  function snapshot(player,encounter,score,powers){return{form:player.form||'soldier',formCooldown:number(player.formCooldown),zombieUnlocked:!!player.zombieUnlocked,robotUnlocked:!!player.robotUnlocked,tankUnlocked:!!player.tankUnlocked,fighterUnlocked:!!player.fighterUnlocked,score:number(score.total),hp:number(encounter.hp,8),fuel:number(player.fuel),shield:number(player.shield),inventory:encounter.inventory,cooldowns:{...powers?.cooldowns}};}
+  function snapshot(player,encounter,score,powers){return{form:player.form||'soldier',formCooldown:number(player.formCooldown),zombieUnlocked:!!player.zombieUnlocked,robotUnlocked:!!player.robotUnlocked,tankUnlocked:!!player.tankUnlocked,fighterUnlocked:!!player.fighterUnlocked,score:number(score.total),life:number(encounter.hp,Dano().LIFE),fuel:number(player.fuel),shield:number(player.shield),inventory:encounter.inventory,cooldowns:{...powers?.cooldowns}};}
   function remember(store,player,encounter,score,powers){try{store.setItem(firstKey,JSON.stringify({version:1,...snapshot(player,encounter,score,powers)}));return true;}catch{return false;}}
   function first(store){try{const s=JSON.parse(store.getItem(firstKey)||'null');return s?.version===1?s:null;}catch{return null;}}
   function transfer(store,player,encounter,score,powers){remember(store,player,encounter,score,powers);return write(store,{level:2,arrival:true,...snapshot(player,encounter,score,powers)});}

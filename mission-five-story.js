@@ -26,7 +26,7 @@
     {id:'warnCap',who:CAP,text:'Vengo por un paquete. El once.',when:c=>c.x>1700,after:'warn',until:inside},
     {id:'shark',who:CAP,text:'Algo grande me está rondando. Y no lleva uniforme.',when:c=>c.shark,until:inside},
     {id:'squid',who:CAP,text:'Calamares. Avanzan a golpes: cuando se encogen, paso.',when:c=>c.squid,until:inside},
-    {id:'hurt',who:VEGA,text:'Tus constantes… bajan. Busca un botiquín entre los restos.',when:c=>c.hp<=3&&c.hp>0},
+    {id:'hurt',who:VEGA,text:'Tus constantes… bajan. Busca un botiquín entre los restos.',when:c=>c.hp<=35&&c.hp>0},
     {id:'sonar',who:VEGA,text:'Sonar activado… ahí sí te tengo. Si caes, vuelves a ese punto.',when:c=>c.checkpoint>=0&&!c.inside,until:inside},
     {id:'reef',who:CAP,text:'El arrecife se cierra. Tres bocas, y las tres bajan.',when:c=>c.x>4900&&!c.inside,until:c=>c.x>6900||inside(c)},
     {id:'ledger',who:CAPITAN,text:'Llevo la cuenta de todo lo que el Consorcio compra. A ti también te tengo apuntado… nueve.',when:c=>c.x>7000,until:inside},

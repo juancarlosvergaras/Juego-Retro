@@ -66,8 +66,8 @@ test('la dificultad y la resistencia de la skin se conservan en la obra, la call
     const rig=Rig.equip(stage,Progress.fresh(),{},level.id);Forms.setBody(stage.rig.p,form);
     for(const {e,p} of [shooter(true,form,3,level.id),shooter(false,form,3,level.id),{e:rig.e,p:stage.rig.p}]){
       const hp=e.hp;
-      assert.ok(Encounter.hurtPlayer(e,p,p.x+10,false,1));
-      assert.equal(hp-e.hp,level.damage*(form==='zombie'?.5:1));
+      assert.ok(Encounter.hurtPlayer(e,p,p.x+10,false,20));
+      assert.equal(hp-e.hp,20*level.damage*(form==='zombie'?.5:1));
       assert.equal(e.invincible,level.grace);
       assert.equal(Encounter.hurtPlayer(e,p,p.x+10,false,1),false);
     }

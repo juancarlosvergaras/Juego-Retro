@@ -84,8 +84,8 @@ test('la misión 1 no cuenta como completada mientras el rescate sigue en curso'
 test('la regeneración no destella con la vida completa y sigue curando heridas',()=>{
   const e=E.createEncounter(),p=P.createPlayer(),s=W.create(),profile=U.fresh(),view={left:0,right:729,top:0,bottom:450};p.regenLevel=5;
   for(let i=0;i<120*20;i++){W.update(s,e,p,profile,false,1/120,[],view);assert.ok(!(p.healGlow>0));}
-  e.hp=e.maxHp-2;for(let i=0;i<120*2;i++)W.update(s,e,p,profile,false,1/120,[],view);
-  assert.equal(e.hp,e.maxHp-1);
+  e.hp=e.maxHp-20;for(let i=0;i<120*2;i++)W.update(s,e,p,profile,false,1/120,[],view);
+  assert.equal(e.hp,e.maxHp-10);
 });
 
 test('el rayo del zombi acierta a los jefes donde acertaría una bala',()=>{

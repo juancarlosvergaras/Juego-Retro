@@ -36,8 +36,8 @@ test('knife thrust can be dodged, cannot cross floors, and is interrupted by dam
 });
 test('knife uses normal shield protection and does not inflict contact damage during windup',()=>{
  const f=fixture('knife',335),e=C.create(A.createInventory()),powers=V.create(),profile=U.fresh();e.enemies=[f.n];f.p.shield=1;
- for(let i=0;i<100;i++)C.update(e,f.p,{},1/120,floor,powers,profile);assert.equal(e.hp,8);assert.equal(f.p.shield,1);
- for(let i=0;i<70;i++)C.update(e,f.p,{},1/120,floor,powers,profile);assert.equal(e.hp,8);assert.equal(f.p.shield,0);
+ for(let i=0;i<100;i++)C.update(e,f.p,{},1/120,floor,powers,profile);assert.equal(e.hp,100);assert.equal(f.p.shield,1);
+ for(let i=0;i<70;i++)C.update(e,f.p,{},1/120,floor,powers,profile);assert.equal(e.hp,100);assert.equal(f.p.shield,0);
 });
 test('sprite frames follow distance, attack windup, thrust, recovery and death',()=>{
  const n=N.createSoldier({kind:'knife'},0);n.vx=235;assert.deepEqual([0,.25,.5,.75].map(t=>{n.runCycle=t;return R.frame(n);}),[0,1,2,3]);

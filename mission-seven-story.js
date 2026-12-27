@@ -28,7 +28,7 @@
     {id:'battery',who:VEGA,text:'Batería del casco delante. Marca el suelo antes de disparar: sal de ahí y revienta el cañón.',when:c=>c.battery,until:up(1)},
     {id:'view',who:CAP,text:'Aquí el casco está abierto. Ahí abajo, todo lo que quieren comprar.',when:c=>c.openHull,until:up(1)},
     {id:'brood',who:VEGA,text:'¡Incubadoras! Si se agrietan, salen crías. Rómpelas antes, y cuidado: saltan al cuello.',when:c=>c.hatching,until:up(2)},
-    {id:'hurt',who:VEGA,text:'Tus constantes caen. Tiene que haber botiquines por ahí: búscalos.',when:c=>c.hp<=3&&c.hp>0},
+    {id:'hurt',who:VEGA,text:'Tus constantes caen. Tiene que haber botiquines por ahí: búscalos.',when:c=>c.hp<=35&&c.hp>0},
     {id:'mid',who:CAP,text:'Medio casco. Desde aquí la ciudad cabe en la palma de una mano.',when:c=>c.floor===0&&c.x>4800,until:up(1)},
     {id:'lock',who:VEGA,text:'Esclusa a la vista. Pulsa arriba delante de ella y entra antes de que te rodeen.',when:c=>c.airlockNear&&c.floor===0,until:up(1)},
     {id:'inside',who:CAP,text:'Tanques con cosas dentro. Aquí los criaban antes de ponerles precio.',when:up(1),until:up(2)},

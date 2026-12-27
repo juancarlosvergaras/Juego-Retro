@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   // Nivel secreto de «La obra»: la puerta de la planta baja (solo se abre con las tres estrellas),
   // el pasillo de las rejillas y la guarida de la Viuda. Aquí viven las reglas; el dibujo está en
   // nido-renderer.js y game.js decide cuándo se entra y se sale.
@@ -178,7 +178,7 @@
       case 'stabTell':q.facing=q.age<.3?dir:q.facing;if(q.age>(q.count?.38:.62)){go('stab');q.struck=false;q.lungeFrom=q.x;sound(s,'claw',q.x,.6);}break;
       case 'stab':
         if(q.age<.1)steer(q.facing*420);
-        if(q.age>.05&&q.age<.24&&!q.struck&&area(p,q.x+q.facing*30,q.x+q.facing*200,FLOOR-78)&&p.y<=FLOOR+4){q.struck=true;hurt(s,e,p,q.x,1);}
+        if(q.age>.05&&q.age<.24&&!q.struck&&area(p,q.x+q.facing*30,q.x+q.facing*200,FLOOR-78)&&p.y<=FLOOR+4){q.struck=true;hurt(s,e,p,q.x,Dano.foe.widowStab);}
         if(q.age>.12&&!q.fired){q.fired=1;s.quake=Math.max(s.quake,.16);}
         if(q.age>.4){q.fired=0;if(!q.count){q.count=1;go('stabTell');}else go('stabRest');}break;
       case 'stabRest':if(q.age>.75)rest(q,.3);break;
@@ -189,12 +189,12 @@
       // 3 · Salto: cae donde estaba el cazador al despegar y levanta el suelo a los dos lados.
       case 'leapTell':q.facing=dir;if(q.age>.55){q.fromX=q.x;q.targetX=clamp(p.x,lo,hi);go('leap');q.struck=false;sound(s,'jump',q.x,.6);}break;
       case 'leap':{const u=q.age/.8;q.grounded=false;q.x=q.fromX+(q.targetX-q.fromX)*Math.min(1,u);q.y=FLOOR-4*215*u*(1-u);
-        if(u>=1){q.y=FLOOR;q.grounded=true;go('landed');shock(s,q.x);if(area(p,q.x-105,q.x+105,FLOOR-70))hurt(s,e,p,q.x,1.5);}break;}
+        if(u>=1){q.y=FLOOR;q.grounded=true;go('landed');shock(s,q.x);if(area(p,q.x-105,q.x+105,FLOOR-70))hurt(s,e,p,q.x,Dano.foe.widowLeap);}break;}
       case 'landed':if(q.age>.85)rest(q,.25);break;
       // 4 · Desplome: sube por su hilo, su sombra sigue al cazador y cae tres veces.
       case 'climb':q.grounded=false;q.y=FLOOR-(FLOOR+30)*smooth(q.age/.75);if(q.age>.75){go('above');q.targetX=clamp(p.x,lo,hi);}break;
       case 'above':{const lock=q.count?.72:1.05;if(q.age<lock)q.targetX+=clamp(clamp(p.x,lo,hi)-q.targetX,-430*dt,430*dt);q.x=q.targetX;q.y=-10;if(q.age>lock+.52)go('fall');break;}
-      case 'fall':{const u=q.age/.26;q.y=-10+(FLOOR+10)*Math.min(1,u*u);if(u>=1){q.y=FLOOR;q.grounded=true;q.count++;go('crash');shock(s,q.x,360);if(area(p,q.x-100,q.x+100,FLOOR-108))hurt(s,e,p,q.x,1.5);}break;}
+      case 'fall':{const u=q.age/.26;q.y=-10+(FLOOR+10)*Math.min(1,u*u);if(u>=1){q.y=FLOOR;q.grounded=true;q.count++;go('crash');shock(s,q.x,360);if(area(p,q.x-100,q.x+100,FLOOR-108))hurt(s,e,p,q.x,Dano.foe.widowFall);}break;}
       case 'crash':if(q.age>(q.count<3?.5:1.35)){if(q.count<3)go('climb');else rest(q,.25);}break;
       // 5 · Veneno: una andanada que barre la sala y deja charcos.
       case 'venomTell':q.facing=dir;if(q.age>.65)go('venom');break;
@@ -203,27 +203,27 @@
       // 6 · Embestida: cruza la sala; subido a un andamio no alcanza, y contra el muro queda aturdida.
       case 'chargeTell':if(q.age<.35)q.facing=dir;if(q.age>.8){go('charge');q.struck=false;}break;
       case 'charge':{const v=Math.min(1,q.age/.25)*520;steer(q.facing*v);
-        if(!q.struck&&area(p,q.x-92,q.x+92,FLOOR-104)){q.struck=true;hurt(s,e,p,q.x-q.facing*40,1.5);}
+        if(!q.struck&&area(p,q.x-92,q.x+92,FLOOR-104)){q.struck=true;hurt(s,e,p,q.x-q.facing*40,Dano.foe.widowCharge);}
         if(q.x<=lo+1||q.x>=hi-1){go('stun');s.quake=.55;sound(s,'titanBlast',q.x,.6);for(let i=0;i<5;i++)s.parts.push({kind:'brick',x:q.x+q.facing*105,y:300+i*50,vx:-q.facing*(40+s.random()*120),vy:-60*s.random(),turn:0,spin:5*s.random(),life:3});}break;}
       case 'stun':if(q.age>1.9)rest(q,.3);break;
     }
-    if(!['climb','above','fall','stun','arrive','leap','charge'].includes(q.state)&&Math.abs(p.x-q.x)<62&&p.y>q.y-96&&p.y-(p.h||46)<q.y)hurt(s,e,p,q.x,1);
+    if(!['climb','above','fall','stun','arrive','leap','charge'].includes(q.state)&&Math.abs(p.x-q.x)<62&&p.y>q.y-96&&p.y-(p.h||46)<q.y)hurt(s,e,p,q.x,Dano.foe.widowTouch);
   }
 
   function hazards(s,e,p,dt){
     for(const g of s.globs){
       const oldY=g.y;g.age+=dt;g.vy+=g.g*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;
       const box=E.bodyBox(p);
-      if(g.x>box.x-g.r&&g.x<box.x+box.w+g.r&&g.y>box.y-g.r&&g.y<box.y+box.h+g.r&&!(p.cloak>0)){g.dead=true;if(E.hurtPlayer(e,p,g.x-g.vx*.05,true,1)&&g.kind==='web')s.stuck=1.5;continue;}
+      if(g.x>box.x-g.r&&g.x<box.x+box.w+g.r&&g.y>box.y-g.r&&g.y<box.y+box.h+g.r&&!(p.cloak>0)){g.dead=true;if(E.hurtPlayer(e,p,g.x-g.vx*.05,true,g.kind==='web'?Dano.foe.web:Dano.foe.spit)&&g.kind==='web')s.stuck=1.5;continue;}
       const f=g.vy>0&&s.plats.find(q=>!q.roof&&g.x>=q.x&&g.x<=q.x+q.w&&oldY<=q.y&&g.y>=q.y);
       if(f){g.dead=true;s.pools.push({kind:g.kind,x:clamp(g.x,f.x+16,f.x+f.w-16),y:f.y,w:g.kind==='web'?64:58,age:0,life:g.kind==='web'?5:3.4});if(s.pools.length>16)s.pools.shift();sound(s,'splash',g.x,.18);}
       if(g.x<20||g.x>WORLD.width-20||g.age>4)g.dead=true;
     }
     s.globs=s.globs.filter(g=>!g.dead);
-    for(const w of s.waves){w.age+=dt;w.x+=w.dir*330*dt;w.left-=330*dt;if(!w.hit&&Math.abs(w.x-p.x)<20&&p.y>FLOOR-20&&!p.burrow){w.hit=true;hurt(s,e,p,w.x-w.dir*10,1);}}
+    for(const w of s.waves){w.age+=dt;w.x+=w.dir*330*dt;w.left-=330*dt;if(!w.hit&&Math.abs(w.x-p.x)<20&&p.y>FLOOR-20&&!p.burrow){w.hit=true;hurt(s,e,p,w.x-w.dir*10,Dano.foe.widowWave);}}
     s.waves=s.waves.filter(w=>w.left>0&&w.x>LEFT&&w.x<RIGHT);
     s.stuck=Math.max(0,(s.stuck||0)-dt);
-    for(const o of s.pools){o.age+=dt;const on=p.grounded&&Math.abs(p.y-o.y)<4&&Math.abs(p.x-o.x)<o.w/2+4;if(on&&o.kind==='web')s.stuck=Math.max(s.stuck,.12);if(on&&o.kind==='venom'&&o.age>.15)E.hurtPlayer(e,p,o.x,false,1);}
+    for(const o of s.pools){o.age+=dt;const on=p.grounded&&Math.abs(p.y-o.y)<4&&Math.abs(p.x-o.x)<o.w/2+4;if(on&&o.kind==='web')s.stuck=Math.max(s.stuck,.12);if(on&&o.kind==='venom'&&o.age>.15)E.hurtPlayer(e,p,o.x,false,Dano.foe.touch);}
     s.pools=s.pools.filter(o=>o.age<o.life);
     for(const o of s.parts){o.life-=dt;if(o.rest)continue;o.vy+=900*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.turn+=o.spin*dt;if(o.y>=FLOOR){o.y=FLOOR;if(Math.abs(o.vy)>160){o.vy*=-.3;o.vx*=.5;if(o.kind==='grate')sound(s,'coverHit',o.x,.3);}else o.rest=true;}}
     s.parts=s.parts.filter(o=>o.life>0);

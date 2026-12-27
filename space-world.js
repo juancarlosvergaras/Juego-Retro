@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  const common=typeof module!=='undefined'&&module.exports,P=common?require('./physics'):root.ArcadePhysics,N=common?require('./enemies'):root.ArcadeEnemies,E=common?require('./encounter'):root.ArcadeEncounter;
  const Arsenal=common?require('./arsenal'):root.ArcadeArsenal,Stage=common?require('./space-stage'):root.ArcadeSpaceStage,Hull=common?require('./space-hull'):root.ArcadeSpaceHull,Fight=common?require('./sovereign-fight'):root.ArcadeSovereignFight;
  const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
@@ -49,7 +49,7 @@
  }
  function enemyUpdate(n,p,dt,bullets,view){if(!['alien','alienElite','alienPilot'].includes(n.kind))return false;n.age+=dt;n.anim+=dt;n.hit=Math.max(0,n.hit-dt);n.flash=Math.max(0,n.flash-dt);if(n.hp<=0){n.death=Math.max(0,n.death-dt);if(n.kind==='alienPilot'&&n.death>0){n.vy=(n.vy||0)+740*dt;n.y=Math.min(FLOOR,n.y+n.vy*dt);}return true;}if(n.frozen>0){n.frozen=Math.max(0,n.frozen-dt);return true;}const dx=p.x-n.x,dy=p.y-n.y,near=Math.abs(dx)<650*tune('enemies.sight')&&Math.abs(dy)<500&&(!view||n.x>=view.left-32&&n.x<=view.right+32);if(!near){n.vx=0;n.shot=Math.max(1,n.shot);return true;}if(n.flash<=0)n.facing=dx<0?-1:1;
   if(n.kind==='alienPilot'){n.y=n.homeY+Math.sin((n.flightAge=(n.flightAge||0)+dt)*2)*30;n.x=clamp(n.x+Math.max(-80,Math.min(80,dx-n.facing*260))*tune('enemies.speed')*dt,60,P.WORLD.width-60);}else if(Math.abs(dx)>240&&n.shot>.42&&n.flash<=0){n.vx=n.facing*57*tune('enemies.speed');n.x+=n.vx*dt;n.walkCycle=(n.walkCycle||0)+Math.abs(n.vx)*dt/5;}else n.vx=0;
-  n.shot-=dt;if(n.shot<=0&&Math.abs(dx)>RANGE)n.shot=.45;if(n.shot<=0){const {x,y}=crewMuzzle(n),pace=350*tune('enemies.bullet'),a=Math.atan2(p.y-27-y,p.x-x);for(const o of n.kind==='alienElite'?[-.13,0,.13]:[0])bullets.push({x,y,vx:Math.cos(a+o)*pace,vy:Math.sin(a+o)*pace,life:2.7,enemy:true,alienLaser:true,fromSoldier:true});n.flash=.18;n.shot=(n.kind==='alienPilot'?1.65:2)*tune('enemies.reload');}
+  n.shot-=dt;if(n.shot<=0&&Math.abs(dx)>RANGE)n.shot=.45;if(n.shot<=0){const {x,y}=crewMuzzle(n),pace=350*tune('enemies.bullet'),a=Math.atan2(p.y-27-y,p.x-x);for(const o of n.kind==='alienElite'?[-.13,0,.13]:[0])bullets.push({x,y,vx:Math.cos(a+o)*pace,vy:Math.sin(a+o)*pace,life:2.7,enemy:true,alienLaser:true,fromSoldier:true,damage:n.kind==='alienPilot'?Dano.foe.pilot:n.kind==='alienElite'?Dano.foe.fan:Dano.foe.laser});n.flash=.18;n.shot=(n.kind==='alienPilot'?1.65:2)*tune('enemies.reload');}
   return true;
  }
  function bossUpdate(s,p,e,dt){const b=s.boss;if(s.floor!==2||s.ending>=0)return;if(!b.active){if(p.x<270||p.cloak>0)return;b.active=true;b.age=0;b.facing=p.x>b.x?1:-1;emit(s,'boss');emit(s,'checkpoint',{text:'CHECK POINT · Núcleo alienígena'});}if(b.hp<=0){Fight.settle(b);s.ending=0;s.exit={x:p.x,y:p.y,facing:p.facing||1};p.jetpack=false;p.heroFlight=false;p.rope=null;p.vx=0;p.vy=0;e.dead=false;e.hp=Math.max(1,e.hp);e.bullets=[];s.hazards=[];if(!s.awarded.has(b.id)){s.awarded.add(b.id);emit(s,'points',{amount:12000,text:'Soberano derrotado'});emit(s,'unlock');}emit(s,'ending');return;}
@@ -73,7 +73,7 @@
    return s.events;}
   for(const n of s.enemies)if(n.hp<=0&&!s.awarded.has(n.id)){s.awarded.add(n.id);emit(s,'points',{amount:n.kind==='larva'?90:n.kind==='alienPilot'?250:180,text:n.kind==='larva'?'Cría eliminada':'Alien neutralizado'});}
   if(s.floor<2){for(const x of [2500,4800,7300])if(x<widths[s.floor]-500&&p.x>x&&s.checkpointX<x){s.checkpointX=x;emit(s,'checkpoint',{text:'CHECK POINT · Baliza '+x,keepPowers:true});}
-   for(const item of pickups(s)){const {id,type,slot}=item;if(s.taken.has(id)||Math.abs(p.x-item.x)>40||Math.abs(p.y-item.y)>60)continue;s.taken.add(id);if(type==='star'){s.stars.add(id);emit(s,'points',{amount:400,text:'Núcleo estelar'});}else if(type==='health'){e.hp=Math.min(e.maxHp,e.hp+3);emit(s,'pickup',{text:'Botiquín · +3 salud'});}else if(type==='fuel'){p.fuel=p.fuelMax;emit(s,'pickup',{text:'Combustible recuperado'});}else{Arsenal.grantAmmo(e.inventory,slot,slot===6?4:35);emit(s,'pickup',{text:'Reserva · '+Arsenal.weapons[slot].name});}}
+   for(const item of pickups(s)){const {id,type,slot}=item;if(s.taken.has(id)||Math.abs(p.x-item.x)>40||Math.abs(p.y-item.y)>60)continue;s.taken.add(id);if(type==='star'){s.stars.add(id);emit(s,'points',{amount:400,text:'Núcleo estelar'});}else if(type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);emit(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else if(type==='fuel'){p.fuel=p.fuelMax;emit(s,'pickup',{text:'Combustible recuperado'});}else{Arsenal.grantAmmo(e.inventory,slot,slot===6?4:35);emit(s,'pickup',{text:'Reserva · '+Arsenal.weapons[slot].name});}}
   }
   s.showcase=s.floor===Stage.TANKS.floor&&Math.abs(p.x-Stage.TANKS.x)<230;
   updateCamera(s,p);bossUpdate(s,p,e,dt);

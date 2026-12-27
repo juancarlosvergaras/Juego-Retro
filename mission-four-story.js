@@ -25,7 +25,7 @@
     {id:'ramp',who:CAP,text:'Rampa. Con el turbo paso por encima de lo que haya debajo.',when:c=>c.rampNear,until:c=>!c.rampNear},
     {id:'crash',who:VEGA,text:'¡Eso era un bache! Salta los charcos o cambia de carril: cada caída te cuesta vida y tiempo.',when:c=>c.crashed},
     {id:'jets',who:VEGA,text:'Mochilas propulsoras sobre la calzada. Apunta alto, o deja que se cansen.',when:c=>c.jets>0},
-    {id:'hurt',who:VEGA,text:'Te están acribillando. Los botiquines van en la calzada: pásales por encima.',when:c=>c.hp<=3&&c.hp>0},
+    {id:'hurt',who:VEGA,text:'Te están acribillando. Los botiquines van en la calzada: pásales por encima.',when:c=>c.hp<=35&&c.hp>0},
     {id:'gap',who:BRASA,text:'He repasado mi hoja, motorista. Del 08 salta al 10. Falta uno. ¿No sabrás dónde anda?',when:c=>c.distance>3700,until:done},
     {id:'gapAsk',who:VEGA,text:'Cap… ¿por qué te lo pregunta a ti?',when:c=>c.distance>3700,after:'gap',until:done},
     {id:'buitre',who:VEGA,text:'¡Detrás de ti! Un aparato negro, sin matrícula. El de la puerta es el que dispara: túmbalo primero.',when:c=>c.buitre,urgent:true,until:c=>c.artillero||c.buitreDown||done(c)},

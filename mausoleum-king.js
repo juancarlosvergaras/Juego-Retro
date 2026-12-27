@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  const common=typeof module!=='undefined'&&module.exports;
  const Z=common?require('./cemetery-zombies'):root.ArcadeCemeteryZombies,B=common?require('./cemetery-bat'):root.ArcadeCemeteryBat;
  const FLOOR=620,PLINTH=96,HOME=2180,LEFT=180,RIGHT=2350,ZOMBIE_HEIGHT=250*321/370;
@@ -29,19 +29,19 @@
  }
  function chips(k,count=8){for(let i=0;i<count;i++)k.chips.push({x:k.x+(i%5-2)*24,y:k.y-35-(i%4)*50,vx:(i%2?1:-1)*(35+i*9),vy:-85-i*7,angle:i*.9,spin:(i%2?1:-1)*2,life:3,size:7+i%4*3});}
  function wave(k,r=210){k.waves.push({x:k.x,age:0,r,max:r,hit:false});k.shake=1;k.events.push('explosion');chips(k,6);}
- function horizontalHit(k,p,range,height,hurt,damage=2){if((p.x-k.x)*k.facing>=-30&&Math.abs(p.x-k.x)<range&&p.y>k.y-height&&p.y-(p.h||46)<k.y+10)hurt(k.x,damage);}
+ function horizontalHit(k,p,range,height,hurt,damage=Dano.foe.kingClaw){if((p.x-k.x)*k.facing>=-30&&Math.abs(p.x-k.x)<range&&p.y>k.y-height&&p.y-(p.h||46)<k.y+10)hurt(k.x,damage);}
  function beginAttack(k,phase,p){enter(k,phase);k.facing=Math.sign(p.x-k.x)||k.facing;k.targetX=clamp(p.x,LEFT,RIGHT);k.startX=k.x;k.streamClock=0;k.spitAim=phase==='vomit'&&(p.y<FLOOR-130||Math.abs(p.x-k.x)>370)?{x:p.x,y:p.y-(p.h||46)/2}:null;if(phase==='rock')k.rocks.push({target:p.x,targetY:p.y<FLOOR-110?p.y-(p.h||46)/2:FLOOR,age:0,warning:true,hit:false});}
  function addPool(k,x){x=clamp(x,LEFT-100,RIGHT+100);const pool=k.pools.find(a=>Math.abs(a.x-x)<65);if(pool){pool.life=5;pool.r=Math.min(68,pool.r+2);}else k.pools.push({x,r:32,life:5,age:0});if(k.pools.length>12)k.pools.shift();}
  function mouth(k){const scale=ZOMBIE_HEIGHT/250;return{x:k.x+k.facing*(k.age<1.25?55:60)*scale,y:k.y-(k.age<1.25?158:153)*scale};}
  function updateHazards(k,p,dt,hurt){
   for(const r of k.rocks){r.age+=dt;if(r.warning||r.landed)continue;const t=(r.age-r.launchAge)/r.flight,ty=r.targetY??FLOOR;r.x=r.sx+(r.target-r.sx)*t;r.y=r.sy+(ty-r.sy)*t-600*t*(1-t);
-   if(!r.hit&&Math.abs(p.x-r.x)<32&&p.y>r.y-22&&p.y-(p.h||46)<r.y+22){r.hit=true;hurt(r.x,2);}
-   if((r.hit||r.y>=FLOOR)&&!r.landed){r.landed=true;r.impactAge=r.age;k.events.push('explosion');k.shake=.65;if(!r.hit&&Math.abs(p.x-r.x)<72&&p.y>FLOOR-35){r.hit=true;hurt(r.target,2);}for(let i=0;i<7;i++)k.chips.push({x:r.x,y:r.y-12,vx:(i-3)*35,vy:-100-i%3*35,angle:i,spin:3,life:1.5,size:8+i%3*3});}
+   if(!r.hit&&Math.abs(p.x-r.x)<32&&p.y>r.y-22&&p.y-(p.h||46)<r.y+22){r.hit=true;hurt(r.x,Dano.foe.kingRock);}
+   if((r.hit||r.y>=FLOOR)&&!r.landed){r.landed=true;r.impactAge=r.age;k.events.push('explosion');k.shake=.65;if(!r.hit&&Math.abs(p.x-r.x)<72&&p.y>FLOOR-35){r.hit=true;hurt(r.target,Dano.foe.kingRock);}for(let i=0;i<7;i++)k.chips.push({x:r.x,y:r.y-12,vx:(i-3)*35,vy:-100-i%3*35,angle:i,spin:3,life:1.5,size:8+i%3*3});}
   }k.rocks=k.rocks.filter(r=>!r.landed||r.age-r.impactAge<.35);
-  for(const w of k.waves){w.age+=dt;const radius=w.max*Math.min(1,w.age/.7);if(!w.hit&&Math.abs(Math.abs(p.x-w.x)-radius)<27&&p.y>FLOOR-20&&p.y-(p.h||46)<FLOOR+5){w.hit=true;hurt(w.x,2);}}k.waves=k.waves.filter(w=>w.age<.9);
-  for(const d of k.fluid){const oldX=d.x,oldY=d.y;d.life-=dt;d.vy+=650*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.px=oldX;d.py=oldY;if(d.y>=FLOOR-2){addPool(k,d.x);d.life=0;}else if(Math.abs(d.x-p.x)<16&&d.y>p.y-(p.h||46)&&d.y<p.y){hurt(d.x,1);d.life=0;}}
+  for(const w of k.waves){w.age+=dt;const radius=w.max*Math.min(1,w.age/.7);if(!w.hit&&Math.abs(Math.abs(p.x-w.x)-radius)<27&&p.y>FLOOR-20&&p.y-(p.h||46)<FLOOR+5){w.hit=true;hurt(w.x,Dano.foe.kingWave);}}k.waves=k.waves.filter(w=>w.age<.9);
+  for(const d of k.fluid){const oldX=d.x,oldY=d.y;d.life-=dt;d.vy+=650*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.px=oldX;d.py=oldY;if(d.y>=FLOOR-2){addPool(k,d.x);d.life=0;}else if(Math.abs(d.x-p.x)<16&&d.y>p.y-(p.h||46)&&d.y<p.y){hurt(d.x,Dano.foe.kingFluid);d.life=0;}}
   k.fluid=k.fluid.filter(d=>d.life>0);
-  for(const a of k.pools){a.life-=dt;a.age+=dt;if(a.life>.35&&Math.abs(p.x-a.x)<a.r+10&&p.y>FLOOR-8&&p.y-(p.h||46)<FLOOR+6)hurt(a.x,1);}k.pools=k.pools.filter(a=>a.life>0);
+  for(const a of k.pools){a.life-=dt;a.age+=dt;if(a.life>.35&&Math.abs(p.x-a.x)<a.r+10&&p.y>FLOOR-8&&p.y-(p.h||46)<FLOOR+6)hurt(a.x,Dano.foe.kingPool);}k.pools=k.pools.filter(a=>a.life>0);
   for(const d of k.chips){d.life-=dt;d.vy+=650*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.angle+=d.spin*dt;if(d.y>FLOOR-d.size/2){d.y=FLOOR-d.size/2;d.vy=0;d.vx*=.9;d.spin=0;}}k.chips=k.chips.filter(d=>d.life>0);
  }
  function update(k,p,dt,hurt=()=>{},enemies=[],platforms=[]){
@@ -83,8 +83,8 @@
    if(k.y<k.floorY)return;
    if(k.cooldown<=0){const phase=k.stage===1?(Math.abs(dx)>340||p.y<FLOOR-140?'rock':k.sequence%2?'stomp':'sword'):(p.y<FLOOR-130||Math.abs(dx)>370?(k.sequence%2?'leap':'vomit'):['vomit','leap','claw'][k.sequence%3]);k.sequence++;beginAttack(k,phase,p);if(phase==='leap'){k.startY=k.y;k.targetY=supportY(k,k.targetX,platforms);}}return;
   }
-  if(k.phase==='sword'&&before<.83&&k.age>=.83){horizontalHit(k,p,190,175,hurt,2);k.events.push('axe');}
-  if(k.phase==='claw'&&before<.78&&k.age>=.78){horizontalHit(k,p,185,165,hurt,2);k.events.push('claw');}
+  if(k.phase==='sword'&&before<.83&&k.age>=.83){horizontalHit(k,p,190,175,hurt,Dano.foe.kingSword);k.events.push('axe');}
+  if(k.phase==='claw'&&before<.78&&k.age>=.78){horizontalHit(k,p,185,165,hurt,Dano.foe.kingClaw);k.events.push('claw');}
   if(k.phase==='stomp'&&before<1.03&&k.age>=1.03)wave(k);
   if(k.phase==='rock'&&before<1.2&&k.age>=1.2){for(const r of k.rocks)if(r.warning){r.warning=false;r.launchAge=r.age;r.flight=1.1;r.sx=k.x+k.facing*65;r.sy=k.y-195;r.x=r.sx;r.y=r.sy;}k.events.push('debris');}
   if(k.phase==='vomit'&&k.age>=.9&&k.age<2.3){k.streamClock+=dt;while(k.streamClock>=.025){k.streamClock-=.025;const spread=Math.sin(k.anim*19),{x,y}=mouth(k);const aim=k.spitAim,flight=aim?clamp(Math.hypot(aim.x-x,aim.y-y)/510,.5,2.6):0;

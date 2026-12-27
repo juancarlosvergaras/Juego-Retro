@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  // El combate del Soberano. Ya no espera en su rincón: se arrastra detrás de Cap, se hunde en la
  // cubierta y brota bajo sus pies, trepa al techo y se deja caer, muerde y encadena ataques casi
  // sin descanso. Cada golpe se marca antes en el suelo y todos tienen salida corriendo o saltando.
@@ -51,7 +51,7 @@
  function settle(b){b.sink=0;b.flip=false;b.hidden=false;b.vx=0;}
  function update(s,p,e,dt,{emit,lock,brood}){
   const b=s.boss,acting=b.frozen<=0&&!(p.cloak>0);b.anim=(b.anim||0)+dt;b.hit=Math.max(0,b.hit-dt);b.frozen=Math.max(0,b.frozen-dt);
-  if(!b.rage&&b.phase!=='arrival'&&b.hp<=b.maxHp/2){b.rage=true;b.roar=true;emit(s,'rage');e.hp=Math.min(e.maxHp??e.hp,e.hp+2);}
+  if(!b.rage&&b.phase!=='arrival'&&b.hp<=b.maxHp/2){b.rage=true;b.roar=true;emit(s,'rage');e.hp=Math.min(e.maxHp??e.hp,e.hp+Dano.heal.food);}
   if(!acting){b.vx=0;dry(b);return;}
   const slow=b.sticky>0?.7:1,haste=/^(arrival|glide|recover|ceiling|under|land)$/.test(b.phase)?tune('bosses.speed'):1;
   b.age+=dt*slow*haste;const step=dt*slow*tune('bosses.speed'),over=()=>b.age>=limit(b,b.phase)*(b.phase==='recover'?tune('bosses.reload'):1);
@@ -79,13 +79,13 @@
    case'biteWarn':if(over()){b.biteFrom=b.x;enter(b,'bite');emit(s,'quake',{amount:.25,sound:'wolfHurt'});}break;
    case'bite':{
     const u=b.age/limit(b,'bite'),push=u<.28?ease(u/.28):1-ease((u-.5)/.5);b.x=clamp(b.biteFrom+b.facing*170*push,LEFT-40,RIGHT+40);
-    if(u>.12&&u<.42&&Math.abs(p.x-b.targets[0])<b.reach&&p.y>FLOOR-HIGH.bite)hit(e,p,b.x,2);
+    if(u>.12&&u<.42&&Math.abs(p.x-b.targets[0])<b.reach&&p.y>FLOOR-HIGH.bite)hit(e,p,b.x,Dano.foe.voidBite);
     if(b.age>.4)b.targets=b.targets.slice(0,1);if(over()){b.targets=[];b.x=clamp(b.x,LEFT,RIGHT);next();}break;}
    case'sinkWarn':b.sink=ease(b.age/limit(b,'sinkWarn'));if(over()){b.sink=1;enter(b,'under');emit(s,'quake',{amount:.35});}break;
    // Bajo la cubierta persigue a Cap: el bulto y las grietas dicen por dónde va.
    case'under':b.sink=1;crawl(b,p.x,b.rage?520:430,step);if(over()){b.vx=0;b.targets=[b.x];enter(b,'riseWarn');}break;
    case'riseWarn':b.sink=1;if(over()){emit(s,'quake',{amount:.8,sound:'steelTear'});s.hazards.push({type:'burst',x:b.x,y:FLOOR,age:0,life:.7,radius:REACH.rise,damage:0});if(b.rage)for(const d of [-1,1])s.hazards.push({type:'tentacle',x:b.x+d*205,y:FLOOR,age:0,delay:.45,life:.8,radius:REACH.lash,damage:1});b.facing=side(b,p);enter(b,'rise');}break;
-   case'rise':b.sink=1-ease(b.age/.32);if(b.age<.3&&Math.abs(p.x-b.targets[0])<REACH.rise&&p.y>FLOOR-HIGH.rise)hit(e,p,b.x,2);if(b.age>.3)b.targets=[];if(over())next();break;
+   case'rise':b.sink=1-ease(b.age/.32);if(b.age<.3&&Math.abs(p.x-b.targets[0])<REACH.rise&&p.y>FLOOR-HIGH.rise)hit(e,p,b.x,Dano.foe.voidRise);if(b.age>.3)b.targets=[];if(over())next();break;
    case'climbWarn':if(over()){enter(b,'climb');emit(s,'quake',{amount:.4});}break;
    case'climb':b.lift=b.age/limit(b,'climb');b.y=FLOOR-b.lift*b.lift*(FLOOR+90);if(over()){b.flip=true;b.drip=.5;enter(b,'ceiling');}break;
    // Colgado del techo avanza sobre Cap y va soltando cápsulas.
@@ -93,7 +93,7 @@
     if(b.age>.5&&(b.drip-=dt*slow)<=0){b.drip=b.rage?.42:.62;seed(s,[clamp(b.x+(b.turn%2?-1:1)*(40+70*((b.drops=(b.drops||0)+1)%3)),30,930)],0,170);}
     if(over()){b.vx=0;b.targets=[clamp(b.x,LEFT,RIGHT)];enter(b,'dropWarn');}break;
    case'dropWarn':b.y=HANG+5*Math.sin(b.age*44);if(over()){b.flip=false;enter(b,'drop');}break;
-   case'drop':b.y=clamp(HANG+(FLOOR-HANG)*(b.age/limit(b,'drop'))**2,HANG,FLOOR);if(over()){b.y=FLOOR;if(Math.abs(p.x-b.targets[0])<REACH.drop&&p.y>FLOOR-HIGH.drop)hit(e,p,b.x,2);
+   case'drop':b.y=clamp(HANG+(FLOOR-HANG)*(b.age/limit(b,'drop'))**2,HANG,FLOOR);if(over()){b.y=FLOOR;if(Math.abs(p.x-b.targets[0])<REACH.drop&&p.y>FLOOR-HIGH.drop)hit(e,p,b.x,Dano.foe.voidDrop);
      for(const d of [-1,1])s.hazards.push({type:'wave',x:b.x+d*95,vx:d*330,y:FLOOR,age:0,delay:.4,life:3,radius:28,damage:1});s.hazards.push({type:'burst',x:b.x,y:FLOOR,age:0,life:.7,radius:REACH.drop,damage:0});emit(s,'quake',{amount:1,sound:'explosion'});b.targets=[];enter(b,'land');}break;
    // Aplastado contra la cubierta: otra ocasión para castigarlo.
    case'land':b.facing=side(b,p);if(over())next();break;
@@ -111,7 +111,7 @@
   const b=s.boss,exposed=!(p.cloak>0);
   for(const h of s.hazards){
    if(h.delay>0){h.delay-=dt;continue;}
-   h.age+=dt;h.life-=dt;const dmg=h.damage??2;
+   h.age+=dt;h.life-=dt;const dmg=h.damage??Dano.foe.voidDefault;
    if(h.type==='wave'){h.x+=(h.vx??-310)*dt;if(exposed&&Math.abs(p.x-h.x)<30&&p.y>FLOOR-45)hit(e,p,h.x,dmg);if(h.x<-60||h.x>W+60)h.life=0;}
    else if(h.type==='tentacle'){if(exposed&&h.age>.18&&h.age<.56&&Math.abs(p.x-h.x)<h.radius&&p.y>FLOOR-HIGH.lash)hit(e,p,h.x,dmg);}
    else if(h.type==='laser'){

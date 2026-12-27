@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  // Subjefe de la misión 04: el Buitre, helicóptero de asalto del Consorcio con un artillero en la
  // puerta. Primero dispara el artillero y el piloto suelta bombas; cuando el artillero cae a la
  // calzada, el aparato se vuelve hacia el cazador y ataca con cohetes y pasadas bajas. Al final
@@ -76,13 +76,13 @@
    tx=715;n.yaw+=(-180-n.yaw)*Math.min(1,dt*6);lean=.06;
    if(n.age>.35&&!n.lock){n.lock=[p.lane,LANES.reduce((a,b)=>Math.abs(b-p.lane)>Math.abs(a-p.lane)?b:a)].map((lane,i)=>({lane,x:clamp(p.x+(i?90:0),110,560)}));tools.event(s,'warning',{text:'¡COHETES! Sal de la marca'});}
    n.shot-=d;if(n.lock&&n.age>1.35&&n.shots<4&&n.shot<=0){n.shot=.22;const k=n.shots%2,mark=n.lock[k],from=at(n,PODS[k]),y=mark.lane-6,len=Math.hypot(mark.x-from.x,y-from.y)||1,v=430*tune('enemies.bullet',1);n.shots++;
-    s.bullets.push({x:from.x,y:from.y,vx:(mark.x-from.x)/len*v,vy:(y-from.y)/len*v,enemy:true,tankMissile:true,life:4,age:0,damage:1,ground:y});n.flash=.14;n.podFlash=k;tools.event(s,'attack',{sound:'rocket'});}
+    s.bullets.push({x:from.x,y:from.y,vx:(mark.x-from.x)/len*v,vy:(y-from.y)/len*v,enemy:true,tankMissile:true,life:4,age:0,damage:Dano.foe.chopperRocket,ground:y});n.flash=.14;n.podFlash=k;tools.event(s,'attack',{sound:'rocket'});}
    if(n.age>3.4){n.lock=null;next(n,'strafe');}
   }else if(n.phase==='strafe'){
    // Pasada baja: es cuando también alcanzan las garras y los puños.
    const u=n.age/4.2,low=ease(u/.22)*(1-ease((u-.8)/.2));tx=690-70*low;ty=168+128*low+bob*(1-low);lean=.1*low;n.yaw+=(-180-n.yaw)*Math.min(1,dt*6);
    n.shot-=d;if(u>.3&&u<.78&&n.shot<=0){n.shot=.13*tune('bosses.reload',1);const from=at(n,CHIN),sweep=(u-.3)/.48,y=LANES[0]-60+Math.abs(Math.sin(sweep*Math.PI*1.5))*140,dx=60-from.x,dy=y-from.y,len=Math.hypot(dx,dy)||1,v=330*tune('enemies.bullet',1);
-    s.bullets.push({x:from.x,y:from.y,vx:dx/len*v,vy:dy/len*v,enemy:true,life:4,damage:1});n.flash=.1;n.podFlash=-1;if(n.shots++%3===0)tools.event(s,'attack',{sound:'rifle'});}
+    s.bullets.push({x:from.x,y:from.y,vx:dx/len*v,vy:dy/len*v,enemy:true,life:4,damage:Dano.foe.chopperGun});n.flash=.1;n.podFlash=-1;if(n.shots++%3===0)tools.event(s,'attack',{sound:'rifle'});}
    if(u>=1){n.cycle++;next(n,'rockets');}
   }
   if(!still){
@@ -100,7 +100,7 @@
   // En la ráfaga el arma ya no sigue: se mueve hacia donde va el cazador, despacio.
   track(man,p,dt*.32);man.shot-=dt;if(man.shot>0)return;
   man.shot=.115*tune('bosses.reload',1);const g=gun(man),v=300*tune('enemies.bullet',1),spread=(rnd(++man.burst*3.7)-.5)*.07,a=g.angle+spread;
-  s.bullets.push({x:g.x,y:g.y,vx:-Math.cos(a)*v,vy:Math.sin(a)*v,enemy:true,life:4,damage:1});man.flash=.07;if(man.burst%2)tools.event(s,'attack',{sound:'rifle'});
+  s.bullets.push({x:g.x,y:g.y,vx:-Math.cos(a)*v,vy:Math.sin(a)*v,enemy:true,life:4,damage:Dano.foe.rifle});man.flash=.07;if(man.burst%2)tools.event(s,'attack',{sound:'rifle'});
  }
  function bomb(s,n,lane,tools){
   const flight=.62,fuse=.62,from={x:n.cx-10,y:n.cy+46},x=clamp(n.cx-30,70,880);

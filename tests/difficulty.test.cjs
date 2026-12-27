@@ -7,15 +7,15 @@ test('four difficulties progressively scale combat while preserving player healt
   let previous=0;
   for(const level of D.levels){const e=E.createEncounter(),p=P.createPlayer();D.apply(e,level.id);
     assert.ok(e.boss.maxHp>previous);previous=e.boss.maxHp;
-    assert.equal(e.maxHp,6);assert.equal(e.hp,6);
-    E.hurtPlayer(e,p,p.x+40,true);assert.equal(e.hp,6-level.damage);assert.equal(e.invincible,level.grace);
+    assert.equal(e.maxHp,100);assert.equal(e.hp,100);
+    E.hurtPlayer(e,p,p.x+40,true);assert.equal(e.hp,100-10*level.damage);assert.equal(e.invincible,level.grace);
     e.invincible=0;p.shield=1;const hp=e.hp;E.hurtPlayer(e,p,p.x+40,true);assert.equal(e.hp,hp);assert.equal(p.shield,0);
   }
 });
 test('the opening is survivable on every difficulty and the descriptions stay true',()=>{
   assert.deepEqual(D.levels.map(l=>l.damage),[1,1,1.5,2]);
-  // Golpes que aguanta el soldado recién llegado (antes: 5, 5, 3 y 2).
-  assert.deepEqual(D.levels.map(l=>Math.ceil(E.START_HP/l.damage)),[6,6,4,3]);
+  // Golpes que aguanta el soldado recién llegado de un enemigo pequeño.
+  assert.deepEqual(D.levels.map(l=>Math.ceil(E.START_HP/(10*l.damage))),[10,10,7,5]);
   assert.match(D.get('fuerte').text,/50 % más dañinos/);assert.match(D.get('extrema').text,/daño doble/);
   assert.doesNotMatch(D.levels.map(l=>l.text).join(' '),/triple|el doble de daño/);
   // El texto de puntos coincide con el multiplicador que aplica la economía.

@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  // Lo que se mueve y se rompe en la nave de la misión 07: baterías del casco, celdas de plasma que
  // estallan, incubadoras y las crías que salen de ellas. Reglas y estado; el dibujo está en space-fx.js.
  const common=typeof module!=='undefined'&&module.exports;
@@ -11,7 +11,7 @@
  // Zona de incubación de la galería, entre dos costillas.
  const NURSERY=[2860,5640];
  const GUNS=[[1560,5020,8040],[]],CELLS=[[1330,2380,3560,4480,5720,6900,8720,9220],[1620,3640,4720,5320]],EGGS=[[],[1340,1960,2960,3420,3900,4480,4980,5500]];
- const GUN={hp:10,ahead:335,behind:150,charge:1.5,lock:.85,rest:2.1,flight:.95,radius:44,w:62,h:78},CELL={w:26,h:46,radius:112,foe:6,self:2},EGG={hp:3,near:215,crack:1,w:62,h:112};
+ const GUN={hp:10,ahead:335,behind:150,charge:1.5,lock:.85,rest:2.1,flight:.95,radius:44,w:62,h:78},CELL={w:26,h:46,radius:112,foe:6,self:Dano.foe.grenade},EGG={hp:3,near:215,crack:1,w:62,h:112};
  // ── Crías ──
  const BITE={run:205,near:128,crouch:.3,leap:330,lift:-285,gravity:900,rest:.75};
  function larva(id,x,y,difficulty,facing=-1){
@@ -49,7 +49,7 @@
   for(const o of s.orbs){
    o.age+=dt;const u=clamp(o.age/o.life);o.x=o.x0+(o.to-o.x0)*u;o.y=o.y0+(FLOOR-6-o.y0)*u-150*Math.sin(u*Math.PI);
    if(u<1)continue;o.done=true;e.explosions.push(Impact.create(o.to,FLOOR-10,GUN.radius,'plasma'));emit(s,'orb',{x:o.to});
-   if(Math.abs(p.x-o.to)<GUN.radius&&p.y>FLOOR-62&&!(p.cloak>0))E.hurtPlayer(e,p,o.to,false,1);
+   if(Math.abs(p.x-o.to)<GUN.radius&&p.y>FLOOR-62&&!(p.cloak>0))E.hurtPlayer(e,p,o.to,false,Dano.foe.shell);
   }
   s.orbs=s.orbs.filter(o=>!o.done);
  }

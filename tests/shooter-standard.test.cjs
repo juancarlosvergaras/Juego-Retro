@@ -47,7 +47,7 @@ test('todas las páginas de misión cargan el balance antes que las reglas y tra
 });
 test('tocar un indicador abre el ajuste que lo gobierna',()=>{
  const node=(...matches)=>({dataset:{slot:'7'},closest(selector){return selector.split(',').some(s=>matches.includes(s))?this:null;}});
- assert.deepEqual(Panel.targetFor(node('.health-hud')),{group:'player',item:'player.health'});
+ assert.deepEqual(Panel.targetFor(node('.health-hud')),{group:'player',item:'player.life'});
  assert.deepEqual(Panel.targetFor(node('.ammo-hud'),5),{group:'weapons',item:'weapons.5.damage'});
  assert.deepEqual(Panel.targetFor(node('.weapon-dock','[data-slot]')),{group:'weapons',item:'weapons.7.damage'});
  assert.deepEqual(Panel.targetFor(node('.health-hud','.in-vehicle .health-hud')),{group:'vehicles',item:'vehicles.armor'},'al volante, el casco');

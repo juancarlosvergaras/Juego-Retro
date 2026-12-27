@@ -74,7 +74,8 @@
     return{x:cx+dx*k,y:cy+dy*k,angle:Math.atan2(dy,dx),distance:Math.hypot(dx,dy)};
   }
 
-  function create({canvas,host=canvas?.parentElement}={}){
+  // scale: a cuánto equivale en pantalla una herida del enemigo (dano.js); 1 si la misión ya cuenta en puntos.
+  function create({canvas,host=canvas?.parentElement,scale=10}={}){
     const doc=root.document,K=kit(),tracker=createTracker(),feel=root.ArcadeCombatFeel?.create()||null;
     let numbers=[],mark=null,wounds=[],streak={count:0,age:0},recoil=0,clock=0,vignette=null,feedAge=0,ghost=false,radioCheck=0,shownAmmo='',shownProgress='',kills=0;
     // ── Interfaz: iconos en los paneles que ya existen ──
@@ -181,7 +182,7 @@
         for(const {unit} of bosses)if(unit?.active&&unit.hp>0){const p=edgePoint(sx(unit.x),sy(unit.y-34),width,height,24);if(p){K.draw(c,'chevron',p.x,p.y,{rotate:p.angle,scale:2,tint:'#ff6a4d'});K.draw(c,'skull',p.x-Math.cos(p.angle)*18,p.y-Math.sin(p.angle)*18,{scale:1});}}
       }
       feel?.draw(c,(x,y)=>[sx(x),sy(y)]);
-      if(setting('hud.damage',1))for(const n of numbers){c.globalAlpha=clamp((.75-n.age)*4);text(c,String(Math.max(.1,Math.round(n.amount*10)/10)).replace('.',','),Math.round(sx(n.x)),Math.round(sy(n.y)),n.kill?'#ff8d5c':'#ffffff',n.kill?13:11);c.globalAlpha=1;}
+      if(setting('hud.damage',1))for(const n of numbers){c.globalAlpha=clamp((.75-n.age)*4);text(c,String(Math.max(1,Math.round(n.amount*scale))),Math.round(sx(n.x)),Math.round(sy(n.y)),n.kill?'#ff8d5c':'#ffffff',n.kill?13:11);c.globalAlpha=1;}
       const ammo=ammoState(encounter,player),alive=encounter.hp>0&&!(player.transform>0);
       if(setting('hud.sight',1)&&alive){
         if(pointer){

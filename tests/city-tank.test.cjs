@@ -14,8 +14,8 @@ test('destroyed tank chains seven timed blasts, launches turret at the main blas
  const restored=T.create({x:t.x,hp:0});T.update(restored,p,3,[],effects);assert.equal(restored.hp,0);assert.equal(effects.length,7);assert.equal(restored.fragments.length,0);
 });
 function fixture(){const e=C.create(A.createInventory()),p=Object.assign(P.createPlayer(),{x:3800,y:620,aim:{x:1,y:0},form:'soldier'}),powers=V.create(),profile=U.fresh();e.tank=T.create();e.tank.frozen=100;return{e,p,powers,profile,tick(input={},dt=.01){return C.update(e,p,input,dt,[{x:0,y:620,w:18000,kind:'ground',thickness:36}],powers,profile);}};}
-test('player projectiles hit the full tank hull and powers damage the same boss',()=>{const f=fixture();f.tick({fire:true});for(let i=0;i<80;i++)f.tick();assert.equal(f.e.tank.hp,47);f.p.x=3950;f.profile.owned=['wave'];f.profile.equipped='wave';f.tick({power:true});assert.equal(f.e.tank.hp,43);});
-test('tank ordnance damages the player once and a shield absorbs one impact',()=>{for(const shield of [0,1]){const f=fixture();f.e.tank=null;f.p.shield=shield;f.e.bullets=[{x:3820,y:595,vx:-310,vy:0,age:0,life:2,enemy:true,tankShell:true,damage:2}];f.tick({},.1);assert.equal(f.e.hp,shield?8:6);assert.equal(f.p.shield,0);assert.equal(f.e.explosions.length,1);}});
+test('player projectiles hit the full tank hull and powers damage the same boss',()=>{const f=fixture();f.tick({fire:true});for(let i=0;i<80;i++)f.tick();assert.equal(f.e.tank.hp,46.7);f.p.x=3950;f.profile.owned=['wave'];f.profile.equipped='wave';f.tick({power:true});assert.equal(f.e.tank.hp,42.7);});
+test('tank ordnance damages the player once and a shield absorbs one impact',()=>{for(const shield of [0,1]){const f=fixture();f.e.tank=null;f.p.shield=shield;f.e.bullets=[{x:3820,y:595,vx:-310,vy:0,age:0,life:2,enemy:true,tankShell:true,damage:26}];f.tick({},.1);assert.equal(f.e.hp,shield?100:74);assert.equal(f.p.shield,0);assert.equal(f.e.explosions.length,1);}});
 test('tank loses armor in stages, throws each component once and restores damage from saved health',()=>{
  const t=T.create(),p={x:0,y:620};for(const [hp,stage,count]of [[35,1,1],[23,2,2],[11,3,3],[0,4,3]]){t.hp=hp;T.update(t,p,.01,[],[]);assert.equal(T.stage(t),stage);assert.equal(t.fragments.length,count);T.update(t,p,.01,[],[]);assert.equal(t.fragments.length,count);const restored=T.create({hp});T.update(restored,p,.01,[],[]);assert.equal(restored.damageStage,stage);assert.equal(restored.fragments.length,0);}
  for(let i=0;i<400;i++)T.update(t,p,.01,[],[]);assert.equal(t.fragments.length,5);assert.ok(t.fragments.every(f=>f.settled&&f.y<t.y&&f.bounces===1));
@@ -29,7 +29,7 @@ test('crew telegraphs a single ballistic grenade, retracts and cancels on tank d
 });
 test('crew grenades detonate after bouncing, hurt only the player once and respect shields',()=>{
  for(const shield of [0,1]){const f=fixture();f.p.shield=shield;f.e.bullets=[{x:f.p.x,y:615,vx:0,vy:40,gravity:420,life:.04,age:2.26,enemy:true,tankGrenade:true,slot:9,damage:2}];const hp=f.e.tank.hp;
-  f.tick({},.05);assert.equal(f.e.hp,shield?8:6);assert.equal(f.p.shield,0);assert.equal(f.e.tank.hp,hp);assert.equal(f.e.explosions.length,1);assert.equal(f.e.explosions[0].kind,'grenade');f.tick({},.1);assert.equal(f.e.hp,shield?8:6);
+  f.tick({},.05);assert.equal(f.e.hp,shield?100:98);assert.equal(f.p.shield,0);assert.equal(f.e.tank.hp,hp);assert.equal(f.e.explosions.length,1);assert.equal(f.e.explosions[0].kind,'grenade');f.tick({},.1);assert.equal(f.e.hp,shield?100:98);
  }
  const t=T.create(),bullets=[];t.crewCooldown=0;T.update(t,{x:3800,y:200},1.3,bullets,[]);assert.ok(bullets.filter(b=>b.tankGrenade).every(b=>Number.isFinite(b.vx)));
 });

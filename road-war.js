@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
  const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize'):root.ArcadeArsenalPrize;
  const Gold=typeof module!=='undefined'&&module.exports?require('./arsenal-key'):root.ArcadeGoldenKey;
@@ -60,7 +60,7 @@
  function spawn(s,i){const type=i%6===3?'jetSoldier':i%5===4?'jeep':i%3===1?'sidecar':'bike',hp=(type==='jeep'?10:type==='sidecar'?6:3)*s.difficulty;const rear=i%5===2&&(type==='bike'||type==='sidecar');return{id:'road-'+i,kind:'road',type,rear,x:rear?-vehicleSize[type].w/2-12:972+vehicleSize[type].w/2+(i%2)*100,y:type==='jetSoldier'?235:LANES[i%3],...vehicleSize[type],hp,maxHp:hp,age:0,shot:1.8+(i%3)*.3,hit:0,frozen:0,slow:0,flash:0,death:0,targetX:520+((i*2+Math.floor(i/3))%3)*150};}
  function event(s,type,data={}){s.events.push({type,...data});}
  function damage(n,amount){if(n.hp<=0||!(amount>0))return;n.hp=Math.max(0,n.hp-amount);n.hit=.14;}
- function hurt(s,p,e,amount=1,sourceX=null){if(p.respawnProtection>0||s.hitWait>0||e.developerInvulnerable||e.invincible>0||e.dead||s.ram>0||p.transform>0)return false;if(p.shield>0)p.shield--;else e.hp=Math.max(0,e.hp-amount*(e.combatDamage||1)/(p.form==='zombie'||p.form==='tank'?2:1));e.hp=Math.round(e.hp*4)/4;s.hitWait=e.hitProtection??1.2;p.hurt=.3;
+ function hurt(s,p,e,amount=Dano.foe.rifle,sourceX=null){if(p.respawnProtection>0||s.hitWait>0||e.developerInvulnerable||e.invincible>0||e.dead||s.ram>0||p.transform>0)return false;if(p.shield>0)p.shield--;else e.hp=Math.max(0,e.hp-Math.max(1,Math.round(amount*(e.combatDamage||1)/(p.form==='zombie'||p.form==='tank'?2:1))));s.hitWait=e.hitProtection??1.2;p.hurt=.3;
   // De qué lado vino, para el indicador de golpe; un bache viene de abajo.
   p.hitDirection=sourceX===null?0:p.x<sourceX?-1:1;event(s,'hurt');if(e.hp<=0)e.dead=true;return true;}
  function burst(s,x,y,size=50,color='fire'){s.effects.push({x,y,life:.65,max:.65,size,color});}
@@ -71,7 +71,7 @@
   const [dx,dy]=n.type==='jeep'?[-.41,-.62]:n.type==='sidecar'?[-.49,-.45]:[-.41,-.57];
   return {x:n.x+n.w*dx,y:n.y+n.w*dy};
  }
- function fireEnemy(s,n,p){const origin=enemyMuzzle(n),dx=p.x-origin.x,dy=p.y-45-origin.y,len=Math.hypot(dx,dy)||1;const speed=(n.type==='jeep'?290:240)*tune('enemies.bullet',1);s.bullets.push({...origin,vx:dx/len*speed,vy:dy/len*speed,enemy:true,life:4,damage:1});n.flash=.12;}
+ function fireEnemy(s,n,p){const origin=enemyMuzzle(n),dx=p.x-origin.x,dy=p.y-45-origin.y,len=Math.hypot(dx,dy)||1;const speed=(n.type==='jeep'?290:240)*tune('enemies.bullet',1);s.bullets.push({...origin,vx:dx/len*speed,vy:dy/len*speed,enemy:true,life:4,damage:Dano.foe.rifle});n.flash=.12;}
  function blast(s,b){burst(s,b.x,b.y,b.slot===6?76:60,b.plasma?'plasma':'fire');if(b.plasma)s.pools.push({x:b.x,y:clamp(b.y+35,366,480),life:3.6});for(const n of [...s.enemies,...(s.boss.active?[s.boss]:[])])if(n.hp>0&&Math.abs(n.x-b.x)<n.w/2+60&&Math.abs(n.y-35-b.y)<n.h/2+65){damage(n,b.stuck?.n===n?Prize.carried(b):b.damage||3);if(b.plasma){n.slow=4;n.poison=4;}}}
  function fighterAttack(s,p,input){
   const forms=typeof module!=='undefined'&&module.exports?require('./advanced-forms'):root.ArcadeAdvancedForms;
@@ -141,14 +141,14 @@
   b.x+=(740-b.x)*dt*(b.slow>0?.5:1.2);
   if(b.phase==='entry'){if(b.x<800){b.phase='volley';b.age=0;}return;}
   if(b.frozen>0)return;
-  if(b.phase==='volley'){b.shot-=dt;if(b.age>.85&&b.shot<=0){b.shot=.7*tune('bosses.reload',1);for(let gun=b.stage;gun<3;gun++){const x=b.x-145+gun*100,y=b.y-150-(gun===1?20:0),dx=p.x-x,dy=p.y-45-y,len=Math.hypot(dx,dy)||1;s.bullets.push({x,y,vx:dx/len*265,vy:dy/len*265,enemy:true,damage:1,life:4});}b.flash=.16;}if(b.age>3.6){b.phase='mines';b.age=0;b.shot=0;}}
+  if(b.phase==='volley'){b.shot-=dt;if(b.age>.85&&b.shot<=0){b.shot=.7*tune('bosses.reload',1);for(let gun=b.stage;gun<3;gun++){const x=b.x-145+gun*100,y=b.y-150-(gun===1?20:0),dx=p.x-x,dy=p.y-45-y,len=Math.hypot(dx,dy)||1;s.bullets.push({x,y,vx:dx/len*265,vy:dy/len*265,enemy:true,damage:Dano.foe.roadGun,life:4});}b.flash=.16;}if(b.age>3.6){b.phase='mines';b.age=0;b.shot=0;}}
   else if(b.phase==='mines'){b.shot-=dt;if(b.shot<=0&&b.age<2.5){b.shot=.7;s.mines.push({x:b.x-b.w/2,y:LANES[Math.floor(b.age/.7)%3],age:0,life:6});event(s,'mine');}if(b.age>3.5){b.phase='ramWarn';b.age=0;b.targetY=p.lane;event(s,'warning',{text:'¡EMBESTIDA! Cambia de carril o salta'});}}
   else if(b.phase==='ramWarn'){b.y+=(b.targetY-b.y)*Math.min(1,dt*3);if(b.age>1.25){b.phase='ram';b.age=0;event(s,'ram');}}
   else if(b.phase==='ram'){b.x-=(b.slow>0?350:560)*tune('bosses.speed',1)*dt;if(b.age>.85){b.phase='recover';b.age=0;}}
   else if(b.phase==='recover'&&b.age>2.4){b.phase='volley';b.age=0;}
-  if(Math.abs(p.x-b.x)<b.w/2+40&&Math.abs(p.lane-b.y)<36&&s.jump<95)hurt(s,p,e,2,b.x);
+  if(Math.abs(p.x-b.x)<b.w/2+40&&Math.abs(p.lane-b.y)<36&&s.jump<95)hurt(s,p,e,Dano.foe.roadRam,b.x);
  }
- function collect(s,p,e){for(const item of s.pickups){if(item.taken||Math.abs(item.x-p.x)>65||Math.abs(item.y-p.lane)>36||s.jump>80)continue;item.taken=true;s.taken.add(item.id);if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+3);event(s,'pickup',{text:'Botiquín · +3 salud'});}else if(item.type==='star'){s.collected.add(item.id);event(s,'points',{id:item.id,amount:250,text:'Estrella'});}else{const slot=item.slot||3;A.grantAmmo(e.inventory,slot,A.weapons[slot].ammo||36);event(s,'pickup',{text:A.weapons[slot].name+' · Munición recogida'});}}}
+ function collect(s,p,e){for(const item of s.pickups){if(item.taken||Math.abs(item.x-p.x)>65||Math.abs(item.y-p.lane)>36||s.jump>80)continue;item.taken=true;s.taken.add(item.id);if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);event(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else if(item.type==='star'){s.collected.add(item.id);event(s,'points',{id:item.id,amount:250,text:'Estrella'});}else{const slot=item.slot||3;A.grantAmmo(e.inventory,slot,A.weapons[slot].ammo||36);event(s,'pickup',{text:A.weapons[slot].name+' · Munición recogida'});}}}
  function supply(s,type,slot,id,x=1060,y=414){if(s.taken.has(id))return;s.pickups.push({id,type,slot,x,y,taken:false});}
  // Integral of camera speed: brake to rest at impact, then accelerate once seated.
  function crashDistance(age,speed){
@@ -195,7 +195,7 @@
    if(o.type==='ramp'){s.jumpV=input.run?540:460;s.jump=7;p.y=p.lane-s.jump;p.grounded=false;p.jumps=1;event(s,'jump');event(s,'warning',{text:'¡RAMPA! Mantén el impulso en el aire'});}
    // A pothole always throws the bike, even when a shield or a recent hit spares the damage.
    else{
-    hurt(s,p,e,1);s.fatalCrash=e.dead;s.crash=e.dead?.94:CRASH_TIME;s.crashAge=0;s.crashLift=s.jump;s.crashSpeed=input.run?500:CRUISE;
+    hurt(s,p,e,Dano.foe.crash);s.fatalCrash=e.dead;s.crash=e.dead?.94:CRASH_TIME;s.crashAge=0;s.crashLift=s.jump;s.crashSpeed=input.run?500:CRUISE;
     s.jump=s.jumpV=s.shotFlash=s.ram=0;turn.reset(p);s.boost=false;p.y=p.lane;p.grounded=true;p.jumps=0;
     event(s,'warning',{text:p.form==='tank'?'¡BACHE! Enderezando las orugas…':'¡BACHE! La moto derrapa…'});
     if(e.dead){updateEffects(s,p,dt);return s.events;}
@@ -220,10 +220,10 @@
     }
    // Riders can reach across a gap when riding abreast. Overlapping wheel tracks still collide.
    const track=p.form==='fighter'?13:28;
-   if((!n.rear||n.age>1.25)&&Math.abs(p.x-n.x)<n.w/2+35&&Math.abs(p.y-n.y)<track&&s.jump<55)hurt(s,p,e,1,n.x);
+   if((!n.rear||n.age>1.25)&&Math.abs(p.x-n.x)<n.w/2+35&&Math.abs(p.y-n.y)<track&&s.jump<55)hurt(s,p,e,Dano.foe.knife,n.x);
   }
   s.enemies=s.enemies.filter(n=>n.chopper?!n.gone:n.x>-180&&n.death<2.8&&!n.leftRoad);
-  for(const m of s.mines){m.age+=dt;m.life-=dt;m.x-=travel*5;if(m.age>.65&&Math.abs(m.x-p.x)<32&&Math.abs(m.y-p.lane)<25&&s.jump<38){hurt(s,p,e,2,m.x);m.life=0;burst(s,m.x,m.y-5,55);}}s.mines=s.mines.filter(m=>m.life>0&&m.x>-80);
+  for(const m of s.mines){m.age+=dt;m.life-=dt;m.x-=travel*5;if(m.age>.65&&Math.abs(m.x-p.x)<32&&Math.abs(m.y-p.lane)<25&&s.jump<38){hurt(s,p,e,Dano.foe.mine,m.x);m.life=0;burst(s,m.x,m.y-5,55);}}s.mines=s.mines.filter(m=>m.life>0&&m.x>-80);
   const prey=[...s.enemies,...(s.boss.active&&s.boss.phase!=='entry'?[s.boss]:[])];
   for(const b of s.bullets){
    if(Gold.flame(b,s.bullets,prey,dt))continue;
@@ -233,8 +233,8 @@
    const ox=b.x,oy=b.y;b.life-=dt;b.vy+=(b.gravity||0)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(Prize.cling(b,prey,ox,oy))continue;
    if(b.tankMissile)b.age+=dt;
    // Los cohetes del Buitre estallan en la marca que anunciaron.
-   if(b.enemy&&b.ground&&b.y>=b.ground&&b.vy>0){b.life=0;burst(s,b.x,b.ground,64);event(s,'rocketHit',{x:b.x});if(Math.abs(b.x-p.x)<62&&Math.abs(b.ground+6-p.lane)<26&&s.jump<60&&!(p.cloak>0))hurt(s,p,e,2,b.x);continue;}
-  if(b.enemy){if(swept(b,{x:p.x,y:p.y,w:70,h:80},ox,oy)){if(p.cloak>0||A.reflect(p,b))continue;hurt(s,p,e,b.damage||1,b.x-b.vx);b.life=0;burst(s,b.x,b.y,18);}}else{const victims=[...s.enemies,...(s.boss.active&&s.boss.phase!=='entry'?[s.boss]:[])];for(const n of victims)if(n.hp>0&&swept(b,n,ox,oy)){if(b.slot===6||b.slot===9)blast(s,b);else{damage(n,b.damage||1);burst(s,b.x,b.y,17);}b.life=0;break;}if(b.life>0&&b.slot===9&&!b.plasma&&b.y>=(b.groundLane??490)&&b.vy>=0){
+   if(b.enemy&&b.ground&&b.y>=b.ground&&b.vy>0){b.life=0;burst(s,b.x,b.ground,64);event(s,'rocketHit',{x:b.x});if(Math.abs(b.x-p.x)<62&&Math.abs(b.ground+6-p.lane)<26&&s.jump<60&&!(p.cloak>0))hurt(s,p,e,b.damage||Dano.foe.chopperRocket,b.x);continue;}
+  if(b.enemy){if(swept(b,{x:p.x,y:p.y,w:70,h:80},ox,oy)){if(p.cloak>0||A.reflect(p,b))continue;hurt(s,p,e,b.damage||Dano.foe.rifle,b.x-b.vx);b.life=0;burst(s,b.x,b.y,18);}}else{const victims=[...s.enemies,...(s.boss.active&&s.boss.phase!=='entry'?[s.boss]:[])];for(const n of victims)if(n.hp>0&&swept(b,n,ox,oy)){if(b.slot===6||b.slot===9)blast(s,b);else{damage(n,b.damage||1);burst(s,b.x,b.y,17);}b.life=0;break;}if(b.life>0&&b.slot===9&&!b.plasma&&b.y>=(b.groundLane??490)&&b.vy>=0){
        s.grenades.push(Grenades.landed(s.scroll+b.x,b.groundLane??490,62,.52,b.damage));b.life=0;
      }else if(b.life>0&&b.plasma&&b.y>490){blast(s,b);b.life=0;}}
   }
@@ -246,7 +246,7 @@
         const x=clamp(g.tx-s.scroll,n.x-n.w/2,n.x+n.w/2);
         if(n.hp>0&&Grenades.inside(g,s.scroll+x,n.y))damage(n,g.friendlyDamage);
       }
-    }else if(Grenades.inside(g,s.scroll+p.x,p.lane,s.jump))hurt(s,p,e,2,g.tx-s.scroll);
+    }else if(Grenades.inside(g,s.scroll+p.x,p.lane,s.jump))hurt(s,p,e,Dano.foe.grenade,g.tx-s.scroll);
   }
   s.grenades=s.grenades.filter(g=>!Grenades.spent(g));
   for(const pool of s.pools){pool.life-=dt;pool.x-=travel*5;for(const n of s.enemies)if(n.hp>0&&Math.abs(n.x-pool.x)<n.w/2+45&&Math.abs(n.y-pool.y)<32){n.slow=Math.max(n.slow,.4);damage(n,dt*.75);}}s.pools=s.pools.filter(f=>f.life>0&&f.x>-100).slice(-12);

@@ -4,7 +4,7 @@
  const $=id=>document.getElementById(id),canvas=$('level-two'),ctx=canvas.getContext('2d'),menu=$('level-two-menu'),play=$('play-two'),audio=ArcadeAudio.create(),host=canvas.parentElement;
  const Rules=PuertoReglas,Stage=PuertoEscena,Boss=PuertoJefe,PAGE='puerto.html',key='cap-dollar.puerto.v1',W=960,H=540;
  // Historia, puesta en escena e indicadores compartidos con el resto de misiones.
- const story=ArcadePuertoStory.mount(host),presentation=window.ArcadeBossPresentation?.create(host,canvas),indicators=window.ArcadeCombatHud?.create({canvas,host}),cabin=ArcadeVehicleHud.create({host}),scope=ArcadeVehicleHud.createScope();
+ const story=ArcadePuertoStory.mount(host),presentation=window.ArcadeBossPresentation?.create(host,canvas),indicators=window.ArcadeCombatHud?.create({canvas,host,scale:1}),cabin=ArcadeVehicleHud.create({host}),scope=ArcadeVehicleHud.createScope();
  const store=ArcadeDeveloperMode.storage(localStorage),entry=new URLSearchParams(location.search).get('entry'),fresh=entry==='select';
  let saved={};try{if(fresh)store.removeItem(key);else saved=JSON.parse(store.getItem(key)||'{}')||{};}catch{}
  const profile=ArcadeProgression.load(store),resumed=!!saved.stop||!!saved.ending,tune=(id,base=1)=>window.ArcadeBalance?.get?.(id)??base;
@@ -22,7 +22,7 @@
  function tuneUp(id=difficulty.id){
   difficulty=ArcadeDifficulty.get(id);const v=scale(),kit=ArcadeProgression.vehicle(profile);Rules.rescale(s,v.health,v.boss);
   Object.assign(s.scale,{damage:difficulty.damage,speed:tune('enemies.speed'),reload:tune('enemies.reload')});s.graceScale=difficulty.grace/1.2;
-  s.kit={damage:kit.damage*tune('weapons.damage'),rate:kit.rate*tune('weapons.rate'),armor:kit.armor*tune('player.health',6)/6};
+  s.kit={damage:kit.damage*tune('weapons.damage'),rate:kit.rate*tune('weapons.rate'),armor:kit.armor*tune('player.life',100)/100};
  }
  tuneUp();window.ArcadeBalance?.subscribe(()=>tuneUp(ArcadeDifficulty.load(store)));window.__arcadeSlot=()=>null;
  let mark=saved.stop?{...saved}:{...Rules.checkpoint(s),stop:0};

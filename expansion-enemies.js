@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  const common=typeof module!=='undefined'&&module.exports;
  function update(n,p,dt,platforms,bullets){
   if(!['jetSoldier','warden'].includes(n.kind))return false;
@@ -20,7 +20,7 @@
   }
   if(n.shot<=0&&!(n.hit>0)){
    const jet=n.kind==='jetSoldier',x=n.x+n.facing*(jet?19:28),y=n.y-(jet?21:34),a=Math.atan2(p.y-25-y,p.x-x);
-   for(const spread of n.kind==='warden'?[-.16,0,.16]:[0])bullets.push({x,y,vx:Math.cos(a+spread)*265,vy:Math.sin(a+spread)*265,life:3,enemy:true,fromSoldier:true});
+   for(const spread of n.kind==='warden'?[-.16,0,.16]:[0])bullets.push({x,y,vx:Math.cos(a+spread)*265,vy:Math.sin(a+spread)*265,life:3,enemy:true,fromSoldier:true,damage:n.kind==='warden'?Dano.foe.fan:Dano.foe.jet});
    n.flash=.17;n.shot=n.kind==='warden'?2.2:1.6;
   }return true;
  }

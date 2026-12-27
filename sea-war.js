@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
  const Prize=typeof module!=='undefined'&&module.exports?require('./arsenal-prize'):root.ArcadeArsenalPrize;
  const Gold=typeof module!=='undefined'&&module.exports?require('./arsenal-key'):root.ArcadeGoldenKey;
@@ -49,7 +49,7 @@
   s.effects.push({x,y,color:deep?'burst':color,size,life,max:life,seed:(s.fxSeed=(s.fxSeed||0)+1)});
   if(color==='blast')emit(s,'boom',{x,y,size});
  }
- function hurt(s,p,e,amount=1,sourceX=null){if(p.respawnProtection>0||s.hitWait>0||e.invincible>0||e.developerInvulnerable||e.dead||p.transform>0||s.ending>=0||s.airlock>=0||s.fall>=0)return false;if(p.shield>0)p.shield--;else e.hp=Math.max(0,e.hp-amount*(e.combatDamage||1)/(p.form==='zombie'||p.form==='tank'?2:1));s.hitWait=e.hitProtection??1.2;p.hurt=.3;p.hitDirection=sourceX===null?0:p.x<sourceX?-1:1;emit(s,'hurt');if(e.hp<=0)e.dead=true;return true;}
+ function hurt(s,p,e,amount=Dano.foe.diver,sourceX=null){if(p.respawnProtection>0||s.hitWait>0||e.invincible>0||e.developerInvulnerable||e.dead||p.transform>0||s.ending>=0||s.airlock>=0||s.fall>=0)return false;if(p.shield>0)p.shield--;else e.hp=Math.max(0,e.hp-Math.max(1,Math.round(amount*(e.combatDamage||1)/(p.form==='zombie'||p.form==='tank'?2:1))));s.hitWait=e.hitProtection??1.2;p.hurt=.3;p.hitDirection=sourceX===null?0:p.x<sourceX?-1:1;emit(s,'hurt');if(e.hp<=0)e.dead=true;return true;}
  function damage(n,amount){if(n.hp<=0||!(amount>0))return;n.hp=Math.max(0,n.hp-amount);n.hit=.18;}
  function aim(p,input){return A.aimDirection({...input,up:false,down:false,aimUp:input.aimUp&&!input.up,aimDown:input.aimDown&&!input.down},p.facing||1);}
  function targets(s){return s.inside?(s.boss.active&&s.boss.phase!=='arrival'?[s.boss]:[]):s.enemies;}
@@ -106,7 +106,7 @@
    s.bullets.push(b);
   }
  }
- function shotAt(s,n,p,speed=235,angle=0){speed*=tune('enemies.bullet');const x=n.x+(n.facing||-1)*35,y=n.y-n.h*.62,a=Math.atan2(p.y-28-y,p.x-x)+angle;s.bullets.push({x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,enemy:true,damage:1,life:n.type==='sub'?5:4,age:0,type:n.type==='sub'?'torpedo':'red',homing:n.type==='sub'?.75:0});if(n.type==='sub')fx(s,x,y,'cloud',26);}
+ function shotAt(s,n,p,speed=235,angle=0){speed*=tune('enemies.bullet');const x=n.x+(n.facing||-1)*35,y=n.y-n.h*.62,a=Math.atan2(p.y-28-y,p.x-x)+angle;s.bullets.push({x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,enemy:true,damage:n.type==='sub'?Dano.foe.torpedo:Dano.foe.diver,life:n.type==='sub'?5:4,age:0,type:n.type==='sub'?'torpedo':'red',homing:n.type==='sub'?.75:0});if(n.type==='sub')fx(s,x,y,'cloud',26);}
  // Each strip has eight cels, registered at the captain's boots. Combat and drawing
  // use the same cel and sockets when a round or grenade leaves his hands.
  const captainTiming={grenadeWind:.80,grenadeFollow:.54,chargeWind:.56,charge:.49,missileWind:1.05};
@@ -177,7 +177,7 @@
    }else if(h.stage==='fuse'){
     if(h.age>=.38){h.age-=.38;h.stage='electric';emit(s,'captainSound',{sound:'plasma'});}
    }
-   if(h.stage==='electric'&&h.age<1.15&&Math.hypot((p.x-h.x)/h.radius,(FLOOR-p.y)/43)<=1)hurt(s,p,e,2,h.x);
+   if(h.stage==='electric'&&h.age<1.15&&Math.hypot((p.x-h.x)/h.radius,(FLOOR-p.y)/43)<=1)hurt(s,p,e,Dano.foe.captainElectric,h.x);
   }
   s.hazards=s.hazards.filter(h=>h.stage!=='electric'||h.age<1.15);
  }
@@ -188,7 +188,7 @@
   if(b.sticky>0){b.sticky-=dt;damage(b,dt*.7);dt*=.6;}
   if(b.hp<=0||b.frozen>0)return;
   // A media vida el casco empieza a ceder y el Capitán descansa menos.
-  if(!b.rage&&b.hp<=b.maxHp/2){b.rage=true;emit(s,'rage');e.hp=Math.min(e.maxHp,e.hp+4);emit(s,'pickup',{text:'Botiquín de la cámara · +4 salud'});}
+  if(!b.rage&&b.hp<=b.maxHp/2){b.rage=true;emit(s,'rage');e.hp=Math.min(e.maxHp,e.hp+Dano.heal.feast);emit(s,'pickup',{text:'Botiquín de la cámara · +'+Dano.heal.feast+' de vida'});}
   b.age+=dt;const before=b.phase;if(b.phase!=='recover')b.stride=0;
   switch(b.phase){
    case 'arrival':case 'recover':
@@ -202,13 +202,13 @@
    case 'sweepWarn':if(b.age>=.8)beginCaptainPhase(b,'sweep');break;
    case 'sweep':{
     // Arranca a ras de suelo y sube: de cerca pasa por encima, de lejos hay que saltar la primera parte.
-    b.shot-=dt;if(b.shot<=0){b.shot=.09;const u=b.age/SWEEP,a=-.05+.62*u*u,m=captainSocket(b,'muzzle'),v=430*tune('enemies.bullet');s.bullets.push({...m,vx:b.facing*Math.cos(a)*v,vy:-Math.sin(a)*v+34*(1-u),enemy:true,damage:1,life:3,type:'red'});if((b.shells=(b.shells||0)+1)%2)emit(s,'captainSound',{sound:'rifle'});}
+    b.shot-=dt;if(b.shot<=0){b.shot=.09;const u=b.age/SWEEP,a=-.05+.62*u*u,m=captainSocket(b,'muzzle'),v=430*tune('enemies.bullet');s.bullets.push({...m,vx:b.facing*Math.cos(a)*v,vy:-Math.sin(a)*v+34*(1-u),enemy:true,damage:Dano.foe.captainSweep,life:3,type:'red'});if((b.shells=(b.shells||0)+1)%2)emit(s,'captainSound',{sound:'rifle'});}
     if(b.age>=SWEEP)beginCaptainPhase(b,'recover');break;
    }
    case 'leapWarn':if(b.age>=LEAP.warn){b.fromX=b.x;beginCaptainPhase(b,'leap');emit(s,'captainSound',{sound:'jump'});}break;
    case 'leap':{
     const u=Math.min(1,b.age/LEAP.air);b.x=b.fromX+(b.targetX-b.fromX)*u;b.y=FLOOR-LEAP.high*4*u*(1-u);
-    if(u===1){b.y=FLOOR;beginCaptainPhase(b,'land');for(const dir of [-1,1])s.waves.push({x:b.x+dir*40,dir,age:0});emit(s,'captainLand',{x:b.x});if(Math.abs(p.x-b.x)<66&&p.y>FLOOR-60)hurt(s,p,e,2,b.x);}
+    if(u===1){b.y=FLOOR;beginCaptainPhase(b,'land');for(const dir of [-1,1])s.waves.push({x:b.x+dir*40,dir,age:0});emit(s,'captainLand',{x:b.x});if(Math.abs(p.x-b.x)<66&&p.y>FLOOR-60)hurt(s,p,e,Dano.foe.captainLand,b.x);}
     break;
    }
    case 'land':if(b.age>=LEAP.land)beginCaptainPhase(b,'recover');break;
@@ -224,7 +224,7 @@
      b.shot=.24;
      const muzzle=captainSocket(b,'muzzle'),slope=clamp((p.y-26-muzzle.y)/Math.max(1,(p.x-muzzle.x)*b.facing),-.42,.42);
      const speed=365*tune('enemies.bullet')/Math.hypot(1,slope);
-     s.bullets.push({...muzzle,vx:b.facing*speed,vy:speed*slope,enemy:true,damage:1,life:3,type:'red'});
+     s.bullets.push({...muzzle,vx:b.facing*speed,vy:speed*slope,enemy:true,damage:Dano.foe.captainShot,life:3,type:'red'});
      emit(s,'captainSound',{sound:'rifle'});
     }break;
    }
@@ -242,7 +242,7 @@
     // Accelerate into contact and brake on the leading foot.
     const ease=x=>.5-.5*Math.cos(Math.PI*clamp(x,0,1));
     b.x=clamp(b.x+b.facing*184*tune('bosses.speed')*(ease(b.age/t.charge)-ease((b.age-dt)/t.charge)),52,908);
-    if(p.x>=Math.min(oldX,b.x)-43&&p.x<=Math.max(oldX,b.x)+43&&Math.abs(p.y-b.y)<55)hurt(s,p,e,2,oldX);
+    if(p.x>=Math.min(oldX,b.x)-43&&p.x<=Math.max(oldX,b.x)+43&&Math.abs(p.y-b.y)<55)hurt(s,p,e,Dano.foe.captainRush,oldX);
     if(b.age>=t.charge)beginCaptainPhase(b,'recover');
     break;
    }
@@ -256,7 +256,7 @@
     }break;
    case 'missile':
     if(b.age>=.46){
-     for(const x of b.targets)s.bullets.push({x,y:62,vx:0,vy:410,life:1.1,enemy:true,damage:2,type:'missile'});
+     for(const x of b.targets)s.bullets.push({x,y:62,vx:0,vy:410,life:1.1,enemy:true,damage:Dano.foe.captainMissile,type:'missile'});
      beginCaptainPhase(b,'recover');
     }break;
   }
@@ -264,14 +264,14 @@
  }
  // Ondas del salto: corren por la cubierta en los dos sentidos y se saltan.
  function updateWaves(s,p,e,dt){
-  for(const w of s.waves){w.age+=dt;w.x+=w.dir*350*tune('bosses.speed')*dt;if(Math.abs(p.x-w.x)<24&&p.y>FLOOR-30)hurt(s,p,e,1,w.x-w.dir*20);}
+  for(const w of s.waves){w.age+=dt;w.x+=w.dir*350*tune('bosses.speed')*dt;if(Math.abs(p.x-w.x)<24&&p.y>FLOOR-30)hurt(s,p,e,Dano.foe.captainWave,w.x-w.dir*20);}
   s.waves=s.waves.filter(w=>w.x>-40&&w.x<1000&&w.age<2.4);
  }
  // Con el casco cediendo revientan las tuberías del techo: gotean, avisan y sueltan vapor.
  const PIPES=[150,372,588,806],STEAM={warn:1.05,blow:1.1};
  function updateSteam(s,p,e,dt){
   if(s.boss.rage&&s.boss.hp>0){s.steamWait=(s.steamWait??2.2)-dt;if(s.steamWait<=0){s.steamWait=4.6*tune('bosses.reload');const near=PIPES.slice().sort((a,b)=>Math.abs(a-p.x)-Math.abs(b-p.x));s.steam.push({x:near[0],age:0},{x:near[2],age:0});emit(s,'captainSound',{sound:'steelTear'});}}
-  for(const h of s.steam){const before=h.age;h.age+=dt;if(before<STEAM.warn&&h.age>=STEAM.warn)emit(s,'steam',{x:h.x});if(h.age>STEAM.warn+.08&&h.age<STEAM.warn+STEAM.blow-.15&&Math.abs(p.x-h.x)<30)hurt(s,p,e,1,h.x+(p.x<h.x?1:-1));}
+  for(const h of s.steam){const before=h.age;h.age+=dt;if(before<STEAM.warn&&h.age>=STEAM.warn)emit(s,'steam',{x:h.x});if(h.age>STEAM.warn+.08&&h.age<STEAM.warn+STEAM.blow-.15&&Math.abs(p.x-h.x)<30)hurt(s,p,e,Dano.foe.steam,h.x+(p.x<h.x?1:-1));}
   s.steam=s.steam.filter(h=>h.age<STEAM.warn+STEAM.blow);
  }
  // El Capitán cae a la vista de todos antes de que empiece la salida.
@@ -284,7 +284,7 @@
   turn.reset(p);s.fall=-1;s.ending=0;s.exit={x:p.x,facing:p.facing||1,form:p.form};p.wolfAttack=null;s.effects=[];emit(s,'ending');
  }
  function enter(s,p){s.inside=true;s.airlock=-1;s.checkpoint=INSIDE;s.ink=[];s.waves=[];s.steam=[];s.bullets=[];s.hazards=[];s.grenades=[];s.pools=[];p.x=180;p.y=FLOOR;p.vy=0;p.vx=0;p.jumps=0;p.grounded=true;p.submersible=false;p.swimming=false;p.swimPitch=0;s.boss.active=true;s.boss.phase='arrival';s.boss.age=0;s.camera={x:0,y:0};s.hitWait=3;p.facing=1;p.landing=0;emit(s,'checkpoint',{text:'CHECK POINT · Cámara del capitán'});}
- function collect(s,p,e){for(const item of s.pickups){if(s.inside||s.taken.has(item.id)||Math.hypot(item.x-p.x,item.y-p.y)>65)continue;s.taken.add(item.id);if(item.type==='star'){s.stars.add(item.id);emit(s,'points',{amount:350,text:'Estrella submarina'});}else if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+3);emit(s,'pickup',{text:'Botiquín · +3 salud'});}else{A.grantAmmo(e.inventory,item.slot,A.weapons[item.slot].ammo||36);emit(s,'pickup',{text:'Suministros · '+A.weapons[item.slot].name});}}}
+ function collect(s,p,e){for(const item of s.pickups){if(s.inside||s.taken.has(item.id)||Math.hypot(item.x-p.x,item.y-p.y)>65)continue;s.taken.add(item.id);if(item.type==='star'){s.stars.add(item.id);emit(s,'points',{amount:350,text:'Estrella submarina'});}else if(item.type==='health'){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.big);emit(s,'pickup',{text:'Botiquín · +'+Dano.heal.big+' de vida'});}else{A.grantAmmo(e.inventory,item.slot,A.weapons[item.slot].ammo||36);emit(s,'pickup',{text:'Suministros · '+A.weapons[item.slot].name});}}}
  function update(s,p,e,input,dt){dt=clamp(dt,0,.05);s.events=[];if(e.dead)return s.events;s.time+=dt;p.anim=(p.anim||0)+dt;
   if(!s.inside){const moving=input.up||input.down||input.left||input.right;
    p.swimCycle=((p.swimCycle||0)+dt*(moving?(input.run?1.85:1.4):.9))%1;
@@ -335,10 +335,10 @@
        const flight=clamp((ground-handY)/260,.75,2.8);
        s.grenades.push(Grenades.lob(handX,ground,ground-handY,p.x,ground,90,{flight,rise:14}));
        n.justLobbed=true;n.shot=3*tune('enemies.reload');emit(s,'warning',{text:'¡Carga de profundidad!'});
-     }else{shotAt(s,n,p,n.type==='sub'?215:275);n.justLobbed=false;n.shot=(n.type==='sub'?2.1:1.6)*tune('enemies.reload');}}if((p.form!=='fighter'||n.type!=='diver')&&Math.abs(n.x-p.x)<n.w/2+25&&Math.abs(n.y-p.y)<45)hurt(s,p,e,1,n.x);}
+     }else{shotAt(s,n,p,n.type==='sub'?215:275);n.justLobbed=false;n.shot=(n.type==='sub'?2.1:1.6)*tune('enemies.reload');}}if((p.form!=='fighter'||n.type!=='diver')&&Math.abs(n.x-p.x)<n.w/2+25&&Math.abs(n.y-p.y)<45)hurt(s,p,e,Dano.foe.diver,n.x);}
   for(const g of s.grenades)if(Grenades.advance(g,dt)){
     if(g.friendlyDamage)blast(s,{slot:9,x:g.tx,y:g.ty,damage:g.friendlyDamage,radius:g.radius});
-    else{fx(s,g.tx,g.ty,'blast',g.radius);if(Grenades.inside(g,p.x,p.y))hurt(s,p,e,2,g.tx);}
+    else{fx(s,g.tx,g.ty,'blast',g.radius);if(Grenades.inside(g,p.x,p.y))hurt(s,p,e,Dano.foe.grenade,g.tx);}
   }
   s.grenades=s.grenades.filter(g=>!Grenades.spent(g));
   const prey=targets(s).filter(n=>n.hp>0);
@@ -350,7 +350,7 @@
      if(oy<=floor&&b.y>=floor){s.grenades.push(Grenades.landed(b.x,floor,85,1,b.damage));b.life=0;continue;}
    }
    if(!s.inside&&(b.waterDistance||0)<260)b.waterDistance=(b.waterDistance||0)+Math.hypot(b.x-ox,b.y-oy);
-   if(b.visualOnly)continue;if(!s.inside&&reef.freeY(b.x,b.y)!==b.y){b.life=0;if(!b.enemy&&(b.slot===6||b.slot===9||b.plasma))blast(s,b);else if(b.type==='torpedo')fx(s,b.x,b.y,'blast',58);else fx(s,b.x,b.y,'spark',16);continue;}if(!b.enemy&&!s.inside&&intercept(s,b))continue;if(b.enemy){if(R.swept(b,{x:p.x,y:p.y,w:p.form==='tank'?80:38,h:s.inside?57:40},ox,oy)){if(p.cloak>0||A.reflect(p,b))continue;const shielded=p.shield>0;const landed=hurt(s,p,e,b.damage||1,b.vx?p.x-b.vx:b.x);b.life=0;if(b.type==='torpedo')fx(s,b.x,b.y,'blast',64);else if(landed&&!shielded)fx(s,b.x,b.y,'spark',9);}}else{for(const n of targets(s))if(n.hp>0&&R.swept(b,n,ox,oy)){if(b.slot===6||b.slot===9||b.plasma)blast(s,b);else{damage(n,b.damage||1);fx(s,b.x,b.y,'spark',20);}b.life=0;break;}}
+   if(b.visualOnly)continue;if(!s.inside&&reef.freeY(b.x,b.y)!==b.y){b.life=0;if(!b.enemy&&(b.slot===6||b.slot===9||b.plasma))blast(s,b);else if(b.type==='torpedo')fx(s,b.x,b.y,'blast',58);else fx(s,b.x,b.y,'spark',16);continue;}if(!b.enemy&&!s.inside&&intercept(s,b))continue;if(b.enemy){if(R.swept(b,{x:p.x,y:p.y,w:p.form==='tank'?80:38,h:s.inside?57:40},ox,oy)){if(p.cloak>0||A.reflect(p,b))continue;const shielded=p.shield>0;const landed=hurt(s,p,e,b.damage||Dano.foe.diver,b.vx?p.x-b.vx:b.x);b.life=0;if(b.type==='torpedo')fx(s,b.x,b.y,'blast',64);else if(landed&&!shielded)fx(s,b.x,b.y,'spark',9);}}else{for(const n of targets(s))if(n.hp>0&&R.swept(b,n,ox,oy)){if(b.slot===6||b.slot===9||b.plasma)blast(s,b);else{damage(n,b.damage||1);fx(s,b.x,b.y,'spark',20);}b.life=0;break;}}
    const floor=s.inside?FLOOR:seabed(b.x);if(b.life>0&&b.y>=floor){b.life=0;if(!b.enemy&&b.slot===9&&!b.plasma)s.grenades.push(Grenades.landed(b.x,floor,85,1,b.damage));
      else if(!b.enemy&&(b.slot===6||b.plasma))blast(s,b);else fx(s,b.x,floor);}
   }s.bullets=s.bullets.filter(b=>b.life>0&&b.x>-100&&b.x<WIDTH+100&&b.y>-100&&b.y<HEIGHT+100).slice(-180);
@@ -386,7 +386,7 @@
  }
  function detonate(s,p,e,m){
   m.active=false;s.effects.push({x:m.x,y:m.y,color:'mine',size:MINE.wave,life:2.2,max:2.2,seed:(s.fxSeed=(s.fxSeed||0)+1)});emit(s,'mine',{x:m.x,y:m.y});
-  const d=Math.hypot(p.x-m.x,p.y-20-m.y);if(d<MINE.wave*.85)hurt(s,p,e,d<80?3:2,m.x);
+  const d=Math.hypot(p.x-m.x,p.y-20-m.y);if(d<MINE.wave*.85)hurt(s,p,e,d<80?Dano.foe.mineClose:Dano.foe.mine,m.x);
   for(const n of s.enemies)if(n.hp>0){const far=Math.hypot(n.x-m.x,n.y-n.h*.5-m.y);if(far<MINE.wave+n.w*.4)damage(n,far<90?12:7);}
   for(const o of s.mines)if(o.active&&o!==m&&Math.hypot(o.x-m.x,o.y-m.y)<MINE.chain&&(o.fuse<0||o.fuse>.16))o.fuse=.16;
  }
@@ -401,7 +401,7 @@
    n.attackAge+=dt*pace;n.alert=true;n.stroke+=dt*(n.attack==='warn'?15:20);
    if(n.attack==='warn'){n.facing=p.x<n.x?-1:1;n.x-=n.facing*26*dt;if(n.attackAge>.6){n.attack='dash';n.attackAge=0;const a=Math.atan2(p.y-20-(n.y-20),p.x-n.x);n.dx=Math.cos(a);n.dy=Math.sin(a);emit(s,'creature',{kind:'squid',act:'dash',x:n.x,y:n.y});}}
    else{n.x+=n.dx*520*pace*dt;n.y=reef.freeY(n.x,clamp(n.y+n.dy*520*pace*dt,80,seabed(n.x)-24),n.w/2,n.h);n.pitch=clamp(n.dy*.7,-.6,.6);
-    if(Math.abs(p.x-n.x)<56&&Math.abs(p.y-n.y)<42)hurt(s,p,e,2,n.x-n.dx*30);
+    if(Math.abs(p.x-n.x)<56&&Math.abs(p.y-n.y)<42)hurt(s,p,e,Dano.foe.slam,n.x-n.dx*30);
     if(n.attackAge>.62){n.attack=null;n.wait=3.2;n.pitch=0;n.homeX=n.x;n.homeY=n.y;s.ink.push({x:n.x,y:n.y-20,r:96,life:4.2,max:4.2,seed:n.age});emit(s,'creature',{kind:'squid',act:'ink',x:n.x,y:n.y});}}
    n.x=clamp(n.x,90,WIDTH-90);return;
   }
@@ -411,13 +411,13 @@
   if(n.x>n.homeX+110)n.facing=-1;
   n.x+=n.facing*(16+jet*112)*dt*pace;
   n.y=reef.freeY(n.x,n.homeY+Math.sin(n.stroke*.55)*21+Math.sin(n.stroke)*6,n.w/2,n.h);
-  if(Math.abs(p.x-n.x)<49&&Math.abs(p.y-n.y)<32)hurt(s,p,e,1,n.x);
+  if(Math.abs(p.x-n.x)<49&&Math.abs(p.y-n.y)<32)hurt(s,p,e,Dano.foe.knife,n.x);
  }
  function updateShark(s,n,p,e,dt){
   const near=Math.hypot(p.x-n.x,p.y-n.y)<720,oldX=n.x,oldY=n.y,pace=tune('enemies.speed');n.phaseAge+=dt;n.alert=near;n.awareness=n.phase==='swim'||n.phase==='recover'?null:'sight';
   if(n.phase==='swim'){n.x+=(n.homeX+Math.sin(n.age*.65)*170-n.x)*Math.min(1,dt*2.5);n.y+=(n.homeY+Math.sin(n.age*1.1)*55-n.y)*Math.min(1,dt*2.5);if(near&&n.phaseAge>1.7){n.phase='warn';n.phaseAge=0;emit(s,'creature',{kind:'shark',act:'warn',x:n.x,y:n.y});}}
   else if(n.phase==='warn'){n.facing=p.x<n.x?-1:1;n.x-=n.facing*20*dt*(1-n.phaseAge/.85);if(n.phaseAge>.85){const a=Math.atan2(p.y-20-n.y,p.x-n.x);n.dx=Math.cos(a);n.dy=Math.sin(a);n.phase=n.age%7<3?'breach':'rush';n.phaseAge=0;n.bitten=false;emit(s,'creature',{kind:'shark',act:'rush',x:n.x,y:n.y});}}
-  else if(n.phase==='rush'||n.phase==='breach'){n.x+=n.dx*(n.sticky>0?220:470)*pace*dt;n.y+=n.dy*350*pace*dt+(n.phase==='breach'?(n.phaseAge-.5)*420*dt:0);if(!n.bitten&&Math.abs(n.x-p.x)<87&&Math.abs(n.y-p.y)<50){n.bitten=true;if(hurt(s,p,e,3,oldX)){fx(s,p.x,p.y-22,'bite',60);emit(s,'creature',{kind:'shark',act:'bite',x:n.x,y:n.y});}}
+  else if(n.phase==='rush'||n.phase==='breach'){n.x+=n.dx*(n.sticky>0?220:470)*pace*dt;n.y+=n.dy*350*pace*dt+(n.phase==='breach'?(n.phaseAge-.5)*420*dt:0);if(!n.bitten&&Math.abs(n.x-p.x)<87&&Math.abs(n.y-p.y)<50){n.bitten=true;if(hurt(s,p,e,Dano.foe.bite,oldX)){fx(s,p.x,p.y-22,'bite',60);emit(s,'creature',{kind:'shark',act:'bite',x:n.x,y:n.y});}}
    // Herido no se retira: da la vuelta y muerde otra vez.
    if(n.phaseAge>1.1){const again=n.hp<n.maxHp*.65&&near&&!n.again;n.again=again;n.phase=again?'warn':'recover';n.phaseAge=again?.35:0;}}
   else{n.x+=(n.homeX-n.x)*dt*.9;n.y+=(n.homeY-n.y)*dt*.9;if(n.phaseAge>1.8){n.phase='swim';n.phaseAge=0;}}

@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  let frames=null;
  function setSheet(image){const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const g=c.getContext('2d');g.drawImage(image,0,0);const d=g.getImageData(0,0,c.width,c.height).data;frames=[];for(let row=0;row<3;row++){frames[row]=[];for(let col=0;col<4;col++){const x0=Math.round(col*c.width/4),x1=Math.round((col+1)*c.width/4),y0=Math.round(row*c.height/3),y1=Math.round((row+1)*c.height/3);let l=x1,r=x0,t=y1,b=y0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(d[(y*c.width+x)*4+3]>=200){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}frames[row][col]=[l,t,r-l+1,b-t+1];}}return frames;}
  function snapshot(n){return {defeated:n.defeated,active:n.active,health:n.hp/n.maxHp,x:n.x,cycle:n.cycle,deathAge:n.deathAge};}
@@ -18,8 +18,8 @@
    if(Math.abs(dx)>n.w/2)n.x=Math.max(6390,Math.min(7400,n.x+Math.sign(dx)*Math.min(28*dt,Math.abs(dx)-n.w/2)));
    n.walkDistance+=Math.abs(n.x-previousX);
    if(n.age>2){const attacks=p.y<n.y-100||Math.abs(dx)>600?['volley','missiles']:['volley','missiles','stomp'];n.phase=attacks[n.cycle++%attacks.length];n.age=0;n.shot=.8;n.fired=false;}}
-  else if(n.phase==='volley'){if(n.age>.9&&n.age<2.3&&n.shot<=0){const x=n.x+n.facing*62,y=n.y-86,dx=p.x-x,dy=p.y-24-y,d=Math.hypot(dx,dy)||1;bullets.push({x,y,vx:dx/d*300,vy:dy/d*300,life:Math.max(3,d/300+.2),enemy:true,fromTurret:true,damage:1});n.shot=.25;}if(n.age>3)n.phase='recover',n.age=0;}
-  else if(n.phase==='missiles'){if(!n.fired){n.fired=true;n.markers=[-100,0,100].map(dx=>({x:Math.max(6170,Math.min(7610,p.x+dx)),y:Math.min(240,p.y-(p.h||46)-100),aimY:p.y,age:0}));}for(const m of n.markers)m.age+=dt;if(n.age>1.4&&n.markers.length){for(const m of n.markers)bullets.push({x:m.x,y:m.y,vx:0,vy:340,life:(n.y-m.y)/340+.2,enemy:true,tankShell:true,damage:2});n.markers=[];}if(n.age>3)n.phase='recover',n.age=0;}
+  else if(n.phase==='volley'){if(n.age>.9&&n.age<2.3&&n.shot<=0){const x=n.x+n.facing*62,y=n.y-86,dx=p.x-x,dy=p.y-24-y,d=Math.hypot(dx,dy)||1;bullets.push({x,y,vx:dx/d*300,vy:dy/d*300,life:Math.max(3,d/300+.2),enemy:true,fromTurret:true,damage:Dano.foe.mechaGun});n.shot=.25;}if(n.age>3)n.phase='recover',n.age=0;}
+  else if(n.phase==='missiles'){if(!n.fired){n.fired=true;n.markers=[-100,0,100].map(dx=>({x:Math.max(6170,Math.min(7610,p.x+dx)),y:Math.min(240,p.y-(p.h||46)-100),aimY:p.y,age:0}));}for(const m of n.markers)m.age+=dt;if(n.age>1.4&&n.markers.length){for(const m of n.markers)bullets.push({x:m.x,y:m.y,vx:0,vy:340,life:(n.y-m.y)/340+.2,enemy:true,tankShell:true,damage:Dano.foe.mechaMissile});n.markers=[];}if(n.age>3)n.phase='recover',n.age=0;}
   else if(n.phase==='stomp'){if(n.age>1&&!n.fired){n.fired=true;n.waves=[-1,1].map(dir=>({x:n.x,dir,life:2.5}));}if(n.age>2.2)n.phase='recover',n.age=0;}
   else if(n.phase==='recover'&&n.age>1.1)n.phase='approach',n.age=0;
   for(const w of n.waves){w.x+=w.dir*250*dt;w.life-=dt;}n.waves=n.waves.filter(w=>w.life>0);

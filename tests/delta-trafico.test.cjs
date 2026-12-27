@@ -45,7 +45,7 @@ test('la fuga silba antes de soplar, quema dentro del chorro y la válvula la ci
  assert.equal(hurt,true,'primero avisa');Works.targets(s,r,e,p,{award(){}}).find(b=>b.thickness===26).impact();e.invincible=0;const hp=e.hp;for(let k=0;k<60*4;k++){W.update(s,{},DT);p.x=x+Works.JET.side;}assert.equal(e.hp,hp,'cerrada no quema');
 });
 test('el botiquín común cura una vez y el dron vuela sobre su cubierta y cae en ella',()=>{
- const {s,r,p,e}=deckAt(2);e.hp=2;p.x=Works.PICKS[2][1];const got=W.update(s,{},DT).filter(v=>v.type==='locker');assert.equal(got.length,1);assert.equal(e.hp,5);assert.equal(W.update(s,{},DT).filter(v=>v.type==='locker').length,0);
+ const {s,r,p,e}=deckAt(2);e.hp=2;p.x=Works.PICKS[2][1];const got=W.update(s,{},DT).filter(v=>v.type==='locker');assert.equal(got.length,1);assert.equal(e.hp,32);assert.equal(W.update(s,{},DT).filter(v=>v.type==='locker').length,0);
  r.works.called=[1];p.x=300;W.update(s,{},DT);const n=r.drones[0];assert.ok(n);for(let k=0;k<200;k++){W.update(s,{},DT);p.x=300;e.invincible=9;}assert.ok(n.y<Rig.floors[2]-50&&n.y>Rig.floors[3],'entre dos cubiertas: '+n.y);
  n.hp=0;for(let k=0;k<120;k++)W.update(s,{},DT);assert.equal(n.y,Rig.floors[2]);assert.equal(r.drones.length,0);assert.ok(s.awards.has(n.id));
  const copy=W.restore(9,JSON.parse(JSON.stringify(W.snapshot(s))));assert.deepEqual(copy.rig.works,r.works);

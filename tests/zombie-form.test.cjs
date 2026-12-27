@@ -8,7 +8,7 @@ test('zombie ignores high falls in both missions while soldier still takes landi
   const p=Object.assign(P.createPlayer(),{form,fallDamage:4,shield:3}),e=mission===1?E.createEncounter():M.create();
   e.boss.hp=0;e.finalBoss.hp=0;e.enemies=[];const hp=e.hp;
   if(mission===1)E.updateEncounter(e,p,{},1/120,[]);else M.update(e,p,{},1/120,[],V.create(),Progress.fresh());
-  assert.equal(e.hp,form==='soldier'?hp-4:hp);assert.equal(p.fallDamage,0);assert.equal(p.shield,3);if(form!=='soldier')assert.ok(!p.hurt);
+  assert.equal(e.hp,form==='soldier'?hp-60:hp);assert.equal(p.fallDamage,0);assert.equal(p.shield,3);if(form!=='soldier')assert.ok(!p.hurt);
  }
 });
 test('three forms cycle with two-second cooldown and preserve health and inventory',()=>{
@@ -19,8 +19,8 @@ test('three forms cycle with two-second cooldown and preserve health and invento
  const locked=setup();locked.p.zombieUnlocked=false;assert.equal(Z.change(locked.e,locked.p,'zombie'),false);
 });
 test('zombie resists twice as much damage and burrowing blocks hits and falls without spending shield',()=>{
- const {p,e}=setup();E.hurtPlayer(e,p,0,false,2);assert.equal(e.hp,7);e.invincible=0;p.hurt=0;p.shield=3;
- P.step(p,{down:true},1/120,[floor]);assert.ok(p.burrow);E.hurtPlayer(e,p,0,true,4);p.fallDamage=5;E.applyFallDamage(e,p);assert.equal(e.hp,7);assert.equal(p.shield,3);
+ const {p,e}=setup();E.hurtPlayer(e,p,0,false,20);assert.equal(e.hp,90);e.invincible=0;p.hurt=0;p.shield=3;
+ P.step(p,{down:true},1/120,[floor]);assert.ok(p.burrow);E.hurtPlayer(e,p,0,true,4);p.fallDamage=5;E.applyFallDamage(e,p);assert.equal(e.hp,90);assert.equal(p.shield,3);
 });
 test('burrow lasts three seconds, moves underground and needs a released down key to repeat',()=>{
  const {p}=setup();for(let i=0;i<359;i++)P.step(p,{down:true,right:true},1/120,[floor]);assert.ok(p.burrow);assert.ok(p.x>500);assert.equal(p.y,100);
@@ -28,7 +28,7 @@ test('burrow lasts three seconds, moves underground and needs a released down ke
  P.step(p,{},1/120,[floor]);P.step(p,{down:true},1/120,[floor]);assert.ok(p.burrow);
 });
 test('platform crouch never tunnels or grants immunity and zombie cannot activate jetpack',()=>{
- for(const kind of ['deck','ledge','barricade','wreck','bridge']){const {p,e}=setup(),platform={...floor,y:50,kind};Object.assign(p,{y:50,ground:platform});const mode=P.step(p,{down:true},1/120,[floor,platform]);assert.ok(mode.crouching);assert.ok(!p.burrow);E.hurtPlayer(e,p,0);assert.equal(e.hp,7.5);}
+ for(const kind of ['deck','ledge','barricade','wreck','bridge']){const {p,e}=setup(),platform={...floor,y:50,kind};Object.assign(p,{y:50,ground:platform});const mode=P.step(p,{down:true},1/120,[floor,platform]);assert.ok(mode.crouching);assert.ok(!p.burrow);E.hurtPlayer(e,p,0);assert.equal(e.hp,95);}
  const {p}=setup();P.step(p,{jetpackPressed:true},1/120,[floor]);assert.equal(p.jetpack,false);
 });
 test('rays are unlimited, aimed, stopped by solid geometry, and do not spend gun ammunition',()=>{
@@ -52,7 +52,7 @@ test('both combat runtimes refuse zombie weapons while allowing native attacks',
 test('zombie can use purchased powers except flame, and none can fire underground',()=>{
  const {p,e}=setup(),profile=Progress.fresh();profile.owned=['flame','heal','wave'];profile.equipped='flame';const powers=V.create();
  assert.match(V.update(powers,e,p,profile,true,.02,[floor]),/solo soldado/);assert.equal(powers.flame,0);
- profile.equipped='heal';e.hp=3;V.update(powers,e,p,profile,true,.02,[floor]);assert.equal(e.hp,6);
+ profile.equipped='heal';e.hp=3;V.update(powers,e,p,profile,true,.02,[floor]);assert.equal(e.hp,33);
  profile.equipped='wave';p.burrow={age:1};V.update(powers,e,p,profile,true,.02,[floor]);assert.ok(!powers.cooldowns.wave);
 });
 test('storm mini boss is slightly taller than wolf, telegraphs and cycles three attacks, persists health',()=>{

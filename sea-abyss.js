@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';
+ 'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
  // Segunda mitad de la misión 05: el fondo de la fosa. Tres tramos seguidos, sin cortes entre ellos:
  // un carguero partido, un campo de chimeneas que escupen agua hirviendo y la estación del Consorcio,
  // con focos que buscan intrusos. Aquí viven las medidas y las reglas; el dibujo está en sea-scenery.js.
@@ -37,7 +37,7 @@
    const q=vent(v,s.time),high=scald(v,s.time);
    if(q.phase!==v.last){if(v.last!==undefined&&Math.abs(v.x-p.x)<620&&q.phase!=='calm')tools.emit(s,q.phase==='warn'?'ventWarn':'vent',{x:v.x,y:BED-60});v.last=q.phase;}
    if(!high)continue;
-   if(Math.abs(p.x-v.x)<36&&p.y>BED-high){p.y=Math.max(BED-high-10,p.y-230*dt);tools.hurt(s,p,e,2,v.x+(p.x<v.x?1:-1));}
+   if(Math.abs(p.x-v.x)<36&&p.y>BED-high){p.y=Math.max(BED-high-10,p.y-230*dt);tools.hurt(s,p,e,Dano.foe.slam,v.x+(p.x<v.x?1:-1));}
    for(const n of s.enemies)if(n.hp>0&&Math.abs(n.x-v.x)<36+n.w/2&&n.y>BED-high){if(!(n.scald>s.time)){n.scald=s.time+.5;tools.damage(n,2);}}
   }
  }
@@ -55,7 +55,7 @@
   s.alarm=Math.min(1,s.alarm+dt*1.9);
   if(s.alarm<1||s.salvo>0)return;
   s.salvo=3.6;s.alarm=.35;tools.emit(s,'warning',{text:'¡FOCO! La estación lanza torpedos'});tools.emit(s,'siren');
-  const from=spot(1300,392);for(const k of [-1,1])s.bullets.push({x:from.x,y:from.y+k*16,vx:-150,vy:k*46,enemy:true,damage:2,life:5.2,type:'torpedo',homing:1.5,age:0});
+  const from=spot(1300,392);for(const k of [-1,1])s.bullets.push({x:from.x,y:from.y+k*16,vx:-150,vy:k*46,enemy:true,damage:Dano.foe.torpedo,life:5.2,type:'torpedo',homing:1.5,age:0});
  }
  const api={WIDTH,BED,ZONES,CEILING,DIVE,WRECKS,CHIMNEYS,MOUTHS,STATION,VENTS,TALL,LAMPS,REACH,HALF,weight,region,ceiling,shallow,spot,vent,scald,lampAngle,lit,updateVents,updateLamps};
  if(common)module.exports=api;else root.ArcadeSeaAbyss=api;

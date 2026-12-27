@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   const P=typeof module!=='undefined'&&module.exports?require('./physics.js'):root.ArcadePhysics;
   function create(){
     const platforms=P.createPlatforms();
@@ -9,9 +9,9 @@
   }
   // Un botiquín rojo devuelve lo que quita un golpe en la dificultad en curso
   // (1 en Novato y Normal, 2 en Difícil y Extremo), para que siga valiendo la pena.
-  function redHeal(e){return Math.max(1,Math.ceil(e?.combatDamage||1));}
+  function redHeal(e){return Math.round(Dano.heal.kit*Math.max(1,e?.combatDamage||1)/5)*5;}
   // Cifra de la etiqueta "+N VIDA" de draw(), que no recibe el encuentro: la última que calculó collect().
-  let labelHeal=1;
+  let labelHeal=Dano.heal.kit;
   function collect(e,p,kits=e.medkits){
     const heal=labelHeal=redHeal(e);
     if(e.dead||e.hp>=e.maxHp)return null;

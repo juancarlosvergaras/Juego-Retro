@@ -12,7 +12,7 @@ test('mission selection inherits the last played first-mission inventory instead
 test('permanent jumps, fuel capacity, health and purchased powers carry into mission two',()=>{
  const store=memory(),profile=U.fresh();Object.assign(profile.levels,{jump:3,jet:2,life:3,speed:2,damage:2,rate:1});profile.owned=['wave','orbital'];profile.equipped='orbital';profile.shield=6;U.save(profile,store);
  const p=P.createPlayer(),e=Combat.create(A.createInventory()),loaded=U.load(store);U.apply(loaded,p,e,true);
- assert.equal(p.maxJumps,5);assert.equal(p.fuelMax,2276);assert.equal(e.maxHp,11);assert.equal(p.shield,6);assert.equal(p.damageBonus,1.2);assert.equal(p.rateBonus,1.1);assert.deepEqual(loaded.owned,['wave','orbital']);assert.equal(loaded.equipped,'orbital');
+ assert.equal(p.maxJumps,5);assert.equal(p.fuelMax,2276);assert.equal(e.maxHp,130);assert.equal(p.shield,6);assert.equal(p.damageBonus,1.2);assert.equal(p.rateBonus,1.1);assert.deepEqual(loaded.owned,['wave','orbital']);assert.equal(loaded.equipped,'orbital');
 });
 test('all inherited ranged weapons consume their own ammo; melee and locked weapons do not grant ammo',()=>{
  for(let slot=1;slot<=9;slot++){

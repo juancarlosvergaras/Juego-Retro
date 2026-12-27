@@ -30,7 +30,7 @@ test('el segundo salto también responde a soltar el botón',()=>{
   assert.ok(p.vy>=-190,'ascenso recortado: '+p.vy);
 });
 
-const base={arrived:false,workersAlerted:false,enemyAlert:false,hp:5,floor:0,bossActive:false,won:false,transforming:false,finalActive:false,finalStage:1,extraction:false};
+const base={arrived:false,workersAlerted:false,enemyAlert:false,hp:100,floor:0,bossActive:false,won:false,transforming:false,finalActive:false,finalStage:1,extraction:false};
 function run(radio,c,seconds){let last=null;for(let i=0;i<seconds*60;i++)last=radio.update(c,1/60);return last;}
 test('la radio presenta la misión y encadena los avisos sin solaparlos',()=>{
   const radio=Story.createRadio();

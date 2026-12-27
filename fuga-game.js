@@ -4,7 +4,7 @@
  const $=id=>document.getElementById(id),canvas=$('level-two'),ctx=canvas.getContext('2d'),menu=$('level-two-menu'),play=$('play-two'),audio=ArcadeAudio.create(),host=canvas.parentElement;
  const Road=FugaRoad,Route=FugaRoute,Combat=FugaCombat,Stage=FugaStage,Lens=FugaRenderer,PAGE='fuga.html',key='cap-dollar.fuga.retry.v1';
  // Historia, puesta en escena e indicadores compartidos con las misiones 1 a 10.
- const story=ArcadeFugaStory.mount(host),presentation=window.ArcadeBossPresentation?.create(host,canvas),indicators=window.ArcadeCombatHud?.create({canvas,host}),cabin=ArcadeVehicleHud.create({host}),scope=ArcadeVehicleHud.createScope();
+ const story=ArcadeFugaStory.mount(host),presentation=window.ArcadeBossPresentation?.create(host,canvas),indicators=window.ArcadeCombatHud?.create({canvas,host,scale:1}),cabin=ArcadeVehicleHud.create({host}),scope=ArcadeVehicleHud.createScope();
  const store=ArcadeDeveloperMode.storage(localStorage),entry=new URLSearchParams(location.search).get('entry'),fresh=entry==='select';
  let saved={};try{if(fresh)store.removeItem(key);else saved=JSON.parse(store.getItem(key)||'{}')||{};}catch{}
  const profile=ArcadeProgression.load(store),resumed=!!saved.stage||!!saved.ending;

@@ -1,5 +1,5 @@
 (function(root){
-  'use strict';
+  'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
   // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
   const tune=(id,fallback)=>root.ArcadeBalance?.get?.(id)??fallback;
   const Grenades=typeof module!=='undefined'&&module.exports?require('./grenades'):root.ArcadeGrenades;
@@ -289,7 +289,7 @@
         if(n.shot<=0){const aim=n.turretAim;
           if(!platforms.some(s=>!cover(s)&&blocksShot({fromTurret:true},s)&&segmentHit(n.x,n.y-29,aim.x-n.x,aim.y-(n.y-29),{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null)){
             n.flash=.09;n.burst++;n.shot=n.burst<5?.14:2.1;
-            bullets.push({x:aim.x,y:aim.y,vx:aim.dx*TURRET.speed*tune('enemies.bullet',1),vy:aim.dy*TURRET.speed*tune('enemies.bullet',1),life:TURRET.life,enemy:true,fromSoldier:true,fromTurret:true});
+            bullets.push({x:aim.x,y:aim.y,vx:aim.dx*TURRET.speed*tune('enemies.bullet',1),vy:aim.dy*TURRET.speed*tune('enemies.bullet',1),life:TURRET.life,enemy:true,fromSoldier:true,fromTurret:true,damage:Dano.foe.turret});
             if(n.burst>=5)n.burst=0;
           }
         }continue;
@@ -335,7 +335,7 @@
       const blocked=platforms.some(s=>!cover(s)&&segmentHit(sx,sy,tx,ty,{x:s.x,y:s.y,w:s.w,h:s.thickness||12,terrain:s.terrain})!==null);
       // aimReady: solo falta que acabe la cuenta atrás para disparar (lo lee aimWarning).
       n.aimReady=n.kind!=='knife'&&seen&&d<430&&!blocked;
-      if(n.aimReady&&n.shot<=0){const pace=190*tune('enemies.bullet',1);n.shot=1.65*tune('enemies.reload',1);n.flash=.16;bullets.push({x:sx,y:sy,vx:tx/d*pace,vy:ty/d*pace,life:2.5,enemy:true,fromSoldier:true});}
+      if(n.aimReady&&n.shot<=0){const pace=190*tune('enemies.bullet',1);n.shot=1.65*tune('enemies.reload',1);n.flash=.16;bullets.push({x:sx,y:sy,vx:tx/d*pace,vy:ty/d*pace,life:2.5,enemy:true,fromSoldier:true,damage:Dano.foe.rifle});}
     }
   }
   // Aviso de disparo: 0 mientras no hay peligro y sube hasta 1 durante los

@@ -46,7 +46,7 @@ test('bat returns to branch when player leaves, freeze prevents attack, death fa
 test('real mission combat applies one bat hit and the shield absorbs it',()=>{
  const C=require('../mission-combat'),P=require('../physics'),A=require('../arsenal'),V=require('../powers'),U=require('../progression');
  for(const shield of [0,1]){const e=C.create(A.createInventory()),n=B.create(),p=Object.assign(P.createPlayer(),{x:n.x,y:620,shield,form:'soldier'});Object.assign(n,{phase:'dive',attackReady:true,y:598,vx:0,vy:0});e.enemies=[n];const powers=V.create(),profile=U.fresh();
- C.update(e,p,{},1/120,floor,powers,profile);assert.equal(e.hp,shield?8:7);assert.equal(p.shield,0);assert.equal(n.phase,'recover');
- for(let i=0;i<60;i++)C.update(e,p,{},1/120,floor,powers,profile);assert.equal(e.hp,shield?8:7);
+ C.update(e,p,{},1/120,floor,powers,profile);assert.equal(e.hp,shield?100:92);assert.equal(p.shield,0);assert.equal(n.phase,'recover');
+ for(let i=0;i<60;i++)C.update(e,p,{},1/120,floor,powers,profile);assert.equal(e.hp,shield?100:92);
  }
 });

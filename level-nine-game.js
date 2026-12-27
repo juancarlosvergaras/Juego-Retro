@@ -5,7 +5,7 @@
  const World=ArcadeHorizon,Rig=ArcadeOilRig,Stage=ArcadeDeltaStage,Lens=ArcadeHorizonRenderer,soundEvents=window.ArcadeSoundEvents?.create?.(audio);
  // Historia, puesta en escena e indicadores compartidos con las misiones 1 a 8.
  const story=window.ArcadeMissionNineStory?.mount(host),presentation=window.ArcadeBossPresentation?.create(host,canvas),staged={};let briefed=false;
- const indicators=window.ArcadeCombatHud?.create({canvas,host}),cabin=ArcadeVehicleHud.create({host}),scope=ArcadeVehicleHud.createScope();
+ const indicators=window.ArcadeCombatHud?.create({canvas,host,scale:1}),cabin=ArcadeVehicleHud.create({host}),scope=ArcadeVehicleHud.createScope();
  const store=ArcadeDeveloperMode.storage(localStorage),key='cap-dollar.mission-nine.v1',entry=new URLSearchParams(location.search).get('entry'),fresh=entry==='select'||entry==='campaign';
  let saved={};try{if(!fresh)saved=JSON.parse(store.getItem(key)||'{}')||{};}catch{}
  const carry=ArcadeCampaign.loadout(store,fresh?'campaign':entry,saved),profile=ArcadeProgression.load(store);

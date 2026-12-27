@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T204010Z
+
+La obra estrena un nivel secreto: pasillo de arañas, la Viuda y el lanzador de telaraña. Pasaron las 1.514 pruebas y se verificaron los 768 archivos públicos. [Cambios y verificación](releases/20261227T204010Z.md).
+
 ## Publicado en Mac mini · 20261227T201110Z
 
 La obra: torre sin recortes, gancho que dispara y trepa, Lobo Zombi con embestida y menús con teclado. Pasaron las 1.504 pruebas y se verificaron los 756 archivos públicos. [Cambios y verificación](releases/20261227T201110Z.md).

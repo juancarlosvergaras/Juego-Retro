@@ -204,9 +204,10 @@
       if(wave>0)wing('pass',null,wave%2?-78:78,-119);
     }else{
       const side=wave%2?-1:1;
-      wing('overtake',null,side*24,-94);
-      wing('overtake',null,-side*39,-147);
-      wing('overtake',null,side*7,-206);
+      // Adelantan por los lados: ninguno cruza por encima del cazador.
+      wing('overtake',null,side*36,-94);
+      wing('overtake',null,-side*42,-147);
+      wing('overtake',null,side*58,-206);
     }
     if(ordinal)s.events.push({type:'rearWing'});
   }
@@ -233,18 +234,22 @@
       const f=direction(p.yaw,0),t=clamp(n.age/(3.4+(-94-start)/56),0,1),ahead=mix(start,106,ease(t));
       const side=n.side*(1+.22*Math.sin(Math.PI*t));
       n.x=p.x+f.x*ahead+f.z*side;n.z=p.z+f.z*ahead-f.x*side;
-      n.y=approach(n.y,p.y+5,2,dt);n.yaw=p.yaw;
+      n.y=approach(n.y,p.y+9,2,dt);n.yaw=p.yaw;
       if(t===1){n.mission='intercept';n.fire=1.15;}
       return false;
     }
     if(s.blend<.05&&s.route<turnAt){n.z-=16*dt;return true;} // Older saves with a passing wave.
     const dx=p.x-n.x,dz=p.z-n.z;
     const m=Cenit.model(n),weave=m.id==='espectro'||m.id==='avispa'?.33*Math.sin(n.age*1.7+n.phase):0;
-    const desired=s.carrier?n.yaw:Math.atan2(dx,dz)+weave;
+    // De cerca se abre hacia su lado y sube: pasa junto al cazador, no a través de él.
+    const gap=Math.hypot(dx,dz),close=clamp((130-gap)/85,0,1),lateral=(n.x-p.x)*Math.cos(p.yaw)-(n.z-p.z)*Math.sin(p.yaw);n.flank??=Math.sign(lateral)||(n.phase%2?1:-1);
+    const goal={x:p.x+Math.cos(p.yaw)*n.flank*44*close,z:p.z-Math.sin(p.yaw)*n.flank*44*close};
+    const desired=s.carrier?n.yaw:Math.atan2(goal.x-n.x,goal.z-n.z)+weave;
     n.yaw=angle(n.yaw+clamp(angle(desired-n.yaw),-m.turn,m.turn)*dt);
     const speed=s.carrier?102:m.speed;
     n.x+=Math.sin(n.yaw)*speed*dt;n.z+=Math.cos(n.yaw)*speed*dt;
-    n.y+=clamp(p.y-n.y,-12,12)*dt*.4;
+    n.y+=clamp(p.y+6+8*close-n.y,-14,14)*dt*.7;
+    if(!s.carrier&&gap<30){const push=(30-gap)*3.2*dt;n.x+=Math.cos(p.yaw)*n.flank*push;n.z-=Math.sin(p.yaw)*n.flank*push;}
     const inSights=dx*Math.sin(n.yaw)+dz*Math.cos(n.yaw)>.65*Math.hypot(dx,dz);
     return !s.carrier&&inSights&&targetInfo(p,n).dot>.47&&n.age>1.5;
   }
@@ -271,7 +276,8 @@
     const p=s.player,b=s.blend;
     const nimble=tune('vehicles.steer');turbo(s,i.boost,dt);
     s.lead=clamp(s.lead-(i.y||0)*45*nimble*(1-b)*dt,-30,34);
-    const yawRate=(i.x||0)*1.12*nimble*b;p.yaw=angle(p.yaw+yawRate*dt);
+    // Un toque corto corrige unos grados; mantener la tecla llega al giro completo.
+    s.turn=approach(s.turn||0,i.x||0,i.x?6.5:11,dt);const yawRate=s.turn*1.12*nimble*b;p.yaw=angle(p.yaw+yawRate*dt);
     const requestedPitch=-(i.y||0)*.53*b;
     p.pitch=approach(p.pitch,requestedPitch,3.5,dt);p.roll=approach(p.roll,-(i.x||0)*mix(.48,.98,b),4.6,dt);
     const f=direction(p.yaw,p.pitch);
@@ -299,6 +305,18 @@
   function vehicleAim(s){
     return s.level===9?!s.rig&&s.opening==null:s.level===10&&s.opening==null&&s.ending==null&&s.phase==='play'&&!s.enemies.some(n=>n.defeat!=null);
   }
+  // Con teclado o mando no hay puntero: los cañones buscan solos al blanco que queda por delante. Se
+  // elige con el morro y se conserva mientras siga a la vista, para que la mira no salte de uno a otro.
+  function assist(s){
+    const p=s.player,over=s.blend<.5;let best=null,rank=-Infinity;
+    for(const n of over?[...s.enemies,...s.sites]:s.enemies){
+      if(!(n.hp>0)||n.defeat!=null)continue;const site=n.kind==='relay'||n.kind==='battery',dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,site?0:n.y-p.y,dz)||1;
+      const ahead=dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw),dot=ahead/(Math.hypot(dx,dz)||1);
+      if(ahead<6||d>(over?125:n.kind==='carrier'?420:330)||dot<(over?.5:.84))continue;
+      const score=dot*(over?70:260)-d*(over?.8:.35)+(n.id===s.assisted?(over?16:26):0);if(score>rank){rank=score;best=n;}
+    }
+    s.assisted=best?best.id:null;return best;
+  }
   function weapons(s,i,dt){
     const p=s.player,f=direction(p.yaw,p.pitch);
     let best=null,rank=-Infinity;
@@ -307,6 +325,7 @@
     const cursor=vehicleAim(s)&&i.aim;
     const pointed=cursor?.id&&(s.enemies.find(n=>n.id===cursor.id&&n.hp>0)||s.sites.find(n=>n.id===cursor.id&&n.hp>0));
     if(pointed&&targetInfo(p,pointed).d<510)best=pointed;
+    const helped=cursor?null:assist(s);if(helped)best=helped;
     if(s.locked!==best?.id)s.lockTime=0;s.locked=best?.id||null;s.lockTime=best?Math.min(1,s.lockTime+dt*1.6):0;
     s.gun-=dt;s.missile-=dt;
     if(i.fire&&s.gun<=0){
@@ -314,12 +333,12 @@
         const from={x:p.x+f.x*6+Math.cos(p.yaw)*side*3,y:p.y+f.y*6,z:p.z+f.z*6-Math.sin(p.yaw)*side*3};
         const speed=240+s.speed;
         let dir=f;
-        if(cursor){
-          const aim=pointed||cursor;
+        if(cursor||helped){
+          const aim=pointed||helped||cursor;
           const dx=aim.x-from.x,dy=aim.y-from.y,dz=aim.z-from.z;
           // Estimar el cruce con el blanco a partir de su último movimiento.
           // Desde arriba, un punto de la pantalla avanza con el mapa.
-          const velocity=pointed?pointed.motion||{x:0,y:0,z:0}:{x:0,y:0,z:s.speed*(1-s.blend)};
+          const known=pointed||helped,velocity=known?known.motion||{x:0,y:0,z:0}:{x:0,y:0,z:s.speed*(1-s.blend)};
           let time=Math.hypot(dx,dy,dz)/speed;
           for(let k=0;k<3;k++){
             const x=dx+velocity.x*time,y=dy+velocity.y*time,z=dz+velocity.z*time;

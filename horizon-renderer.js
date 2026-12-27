@@ -22,7 +22,7 @@
     const orbit=b*Math.PI*.455,dist=mix(M.OVER,24,b)+(flight.back||0),back=water?16+dock*6:Math.sin(orbit)*dist-(1-b)*14;
     if(water&&s.opening!=null)return departure(s,w,h,yaw,back);
     const x=water?p.x-Math.sin(yaw)*back:p.x*b-Math.sin(yaw)*back;
-    const y=water?5.5+s.air*.18+4*dock:p.y+Math.cos(orbit)*dist+1.2*b;
+    const y=water?5.5+s.air*.18+4*dock:p.y+Math.cos(orbit)*dist+4.4*b;
     const z=p.z-Math.cos(yaw)*back-(water?0:(1-b)*s.lead);
     // El golpe también sacude la cámara, unas décimas.
     const j=water&&s.jolt,quake=j?j.power*Math.exp(-j.t*5.5):0,jx=quake*.5*Math.sin((j?.t||0)*61),jy=quake*.32*Math.cos((j?.t||0)*53);
@@ -851,7 +851,7 @@
         const p=s.player;
         const d=M.direction(p.yaw,p.pitch),cross=project(cam,{x:p.x+d.x*115,y:p.y+d.y*115,z:p.z+d.z*115});
         if(cross&&!mouse){ctx.strokeStyle='#c6f7da';ctx.lineWidth=1;const [x,y]=cross;ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x-2,y);ctx.moveTo(x+2,y);ctx.lineTo(x+7,y);ctx.moveTo(x,y-5);ctx.lineTo(x,y-2);ctx.stroke();}
-        const target=s.enemies.find(n=>n.hp>0&&n.id===s.locked)||s.enemies.find(n=>n.hp>0&&n.kind==='carrier');
+        const target=[...s.enemies,...s.sites].find(n=>n.hp>0&&n.id===s.locked)||s.enemies.find(n=>n.hp>0&&n.kind==='carrier');
         if(target){const at=project(cam,target),ok=s.lockTime>=1;
           ctx.strokeStyle=ok?'#ffe479':'#7fe8db';ctx.fillStyle=ctx.strokeStyle;
           if(at&&at[0]>14&&at[0]<w-14&&at[1]>16&&at[1]<h-14){

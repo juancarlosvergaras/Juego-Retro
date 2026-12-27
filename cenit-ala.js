@@ -11,7 +11,7 @@
  const side=(b,x)=>({x:b.x+Math.cos(b.yaw)*x,z:b.z-Math.sin(b.yaw)*x});
  function spawn(s){
   const p=s.player,f={x:Math.sin(p.yaw),z:Math.cos(p.yaw)},hp=armor(s.bossScale??s.difficulty);s.ala='flying';
-  s.enemies.push({id:'ala-negra',kind:'bomber',x:p.x-f.x*110+f.z*30,y:clamp(p.y+30,30,115),z:p.z-f.z*110-f.x*30,yaw:p.yaw,roll:0,age:0,phase:0,hp,maxHp:hp,flash:0,fire:0,ahead:-110,sway:30,move:null,at:0,shots:0,rest:1.2,cycle:0,step:0});
+  s.enemies.push({id:'ala-negra',kind:'bomber',x:p.x-f.x*110+f.z*46,y:clamp(p.y+30,30,115),z:p.z-f.z*110-f.x*46,yaw:p.yaw,roll:0,age:0,phase:0,hp,maxHp:hp,flash:0,fire:0,ahead:-110,sway:46,move:null,at:0,shots:0,rest:1.2,cycle:0,step:0});
   s.events.push({type:'ala',act:'enter'});
  }
  const alive=s=>s.enemies.find(n=>n.kind==='bomber'&&n.hp>0);
@@ -21,8 +21,8 @@
  // Vuela siempre por delante, meciéndose, para que se le pueda apuntar; nunca se pone encima.
  function update(s,n,dt,fire){
   const p=s.player,fury=n.hp<=n.maxHp/2,f={x:Math.sin(p.yaw),z:Math.cos(p.yaw)},before=n.sway;
-  n.ahead+=(80-n.ahead)*Math.min(1,dt*(n.age<3?1.5:1.1));n.sway+=(30*Math.sin(n.age*(fury?.95:.68)*tune('bosses.speed'))-n.sway)*Math.min(1,dt*1.8);
-  n.x=p.x+f.x*n.ahead+f.z*n.sway;n.z=p.z+f.z*n.ahead-f.x*n.sway;n.y+=(clamp(p.y+5+7*Math.sin(n.age*.9),22,112)-n.y)*Math.min(1,dt*1.6);n.yaw=p.yaw;
+  n.ahead+=(98-n.ahead)*Math.min(1,dt*(n.age<3?1.5:1.1));n.sway+=((n.ahead<20?46:30*Math.sin(n.age*(fury?.95:.68)*tune('bosses.speed')))-n.sway)*Math.min(1,dt*1.8);
+  n.x=p.x+f.x*n.ahead+f.z*n.sway;n.z=p.z+f.z*n.ahead-f.x*n.sway;n.y+=(clamp(p.y+13+6*Math.sin(n.age*.9),26,124)-n.y)*Math.min(1,dt*1.6);n.yaw=p.yaw;
   n.roll+=(clamp(-(n.sway-before)/Math.max(dt,1e-4)*.02,-.45,.45)-n.roll)*Math.min(1,dt*4);
   if(fury&&!n.fury){n.fury=true;s.events.push({type:'ala',act:'fury'});}
   if(n.age>LIMIT&&!n.move){n.fled=true;s.ala='gone';s.events.push({type:'ala',act:'flee'});return;}

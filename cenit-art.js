@@ -14,9 +14,13 @@
  // Cuadro de la hoja que corresponde a un avión visto desde la cámara: puro, para poder probarlo.
  function pose(cam,n){
   const dx=n.x-cam.x,dy=n.y-cam.y,dz=n.z-cam.z,flat=Math.hypot(dx,dz),steep=Math.atan2(-dy,flat);
-  // Casi en la vertical el rumbo hacia el avión no dice nada: manda el de la cámara.
-  const toward=Math.abs(steep)>1.2?cam.yaw:Math.atan2(dx,dz),rel=wrap((n.yaw||0)-toward);
-  const elevation=(steep+(n.pitch||0)*Math.cos(rel))*180/Math.PI,bank=-(n.roll||0);
+  // Con la cámara mirando hacia abajo, el rumbo en pantalla es el de la cámara aunque el avión esté
+  // en un borde. `over` pasa poco a poco de la vista trasera (0) a la cenital (1).
+  const soft=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);},over=Math.max(soft((-(cam.pitch||0)-.45)/.5),soft((Math.abs(steep)-1)/.2));
+  const bearing=Math.atan2(dx,dz),toward=cam.yaw+wrap(bearing-cam.yaw)*(1-over),rel=wrap((n.yaw||0)-toward);
+  // Lo que se aparta hacia los lados no cambia la altura desde la que se ve.
+  const ahead=Math.abs(dx*Math.sin(cam.yaw)+dz*Math.cos(cam.yaw)),height=Math.atan2(-dy,flat+(ahead-flat)*over);
+  const elevation=(height+(n.pitch||0)*Math.cos(rel))*180/Math.PI,bank=-(n.roll||0);
   if(Math.abs(rel)<.14&&n.sheet!=='vega'){
    const col=Math.min(5,Math.round(Math.abs(bank)/.2)),row=nearest(ELEVATIONS,elevation),rest=Math.abs(bank)-col*.2;
    return{sheet:'flight',col,row,flip:bank<0,rotate:Math.sign(bank)*rest*Math.cos(elevation*Math.PI/180),elevation,rel};

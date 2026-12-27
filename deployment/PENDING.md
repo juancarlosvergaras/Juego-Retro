@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T201110Z
+
+La obra: torre sin recortes, gancho que dispara y trepa, Lobo Zombi con embestida y menús con teclado. Pasaron las 1.504 pruebas y se verificaron los 756 archivos públicos. [Cambios y verificación](releases/20261227T201110Z.md).
+
 ## Publicado en Mac mini · 20261227T194531Z
 
 Expreso 13: patio de trenes antes del taller y muchos menos botiquines. Pasaron las 1.506 pruebas y se verificaron los 753 archivos públicos. [Cambios y verificación](releases/20261227T194531Z.md).

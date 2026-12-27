@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T140552Z
+
+La misión 9 pierde los letreros, auras y demás símbolos ajenos al estilo; el jefe avisa con el cuerpo y la franja de siempre. Pasaron las 1.465 pruebas y se verificaron los 736 archivos públicos. [Cambios y verificación](releases/20261227T140552Z.md).
+
 ## Publicado en Mac mini · 20261227T140039Z
 
 La misión 9 cambia según la evaluación E-9: jefe más exigente y legible, torre despejada con un arma al azar, río más claro y barcos que salen bien por la compuerta. Pasaron las 1.464 pruebas y se verificaron los 736 archivos públicos. [Cambios y verificación](releases/20261227T140039Z.md).

@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T184154Z
+
+Distrito Quimera: entrada y final que se entienden, pocos objetos y más reto. Pasaron las 1.499 pruebas y se verificaron los 751 archivos públicos. [Cambios y verificación](releases/20261227T184154Z.md).
+
 ## Publicado en Mac mini · 20261227T163058Z
 
 La misión 10 alarga su tramo 2D con cargueros, un puerto gigante y la Duquesa de Hierro, y el Cénit crece y pierde torretas por fases. Pasaron las 1.493 pruebas y se verificaron los 750 archivos públicos. [Cambios y verificación](releases/20261227T163058Z.md).

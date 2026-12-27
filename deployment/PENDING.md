@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T142944Z
+
+La misión 8 cambia según la evaluación E-8: cruces con tráfico en dos sentidos, plataformas visibles, avenidas más largas con emboscadas, blindado que se destroza y jefes más móviles. Pasaron las 1.477 pruebas y se verificaron los 741 archivos públicos. [Cambios y verificación](releases/20261227T142944Z.md).
+
 ## Publicado en Mac mini · 20261227T140552Z
 
 La misión 9 pierde los letreros, auras y demás símbolos ajenos al estilo; el jefe avisa con el cuerpo y la franja de siempre. Pasaron las 1.465 pruebas y se verificaron los 736 archivos públicos. [Cambios y verificación](releases/20261227T140552Z.md).

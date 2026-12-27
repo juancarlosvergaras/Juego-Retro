@@ -82,7 +82,7 @@
       audio.loop('flame',s?.flame>0?.65:0);
     }
     // Recargas que ya venían en curso (partida reanudada): no son un lanzamiento nuevo.
-    function prime(powers){if(!powers)return;const h=state(powers);for(const [id,wait] of Object.entries(powers.cooldowns||{}))h[id]=wait;}
+    function prime(powers,encounter){if(encounter)state(encounter).hp=encounter.hp;if(!powers)return;const h=state(powers);for(const [id,wait] of Object.entries(powers.cooldowns||{}))h[id]=wait;}
     // Jefes de las misiones 6 a 8: el aviso de cada ataque y lo que lanza. `tell` es el sonido del aviso.
     const thrown=new Map();
     function boss(b,hazards,p,tell=['steelTear',.22]){

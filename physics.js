@@ -63,6 +63,8 @@
   }
   const jumpTurn={reset:resetJumpTurn,press:registerJump,advance:advanceJumpTurn,apply:applyJumpTurn,point:jumpTurnPoint};
   function createPlayer(){return{form:'soldier',fuel:EXTENSION.tileHeight*4,x:145,y:WORLD.ground,w:24,h:46,vx:0,vy:0,facing:1,grounded:true,jumps:0,coyote:.1,buffer:0,slide:0,slideLatch:false,anim:0,ground:null,ladder:null,ladderCooldown:0,rope:null};}
+  // El lanzador de telaraña (nido.js) llega más lejos y recoge más deprisa que el gancho.
+  const hookReach=p=>p.web?430:290,hookSpeed=p=>p.web?660:380;
   function findAnchor(p,anchors,platforms=[]){
     if((p.form||'soldier')!=='soldier')return null;
     const direct=!anchors.length,handY=p.y-(direct?hangReach(p):30);
@@ -75,7 +77,7 @@
       }return true;
     });
     const targets=direct?platforms.filter(pl=>pl.kind!=='ground'&&!pl.solid).map(pl=>({x:Math.max(pl.x+6,Math.min(pl.x+pl.w-6,p.x)),y:pl.y+(pl.thickness||0),id:pl.id,surface:pl})):anchors;
-    return targets.filter(a=>(a.x-p.x)*(p.facing||1)>=0&&a.y<handY-(direct?2:22)&&Math.hypot(a.x-p.x,a.y-handY)<290&&!blockedByBarricade(a)&&!platforms.some(pl=>{const y=pl.y+(pl.thickness||0);if(y<=a.y+.5||y>=handY)return false;const x=p.x+(a.x-p.x)*(y-handY)/(a.y-handY);return x>pl.x&&x<pl.x+pl.w;}))
+    return targets.filter(a=>(a.x-p.x)*(p.facing||1)>=0&&a.y<handY-(direct?2:22)&&Math.hypot(a.x-p.x,a.y-handY)<hookReach(p)&&!blockedByBarricade(a)&&!platforms.some(pl=>{const y=pl.y+(pl.thickness||0);if(y<=a.y+.5||y>=handY)return false;const x=p.x+(a.x-p.x)*(y-handY)/(a.y-handY);return x>pl.x&&x<pl.x+pl.w;}))
       .sort((a,b)=>Math.hypot(a.x-p.x,a.y-handY)-Math.hypot(b.x-p.x,b.y-handY))[0]||null;
   }
   function hangReach(p){return p.form==='wolf'?60:[45.58,45.02,45.16,44.04][Math.floor(p.hangCycle||0)%4];}
@@ -231,7 +233,7 @@
         const targetX=r.x+(p.form==='wolf'?0:p.facing*3.5),targetY=r.y+hangReach(p)+3;
         // Reel along the actual direction to the grip. A diagonal rope's length
         // must never become a vertical offset that teleports feet through a floor.
-        const dx=targetX-p.x,dy=targetY-p.y,distance=Math.hypot(dx,dy),travel=Math.min(distance,380*dt);
+        const dx=targetX-p.x,dy=targetY-p.y,distance=Math.hypot(dx,dy),travel=Math.min(distance,hookSpeed(p)*dt);
         const oldX=p.x,oldY=p.y;
         if(distance>0){p.x+=dx*travel/distance;p.y+=dy*travel/distance;}
         r.length=3+Math.max(0,distance-travel);
@@ -241,7 +243,7 @@
     }
     if(p.rope){
       const r=p.rope,oldY=p.y;
-      r.length=Math.max(44,Math.min(290,r.length+((input.down?1:0)-(input.up?1:0))*100*dt));
+      r.length=Math.max(44,Math.min(hookReach(p),r.length+((input.down?1:0)-(input.up?1:0))*100*dt));
       p.vx+=dir*500*dt;p.vx*=Math.pow(.995,dt*60);p.vy+=800*dt;
       p.x+=p.vx*dt;p.y+=p.vy*dt;
       const dx=p.x-r.x,dy=p.y-30-r.y,d=Math.hypot(dx,dy);
@@ -311,7 +313,7 @@
     c.y=Math.max(WORLD.top,Math.min(WORLD.height-view.height,c.y+(y-c.y)*blend));
     return c;
   }
-  const api={ROOF_LIMIT,availablePlatforms,WORLD,jumpTurn,EXTENSION,mapY,decks,createPlatforms,createLadders,availableLadders,createAnchors,createPlayer,findAnchor,attachHook,updateCamera,updateIdle,step,surfaceY,terrainHit};
+  const api={hookReach,ROOF_LIMIT,availablePlatforms,WORLD,jumpTurn,EXTENSION,mapY,decks,createPlatforms,createLadders,availableLadders,createAnchors,createPlayer,findAnchor,attachHook,updateCamera,updateIdle,step,surfaceY,terrainHit};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ArcadePhysics=api;
 })(typeof window!=='undefined'?window:globalThis);

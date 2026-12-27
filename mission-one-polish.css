@@ -200,3 +200,4 @@ canvas.boss-shake{animation:boss-shake .09s steps(2) infinite}
 .main-menu .kit-summary .primary{flex:0 0 auto;white-space:nowrap}
 
 :root.touch-game body:has(#main-menu:not([hidden])) .game-card::before{display:none}
+#secret-back{width:100%;margin-top:10px}#secret-back[hidden],#open-main-menu[hidden]{display:none}

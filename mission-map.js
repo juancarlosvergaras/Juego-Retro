@@ -46,6 +46,8 @@
   // La del mundo 2 es la mochila del Zepelín; las demás viven en secrets.js.
   const gifts=typeof module!=='undefined'&&module.exports?require('./secrets'):root.ArcadeSecrets;
   const secrets={m2:[profile=>profile.jetpackMk2],...Object.fromEntries((gifts?.list||[]).map(({id})=>[id,[profile=>gifts.has(profile,id)]]))};
+  // La obra guarda dos: la suya y la que da el nivel escondido (nido.js).
+  secrets.m1?.push(profile=>profile.webLauncher);
   function secretsFound(profile,id){return profile?(secrets[id]||[]).filter(test=>test(profile)).length:0;}
   // Qué hay que completar para abrir un mundo, en una frase para su tarjeta.
   function requirement(id){

@@ -68,7 +68,8 @@
   }
   // El del cuchillo pelea desde un lado: a esta distancia alcanza al cazador y el cazador a él.
   const KNIFE_GAP=42;
-  function melee(list,p,range,amount){for(const n of list)if(n.hp>0&&Math.abs(n.y-p.y)<55&&Math.abs(n.x-p.x)<range&&(n.x-p.x)*p.facing>=-10)damage(n,amount);}
+  // A quien ocupa mucho sitio (`wide`) se le alcanza por el cuerpo, no por el centro.
+  function melee(list,p,range,amount){for(const n of list){const half=n.wide?n.w/2:0;if(n.hp>0&&Math.abs(n.y-p.y)<55+(n.wide?n.h/2:0)&&Math.abs(n.x-p.x)<range+half&&(n.x-p.x)*p.facing>=-10-half)damage(n,amount);}}
   function wolfCombat(e,p,input,dt,strike){
     const fire=!!input.fire,kick=!!input.kick;
     const pressed=kick&&!p.wolfKickHeld?'kick':fire&&!p.wolfFireHeld?'claw':null;

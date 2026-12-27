@@ -83,7 +83,7 @@
     }
     function drawSoldier(){
       const pose=ArcadeSoldierAnimation.pose(player,mode,stats);if(player.jetpack)drawJetpack();
-      if(player.rope&&player.rope.length>4){ctx.strokeStyle='#a6c5c2';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(player.x,player.y-44);ctx.lineTo(player.rope.x,player.rope.y);ctx.stroke();}
+      if(player.rope&&player.rope.length>4){if(player.web)root.ArcadeWebLauncher?.rope(ctx,player.x,player.y-44,player.rope.x,player.rope.y,true,player.anim);else{ctx.strokeStyle='#a6c5c2';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(player.x,player.y-44);ctx.lineTo(player.rope.x,player.rope.y);ctx.stroke();}}
       if(pose.sheet==='mobility')sprite(images.climb,CLIMB_FRAMES,pose.row,pose.frame,CLIMB_SCALE);
       else{
         const gait=ArcadeSoldierAnimation.gait(player,mode,stats);

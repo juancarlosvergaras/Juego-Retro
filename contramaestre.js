@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   // El Contramaestre (misión 09). Camina, se coloca y encadena seis faenas; con media vida las dobla y
-  // abre las válvulas. Todo golpe se anuncia con su propia postura, un aura y una marca en la cubierta.
+  // abre las válvulas. Todo golpe se anuncia con su propia postura y, si algo va a caer, con la franja de la cubierta.
   // Reglas puras: el daño, los premios y las plataformas los pone oil-rig.js.
   const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const ROOF=296,LEFT=54,RIGHT=675,HP=190,VENT=112,STEAM=118;

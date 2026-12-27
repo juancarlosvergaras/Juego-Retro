@@ -74,57 +74,34 @@
     else if(b.active&&Math.abs(b.vx||0)>8){row=2;frame=1+Math.floor((b.stride||0)/19)%5;}
     else{sy=1+.018*Math.sin(t*4.2);sx=1-.012*Math.sin(t*4.2);}
     const fx=root.ArcadeDeltaFx,roof=rig.floors[4];fx?.shade(c,b.x,roof,34,roof-b.y);
-    if(tell!==null)aura(c,b,tell,t);
-    // Al embestir y al saltar deja su propia estela.
-    const ghosts=(b.move==='rush'||b.move==='stomp')&&tell===null?[2,1,0]:[0];
-    for(const g of ghosts){c.save();c.globalAlpha*=g?.24/g:1;const back=b.move==='rush'?-b.face*g*19:0,up=b.move==='stomp'?g*11:0;
-      c.translate(b.x+dx+back,b.y+up);c.scale(-b.face*sx,sy);c.rotate(-lean);if(row===2)c.scale(.83,.83);
-      c.drawImage(image,frame*256,row*204,256,204,-64,-100.5,128,102);c.restore();}
-    if(b.dizzy>0)for(let i=0;i<4;i++){const q=t*5+i*Math.PI/2;c.fillStyle=i%2?'#ffe9a0':'#ffffff';const x=Math.round(b.x+b.face*6+Math.cos(q)*19),y=Math.round(b.y-78+Math.sin(q)*5);c.fillRect(x-2,y,5,1);c.fillRect(x,y-2,1,5);}
-    if(b.rage&&b.hp>0)for(let i=0;i<5;i++){const u=(t*1.1+i/5)%1;c.globalAlpha=(1-u)*.6;c.fillStyle=u<.4?'#ff9a4a':'#8d8792';c.fillRect(Math.round(b.x-10+i*5+Math.sin(t*4+i)*3),Math.round(b.y-72-u*26),3,3);}c.globalAlpha=1;
-    if(tell!==null)sign(c,b,tell,t);
+    c.save();c.translate(b.x+dx,b.y);c.scale(-b.face*sx,sy);c.rotate(-lean);if(row===2)c.scale(.83,.83);
+    c.drawImage(image,frame*256,row*204,256,204,-64,-100.5,128,102);c.restore();
   }
-  const TONES={barrel:'255,120,74',wrench:'190,220,255',rush:'255,92,62',stomp:'255,196,96',crane:'255,226,120',spill:'255,150,60',steam:'214,244,255'};
-  // Aura del color de cada golpe: chispas que suben hacia él y un resplandor que se cierra.
-  function aura(c,b,u,t){
-    const rgb=TONES[b.move],r=70-22*u;c.save();c.globalCompositeOperation='screen';const g=c.createRadialGradient(b.x,b.y-40,4,b.x,b.y-40,r);g.addColorStop(0,'rgba('+rgb+','+(.18+.5*u).toFixed(3)+')');g.addColorStop(.55,'rgba('+rgb+','+(.10+.2*u).toFixed(3)+')');g.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=g;c.fillRect(b.x-r,b.y-40-r,r*2,r*2);c.restore();
-    for(let i=0;i<14;i++){const k=(t*1.7+i*.618)%1,a=i*2.4,far=(1-k)*(54-14*u);c.globalAlpha=k*(.4+.6*u);c.fillStyle='rgb('+rgb+')';c.fillRect(Math.round(b.x+Math.cos(a)*far),Math.round(b.y-40+Math.sin(a)*far*.8),2,2);}c.globalAlpha=1;
-  }
-  // Letrero con el dibujo del golpe que viene, para leerlo sin mirar el texto.
-  const SIGNS={barrel:['.####.','######','#....#','######','#....#','######','.####.'],wrench:['##..##','#...##','.#.##.','..##..','.##.#.','##...#','##..##'],rush:['#..#..','##.##.','.##.##','..####','.##.##','##.##.','#..#..'],stomp:['..##..','..##..','######','.####.','..##..','......','######'],crane:['..##..','..##..','..##..','...##.','#...##','##..##','.####.'],spill:['##..##','##..##','......','..##..','..##..','......','######'],steam:['.#..#.','#..#..','.#..#.','..#..#','.#..#.','#..#..','######']};
-  function sign(c,b,u,t){
-    const map=SIGNS[b.move],x=Math.round(b.x)-13,y=Math.round(b.y-126-3*Math.sin(t*9)),hot=u>.6&&Math.floor(t*14)%2;c.save();c.fillStyle='#120d18';c.fillRect(x-1,y-1,28,28);c.fillRect(x+10,y+27,6,4);c.fillStyle='rgb('+TONES[b.move]+')';c.fillRect(x,y,26,26);c.fillStyle=hot?'#fff4d8':'#231826';c.fillRect(x+1,y+1,24,24);
-    c.fillStyle=hot?'#c23a26':'rgb('+TONES[b.move]+')';map.forEach((line,j)=>{for(let i=0;i<6;i++)if(line[i]==='#')c.fillRect(x+4+i*3,y+3+j*3,3,3);});c.fillStyle='#120d18';c.fillRect(x,y-5,26,3);c.fillStyle='#ffe08a';c.fillRect(x,y-5,Math.round(26*(1-u)),3);c.restore();
-  }
+  // La postura del jefe anuncia el golpe; en la cubierta solo queda la franja de siempre donde algo va a caer.
   function danger(c,r,s,im){
-    const b=r.boss,roof=rig.floors[4],tell=root.ArcadeContramaestre.tell(b),beat=.5+.4*Math.sin(s.t*18)**2;
-    const stripe=(x,half,k=1,top=0)=>{x=Math.round(x);c.save();c.globalAlpha=Math.min(1,beat+.25)*k;c.fillStyle='#d23a22';c.fillRect(x-half,roof-5,half*2,5);c.fillStyle='#ffd45c';for(let j=0;j<half*2;j+=10)c.fillRect(x-half+j,roof-5+(Math.floor(s.t*8+j/10)%2)*2,5,3);c.fillStyle='#fff0c0';for(const d of [-1,1]){c.fillRect(x+d*half-(d>0?7:0),roof-14,7,2);c.fillRect(x+d*half-(d>0?2:0),roof-14,2,14);}if(top){c.globalAlpha=k;const g=c.createLinearGradient(0,roof-top,0,roof);g.addColorStop(0,'rgba(255,110,60,0)');g.addColorStop(1,'rgba(255,110,60,.34)');c.fillStyle=g;c.fillRect(x-half,roof-top,half*2,top);c.globalAlpha=.85*k;c.fillStyle='#ffd08a';for(let y=(s.t*90)%16;y<top-8;y+=16){c.fillRect(x-1,roof-top+y,2,6);c.fillRect(x-3,roof-top+y+4,6,1);}}c.restore();};
-    for(const h of r.hazards)if(h.delay>0&&h.kind!=='wave')stripe(h.x,h.kind==='can'?34:19,1,h.kind==='can'?150:140);
-    for(const h of r.hazards)if(!(h.delay>0)&&h.kind==='can')stripe(h.x,34,1);
+    const b=r.boss,roof=rig.floors[4],tell=root.ArcadeContramaestre.tell(b),beat=.48+.3*Math.sin(s.t*18)**2;
+    const mark=(x,half,line=0)=>{x=Math.round(x);c.save();c.globalAlpha=beat;c.fillStyle='#c45442';c.fillRect(x-half,roof-3,half*2,3);c.strokeStyle='#ffc385';c.strokeRect(x-half+5,roof-6,half*2-10,5);
+      if(line){c.setLineDash([3,6]);c.beginPath();c.moveTo(x,roof-line);c.lineTo(x,roof-5);c.stroke();}c.restore();};
+    for(const h of r.hazards)if(h.kind==='can'||h.kind==='hook'&&h.delay>0)mark(h.x,h.kind==='can'?34:19,h.delay>0?147:0);
     if(tell===null)return;
     if(b.move==='steam'){
       // Cada válvula avisa con su franja y un hilo de vapor que crece.
       const frame=Math.floor(s.t*14)%8,up=.08+.22*tell;
       for(const x of b.vents){
-        c.save();c.globalAlpha=.6+.4*Math.sin(s.t*16)**2;c.fillStyle='#ff8a4c';c.fillRect(x-21,roof-5,42,5);c.fillStyle='#ffe3a0';c.fillRect(x-21,roof-rig.STEAM,1,rig.STEAM);c.fillRect(x+20,roof-rig.STEAM,1,rig.STEAM);c.restore();
+        c.save();c.globalAlpha=.35+.35*Math.sin(s.t*16)**2;c.fillStyle='#ff8a4c';c.fillRect(x-21,roof-3,42,3);c.fillStyle='#ffe3a0';c.fillRect(x-21,roof-rig.STEAM,1,rig.STEAM);c.fillRect(x+20,roof-rig.STEAM,1,rig.STEAM);c.restore();
         c.drawImage(im.steam,frame*48,132*(1-up),48,132*up,x-8,roof-132*up*.9,16,132*up*.9);
       }
       return;
     }
-    if(b.move==='crane')stripe(b.targetX,19,1,147);
-    else if(b.move==='spill')for(const x of b.marks)stripe(x,34,1,150);
-    else if(b.move==='stomp'){stripe(b.targetX,44);c.save();c.globalAlpha=beat*.8;c.strokeStyle='#ffd08a';c.setLineDash([4,5]);c.lineDashOffset=-s.t*40;c.beginPath();c.moveTo(b.x,roof-40);c.quadraticCurveTo((b.x+b.targetX)/2,roof-150,b.targetX,roof-8);c.stroke();c.restore();}
-    else if(b.move==='rush'){
-      // Flechas a lo largo de todo el recorrido, hasta la baranda.
-      const end=b.face>0?root.ArcadeContramaestre.RIGHT+24:root.ArcadeContramaestre.LEFT-24,long=Math.abs(end-b.x);c.save();c.globalAlpha=.4+.4*tell;c.fillStyle='#e0402a';c.fillRect(Math.min(b.x,end),roof-5,long,5);c.fillStyle='#ffd45c';
-      for(let j=0;j<long/34;j++){const q=(j*34+s.t*150)%long,x=b.x+b.face*q;c.globalAlpha=(.35+.6*tell)*Math.sin(Math.PI*q/long);c.beginPath();c.moveTo(x-b.face*8,roof-20);c.lineTo(x+b.face*8,roof-11);c.lineTo(x-b.face*8,roof-2);c.fill();}c.restore();
-    }
+    if(b.move==='crane')mark(b.targetX,19,147);
+    else if(b.move==='spill')for(const x of b.marks)mark(x,34,147);
+    else if(b.move==='stomp'){c.save();c.globalAlpha=beat;c.strokeStyle='#ffb66b';c.beginPath();c.ellipse(b.targetX,roof-1,18+tell*32,4,0,0,Math.PI*2);c.stroke();c.restore();}
   }
   // Fila de la hoja de peligros: barril, llave, onda del pisotón y gancho.
   const rows={barrel:0,wrench:1,wave:2,hook:3};
   function hazard(c,h,im){
     if(h.delay>0)return;
-    if(h.kind==='can'){c.save();c.translate(Math.round(h.x),Math.round(h.y-8));c.rotate(h.angle*.35);c.drawImage(im.danger,((Math.round(h.angle)%8)+8)%8*40,0,40,40,-17,-17,34,34);c.restore();c.fillStyle='#ffb45a';for(let i=0;i<4;i++){c.globalAlpha=.7-.16*i;c.fillRect(Math.round(h.x-2+Math.sin(h.y*.2+i)*4),Math.round(h.y-26-i*8),4,6);}c.globalAlpha=1;return;}
+    if(h.kind==='can'){c.save();c.translate(Math.round(h.x),Math.round(h.y-8));c.rotate(h.angle*.35);c.drawImage(im.danger,((Math.round(h.angle)%8)+8)%8*40,0,40,40,-17,-17,34,34);c.restore();return;}
     if(h.kind==='steam'){
       const rise=clamp(h.age/.16,0,1),fade=clamp(h.life/.24,0,1),tall=rig.STEAM*rise,frame=Math.floor(h.age*18)%8;
       c.save();c.globalAlpha=fade;c.drawImage(im.steam,frame*48,132*(1-rise),48,132*rise,h.x-24,h.y-tall,48,tall);c.restore();return;

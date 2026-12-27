@@ -65,3 +65,7 @@ test('los barcos salen por la abertura, no tocan las torres y terminan fuera del
  }
  assert.ok(saw.every(n=>n>240));const last=Stage.ending(Stage.CUES.boats+Stage.RIVER.sail-.02,{x:300,y:296}).boats[0];assert.ok(last.x+last.width/2<20,'sale por la izquierda: '+last.x);
 });
+
+test('el jefe avisa con el cuerpo: sin letreros, auras, estrellas ni copias dibujadas encima',()=>{
+ const code=fs.readFileSync('oil-rig-renderer.js','utf8');assert.doesNotMatch(code,/SIGNS|TONES|function (sign|aura)\(|ghosts/);assert.doesNotMatch(fs.readFileSync('mission-nine-story.js','utf8'),/letrero que lleva/);
+});

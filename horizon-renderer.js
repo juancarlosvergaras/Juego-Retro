@@ -816,7 +816,6 @@
         }});
         hurtness=s.hp>75?0:s.hp>50?1:s.hp>25?2:3;
         if(pos)queue.push({depth:depth+.35,paint(){root.ArcadeDeltaFx?.halo(ctx,s,pos[0],pos[1],7*cam.lens/depth);}});
-        root.ArcadeDeltaFx?.wounds({s,ctx,depth,project:q=>project(cam,q),push:q=>queue.push(q),unit:cam.lens/depth});
         hydroplane(p,s.t,protectedAlpha,s.gun>.115,s.opening!=null?Stage.intro(s.opening).throttle:s.boosting?1:clamp((s.speed-45)/115,.08,.60),s.aim);
         if(!s.air&&s.speed>25)for(const sign of [-1,1])for(let j=0;j<25;j++){
           const age=(s.t*3+j*.618)%1,spray=.6+s.speed/180+(s.landing||0)*4;

@@ -1,6 +1,6 @@
 'use strict';
 const B=require('../contramaestre');
-// Alguien corriente en la cubierta: camina, tarda un cuarto de segundo en leer el letrero y salta.
+// Alguien corriente en la cubierta: camina, tarda un cuarto de segundo en leer la postura y salta.
 function dodge(g){
  const {p,b,r}=g,o={x:0,y:0};let jump=false,duck=false;const go=d=>{o.x=d;},flee=(x,half)=>{if(Math.abs(p.x-x)<half+16)go(p.x>=x?(x+half+30<700?1:-1):(x-half-30>30?-1:1));};
  const read=b.move&&b.age>.25;

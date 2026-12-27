@@ -41,7 +41,7 @@
     {id:'nineCap',who:CAP,text:'Se agradece. Vengo a devolverle los clavos.',when:deck(2),after:'nine',until:c=>c.bossActive||over(c)},
     {id:'water',who:VEGA,text:'El nivel baja rápido. El segundo barco ya toca fondo. ¡Abre esas compuertas, Cap!',when:deck(3),until:c=>c.bossActive||over(c)},
     {id:'boss',who:JEFE,text:'Hasta aquí. A mí me pagan por que nada salga sin sello, y esa gente no lleva ninguno.',when:c=>c.bossActive,urgent:true,until:over},
-    {id:'bossVega',who:VEGA,text:'Mira el letrero que lleva encima: dice qué va a hacer. Y si embiste, salta y deja que se estrelle.',when:c=>c.bossActive,after:'boss',until:c=>c.half||over(c)},
+    {id:'bossVega',who:VEGA,text:'Fíjate en cómo carga el cuerpo antes de cada golpe. Si embiste, salta y deja que se estrelle.',when:c=>c.bossActive,after:'boss',until:c=>c.half||over(c)},
     {id:'half',who:JEFE,text:'¡Se acabó! ¡Que se abran las válvulas!',when:c=>c.half,urgent:true,until:over},
     {id:'halfVega',who:VEGA,text:'¡Vapor a presión! Mira dónde silba y ponte entre los chorros.',when:c=>c.half,after:'half',until:over},
     {id:'down',who:JEFE,text:'Yo no cierro nada. La orden la da el Cénit, sola. Anoche leí su lista: el último renglón era mi nombre.',when:over,urgent:true},

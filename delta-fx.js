@@ -53,17 +53,11 @@
   for(let i=0;i<grade*7;i++){const x=w*(.12+.76*r(i)),y=h*(.24+.56*r(i+40)),q=w*(.018+.026*r(i+80));g.fillStyle='rgba(16,12,20,.62)';for(let j=0;j<7;j++)g.fillRect(x+(r(i*9+j)-.5)*q*3,y+(r(i*9+j+5)-.5)*q*2,q*(.7+r(j+i)),q*.6);g.fillStyle='#0c0a12';g.fillRect(x-q*.4,y-q*.3,q*.9,q*.6);if(grade>1&&i%3===0){g.fillStyle='#ff8a3c';g.fillRect(x-q*.2,y-q*.15,q*.45,q*.3);}g.fillStyle='rgba(255,244,214,.5)';g.fillRect(x+q*.5,y+q*.3,q*.5,q*.18);}
   g.globalAlpha=.10*grade;g.fillStyle='#120a18';g.fillRect(0,0,w,h);return worn[grade]=o;
  }
- // Golpe: anillo de espuma que se abre del lado del choque. Suministro: aro de luz que sube por el casco.
+ // Golpe: resplandor del lado del choque. Suministro: la lancha se ilumina un instante.
  function halo(c,s,x,y,size){
   glow(c,x,y-size*.06,size*.78,'190,250,240',.15);
-  if(s.jolt&&s.jolt.t<.7){const j=s.jolt,u=j.t/.7;c.save();c.globalAlpha=(1-u)*.9;c.strokeStyle='#eafff8';c.lineWidth=Math.max(1,size*.03*(1-u)+1);c.beginPath();c.ellipse(x+j.side*size*.2,y,size*(.3+.7*u),size*(.08+.14*u),0,0,TAU);c.stroke();c.restore();glow(c,x+j.side*size*.36,y-size*.18,size*.5*(1-u*.5),'255,170,96',.8*(1-u));}
-  if(s.glow&&s.glow.t<1){const u=s.glow.t,rgb=s.glow.kind==='hull'?'255,120,120':'120,232,246';glow(c,x,y-size*.2,size*(.6+.5*u),rgb,.75*(1-u));c.save();c.globalCompositeOperation='screen';c.globalAlpha=1-u;c.strokeStyle='rgb('+rgb+')';c.lineWidth=2;for(let i=0;i<3;i++){const q=(u*1.6+i*.2)%1;c.beginPath();c.ellipse(x,y-size*.45*q,size*.52*(1-q*.35),size*.12,0,0,TAU);c.stroke();}c.restore();}
- }
- // Con menos de la mitad del casco sale humo de los motores; por debajo de un cuarto, también llamas.
- function wounds(v){
-  const {s,ctx:c}=v,p=s.player,bad=clamp((62-s.hp)/50);if(bad<=0)return;
-  for(let i=0;i<5+Math.round(bad*7);i++){const u=(s.t*.9+i*.618)%1,side=i%2?1:-1,at=v.project({x:p.x+side*1.3+Math.sin(i*3)*.4+u*1.2,y:p.y+1.4+u*4.4,z:p.z-1.6-u*4.5});if(!at)continue;
-   v.push({depth:v.depth-.3-u*.2,paint(){const r=Math.max(2,Math.round(v.unit*(.26+.62*u)));c.globalAlpha=(1-u)*(.35+.4*bad);c.fillStyle=s.hp<25&&u<.24?(i%3?'#ff8a34':'#ffd45c'):u<.45?'#3c3743':'#6b6670';c.fillRect(Math.round(at[0]-r),Math.round(at[1]-r*.7),r*2,Math.round(r*1.4));c.fillRect(Math.round(at[0]-r*.6),Math.round(at[1]-r),Math.round(r*1.2),r*2);c.globalAlpha=1;}});}
+  if(s.jolt&&s.jolt.t<.7){const j=s.jolt,u=j.t/.7;glow(c,x+j.side*size*.36,y-size*.18,size*.5*(1-u*.5),'255,170,96',.8*(1-u));}
+  if(s.glow&&s.glow.t<1){const u=s.glow.t,rgb=s.glow.kind==='hull'?'255,120,120':'120,232,246';glow(c,x,y-size*.2,size*(.6+.5*u),rgb,.75*(1-u));}
  }
  // ── Torre petrolera ──
  let toned=null,tonedFrom=null;
@@ -104,8 +98,8 @@
   for(const n of [...r.guards,...r.drones||[]])if(n.hp>0)list.push({x:n.x,y:n.y-24,r:60,a:.62});
   if(r.boss.active&&r.boss.hp>0)list.push({x:r.boss.x,y:r.boss.y-40,r:130,a:.8,glow:r.boss.rage?'255,96,60':null,ga:.12});
   for(const h of r.hazards)if(!(h.delay>0))list.push({x:h.x,y:h.y-20,r:70,a:.7});
-  for(const o of [...works.items(r),...r.works.drops])if(!o.taken)list.push({x:o.x,y:o.y-14,r:52,a:.7});const b=r.boss,Chief=root.ArcadeContramaestre;if(b.active&&b.hp>0&&Chief?.tell(b)!==null)for(const x of b.move==='spill'?b.marks:b.move==='steam'?b.vents:b.move==='stomp'||b.move==='crane'?[b.targetX]:[])list.push({x,y:286,r:62,a:.9,glow:'255,120,70',ga:.16});list.push({x:640,y:260,r:90,a:.6});
+  for(const o of [...works.items(r),...r.works.drops])if(!o.taken)list.push({x:o.x,y:o.y-14,r:52,a:.7});const b=r.boss,Chief=root.ArcadeContramaestre;if(b.active&&b.hp>0&&Chief?.tell(b)!==null)for(const x of b.move==='spill'?b.marks:b.move==='steam'?b.vents:b.move==='stomp'||b.move==='crane'?[b.targetX]:[])list.push({x,y:286,r:62,a:.9});list.push({x:640,y:260,r:90,a:.6});
   c.save();c.setTransform(k,0,0,k,0,0);Fx.lightmap(c,{x:cam.x,y:cam.y},W,H,Fx.collect({player:r.p,encounter:{...r.gear.e,enemies:r.guards},powers:r.gear.powers,time:t,arrival:null,lamps:list,checkpoint:null}),r.boss.active?.08:.15);c.restore();
  }
- const api={shade,supply,stand,dusk,wounded,halo,wounds,traffic,backdrop,works,guide,light,LAMPS};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeDeltaFx=api;
+ const api={shade,supply,stand,dusk,wounded,halo,traffic,backdrop,works,guide,light,LAMPS};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeDeltaFx=api;
 })(typeof window!=='undefined'?window:globalThis);

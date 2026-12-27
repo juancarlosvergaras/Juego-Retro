@@ -69,7 +69,14 @@
  function draw(v){
   const {s,ctx,images,project,view,push,t}=v,glow=(x,y,r,rgb,a)=>{if(r<2||a<=.01)return;ctx.save();ctx.globalCompositeOperation='screen';const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+rgb+','+Math.min(1,a)+')');g.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.restore();};
   const place=(o,paint)=>{const depth=view(o.x,o.y,o.z)[2],at=project(o);if(at&&depth>6&&depth<560)push({depth,paint(){ctx.save();paint(at,v.lens()/depth,depth);ctx.restore();}});};
-  const capsule=(o,kind,top)=>place(o,(at,u)=>{const k=u*(top?.21:.15),cell=(kind==='turbo'?1:0)+(top?2:0),sway=Math.sin(t*1.8+o.x)*(top?2:4)*k;ctx.drawImage(images.capsule,cell*72,0,72,96,at[0]-36*k+sway,at[1]-(top?48:62)*k,72*k,96*k);glow(at[0]+sway,at[1]+(top?0:20*k),(top?34:26)*k,'120,250,180',.35+.25*Math.sin(t*5));});
+  // Botiquín y bidón, los mismos que en el resto del juego. Desde arriba se ven solos; de frente cuelgan de un paracaídas.
+  const capsule=(o,kind,top)=>place(o,(at,u)=>{
+   const icon=root.ArcadePickupRenderer?.icon?.(kind==='turbo'?'fuel':'health',ctx.canvas.ownerDocument),k=u*(top?.30:.16),sway=Math.sin(t*1.8+o.x)*(top?2:4)*k,x=at[0]+sway,y=at[1]+(top?Math.sin(t*2.6+o.z)*2*k:0),rgb=kind==='turbo'?'120,226,240':'255,110,110';
+   if(!top)ctx.drawImage(images.capsule,(kind==='turbo'?1:0)*72,0,72,48,x-36*k,at[1]-62*k,72*k,48*k);
+   if(!top){ctx.strokeStyle='#2a2430';ctx.lineWidth=Math.max(1,1.4*k);for(const d of[-18,-6,6,18]){ctx.beginPath();ctx.moveTo(x+d*k,at[1]-16*k);ctx.lineTo(x+d*.45*k,at[1]+2*k);ctx.stroke();}}
+   glow(x,y+(top?0:14*k),(top?30:34)*k,rgb,.5+.22*Math.sin(t*5));
+   if(icon){const size=(top?48:58)*k;ctx.imageSmoothingEnabled=false;ctx.drawImage(icon,x-size/2,y+(top?-size*.6:-size*.18),size,size);}
+  });
   if(images.capsule){if(s.blend<.5)DROPS.forEach((d,i)=>{if(!s.awards.has('capsula-'+i)&&Math.abs(d.z-s.route)<150)capsule({x:d.x,y:34,z:d.z},d.kind,true);});if(s.gift)capsule(s.gift,s.gift.kind,false);}
   if(images.balloon)for(const m of s.balloons||[])place(m,(at,u)=>{const k=u*.13,f=Math.floor(t*4+m.x)%4;ctx.drawImage(images.balloon,((f%4)+4)%4*64,0,64,96,at[0]-32*k,at[1]-66*k,64*k,96*k);glow(at[0],at[1]+8*k,24*k,'255,96,70',.4+.4*Math.sin(t*9+m.z));});
   for(const n of s.enemies)if(n.kind==='bomber'&&images.bomber)place(n,(at,u)=>{

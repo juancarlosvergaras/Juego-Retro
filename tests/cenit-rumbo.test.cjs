@@ -36,3 +36,6 @@ test('con solo el teclado los cañones siguen al blanco que queda por delante, e
 test('un toque corto de giro corrige poco y mantenerlo llega al giro completo',()=>{
  const turn=t=>{const s=W.create(10);s.opening=null;s.god=true;s.blend=1;s.route=s.player.z=W.turnAt+W.orbitLength+40;s.nextWave=99;for(let i=0;i<120;i++)W.update(s,{x:i<t?1:0},1/120);return s.player.yaw;};assert.ok(turn(6)>.005&&turn(6)<.05,String(turn(6)));assert.ok(turn(120)>.85);
 });
+test('la nave no se sale del cuadro subiendo, bajando ni virando a tope',()=>{
+ for(const y of [-1,0,1])for(const x of [-1,0,1]){const s=W.create(10);s.opening=null;s.god=true;s.blend=1;s.route=s.player.z=W.turnAt+W.orbitLength+40;s.player.y=60;s.nextWave=99;for(let i=0;i<150;i++){W.update(s,{x,y},1/60);s.player.y=60;const at=R.project(R.camera(s,960,540),s.player);assert.ok(at[1]>150&&at[1]<470,'mando '+x+','+y+': '+at[1].toFixed(0));}}
+});

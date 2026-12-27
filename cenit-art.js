@@ -6,7 +6,7 @@
  const Stage=typeof module!=='undefined'&&module.exports?require('./cenit-stage'):root.ArcadeCenitStage;
  const {clamp,lerp,ease,span}=Stage,TAU=Math.PI*2;
  const paths={flight:'assets/sprites/interceptor-vuelo.webp',turn:'assets/sprites/interceptor-giro.webp',flame:'assets/sprites/llama-interceptor-8.webp',
-  strip:'assets/sprites/pista-cenit.webp',base:'assets/sprites/base-cenit.webp',relay:'assets/sprites/antena-cenit-8.webp',battery:'assets/sprites/bateria-cenit-8.webp',
+  strip:'assets/sprites/pista-cenit.webp',base:'assets/sprites/base-cenit.webp',relay:'assets/sprites/antena-cenit-8.webp',battery:'assets/sprites/bateria-cenit-8.webp',gun:'assets/sprites/canon-cubierta-8.webp',
   smoke:'assets/sprites/humo-cenit-8.webp',blast:'assets/sprites/explosion-cenit-8.webp',splash:'assets/sprites/columna-mar-8.webp',boats:'assets/sprites/barcos-convoy-8.webp'};
  const ELEVATIONS=[90,78,66,55,45,36,28,21,15,10,5,0,-7],VIEWS=[12,38,90],CELL=[208,204],PER_UNIT=12;
  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),hash=n=>{const v=Math.sin(n*127.1)*43758.5453;return v-Math.floor(v);};
@@ -105,12 +105,12 @@
   function site(n,s){
    // La lámina es cenital: se retira cuando la cámara baja detrás del avión.
    const cam=look(),at=project(cam,{x:n.x,y:0,z:n.z}),seen=clamp((-.62-cam.pitch)/.4);if(!at||!seen)return;
-   const d=view(cam,n.x,0,n.z)[2],k=(n.kind==='relay'?.215:.2)*cam.lens/d,img=images[n.kind],[w,h,fx,fy]=n.kind==='relay'?[128,136,64,88]:[104,104,52,66];
+   const d=view(cam,n.x,0,n.z)[2],k=(n.kind==='relay'?.215:n.kind==='gun'?.36:.2)*cam.lens/d,img=images[n.kind],[w,h,fx,fy]=n.kind==='relay'?[128,136,64,88]:n.kind==='gun'?[64,64,32,34]:[104,104,52,66];
    if(!img||at[1]>ctx.canvas.height+90||at[1]<-90)return;
    const frame=n.hp<=0?Math.floor(s.t*8)%8:n.kind==='relay'?Math.floor(n.turn*5)%8:(Math.round(n.turn/(Math.PI/4))+8)%8,row=n.hp<=0?1:0;
-   push({depth:d+40,paint(){ctx.save();ctx.translate(...at);
+   push({depth:n.kind==='gun'?d-6:d+40,paint(){ctx.save();ctx.translate(...at);
     // Espuma contra los pilares.
-    ctx.strokeStyle='#d9f4ea';ctx.lineWidth=2;ctx.globalAlpha=.5*seen;for(let i=0;i<9;i++){const a=i*TAU/9+Math.sin(s.t+i)*.1,r=(w*.46+4*Math.sin(s.t*2+i))*k;ctx.beginPath();ctx.ellipse(0,(h*.12)*k,r,r*.74,0,a,a+.34);ctx.stroke();}ctx.globalAlpha=seen;
+    if(n.kind!=='gun'){ctx.strokeStyle='#d9f4ea';ctx.lineWidth=2;ctx.globalAlpha=.5*seen;for(let i=0;i<9;i++){const a=i*TAU/9+Math.sin(s.t+i)*.1,r=(w*.46+4*Math.sin(s.t*2+i))*k;ctx.beginPath();ctx.ellipse(0,(h*.12)*k,r,r*.74,0,a,a+.34);ctx.stroke();}}ctx.globalAlpha=seen;
     ctx.imageSmoothingEnabled=k<.8;cell(img,w,h,frame,row,-fx*k,-fy*k,w*k,h*k);
     if(n.flash>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.7*seen;cell(img,w,h,frame,row,-fx*k,-fy*k,w*k,h*k);}
     ctx.restore();ctx.imageSmoothingEnabled=false;}});
@@ -123,7 +123,7 @@
    if(tick){smokeAt=s.t+.055;
     const p=s.player,tail=o=>({x:o.x-Math.sin(o.yaw)*5-Math.cos(o.yaw)*2.6,y:o.y+.5+2.6*Math.sin(o.roll||0),z:o.z-Math.cos(o.yaw)*5+Math.sin(o.yaw)*2.6}),drift={x:0,y:5,z:s.speed*.25*(1-(s.blend||0))};
     if(s.opening==null&&s.hp<=60&&hash(s.t*31)<(s.hp<=30?1:.55))puff(tail(p),(s.hp<=30?1.15:.8)+hash(s.t)*.5,drift,.55);
-    for(const n of s.enemies)if(n.kind!=='carrier'&&n.maxHp&&n.hp<=n.maxHp*.5&&hash(s.t*17+n.phase)<.6)puff({x:n.x,y:n.y+1,z:n.z},2.6+hash(s.t*3)*1.5,drift);
+    for(const n of s.enemies)if(n.kind!=='carrier'&&n.kind!=='duquesa'&&n.maxHp&&n.hp<=n.maxHp*.5&&hash(s.t*17+n.phase)<.6)puff({x:n.x,y:n.y+1,z:n.z},2.6+hash(s.t*3)*1.5,drift);
     for(const n of s.sites||[])if(n.hp<=0&&Math.abs(n.z-s.route)<140&&hash(s.t*13+n.x)<.4)puff({x:n.x+hash(s.t)*6-3,y:5,z:n.z},5+hash(s.t*5)*4,{x:3,y:9,z:4},1.6);
     for(const f of s.fx)if(f.piece!=null&&f.piece<2)puff(f,2.2,{y:3},.7);
    }
@@ -151,6 +151,8 @@
     if(images.smoke){ctx.save();ctx.globalAlpha=.8*(1-k);cell(images.smoke,96,96,Math.floor(k*8),0,x-34-k*22,y-52-k*86,68+k*34,68+k*34);ctx.restore();}
     blast(ctx,x,y-6,34+8*Math.sin(s.t*9+i),.36+.24*((s.t*2.4+i*.3)%1));}
   }
+  // Humo de una torreta rota, en el lienzo local del Cénit.
+  function fume(x,y,t){if(!images.smoke)return;for(let i=0;i<2;i++){const k=(t*.8+i*.5)%1;ctx.save();ctx.globalAlpha=.75*(1-k);cell(images.smoke,96,96,Math.floor(k*8),0,x-20-k*14,y-30-k*62,40+k*30,40+k*30);ctx.restore();}blast(ctx,x,y+2,26+6*Math.sin(t*9),.38+.2*((t*2.1)%1));}
   const art=()=>images.portraits;
   function burnt(){
    if(charred||!doc||!art())return charred;
@@ -160,7 +162,7 @@
    return charred;
   }
   function wreck(n,T){
-   const unit=1/.205,parts=Stage.wreck(T,n.y),black=burnt(),sea=n.y*unit;
+   const unit=1/(root.ArcadeCenit?.UNIT||.205),parts=Stage.wreck(T,n.y),black=burnt(),sea=n.y*unit;
    ctx.save();ctx.beginPath();ctx.rect(-900,-900,1800,900+sea);ctx.clip();
    for(const q of parts){ctx.save();ctx.translate(q.x*unit+q.at[0]-244,-q.y*unit+q.at[1]-156);ctx.rotate(q.turn);ctx.translate(-q.at[0],-q.at[1]);
     ctx.save();ctx.beginPath();q.shape.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
@@ -196,7 +198,7 @@
       for(let q=1;q<9;q++){ctx.globalAlpha=a*(.6-q*.065);ctx.fillStyle='rgb('+tone+')';ctx.fillRect(Math.round(x+Math.sin(q*1.3+k)*r*.18*q*.5-c/2),Math.round(y+q*r*.95),Math.max(1,c-(q>>2)),Math.max(2,Math.round(r*.5)));}ctx.globalAlpha=1;}});}
    }
   }
-  return{flyer,shadow,airfield,person,site,smoke,burst,wounds,wreck,convoy,puff,blast};
+  return{flyer,shadow,airfield,person,site,smoke,burst,wounds,fume,wreck,convoy,puff,blast};
  }
  const api={paths,pose,create,ELEVATIONS,VIEWS,PER_UNIT,span};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeCenitArt=api;

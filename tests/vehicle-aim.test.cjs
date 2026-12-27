@@ -25,7 +25,7 @@ test('la mira conserva el punto de pantalla en el agua y en vuelo 3D',()=>{
     }
   }
 });
-test('el avión alcanza un caza lateral y puede apuntar al núcleo del Cénit',()=>{
+test('el avión alcanza un caza lateral y puede apuntar a las torretas del Cénit',()=>{
   for(const checkpoint of [0,2]){
     const s=W.retry({...W.create(10),checkpoint});s.god=true;
     if(!checkpoint){
@@ -36,8 +36,9 @@ test('el avión alcanza un caza lateral y puede apuntar al núcleo del Cénit',(
     const target=s.enemies.find(n=>checkpoint?n.kind==='carrier':n.id==='wing');
     const hp=target.hp;
     for(let i=0;i<170&&target.hp===hp;i++){
-      const aim=R.aim(s,...R.project(R.camera(s),target));
-      assert.equal(aim.id,target.id);
+      // Del Cénit se apunta a la pieza que toca romper; del caza, al caza.
+      const spot=checkpoint?W.targets(s)[0]:target,aim=R.aim(s,...R.project(R.camera(s),spot));
+      assert.equal(aim.id,spot.id);
       W.update(s,{fire:true,aim},dt);
     }
     assert.ok(target.hp<hp);

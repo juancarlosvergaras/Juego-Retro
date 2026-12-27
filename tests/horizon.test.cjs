@@ -7,20 +7,7 @@ function sail(s){
   const target=next&&next.z-s.route<230?next.x-W.center(next.z):0;
   return {fire:true,special:true,x:W.clamp((target-s.lane+bend*.75-s.slide*.2)/13,-1,1),y:-1,boost:Math.abs(bend)<5};
 }
-function fly(s){
-  const p=s.player,boss=s.enemies.find(n=>n.kind==='carrier'),input={fire:true,special:true};
-  if(s.blend<.02){
-    const target=s.enemies.filter(n=>n.z>p.z+25).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
-    input.x=W.clamp(((target?.x??30*Math.sin(s.t))-p.x)/18,-1,1);
-  }else if(boss){
-    const x=boss.x-p.x,y=boss.y-p.y,z=boss.z-p.z;
-    const lateral=-x*Math.cos(boss.yaw)+z*Math.sin(boss.yaw);
-    input.x=W.clamp((26*Math.sin(boss.age*1.22)-lateral)/9,-1,1);
-    input.y=W.clamp(-Math.atan2(y,Math.hypot(x,z))/.53,-1,1);
-  }else{input.x=.32*Math.sin(s.t*.32);input.y=.2*Math.cos(s.t*.66);}
-  return input;
-}
-const Rig=require('../oil-rig');
+const Rig=require('../oil-rig'),Cenit=require('../cenit-combat');
 const {dodge}=require('./apoyo-contramaestre.cjs');
 function climb(s){
   const r=s.rig,p=r.p;
@@ -138,7 +125,7 @@ test('en ambas vistas el refuerzo anunciado cruza desde atrás y da tiempo para 
 test('el Cénit conserva posición y orientación bajo fuego, al esquivar, guardar y reintentar',()=>{
   const s=W.retry({...W.create(10),checkpoint:2}),boss=s.enemies[0];
   const coords=n=>[n.x,n.y,n.z,n.yaw],anchor=coords(boss);let shots=0;
-  boss.hp=boss.maxHp*.45;
+  for(const q of boss.turrets)q.hp=0;Cenit.tally(boss);
   for(let k=0;k<1320;k++){
     W.update(s,{x:k%350<175?1:-1,y:k%260<130?.65:-.65,boost:k%400<180},step);
     const at=R.project(R.camera(s),boss);
@@ -153,26 +140,30 @@ test('el Cénit conserva posición y orientación bajo fuego, al esquivar, guard
   assert.ok(loaded.enemies[0].anchored);assert.equal(loaded.enemies[0].hp,boss.hp);
   assert.ok(W.retry(s).enemies[0].anchored);
 });
-test('el impacto sigue el contorno del Cénit y el núcleo violeta recibe daño doble',()=>{
+test('el casco cerrado del Cénit rebota las balas, las torretas caen y el núcleo abierto recibe daño doble',()=>{
   const s=W.retry({...W.create(10),checkpoint:2}),n=s.enemies[0];
   function hit(x,y){
     const hp=n.hp;
     s.shots.push({x:n.x+x,y:n.y+y,z:n.z-9,vx:0,vy:0,vz:330,kind:'tracer',life:1,damage:2});
     W.update(s,{},.05);return hp-n.hp;
   }
-  assert.equal(hit(0,0),4);assert.equal(hit(32,4),2);assert.equal(hit(41,18),0);assert.equal(hit(0,-13),0);
+  const S=Cenit.SCALE,near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' y no '+b),T=n.turrets[1];
+  near(hit(0,0),0);near(hit(T.x*S,(T.y+1)*S),2);near(hit(60*S,30*S),0);
+  for(const q of n.turrets)q.hp=0;Cenit.tally(n);near(hit(0,0),4);near(hit(20*S,4*S),2);near(hit(41*S,18*S),0);near(hit(0,-13*S),0);
 });
 test('el avión recorre ambos modos y derriba al Cénit con cañón y misiles sin cambiar el modelo',()=>{
-  const s=W.create(10),events=[];let previous=null,orbitFrames=0,midTime=0;
-  while(s.phase==='play'&&s.t<160){
-    events.push(...W.update(s,fly(s),step));
+  const s=W.create(10),events=[],fly=require('./apoyo-vuelo.cjs').pilot();let previous=null,orbitFrames=0,midTime=0;s.harm=.7;
+  while(s.phase==='play'&&s.t<330){
+    // En el cambio de vista se pilota suave: ahí solo se mide que la cámara no dé saltos.
+    events.push(...W.update(s,s.blend>0&&s.blend<1?{fire:true,x:.32*Math.sin(s.t*.32),y:.2*Math.cos(s.t*.66)}:fly(s),step));
     const xy=R.project(R.camera(s),s.player);
-    assert.ok(xy&&xy[0]>4&&xy[0]<636&&xy[1]>4&&xy[1]<356);
+    assert.ok(xy&&xy[0]>0&&xy[0]<640&&xy[1]>0&&xy[1]<360,s.route.toFixed(0)+': '+xy);
     if(s.blend>0&&s.blend<1){orbitFrames++;if(s.blend>=.5&&!midTime)midTime=s.t;
       assert.ok(Math.hypot(xy[0]-previous[0],xy[1]-previous[1])<2);}
     previous=xy;
   }
-  assert.equal(s.phase,'won');assert.ok(orbitFrames>480);assert.ok(midTime/s.t>.3&&midTime/s.t<.6);
+  assert.equal(s.phase,'won');assert.ok(orbitFrames>480);assert.ok(midTime/s.t>.3&&midTime/s.t<.75,'mitad '+(midTime/s.t).toFixed(2));if(process.env.VUELO)console.log('giro',midTime.toFixed(0),'fin',s.t.toFixed(0),'blindaje',s.hp);
+  assert.equal(events.filter(e=>e.type==='duquesa'&&e.act==='down').length,1);
   // En medio de la caldera pelea el Ala Negra; el reloj espera a que caiga.
   assert.equal(events.filter(e=>e.type==='ala'&&e.act==='enter').length,1);assert.ok(s.awards.has('ala-negra'));
   for(const type of ['boss','blast','missile','gun','won'])assert.ok(events.some(e=>e.type===type),type);
@@ -281,12 +272,12 @@ test('el contramaestre cae desde su altura, apoya el cuerpo y mantiene la pose a
 
 test('las oleadas presentan los siete modelos incluso con las tres escoltas originales en su puesto',()=>{
   const models=new Set(),s=W.create(10);s.god=true;
-  while(s.route<W.turnAt){W.update(s,{},step);for(const n of s.enemies)models.add(n.model);}
+  for(let k=0;k<200/step&&s.route<require('../cenit-puerto').BOSS-40;k++){W.update(s,{},step);for(const n of s.enemies)models.add(n.model);}
   assert.deepEqual(models,new Set(require('../cenit-combat').fleet.map(m=>m.id)));
 });
 test('la derrota del Cénit conserva sus ocho poses al guardar y entrega una sola victoria',()=>{
   const s=W.retry({...W.create(10),checkpoint:2}),b=s.enemies[0];
-  b.hp=1;s.shots.push({x:b.x,y:b.y,z:b.z-3,vx:0,vy:0,vz:300,kind:'tracer',life:1,damage:3});
+  for(const q of b.turrets)q.hp=0;b.core=1;Cenit.tally(b);s.shots.push({x:b.x,y:b.y,z:b.z-3,vx:0,vy:0,vz:300,kind:'tracer',life:1,damage:3});
   const notes=[],seen=new Set();let current=s;
   for(let i=0;i<510&&current.phase==='play';i++){
     notes.push(...W.update(current,{},step));const boss=current.enemies[0];

@@ -4,6 +4,7 @@
  // blancos de superficie. Quien llama da la edad de la escena y recibe dónde está cada cosa.
  // El dibujo vive en horizon-renderer.js y cenit-art.js.
  const Delta=typeof module!=='undefined'&&module.exports?require('./delta-stage'):root.ArcadeDeltaStage;
+ const Puerto=typeof module!=='undefined'&&module.exports?require('./cenit-puerto'):root.ArcadeCenitPuerto;
  const {stride,span,ease,lerp,clamp}=Delta;
  // La textura del archipiélago se desplaza para que su aeródromo quede bajo la pista detallada.
  const GROUND={u:499.2,v:436};
@@ -34,7 +35,7 @@
  }
  // ── Blancos de superficie, sobre agua abierta de la textura: tres antenas y seis baterías.
  const SITES=[['relay',1000,57],['relay',1870,-44],['relay',2750,42],['battery',670,-57],['battery',1260,-46],['battery',1655,38],['battery',2140,44],['battery',2475,4],['battery',3075,-46]]
-  .map(([kind,z,x],i)=>({id:kind+i,kind,x,z,hp:kind==='relay'?14:8}));
+  .map(([kind,z,x],i)=>({id:kind+i,kind,x,z,hp:kind==='relay'?14:8})).concat(Puerto.guns());
  // ── Final: el Cénit se parte y cae al mar, Cap vira, Vega se pone a su lado y pasan sobre el convoy.
  const ENDING=19.5,CUES={split:1.53,sea:6.6,turn:4.9,straight:8.7,vega:8.2,convoy:13.6,dark:17.6};
  const SPEED=62,LOW=17;

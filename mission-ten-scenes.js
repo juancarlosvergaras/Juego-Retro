@@ -20,7 +20,7 @@
   function waves(c,v,t,y,color='#8fd0c4',count=26){for(let i=0;i<count;i++){const w=18+hash(i)*46,x=((hash(i+9)*v.w*1.2-t*(14+hash(i+4)*26))%(v.w+90)+v.w+90)%(v.w+90)-60;c.globalAlpha=.25+.35*Math.abs(Math.sin(t*1.3+i));c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y+hash(i+30)*(v.h-y)),Math.round(w),2);}c.globalAlpha=1;}
   function writing(c,x,y,w,go,seed,color='#23407a'){c.fillStyle=color;for(let i=0;i<=70*go;i++){const u=i/70;c.fillRect(Math.round((x+u*w)/2)*2,Math.round((y+Math.sin(u*(17+seed*3)+seed)*5*(1-u*.4)-Math.sin(u*6+seed)*2)/2)*2,i%9<5?4:2,2);}}
   const load={t10sky:'assets/worlds/cielo-cenit.webp',t10isles:'assets/worlds/archipielago-cenit.webp',t10fleet:'assets/sprites/vehiculos-horizonte.webp',t10boats:'assets/sprites/barcos-convoy-8.webp',t10jet:'assets/sprites/interceptor-giro.webp',
-    t10base:'assets/sprites/base-cenit.webp',t10relay:'assets/sprites/antena-cenit-8.webp',t10city:'assets/worlds/ciudad-fondo-v2.png',t10river:'assets/worlds/delta-de-hierro.webp',t10smoke:'assets/sprites/humo-cenit-8.webp',t10mecha:'assets/sprites/centinela-marcha-16.webp',t10tank:'assets/sprites/mini-tanque-salto-v1.png',t10titan:'assets/sprites/titan-nueva-york-v1.png',t10shop:'assets/worlds/mission-05/abismo-submarino-v1.png',t10deep:'assets/worlds/mission-05/fosa-panoramica.webp'};
+    t10base:'assets/sprites/base-cenit.webp',t10relay:'assets/sprites/antena-cenit-8.webp',t10city:'assets/worlds/ciudad-fondo-v2.png',t10river:'assets/worlds/delta-de-hierro.webp',t10dock:'assets/worlds/quimera-vista-del-muelle.webp',t10yard:'assets/sprites/carguero-cenital-3.webp',t10smoke:'assets/sprites/humo-cenit-8.webp',t10mecha:'assets/sprites/centinela-marcha-16.webp',t10tank:'assets/sprites/mini-tanque-salto-v1.png',t10titan:'assets/sprites/titan-nueva-york-v1.png',t10shop:'assets/worlds/mission-05/abismo-submarino-v1.png',t10deep:'assets/worlds/mission-05/fosa-panoramica.webp'};
   Scenes.register('ten',load,{intro:[
     // 1 · El Cénit sobre el mar abierto y la lista que se tacha sola en su propia luz.
     {id:'lista',dur:5.4,draw(c,t,v){
@@ -116,7 +116,18 @@
       if(ring)for(let k=1;k<4;k++)for(const d of [0,Math.PI])ringPx(c,px,py-54,50+k*13,50+k*13,'#ffe3a0',1-k*.24,{from:d-.5,to:d+.5});
       vignette(c,v,.6);
     }},
-    // 4 · La ciudad duerme: las ventanas se apagan y dos estelas cruzan el cielo.
+    // 4 · Lo que queda: un muelle de noche y un papel con un sello sin tachar.
+    {id:'cobalto',dur:7,draw(c,t,v,data){
+      const push=ease(ramp(t,0,7));fill(c,v,'#2a1050','#1a1238');plate(c,images.t10dock,v,{ground:[760,724],u:.5+.02*push,zoom:1.16+.1*push});shade(c,v,'rgba(10,8,34,'+(.3+.12*push)+')');
+      // La luz del faro barre el agua y el puerto parpadea al fondo.
+      const sweep=Math.sin(t*.7);beam(c,v.cx+320,FLOOR-190,Math.PI/2+1.1*sweep,560,70,'255,226,170',.16);
+      boards(c,v,FLOOR,v.h-FLOOR,'#4a3a48');shadow(c,v.cx-250,FLOOR+8,90,.6);calm(c,v.cx-250,FLOOR+8,186,t,data,{look:true});radio(c,0,v.cx+280,120,100,t,t>.5&&t<4.2,'VEGA',ramp(t,.3,.6));
+      const land=ease(ramp(t,1.3,2.2)),px=v.cx+36,py=lerp(-320,96,land);c.save();c.translate(px,py);c.rotate((1-land)*.6-.04);prop(c,'carta',4,148);text(c,'MANIFIESTO DE CARGA',0,52,15,'#33261c','center');c.fillStyle='#75614a';for(let i=0;i<5;i++){for(let q=0;q<110+((i*37)%50);q+=2)if((q*5+i*7)%26<20)c.fillRect(-84+q,72+i*20,2,5);}
+      const stamp=ramp(t,2.7,2.86);if(stamp>0){const k=1+1.6*(1-stamp);c.save();c.translate(0,214);c.rotate(-.13);c.scale(k,k);c.globalAlpha=stamp;c.strokeStyle='#1f55b0';c.lineWidth=4;c.strokeRect(-88,-25,176,46);text(c,'PUERTO COBALTO',0,5,18,'#1f55b0','center');c.restore();}
+      const name=ramp(t,3.7,4.7);if(name>0){c.save();c.beginPath();c.rect(-90,238,180*name,30);c.clip();text(c,'Reina de Hierro · 06:00',0,258,14,'#8c2f2a','center');c.restore();}c.restore();
+      flash(c,v,.22*clamp(1-Math.abs(t-2.86)*8),'190,214,255');vignette(c,v,.7);
+    }},
+    // 5 · La ciudad duerme: las ventanas se apagan y dos estelas cruzan el cielo.
     {id:'ciudad',dur:6.4,draw(c,t,v,data){
       fill(c,v,'#16203f','#3e4a72');plate(c,images.t10city,v,{u:.45+.03*t/6,vy:.75,zoom:1.12});shade(c,v,'rgba(8,12,34,'+(.12+.3*ease(ramp(t,0,5)))+')');stars?.(c,v,t);
       const fly=ramp(t,.4,5),x=lerp(-80,v.w+140,fly),y=120-50*Math.sin(fly*Math.PI*.7);for(const [k,dx,dy,w] of [[1,-70,24,64],[0,0,0,76]]){const g=c.createLinearGradient(x+dx-260,0,x+dx-20,0);g.addColorStop(0,'rgba(255,236,206,0)');g.addColorStop(1,'rgba(255,236,206,.7)');c.fillStyle=g;c.fillRect(x+dx-260,y+dy,240,3);jet(c,k,6,0,x+dx,y+dy-6,w);}

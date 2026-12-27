@@ -2,7 +2,7 @@
   'use strict';
   const node=typeof module!=='undefined'&&module.exports;
   const Rig=node?require('./oil-rig'):root.ArcadeOilRig,Patrol=node?require('./delta-patrol'):root.ArcadeDeltaPatrol,Traffic=node?require('./delta-traffic'):root.ArcadeDeltaTraffic;
-  const Cenit=node?require('./cenit-combat'):root.ArcadeCenit,Ala=node?require('./cenit-ala'):root.ArcadeCenitAla;
+  const Cenit=node?require('./cenit-combat'):root.ArcadeCenit,Ala=node?require('./cenit-ala'):root.ArcadeCenitAla,Puerto=node?require('./cenit-puerto'):root.ArcadeCenitPuerto;
   // Altura de la cámara cenital sobre el avión: la usan el dibujo y la puntería.
   const OVER=92;
   const Stage=node?require('./delta-stage'):root.ArcadeDeltaStage,Sky=node?require('./cenit-stage'):root.ArcadeCenitStage;
@@ -12,7 +12,7 @@
   const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
   const approach=(a,b,rate,dt)=>mix(a,b,1-Math.exp(-rate*dt));
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
-  const riverLength=9600,turnAt=3650,orbitLength=360;
+  const riverLength=9600,turnAt=6700,orbitLength=360,WAVES=Math.floor(turnAt/555)+7;
   const center=z=>34*Math.sin(z/155)+49*Math.sin(z/365+.6);
   const canal=z=>ease((z-2920)/450)*ease((6700-z)/450);
   const breadth=z=>mix(51+6*Math.sin(z/275),36+5*Math.sin(z/210),canal(z));
@@ -30,7 +30,7 @@
       speed:level===9?53:70,lane:0,slide:0,air:0,vy:0,boost:1,boosting:false,usingBoost:false,
       rivals:[],wave:0,rig:null,
       blend:0,lead:0,nextWave:0,enemies:[],shots:[],nextId:1,gun:0,missile:0,locked:null,lockTime:0,
-      flightTime:0,carrier:false,kills:0,bonusMessage:0,shieldFlash:0,sites:level===10?surface(difficulty):[],blind:0};
+      tramo:2,puerto:null,flightTime:0,carrier:false,kills:0,bonusMessage:0,shieldFlash:0,sites:level===10?surface(difficulty):[],blind:0};
   }
   // Antenas y baterías del archipiélago: los blancos de superficie de la vista cenital.
   function surface(difficulty){return Sky.SITES.map(n=>{const hp=Math.ceil(n.hp*difficulty);return{...n,y:2,hp,maxHp:hp,flash:0,fire:1.2,turn:0};});}
@@ -170,17 +170,20 @@
   // Each station gives the lateral coordinate and the bottom and top of the armor.
   const carrierHull=[[-48,0,1],[-38,-1,6],[-31,-8,7],[-27,-5,8],[-21,-11,9],[-11,-5,12],
     [-4,-7,17],[0,-8,22],[8,-5,28],[17,-11,20],[21,-12,17],[27,-6,11],[33,-9,10],[42,-1,7],[52,1,3]];
+  // Punto del casco que toca un disparo, en unidades de la lámina; nulo si pasa de largo.
   function carrierImpact(b,n,dt){
-    const f=direction(n.yaw,0),dx=b.x-n.x,dz=b.z-n.z;
+    const f=direction(n.yaw,0),dx=b.x-n.x,dz=b.z-n.z,S=Cenit.SCALE;
     const depth=dx*f.x+dz*f.z,advance=(b.vx*f.x+b.vz*f.z)*dt,previous=depth-advance;
-    if(Math.min(previous,depth)>2||Math.max(previous,depth)<-2)return 0;
+    if(Math.min(previous,depth)>2||Math.max(previous,depth)<-2)return null;
     const back=advance?clamp(depth/advance,0,1)*dt:0;
-    const x=(dx-b.vx*back)*f.z-(dz-b.vz*back)*f.x,y=b.y-n.y-b.vy*back;
-    if(Math.hypot(x,y)<=4.4)return b.damage*2;
-    const i=carrierHull.findIndex(v=>v[0]>=x);if(i<1)return 0;
+    const x=((dx-b.vx*back)*f.z-(dz-b.vz*back)*f.x)/S,y=(b.y-n.y-b.vy*back)/S;
+    if(Math.hypot(x,y)<=4.4||n.turrets?.some(q=>q.hp>0&&Math.hypot(q.x-x,q.y+1-y)<6.4))return[x,y];
+    const i=carrierHull.findIndex(v=>v[0]>=x);if(i<1)return null;
     const [a,lo,hi]=carrierHull[i-1],[z,low,high]=carrierHull[i],t=(x-a)/(z-a);
-    return y>=mix(lo,low,t)&&y<=mix(hi,high,t)?b.damage:0;
+    return y>=mix(lo,low,t)&&y<=mix(hi,high,t)?[x,y]:null;
   }
+  // Todo lo que se puede apuntar: cazas y puestos enteros, y de los jefes solo la pieza que toca romper.
+  function targets(s){return s.enemies.flatMap(n=>n.defeat!=null||!(n.hp>0)?[]:n.kind==='carrier'?(n.turrets?Cenit.targets(n):[n]):n.kind==='duquesa'?Puerto.targets(n):[n]).concat(s.sites.filter(n=>n.hp>0));}
   // Screen-space stations are expressed in scroll coordinates. Moving the
   // interceptor forward or sideways never drags these aircraft along with it.
   const stations=[[-56,47],[0,57],[56,47]];
@@ -219,7 +222,7 @@
         const ahead=n.z-s.route;n.yaw=Math.PI*ease((ahead-12)/30);
         return ahead>35&&ahead<58;
       }
-      const [x,depth]=stations[n.slot],offset=n.z-(s.route-s.speed*dt);
+      const [x,depth]=stations[n.slot],offset=n.z-(s.route-(Puerto.holding(s)?0:s.speed*dt));
       const travel=Math.sign(depth-offset)*Math.min(Math.abs(depth-offset),49*dt);
       n.x=mix(n.side,x,ease((offset+travel-8)/(depth-8)));n.z=s.route+offset+travel;
       if(n.fromRear)n.yaw=Math.PI*ease((offset-depth+37)/37);
@@ -228,6 +231,12 @@
     }
     if(n.mission==='station'||n.mission==='pass'){
       n.mission='intercept';n.age=0;n.fire=2.7;
+    }
+    if(n.mission==='guard'){
+      // Escolta del Cénit: cruza por delante de él, sube y baja, y dispara de frente.
+      const b=s.enemies.find(q=>q.kind==='carrier');if(!b||b.defeat!=null){n.hp=0;return false;}
+      const f=direction(b.yaw,0),out=ease(n.age/2.2),side=n.side*(24+46*Math.sin(n.age*.55+n.phase))*out,near=-62*out;
+      n.x=b.x+f.x*near+f.z*side;n.z=b.z+f.z*near-f.x*side;n.y=approach(n.y,p.y+10+15*Math.sin(n.age*.8+n.phase),1.6,dt);n.yaw=b.yaw+Math.PI;return n.age>2.4;
     }
     if(n.mission==='overtake'){
       const start=n.entryDepth??-94;
@@ -255,8 +264,9 @@
   }
   function spawnCarrier(s){
     s.carrier=true;const p=s.player,f=direction(p.yaw,0);
-    s.enemies.push({id:'cenit',kind:'carrier',anchored:true,x:p.x+f.x*240,y:clamp(p.y+9,43,100),z:p.z+f.z*240,yaw:p.yaw,
-      age:0,fire:2.1,phase:0,combatRevision:2,hp:Cenit.armor(s.bossScale??s.difficulty),maxHp:Cenit.armor(s.bossScale??s.difficulty),salvo:0,attack:null,flash:0});
+    s.enemies.push({id:'cenit',kind:'carrier',anchored:true,x:p.x+f.x*240,y:clamp(p.y+14,58,100),z:p.z+f.z*240,yaw:p.yaw,
+      age:0,fire:2.1,phase:0,salvo:0,attack:null,flash:0});
+    Cenit.build(s.enemies[s.enemies.length-1],s.bossScale??s.difficulty);
     s.events.push({type:'boss'});
   }
   function fire(s,from,dir,speed,kind,enemy=false,target=null){
@@ -290,13 +300,13 @@
   function approachCarrier(s,b,i,dt){
     const p=s.player,f=direction(b.yaw,0),dx=p.x-b.x,dz=p.z-b.z;
     const range=-(dx*f.x+dz*f.z),lateral=dx*f.z-dz*f.x,nimble=tune('vehicles.steer'),pushing=turbo(s,i.boost,dt);
-    const side=clamp(lateral+(i.x||0)*59*nimble*dt,-67,67);
-    const distance=approach(range,pushing?105:154,1.05,dt);
+    const side=clamp(lateral+(i.x||0)*72*nimble*dt,-112,112);
+    const distance=approach(range,(pushing?122:176)-(b.stage===3?18:0),1.05,dt);
     p.x=b.x-f.x*distance+f.z*side;p.z=b.z-f.z*distance-f.x*side;
     const bearing=Math.atan2(b.x-p.x,b.z-p.z);
     p.yaw=angle(p.yaw+angle(bearing+(i.x||0)*.065-p.yaw)*(1-Math.exp(-4*dt)));
     p.pitch=approach(p.pitch,-(i.y||0)*.43,3.5,dt);
-    p.y=clamp(p.y+Math.sin(p.pitch)*63*nimble*dt,Math.max(14,b.y-27),Math.min(120,b.y+27));
+    p.y=clamp(p.y+Math.sin(p.pitch)*63*nimble*dt,Math.max(14,b.y-38),Math.min(128,b.y+38));
     p.roll=approach(p.roll,-(i.x||0)*.62,4.6,dt);
     s.route+=s.speed*dt;glide(s,b,s.speed*.72*dt);
   }
@@ -309,10 +319,10 @@
   // elige con el morro y se conserva mientras siga a la vista, para que la mira no salte de uno a otro.
   function assist(s){
     const p=s.player,over=s.blend<.5;let best=null,rank=-Infinity;
-    for(const n of over?[...s.enemies,...s.sites]:s.enemies){
-      if(!(n.hp>0)||n.defeat!=null)continue;const site=n.kind==='relay'||n.kind==='battery',dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,site?0:n.y-p.y,dz)||1;
+    for(const n of targets(s)){
+      const low=['relay','battery','gun','silo','bridge'].includes(n.kind);if(!over&&low)continue;const site=low,dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,site?0:n.y-p.y,dz)||1;
       const ahead=dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw),dot=ahead/(Math.hypot(dx,dz)||1);
-      if(ahead<6||d>(over?125:n.kind==='carrier'?420:330)||dot<(over?.5:.84))continue;
+      if(ahead<6||d>(over?125:n.kind==='turret'||n.kind==='core'?420:330)||dot<(over?.5:.84))continue;
       const score=dot*(over?70:260)-d*(over?.8:.35)+(n.id===s.assisted?(over?16:26):0);if(score>rank){rank=score;best=n;}
     }
     s.assisted=best?best.id:null;return best;
@@ -320,10 +330,11 @@
   function weapons(s,i,dt){
     const p=s.player,f=direction(p.yaw,p.pitch);
     let best=null,rank=-Infinity;
-    for(const n of s.enemies){if(n.hp<=0)continue;const {d,dot}=targetInfo(p,n);
-      if(d<510&&dot>(n.kind==='carrier'?.981:s.blend>.5?.935:.96)&&dot-d/15000>rank){rank=dot-d/15000;best=n;}}
+    const list=targets(s);
+    for(const n of list){if(!n.owner&&s.sites.includes(n))continue;const {d,dot}=targetInfo(p,n);
+      if(d<510&&dot>(n.kind==='core'||n.kind==='turret'?.95:s.blend>.5?.935:.96)&&dot-d/15000>rank){rank=dot-d/15000;best=n;}}
     const cursor=vehicleAim(s)&&i.aim;
-    const pointed=cursor?.id&&(s.enemies.find(n=>n.id===cursor.id&&n.hp>0)||s.sites.find(n=>n.id===cursor.id&&n.hp>0));
+    const pointed=cursor?.id&&list.find(n=>n.id===cursor.id);
     if(pointed&&targetInfo(p,pointed).d<510)best=pointed;
     const helped=cursor?null:assist(s);if(helped)best=helped;
     if(s.locked!==best?.id)s.lockTime=0;s.locked=best?.id||null;s.lockTime=best?Math.min(1,s.lockTime+dt*1.6):0;
@@ -365,22 +376,22 @@
     for(const n of s.sites){
       n.flash=Math.max(0,n.flash-dt);const ahead=n.z-s.route;
       if(n.hp<=0||ahead>150||ahead<-60)continue;
-      if(n.kind!=='battery'){n.turn+=dt;continue;}
+      if(n.kind!=='battery'&&n.kind!=='gun'){n.turn+=dt;continue;}
       // Rumbo 0 mira hacia abajo en la pantalla y crece hacia la derecha.
       n.turn=Math.atan2(p.x-n.x,n.z-p.z);n.fire-=dt;
       if(n.fire>0||ahead>104||ahead<-8||s.blend>.2)continue;
-      n.fire=2.7/Math.sqrt(s.difficulty);
+      n.fire=(n.kind==='gun'?3.3:2.7)/Math.sqrt(s.difficulty);
       const from={x:n.x,y:6,z:n.z},reach=Math.hypot(p.x-n.x,p.y-6,p.z-n.z),time=reach/74;
       const dx=p.x-n.x,dy=p.y-6,dz=p.z-n.z,d=Math.hypot(dx,dy,dz)||1;
       fire(s,from,{x:dx/d,y:dy/d,z:dz/d},d/time,'plasma',true);
-      const b=s.shots[s.shots.length-1];b.vz+=s.speed;b.source='Batería';s.events.push({type:'battery'});
+      const b=s.shots[s.shots.length-1];b.vz+=s.speed;b.source=n.kind==='gun'?'Cañón de cubierta':'Batería';s.events.push({type:'battery'});
     }
   }
   function struck(s,n,b){
     n.hp-=b.damage;n.flash=.16;b.life=0;if(n.hp>0)return;
     n.hp=0;s.kills++;s.events.push({type:'blast'});s.fx.push({x:n.x,y:8,z:n.z,vx:0,vy:0,vz:0,max:.9,life:.9,explosion:true,big:true});
     if(n.kind==='relay'){s.blind++;s.boost=1;s.hp=Math.min(100,s.hp+12);s.events.push({type:'relay',left:s.sites.filter(v=>v.kind==='relay'&&v.hp>0).length});award(s,n.id,600);}
-    else award(s,n.id,350);
+    else award(s,n.id,n.kind==='gun'?220:350);
   }
   const names={battery:'Batería',carrier:'Cénit'};
   // Los restos siguen el rumbo del derribado mientras caen.
@@ -397,17 +408,24 @@
       return;
     }
     if(carrier)approachCarrier(s,carrier,i,dt);else moveJet(s,i,dt);
-    if(s.route>=turnAt&&s.checkpoint===0)checkpoint(s,1,'Punto de control · Vuelo libre: vira y cambia de altura');
+    Puerto.step(s);
+    if(Puerto.holding(s)){const back=s.speed*dt;s.route-=back;p.z-=back;s.scroll={x:s.scroll?.x||0,z:(s.scroll?.z||0)+back};}
+    if(s.route>=Puerto.PORT[0]-90&&s.route<turnAt&&s.checkpoint<.4)checkpoint(s,.4,'Punto de control · El puerto del Consorcio');
+    if(s.puerto==='libre'&&s.checkpoint<.7)checkpoint(s,.7,'Punto de control · La Duquesa de Hierro, hundida');
+    if(s.route>=turnAt&&s.checkpoint<1)checkpoint(s,1,'Punto de control · Vuelo libre: vira y cambia de altura');
     // El reloj de la caldera espera a que caiga el Ala Negra.
     const wing=Ala.alive(s);if(s.blend>=1&&!wing)s.flightTime+=dt;
-    if(!(carrier?.defeat!=null))Ala.step(s,s.route-s.speed*dt,dt,{hurt});
+    if(!(carrier?.defeat!=null))Ala.step(s,s.route-(Puerto.holding(s)?0:s.speed*dt),dt,{hurt});
     if(s.flightTime>32&&!s.carrier&&!wing){checkpoint(s,2,'Punto de control · El Cénit está delante');spawnCarrier(s);}
-    if(!s.carrier&&!wing&&s.nextWave<Math.min(13,1+Math.floor(s.route/555)))spawnWave(s);
+    // Ni durante el duelo del puerto ni justo antes: el barco llega con el cielo despejado.
+    if(Math.abs(s.route-Puerto.BOSS+60)<130&&!s.puerto)s.nextWave=Math.max(s.nextWave,1+Math.floor(s.route/555));
+    if(!s.carrier&&!wing&&!Puerto.holding(s)&&s.nextWave<Math.min(WAVES,1+Math.floor(s.route/555)))spawnWave(s);
     weapons(s,i,dt);ground(s,dt);
     for(const n of s.enemies){
       n.age+=dt;n.flash=Math.max(0,n.flash-dt);n.fire-=dt;
       if(n.kind==='carrier'){Cenit.updateBoss(s,n,dt,fire);continue;}
       if(n.kind==='bomber'){if(n.hp>0)Ala.update(s,n,dt,fire);continue;}
+      if(n.kind==='duquesa'){Puerto.update(s,n,dt,fire);continue;}
       const {x,y,z}=n,attacking=escort(s,n,dt);
       if(dt>0&&vehicleAim(s))n.motion={x:(n.x-x)/dt,y:(n.y-y)/dt,z:(n.z-z)/dt};
       if(attacking&&n.fire<=0){
@@ -416,7 +434,7 @@
       }
     }
     for(const b of s.shots){
-      const aim=b.target&&(s.enemies.find(n=>n.id===b.target&&n.hp>0)||s.sites.find(n=>n.id===b.target&&n.hp>0));
+      const aim=b.target&&targets(s).find(n=>n.id===b.target);
       if(aim){const dx=aim.x-b.x,dy=aim.y-b.y,dz=aim.z-b.z,d=Math.hypot(dx,dy,dz)||1;
         b.vx=approach(b.vx,dx/d*225,6,dt);b.vy=approach(b.vy,dy/d*225,6,dt);b.vz=approach(b.vz,dz/d*225,6,dt);}
       b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.life-=dt;
@@ -427,22 +445,29 @@
       }
       const site=s.blend<.5&&s.sites.find(n=>n.hp>0&&Math.abs(n.z-b.z)<90&&overSite(s,b,n));
       if(site){struck(s,site,b);continue;}
+      const ship=s.blend<.5&&Puerto.alive(s);
+      if(ship){const part=Puerto.targets(ship).find(n=>overSite(s,b,n));if(part){Puerto.damage(s,ship,part.part,b.damage,{award});b.life=0;continue;}}
       for(const n of s.enemies){
-        if(n.hp<=0)continue;
-        const damage=n.kind==='carrier'?carrierImpact(b,n,dt):n.kind==='bomber'?Ala.hit(b,n):Math.hypot(b.x-n.x,b.y-n.y,b.z-n.z)<5.5?b.damage:0;
+        if(n.hp<=0||n.kind==='duquesa')continue;
+        if(n.kind==='carrier'){
+          const at=carrierImpact(b,n,dt);if(!at)continue;b.life=0;
+          if(Cenit.strike(s,n,at[0],at[1],b.damage)>0)n.flash=.16;else{s.fx.push({x:b.x,y:b.y,z:b.z-1,vx:0,vy:4,vz:-20,life:.3,max:1.1,color:'#ffd9a0'});s.events.push({type:'clank'});}
+          if(n.hp<=0){n.hp=0;s.kills++;s.events.push({type:'blast'});award(s,n.id,2400);n.defeat=0;n.attack=null;s.events.push({type:'cenitDown'});}
+          break;
+        }
+        const damage=n.kind==='bomber'?Ala.hit(b,n):Math.hypot(b.x-n.x,b.y-n.y,b.z-n.z)<5.5?b.damage:0;
         if(!damage)continue;
-        n.hp-=n.kind==='carrier'&&n.attack?damage*(n.stage===3?.6:.32):damage;n.flash=.16;b.life=0;
+        n.hp-=damage;n.flash=.16;b.life=0;
         if(n.hp<=0&&n.kind==='bomber'){Ala.down(s,n);award(s,n.id,1100);}
         else if(n.hp<=0){
-          n.hp=0;s.kills++;s.events.push({type:'blast'});award(s,n.id,n.kind==='carrier'?2400:250);
-          if(n.kind==='carrier'){n.defeat=0;n.attack=null;s.events.push({type:'cenitDown'});}
-          else s.fx.push({x:n.x,y:n.y,z:n.z,vx:0,vy:0,vz:s.speed*(1-s.blend),max:.76,life:.76,explosion:true},...wreckage(s,n));
+          n.hp=0;s.kills++;s.events.push({type:'blast'});award(s,n.id,250);
+          s.fx.push({x:n.x,y:n.y,z:n.z,vx:0,vy:0,vz:s.speed*(1-s.blend),max:.76,life:.76,explosion:true},...wreckage(s,n));
         }
         break;
       }
     }
     s.shots=carrier?.defeat!=null?[]:s.shots.filter(b=>b.life>0);
-    s.enemies=s.enemies.filter(n=>n.defeat!=null||n.hp>0&&!n.fled&&(n.kind==='carrier'||n.kind==='bomber'||n.mission==='station'||
+    s.enemies=s.enemies.filter(n=>n.defeat!=null||n.kind==='duquesa'&&n.sunk<7||n.hp>0&&!n.fled&&(n.kind==='carrier'||n.kind==='bomber'||n.mission==='station'||n.mission==='guard'||
       (n.mission==='pass'?n.z-s.route<130:n.age<23)));
     if(s.carrier){
       const boss=s.enemies.find(n=>n.kind==='carrier');
@@ -479,10 +504,12 @@
       if(restored.phase==='won'&&restored.ending==null)restored.ending=Sky.ENDING;
       for(const n of restored.enemies)n.maxHp??=Math.max(n.hp,1);
       const carrier=restored.enemies.find(n=>n.kind==='carrier');
-      if(carrier&&!carrier.combatRevision){
-        const fraction=carrier.hp/carrier.maxHp;
-        carrier.maxHp=Cenit.armor(bossScale);carrier.hp=Math.ceil(carrier.maxHp*fraction);
-        carrier.attack=null;carrier.fire=1.1;carrier.salvo=0;carrier.combatRevision=2;
+      // Partidas de antes del puerto: el tramo cenital era más corto y todo lo de después se corre lo mismo.
+      if(save.tramo!==2){const late=save.route>=3650,by=turnAt-3650;if(late){restored.route+=by;restored.player.z+=by;restored.nextWave=(save.nextWave||0)+Math.floor(by/555);restored.puerto='libre';for(const list of [restored.enemies,restored.shots,restored.balloons||[]])for(const n of list)n.z+=by;if(restored.gift)restored.gift.z+=by;}
+        const known=new Set(restored.sites.map(n=>n.id));for(const n of fresh.sites===restored.sites?surface(difficulty):surface(difficulty))if(!known.has(n.id))restored.sites.push(late?{...n,hp:0}:n);restored.tramo=2;}
+      if(carrier&&!carrier.turrets){
+        const fraction=clamp(carrier.hp/carrier.maxHp,.05,1);
+        Cenit.build(carrier,bossScale,fraction);carrier.attack=null;carrier.fire=1.1;carrier.salvo=0;
       }
       if(carrier&&!carrier.anchored){
         const p=restored.player;
@@ -498,7 +525,7 @@
         next.rig=Rig.create(cp,s.difficulty,s.bossScale);next.rig.arrival=0;next.speed=0;
         if(s.rig){const kit=Rig.saveLoadout(s.rig);if(kit)next.rig.respawnKit={form:s.rig.p.form,inventory:kit.inventory,cooldowns:kit.cooldowns};}
       }next.player.z=next.route;next.player.x=center(next.route);next.rivals.forEach(r=>r.z+=next.route);}
-    else if(cp){next.route=cp===1?turnAt:turnAt+orbitLength+2400;next.nextWave=Math.floor(next.route/555);
+    else if(cp){next.route=cp<.6?Puerto.PORT[0]-90:cp<1?Puerto.BOSS+20:cp===1?turnAt:turnAt+orbitLength+2400;if(cp>=.7)next.puerto='libre';next.nextWave=Math.floor(next.route/555);
       next.player.z=next.route;next.lead=0;for(const n of next.sites)if(s.awards.has(n.id)){n.hp=0;if(n.kind==='relay')next.blind++;}
       if(cp===2){next.blend=1;next.flightTime=32;spawnCarrier(next);}}
     return next;
@@ -507,11 +534,12 @@
   function rescale(s,difficulty,bossScale=difficulty){
     const scale=(n,max)=>{const part=n.maxHp?n.hp/n.maxHp:1;n.maxHp=max;n.hp=part>0?Math.max(1,Math.ceil(max*part)):0;};
     for(const n of s.rivals)scale(n,Patrol.strength(n,n.boss?bossScale:difficulty));
-    for(const n of s.enemies)scale(n,n.kind==='carrier'?Cenit.armor(bossScale):n.kind==='bomber'?Ala.armor(bossScale):Math.ceil(Cenit.model(n).hp*difficulty));
+    for(const n of s.enemies)if(n.turrets||n.parts){const k=(n.turrets?Cenit.armor(1):Puerto.armor(1))*bossScale/n.maxHp;for(const q of n.turrets||n.parts){q.hp*=k;q.max*=k;}if(n.turrets){n.core*=k;Cenit.tally(n);}else Puerto.tally(n);n.maxHp*=k;}
+    for(const n of s.enemies)if(!n.turrets&&!n.parts)scale(n,n.kind==='carrier'?Cenit.armor(bossScale):n.kind==='bomber'?Ala.armor(bossScale):Math.ceil(Cenit.model(n).hp*difficulty));
     for(const n of s.sites)scale(n,Math.ceil(Sky.SITES.find(v=>v.id===n.id).hp*difficulty));
     if(s.rig){for(const n of s.rig.guards)scale(n,Math.max(1,Math.ceil(3*difficulty)));Rig.rescaleBoss(s.rig,bossScale);}
     s.difficulty=difficulty;s.bossScale=bossScale;
   }
-  const api={OVER,create,update,homeward,skipDeparture,rescale,vehicleAim,snapshot,restore,retry,position,center,breadth,canal,swell,items,riverLength,approachRig,turnAt,orbitLength,direction,targetInfo,angle,ease,clamp,mix};
+  const api={targets,WAVES,OVER,create,update,homeward,skipDeparture,rescale,vehicleAim,snapshot,restore,retry,position,center,breadth,canal,swell,items,riverLength,approachRig,turnAt,orbitLength,direction,targetInfo,angle,ease,clamp,mix};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeHorizon=api;
 })(typeof window!=='undefined'?window:globalThis);

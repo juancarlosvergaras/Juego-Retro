@@ -34,10 +34,7 @@
     glow(ctx,x,b-38*k,46*k,o.kind==='hull'?'255,96,96':'110,226,240',.42+.2*Math.sin(t*4+i));if(icon)ctx.drawImage(icon,x-48*k,b-(80*k+hop),96*k,96*k);ctx.restore();}});});
  }
  // Los dibujos comunes del botiquín y del bidón (pickup-renderer.js), pintados una vez y ampliados sin suavizar.
- const icons={};
- function supply(kind,doc){
-  if(icons[kind]||!root.ArcadePickupRenderer||!doc)return icons[kind];const o=doc.createElement('canvas');o.width=o.height=48;const g=o.getContext('2d');root.ArcadePickupRenderer.draw(g,{id:1,type:kind==='hull'?'health':'fuel',x:24,y:40,taken:false},0,{x:-999,y:-999});return icons[kind]=o;
- }
+ const supply=(kind,doc)=>root.ArcadePickupRenderer?.icon?.(kind==='hull'?'health':'fuel',doc);
  // Sombra de contacto y resplandor de agua: separa del río a todo lo que flota.
  function stand(c,x,y,size,lit,t){
   if(size<5)return;c.save();c.globalAlpha=.5;c.fillStyle='#04202c';c.beginPath();c.ellipse(x,y+size*.035,size*.52,size*.10,0,0,TAU);c.fill();c.restore();

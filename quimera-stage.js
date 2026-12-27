@@ -23,7 +23,7 @@
   // ── Salida: Cap cruza el laboratorio, entra en la cámara, sale como Centella y corta la compuerta ──
   const CAPSULE={x:7975,y:236},GATE={x:8330,y:221},STAND={x:8118,y:340},PACE=300;
   function cues(from){
-    const walk=.9+Math.abs(CAPSULE.x-from.x)/PACE,open=walk+.55,inside=open+.7,flash=inside+.85,out=flash+.55,beam=out+1.35,cut=beam+2.1,swing=cut+.35,people=swing+.8,rise=people+3.4,fly=rise+1.05,end=fly+3.1;
+    const walk=.9+Math.abs(CAPSULE.x-from.x)/PACE,open=walk+.55,inside=open+.7,flash=inside+.85,out=flash+.55,beam=out+1.35,cut=beam+2.1,swing=cut+.35,people=swing+1,rise=people+3.4,fly=rise+1.05,end=fly+3.1;
     return{walk,open,inside,flash,out,beam,cut,swing,people,rise,fly,end};
   }
   function ending(t,from){
@@ -35,14 +35,23 @@
     if(t>=q.flash){
       const go=ease(span(t,q.flash+.3,q.out+1)),up=ease(span(t,q.rise,q.fly)),away=span(t,q.fly,q.end);
       hero={x:lerp(CAPSULE.x,STAND.x,go)+(GATE.x-STAND.x)*ease(span(t,q.rise+.2,q.fly+.9)),y:lerp(CAPSULE.y+8,STAND.y,go)-(STAND.y-GATE.y-6)*ease(span(t,q.rise+.2,q.fly+.9)),z:12+4*Math.sin(t*2.6)+70*up+26*away,form:'hero',
-        act:t>=q.beam&&t<q.cut?'beam':t>=q.rise+.35?'fly':'hover',face:1,alpha:1,size:1-.78*ease(away),age:t};
+        act:t>=q.beam&&t<q.cut?'beam':t>=q.rise+.35?'fly':'hover',face:1,alpha:1,size:1-.8*ease(away),age:t};
     }
     const push=ease(span(t,q.fly,q.end)),near=Math.min(1.6,q.walk);
     return{q,cam,hero,change,glass:span(t,q.walk+.3,q.open),suit:t<q.flash,cutLine:span(t,q.beam+.2,q.cut),leaves:ease(span(t,q.swing,q.swing+.9)),knock:t<q.beam&&t>q.walk,
       water:span(t,q.swing,q.swing+1.3)*(1-.6*span(t,q.people+1.5,q.rise+1)),people:t-q.people,dawn:ease(span(t,q.swing,q.people+1)),heli:{visible:t>=q.people+.6,u:ease(span(t,q.people+.6,q.rise+.4)),away:ease(span(t,q.fly+.2,q.end))},
-      bars:span(t,.2,.9),dark:span(t,q.end-.9,q.end-.05),white:clamp(1-Math.abs(t-q.flash)/.32),zoom:1+.12*ease(span(t,q.walk,q.open))*(1-ease(span(t,q.out,q.beam)))+1.15*push+(PLAY-1)*(1-ease(span(t,.15,near))),near,done:t>=q.end};
+      bars:span(t,.2,.9),dark:span(t,q.end-.9,q.end-.05),white:clamp(1-Math.abs(t-q.flash)/.32),zoom:1+.12*ease(span(t,q.walk,q.open))*(1-ease(span(t,q.out,q.beam)))+.14*ease(span(t,q.beam-.4,q.beam+.6))*(1-ease(span(t,q.fly+.4,q.end)))+1.15*push+(PLAY-1)*(1-ease(span(t,.15,near))),near,done:t>=q.end};
   }
-  const RUNNERS=[[0,-1,0],[.42,-1,16],[.85,-1,-6],[1.2,1,10],[1.62,-1,22],[2.05,1,2]];
+  // El turno sale por el vano de uno en uno y se queda a la derecha de Cap: [salida, lugar respecto a la compuerta, carril].
+  const RUNNERS=[[0,290,366],[.45,215,392],[.9,-120,398],[1.35,140,368],[1.8,-45,380],[2.25,45,400]],HERO=1.62,CREW=.232,PACE_OUT=250;
+  function walker(i,u){
+    const [at,offset,lane]=RUNNERS[i],age=u-at;if(age<0)return null;
+    const door=[GATE.x+(i%2?12:-12),GATE.y+4],goal=[GATE.x+offset,lane],down=clamp(age/.55),near=[door[0]+(goal[0]-door[0])*.12,GATE.y+46];
+    const rest=Math.hypot(goal[0]-near[0],goal[1]-near[1])/PACE_OUT,go=clamp((age-.55)/rest);
+    const x=age<.55?lerp(door[0],near[0],down):lerp(near[0],goal[0],go),y=age<.55?lerp(door[1],near[1],down):lerp(near[1],goal[1],go);
+    return{x,y,run:go<1,dir:go<1?Math.sign(goal[0]-door[0])||1:goal[0]<STAND.x?1:-1,age,scale:floorK(y)};
+  }
+  const floorK=y=>(Math.max(306,y)-80)/286;
 
   function create(renderer,art){
     const heliAt=(c,x,y,k,time,o)=>root.ArcadeHelicopter.draw(c,art.heli,x,y,k,time,o);
@@ -85,19 +94,23 @@
         c.lineWidth=1.5;for(let i=0;i<26;i++){const u=(time*(.35+(i%5)*.06)+i*.137)%1,a=Math.PI*(.06+.88*((i*.618)%1)),px=x+Math.cos(a)*(110+430*r)*u,py=base+Math.sin(a)*(10+150*r)*u;c.globalAlpha=.75*Math.sin(Math.PI*u)*Math.min(1,r*2);c.strokeStyle=i%4?'#cfeee6':'#ffe2b4';c.beginPath();c.moveTo(px-9-12*u,py);c.quadraticCurveTo(px,py-3*u-1,px+9+12*u,py);c.stroke();}c.restore();}});
       const body=s.remains;if(body)actors.push({y:body.y-1,draw(c){const x=sxOf(body.x);if(x<-120||x>1080)return;const k=1.32*(body.y-80)/286;c.fillStyle='rgba(5,6,14,.55)';c.beginPath();c.ellipse(x,body.y+TOP+1,46*k,7*k,0,0,7);c.fill();c.save();c.translate(Math.round(x),body.y+TOP);c.scale(body.face*k,k);c.drawImage(art.actions,12*164,2*112,164,112,-82,-102,164,112);c.restore();}});
       // Inés cuenta al turno mientras sale; nadie queda dentro.
-      if(v.people>0)RUNNERS.forEach(([at,dir,lane],i)=>{const u=v.people-at;if(u<0||u>4.6)return;const y=GATE.y+8+Math.min(96+lane,u*96),x=GATE.x+dir*Math.max(0,u-.35)*150+(i%2?14:-14),k=.8+.24*(y-GATE.y)/110;
-        actors.push({y,draw(c){const sx=sxOf(x);c.fillStyle='rgba(5,6,14,.5)';c.beginPath();c.ellipse(sx,y+TOP+1,20*k,4*k,0,0,7);c.fill();if(i===4){root.ArcadeStorySprites?.draw(c,'ines',u,sx,y+TOP,82*k,dir<0);return;}
-          const [fx,fy,fw,fh,pivot,face]=root.WORKER_RUN_FRAMES[Math.floor(u*12+i*3)%8],m=.27*k;c.save();c.translate(sx,y+TOP);c.scale(face*dir,1);c.drawImage(art.workers,fx,fy,fw,fh,-pivot*m,-fh*m,fw*m,fh*m);c.restore();}});});
+      if(v.people>0)RUNNERS.forEach((_,i)=>{const w=walker(i,v.people);if(!w)return;
+        actors.push({y:w.y,draw(c){const x=sxOf(w.x),y=w.y+TOP,k=w.scale;c.fillStyle='rgba(5,6,14,.5)';c.beginPath();c.ellipse(x,y+1,22*k,4*k,0,0,7);c.fill();
+          if(i===4){root.ArcadeStorySprites?.draw(c,'ines',w.run?w.age:1/11+.01,x,y+Math.round(w.run?0:Math.sin(w.age*2.6)),88*k,w.dir<0);return;}
+          if(w.run){const [fx,fy,fw,fh,pivot,face]=root.WORKER_RUN_FRAMES[Math.floor(w.age*12+i*3)%8],m=CREW*k;c.save();c.translate(x,y);c.scale(face*w.dir,1);c.drawImage(art.workers,fx,fy,fw,fh,-pivot*m,-fh*m,fw*m,fh*m);c.restore();return;}
+          // Ya a salvo, hablan entre ellos; cuando Centella sube, lo señalan.
+          const cell=t>q.rise+.4+i*.12?3:[0,1,2,1][Math.floor(w.age*2.2+i)%4],sw=art.crew.width/4,sh=art.crew.height/4,m=92*k/sh,face=t>q.rise+.4+i*.12?(GATE.x>w.x?1:-1):w.dir;
+          c.save();c.translate(Math.round(x),y);c.scale(face,1);c.drawImage(art.crew,cell*sw+1,sh+1,sw-2,sh-2,-sw*m/2,-sh*m*.96,sw*m,sh*m);c.restore();}});});
       const h=v.hero;
       if(h.form==='hero'){
-        actors.push({y:h.y+(h.act==='fly'?-20:0),draw(c){const x=sxOf(h.x),y=h.y+TOP,k=1.2*Math.max(.79,(h.y-80)/286)*h.size;if(h.z<90){c.fillStyle='rgba(5,6,14,'+.5*h.size+')';c.beginPath();c.ellipse(x,y+1,22*k,4.5*k,0,0,7);c.fill();}
-          renderer.halo(c,3,x,y-h.z-40*k,70*k,.4);heroCell(c,h.act==='beam'?17:h.act==='fly'?16:18,time*(h.act==='fly'?14:8),x,y-h.z,k,1,1-.9*span(t,q.end-1.2,q.end-.5));}});
+        actors.push({y:h.y+(h.act==='fly'?-20:0),draw(c){const x=sxOf(h.x),y=h.y+TOP,k=HERO*Math.max(.79,(h.y-80)/286)*h.size;if(h.z<90){c.fillStyle='rgba(5,6,14,'+.5*h.size+')';c.beginPath();c.ellipse(x,y+1,22*k,4.5*k,0,0,7);c.fill();}
+          heroCell(c,h.act==='beam'?17:h.act==='fly'?16:18,time*(h.act==='fly'?14:8),x,y-h.z,k,1,1-.9*span(t,q.end-1.2,q.end-.5));}});
       }
-      return{cam:v.cam,quiet:true,hidePlayer:h.form==='hero',actors,wall,zoom:v.zoom,fx:t<v.near?from.fx??480:t<q.out?sxOf(CAPSULE.x)+10:gx(),fy:t<v.near?from.fy??playFy(from.y):t<q.out?300:base-118,script:v,
+      return{cam:v.cam,quiet:true,hidePlayer:h.form==='hero',actors,wall,zoom:v.zoom,fx:t<v.near?from.fx??480:lerp(sxOf(CAPSULE.x)+10,lerp(gx()-34,gx(),ease(span(t,q.fly,q.fly+1))),ease(span(t,q.out,q.beam))),fy:t<v.near?from.fy??playFy(from.y):t<q.out?300:lerp(300,base-118,ease(span(t,q.fly,q.end-1))),script:v,
         lights(glow,sx){const inside=t<q.inside?.6:.9*(1-span(t,q.out,q.beam));glow(sx(CAPSULE.x),CAPSULE.y+10,200,3,inside);if(v.white>0)glow(sx(CAPSULE.x),270,620,3,v.white);if(h.form==='hero')glow(sx(h.x),h.y+TOP-h.z-40,150*h.size+40,3,.6);
           if(h.act==='beam')glow(gx(),base-186+182*v.cutLine,220,1,.9);if(v.dawn>0){glow(gx(),base-60,420,4,.62*v.dawn);glow(gx(),430,330,1,.6*v.dawn);}},
         above(c){
-          if(h.act==='beam'){const x=sxOf(h.x),y=h.y+TOP-h.z,k=1.2*(h.y-80)/286,tx=gx(),ty=base-186+182*v.cutLine;c.save();c.globalCompositeOperation='lighter';c.lineCap='round';for(const o of [-2,3]){for(const [w,color]of [[11,'rgba(40,120,255,.4)'],[5,'#6fc4ff'],[2,'#f0fdff']]){c.lineWidth=w*(.85+.3*Math.abs(Math.sin(time*40+o)));c.strokeStyle=color;c.beginPath();c.moveTo(x+(15+o)*k,y-(67+o*.3)*k);c.lineTo(tx,ty);c.stroke();}}c.restore();renderer.halo(c,4,tx,ty,46+8*Math.sin(time*50),.95);}
+          if(h.act==='beam'){const x=sxOf(h.x),y=h.y+TOP-h.z,k=HERO*(h.y-80)/286,tx=gx(),ty=base-186+182*v.cutLine;c.save();c.globalCompositeOperation='lighter';c.lineCap='round';for(const o of [-2,3]){for(const [w,color]of [[11,'rgba(40,120,255,.4)'],[5,'#6fc4ff'],[2,'#f0fdff']]){c.lineWidth=w*(.85+.3*Math.abs(Math.sin(time*40+o)));c.strokeStyle=color;c.beginPath();c.moveTo(x+(15+o)*k,y-(67+o*.3)*k);c.lineTo(tx,ty);c.stroke();}}c.restore();renderer.halo(c,4,tx,ty,46+8*Math.sin(time*50),.95);}
           if(v.dawn>0)cone(c,gx(),base-3,94*v.leaves,gx(),500,300,'255,176,102',.34*v.dawn);
           if(v.white>0){c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(190,232,255,'+.85*v.white**2+')';c.fillRect(-400,-300,1800,1200);c.restore();}
         }};
@@ -106,6 +119,6 @@
     function applyEnding(s,t,from){const v=ending(t,from),h=v.hero,p=s.player;s.cam=v.cam;if(h.form==='fighter'){const k=1.28*Math.max(.79,(h.y-80)/286);Object.assign(p,{x:h.x,y:h.y,z:0,face:h.face,act:h.act,age:h.act==='win'?t:h.age,weapon:null,attack:h.act==='cross'?{name:'cross',t:Math.min(.2,(t-v.q.walk)*.6),hit:true}:null,stride:(h.travel/(72*k)+(t>v.q.open?(t-v.q.open)*1.4:0))%1,gaitWeight:h.act==='walk'?1:0,roll:null,grab:null,pickup:null});}return v;}
     return{applyIntro,introView,applyEnding,endingView};
   }
-  const api={PLAY,playFy,edge,INTRO,DROP,LAND,SPOT,CAPSULE,GATE,STAND,intro,ending,cues,create};
+  const api={RUNNERS,walker,HERO,CREW,PLAY,playFy,edge,INTRO,DROP,LAND,SPOT,CAPSULE,GATE,STAND,intro,ending,cues,create};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeQuimeraStage=api;
 })(typeof window!=='undefined'?window:globalThis);

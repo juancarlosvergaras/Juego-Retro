@@ -102,7 +102,7 @@
   if(sounds[id]){const [name,gain]=sounds[id];audio.play(name,{gain});}if(said[id])notify(said[id]);
   if(id==='equip'){const w=state.player.weapon;if(w)notify(Q.weapons[w.kind].label+' · '+w.uses+' usos · E la lanza');}
   if(id==='wave'){const lead=Q.waves[state.wave].cast[0].kind;rival=null;if(bosses[lead])presentation?.intro(...bosses[lead]);else notify(L.ambush?.(state)||(state.wave%3?'¡Emboscada! Vigila las persianas y las alcantarillas':'¡Emboscada! Que no te rodeen'),2.4);}
-  if(id==='clear'){notify('Zona despejada · Recoge el botiquín y avanza',2.8);save();}
+  if(id==='clear'){notify(state.food.some(f=>!f.used)?'Zona despejada · Recoge el botiquín y avanza':'Zona despejada · Avanza',2.8);save();}
   if(id==='checkpoint')save();
   if(id==='morph')notify('¡El suero está transformando a Varela!');
   if(id==='roar')presentation?.phase(...bosses.lizard);
@@ -164,7 +164,7 @@
  function context(){
   const f=state.player,phone=touching();if(noticeAge>0)return notice;
   if(f.grab)return phone?'Golpe: rodillazo · Patada: lanzar':'Clic: rodillazo · E o clic derecho: lanzar hacia el puntero';
-  if(f.hp<=f.maxHp*.3)return'Salud baja · Rompe los cajones verdes o termina la oleada';
+  if(f.hp<=f.maxHp*.3)return'Salud baja · Busca una caja de madera: dentro hay un botiquín';
   const drop=Q.nearestDrop(state);if(drop)return Q.weapons[drop.kind].label+' a tus pies · '+(phone?'Agarrar':'E')+' para recogerla';
   if(!f.z&&!f.attack&&Q.grabbable(state))return phone?'Agárralo ahora':'E · Agárralo y lánzalo contra los demás';
   if(f.fury>=Q.WHIRL&&state.enemies.filter(n=>n.hp>0).length>2)return phone?'Torbellino listo':'Furia lista · G o rueda: torbellino';
@@ -213,6 +213,6 @@
   // El remate acerca el plano hacia el golpe y vuelve sin salto al seguimiento normal.
   return{zoom:Stage.PLAY*(1+near),fx:at&&near?look+(at.x-state.cam-look)*Math.min(1,near*4):look,fy:lift,keys:touching()?{pick:'AGARRAR',grab:'AGARRAR',hold:'LANZAR'}:{pick:'E',grab:'E',hold:'E'}};
  }
- function paint(){view=framing();view.wall=(c,sx)=>{if(!ending())stash?.draw(c,sx(nook.x)-nook.x,TOP);};renderer.draw(state,view);bars();if(scene)window.ArcadePixelCinema?.finish(ctx,{overlay:true});else window.ArcadePixelCinema?.release?.();presentation?.draw(ctx,960,540);drawIndicators();}
+ function paint(){view=framing();const scenery=view.wall;view.wall=(c,sx)=>{scenery?.(c,sx);if(!ending())stash?.draw(c,sx(nook.x)-nook.x,TOP);};renderer.draw(state,view);bars();if(scene)window.ArcadePixelCinema?.finish(ctx,{overlay:true});else window.ArcadePixelCinema?.release?.();presentation?.draw(ctx,960,540);drawIndicators();}
  if(new URLSearchParams(location.search).has('debug'))window.__game=ArcadeMissionKit.debug({ctx,art,player:p,stats:e,profile,canvas,press,queue,keys,begin,endScene,get state(){return state;},set state(v){state=v;tuneUp();},get scene(){return scene;},set scene(v){scene=v;},get sceneTime(){return sceneTime;},set sceneTime(v){sceneTime=v;},get paused(){return paused;},get renderer(){return renderer;}},{step(dt){presentation?.tick(dt);update(dt);},dead:()=>paused,redraw(){paint();ui();showIndicators();}});
 })();

@@ -39,7 +39,8 @@ test('rodar esquiva los disparos',()=>{
 });
 test('nunca atacan más de dos a la vez en dificultad normal',()=>{
  const s=arena(['knife','batter','infected','knife'],60);s.enemies.forEach((n,i)=>{n.cool=0;n.x=420+(i%2?-1:1)*(50+i*12);});
- for(let i=0;i<600;i++){Q.update(s,{guard:true},dt);s.player.hp=100;assert.ok(s.enemies.filter(n=>n.wind>0||n.strike>0).length<=2);}
+ for(let i=0;i<600;i++){Q.update(s,{guard:true},dt);s.player.hp=100;assert.ok(s.enemies.filter(n=>n.wind>0||n.strike>0).length<=Q.heat(s.wave).attackers);}
+ assert.deepEqual([0,5,12].map(w=>Q.heat(w).attackers),[2,3,3]);assert.ok(Q.heat(0).crowd<Q.heat(5).crowd&&Q.heat(5).crowd<Q.heat(12).crowd);
 });
 test('los jefes cambian de fase a media vida con un aviso',()=>{
  for(const kind of ['blackWolf','gunner','lizard']){
@@ -87,7 +88,8 @@ test('lo roto sigue roto al reanudar y todos los muebles caben en su encuentro',
  // Ni montados entre sí ni sobre los bidones.
  const all=[...s.fixtures.map(f=>({x:f.x,y:f.lane,w:Q.fixtures[f.kind].width})),...s.barrels.map(b=>({x:b.x,y:b.y,w:44}))];
  all.forEach((a,i)=>all.slice(i+1).forEach(b=>assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)/2||Math.abs(a.y-b.y)>=34,JSON.stringify([a,b]))));
- for(const wave of Q.waves.keys())assert.ok(s.fixtures.filter(f=>f.wave===wave).length>=1,'encuentro '+wave);
+ // Pocos y ordenados: como mucho dos muebles, una caja y un bidón por encuentro, y nada amontonado.
+ for(const [wave,gate] of Q.waves.entries()){const inside=o=>Math.abs(o.x-gate.x)<=Math.min(330,gate.x);assert.ok(s.fixtures.filter(f=>f.wave===wave).length<=2,'encuentro '+wave);assert.ok(s.supplies.filter(b=>b.id===wave).length<=1);assert.ok(s.barrels.filter(b=>b.x>gate.x-200&&b.x<gate.x+200).length<=1);assert.ok([...s.fixtures,...s.barrels,...s.supplies].filter(inside).length<=5,'despejado '+wave);}
 });
 test('los rivales se burlan cuando Cap recibe y la burla los deja vendidos',()=>{
  const s=arena(['knife','batter'],36),[a,b]=s.enemies;b.x=560;a.wind=.02;a.move='jab';

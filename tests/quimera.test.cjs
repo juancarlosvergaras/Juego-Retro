@@ -47,34 +47,33 @@ test('a jet settles into its hover continuously across arrival and action change
  }
  assert.ok(landed&&retargeted);
 });
-test('cargo crates take one hit per swing on their lane and drop points that must be collected',()=>{
- const s=Q.create(),p=s.player,box=s.supplies[0];s.fixtures=[];p.x=box.x-48;p.y=box.y-50;
+test('una caja de madera recibe un golpe por gesto en su carril y suelta un solo botiquín',()=>{
+ const s=Q.create(),p=s.player,box=s.supplies[0];s.fixtures=[];s.wave=box.id;s.goSince=99;p.x=box.x-48;p.y=box.y+60;p.hp=60;
  advance(s,52,{attack:'uppercut'});assert.equal(box.hp,18);
  p.y=box.y;p.face=-1;advance(s,52,{attack:'uppercut'});assert.equal(box.hp,18);
  p.face=1;Q.update(s,{attack:'jab'},1/120);advance(s,45);assert.equal(box.hp,9);
- Q.update(s,{attack:'kick'},1/120);advance(s,65);assert.equal(box.hp,0);assert.equal(s.score,0);
- advance(s,30,{right:true});assert.equal(s.score,250);assert.equal(box.taken,true);
- advance(s,120,{attack:'jab'});assert.equal(s.score,250);
+ Q.update(s,{attack:'kick'},1/120);advance(s,65);assert.equal(box.hp,0);assert.equal(p.hp,60);
+ advance(s,30,{right:true});assert.equal(p.hp,88);assert.equal(box.taken,true);
+ advance(s,120,{attack:'jab'});assert.equal(p.hp,88);
 });
 test('the medical drop stays available at full health and heals only once up to the maximum',()=>{
- const s=Q.create(),p=s.player,box=s.supplies[1];p.x=box.x-23;p.y=box.y;
+ const s=Q.create(),p=s.player,box=s.supplies[1];s.wave=box.id;s.goSince=99;p.x=box.x-23;p.y=box.y;
  advance(s,55,{attack:'uppercut'});advance(s,20);
  assert.equal(box.hp,0);assert.equal(box.taken,false);
  p.hp=93;advance(s,1);assert.equal(p.hp,100);assert.equal(box.gained,7);assert.equal(box.taken,true);
  p.hp=50;advance(s,1);assert.equal(p.hp,50);
 });
-test('checkpoint restores broken, collected and intact supplies together with their score',()=>{
- const s=Q.create(),box=s.supplies[0];s.player.x=box.x-12;s.player.y=box.y;
- advance(s,72,{attack:'kick'});assert.equal(s.score,250);
- assert.equal(Q.create(Q.checkpoint(s)).supplies[0].taken,false);
- const kit=s.supplies[1];s.player.x=kit.x-12;s.player.y=kit.y;
+test('checkpoint restores broken, collected and intact supplies',()=>{
+ const s=Q.create(),box=s.supplies[0],kit=s.supplies[1];s.goSince=99;s.wave=box.id;s.fixtures=[];s.player.hp=50;s.player.x=box.x-12;s.player.y=box.y;
+ advance(s,72,{attack:'kick'});assert.equal(box.taken,true);assert.equal(Q.create(Q.checkpoint(s)).supplies[0].taken,false);
+ s.player.hp=100;s.wave=kit.id;s.player.x=kit.x-12;s.player.y=kit.y;
  advance(s,100,{attack:'uppercut'});assert.equal(kit.hp,0);assert.equal(kit.taken,false);
- s.wave=1;s.locked=true;s.enemies=[];s.pending=[];Q.update(s,{},1/120);
- const saved=Q.checkpoint(s);assert.equal(saved.checkpoint,2);
+ s.wave=7;s.locked=true;s.enemies=[];s.pending=[];Q.update(s,{},1/120);
+ const saved=Q.checkpoint(s);assert.equal(saved.checkpoint,8);
  const restored=Q.create(JSON.parse(JSON.stringify(saved)));
- assert.equal(restored.score,s.score);assert.equal(restored.supplies[0].taken,true);
+ assert.equal(restored.supplies[0].taken,true);
  assert.equal(restored.supplies[1].hp,0);assert.equal(restored.supplies[1].taken,false);
- assert.equal(restored.supplies[2].hp,Q.supplies.cargo.hp);
+ assert.equal(restored.supplies[2].hp,Q.supplies.medical.hp);
 });
 test('district triples the playable walk to Varela and restores both versions of each checkpoint',()=>{
  const start=Q.create().player.x;
@@ -90,10 +89,11 @@ test('all entrances move continuously from their source and waves wait for stagg
   const s=Q.create();s.wave=index;s.cam=Math.min(Q.maxCam,Math.max(0,wave.x-460));s.player.x=wave.x-79;
   Q.update(s,{},1/120);assert.ok(s.locked);assert.equal(s.enemies.length,0);assert.equal(s.pending.length,wave.cast.length);
   const arrivals=new Map();
-  // Como mucho hay cuatro rivales vivos: al llegar el cuarto, el primero deja su hueco al siguiente.
+  // Cada encuentro tiene su cupo de rivales vivos: al llenarse, el primero deja su hueco al siguiente.
+  const crowd=Q.heat(index).crowd;
   for(let frame=0;frame<1500;frame++){
-   Q.update(s,{},1/120);s.player.hp=100;assert.ok(s.enemies.filter(n=>n.hp>0).length<=Q.crowd);
-   if(s.pending.length&&s.enemies.length===Q.crowd&&s.enemies.every(n=>!n.entry))s.enemies.shift();
+   Q.update(s,{},1/120);s.player.hp=100;assert.ok(s.enemies.filter(n=>n.hp>0).length<=crowd);
+   if(s.pending.length&&s.enemies.length===crowd&&s.enemies.every(n=>!n.entry))s.enemies.shift();
    for(const n of s.enemies)if(n.entry&&!arrivals.has(n.id)){
     const e=n.entry;arrivals.set(n.id,frame);seen.add(e.route);assert.ok(e.t<.02);
     if(e.route==='right')assert.ok(e.fromX>s.cam+960);
@@ -123,28 +123,26 @@ test('both lieutenants telegraph different attacks and leave a punish window',()
   assert.deepEqual([...phases],['wind',kind==='blackWolf'?'dash':'volley','recover']);
  }
 });
-test('fighter can clear every wave using normal movement and attacks, including both boss phases',()=>{
- const s=Q.create(),events=new Set(),checkpoints=[];
- for(let i=0;i<120*360&&s.mode==='play';i++){
-  const p=s.player,d=n=>Math.abs(n.x-p.x)+2*Math.abs(n.y-p.y);
-  // Juega como una persona: cubre los avisos cercanos, gasta la furia y castiga.
-  const menace=s.enemies.some(o=>o.hp>0&&(o.wind>0&&o.wind<.3||o.dash>0||o.volley>0)&&Math.abs(o.x-p.x)<260&&Math.abs(o.y-p.y)<30)||s.shots.some(b=>Math.abs(b.x-p.x)<150&&Math.abs(b.y-p.y)<24);
-  const n=s.enemies.filter(n=>n.hp>0&&!n.entry&&!n.morph).sort((a,b)=>d(a)-d(b))[0],dx=n?n.x-p.x:999,dy=n?n.y-p.y:0;
-  const input={right:dx>23,left:dx< -23,up:dy< -5,down:dy>5,attack:n&&Math.abs(dx)<88&&Math.abs(dy)<22?(Math.abs(dx)<56?'uppercut':'kick'):null};
-  if(n&&Math.abs(dx)<23&&Math.sign(dx)!==p.face){input.right=dx>0;input.left=dx<0;}
-  if(n?.tech&&Q.techPhase(n)!=='recovery'){
-   const stepDown=n.tech.toY<367;input.down=stepDown;input.up=!stepDown;input.attack=null;
-  }
-  const bike=s.bikes.find(m=>!m.wreck&&Math.abs(m.y-p.y)<26);if(bike){input.up=bike.y>=366;input.down=!input.up;input.attack=null;}
-  const drop=s.crane&&s.crane.phase!=='rest'&&s.crane.phase!=='lift'&&Math.abs(s.crane.x-p.x)<118;if(drop&&s.crane.phase!=='track'){input.right=s.crane.x<=p.x;input.left=!input.right;input.attack=null;}
-  else if(menace&&!p.attack&&!n?.tech){input.guard=true;input.attack=null;input.left=input.right=false;}
-  if(s.enemies.filter(o=>o.hp>0&&Math.abs(o.x-p.x)<110&&Math.abs(o.y-p.y)<40).length>1)input.special=true;
-  const snack=s.food.find(f=>!f.used);if(snack&&p.hp<75&&!s.locked){input.right=snack.x>p.x+6;input.left=snack.x<p.x-6;input.down=snack.y>p.y+5;input.up=snack.y<p.y-5;}
-  for(const ev of Q.update(s,input,1/120)){events.add(ev);if(ev==='checkpoint')checkpoints.push(Q.checkpoint(s));}
- }
- assert.equal(s.player.kind,'fighter');assert.equal(s.mode,'won',JSON.stringify({wave:s.wave,hp:s.player.hp}));assert.equal(s.clears,18);
- for(const event of ['hurt','hit','morph','roar','checkpoint','clear'])assert.ok(events.has(event),event);
- assert.deepEqual(checkpoints.map(cp=>Q.create(cp).wave),[2,4,6,8,10,12,14,16]);
+test('fighter can clear every wave using normal movement and attacks, including both boss phases',{timeout:60000},()=>{
+ const {atento,normal,bruto,partida}=require('./apoyo-callejero.cjs'),r=partida(Q,atento),s=r.s;
+ assert.equal(s.player.kind,'fighter');assert.ok(r.gano,JSON.stringify({wave:s.wave,donde:r.donde}));assert.equal(s.clears,18);assert.ok(r.caidas<=1,'quien juega con cuidado llega: '+r.donde);
+ assert.ok(r.segundos>220,'dura '+r.segundos);
+ for(const event of ['hurt','hit','morph','roar','checkpoint','clear'])assert.ok(r.sucesos.has(event),event);
+ assert.deepEqual([...new Set(r.puestos.map(cp=>Q.create(cp).wave))],[2,4,6,8,10,12,14,16]);
+ // Quien falla la mitad de los avisos también termina, pero lo nota; golpear sin mirar ya no basta.
+ const n=partida(Q,normal);assert.ok(n.gano&&n.caidas<=5,'caídas '+n.donde);assert.ok(n.herida>250,'castigo '+n.herida);
+ const b=partida(Q,bruto,{vidas:3});assert.ok(b.caidas>=3&&b.donde[0]<10,'solo golpes '+b.donde);
+});
+test('los botiquines son pocos: cinco cajas y uno tras cada jefe de zona',()=>{
+ for(const [L,max] of [[Q,10],[require('../tren'),10]]){const s=L.create();assert.ok(s.supplies.every(b=>b.kind==='medical'));assert.ok(s.supplies.length<=5&&L.meals.length<=4);
+  assert.ok(s.supplies.length+L.meals.length+s.fixtures.filter(f=>L.fixtures[f.kind].food).length<=max);
+  for(const w of L.meals)assert.ok(w<L.waves.length-1);}
+ // Los encuentros corrientes no regalan vida.
+ const s=Q.create();s.locked=true;s.enemies=[];s.pending=[];Q.update(s,{},1/120);assert.equal(s.wave,1);assert.equal(s.food.length,0);
+ const w=Q.create();w.wave=5;w.locked=true;w.player.x=Q.waves[5].x;w.cam=w.arenaLeft=Q.waves[5].x-375;w.enemies=[];w.pending=[];Q.update(w,{},1/120);assert.equal(w.food.length,1);
+});
+test('en el suelo quedan dos armas como mucho',()=>{
+ const s=Q.create();s.drops=[1,2,3,4].map(n=>({kind:'bat',uses:n,x:200+n*40,y:360,readyAt:0}));advance(s,1);assert.deepEqual(s.drops.map(d=>d.uses),[3,4]);
 });
 test('street attacks have different windups, ranges and effects and cannot hit from another lane',()=>{
  const moves=['jab','cross','uppercut','kick','sweep','airkick'];

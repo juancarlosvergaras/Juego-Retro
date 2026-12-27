@@ -58,7 +58,7 @@ test('Varela abre una celda y quien sale no vuelve a levantarse',()=>{
  run(crowd.s,20);assert.equal(crowd.n.tech.kind,'flask','no llama a más si ya hay compañía');
 });
 test('cada objeto se explica hasta el primer uso',()=>{
- const s=Q.create();assert.deepEqual(s.known,{});const f=s.fixtures.find(f=>f.kind==='hydrant');Q.strike;s.player.x=f.x-50;s.player.y=312;s.player.face=1;
+ const s=Q.create();assert.deepEqual(s.known,{});const f=s.fixtures.find(f=>f.kind==='hydrant');s.wave=f.wave;s.player.x=f.x-50;s.player.y=312;s.player.face=1;
  Q.update(s,{attack:'kick'},dt);run(s,40);assert.equal(s.known.hydrant,true);
  const paint=fs.readFileSync('quimera-renderer.js','utf8');for(const kind of ['barrel','cask','fish','vending','hydrant','generator','tank','van'])assert.match(paint,new RegExp('const uses=\\{[^}]*'+kind+':'));
 });

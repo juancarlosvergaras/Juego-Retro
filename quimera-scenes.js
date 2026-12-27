@@ -1,9 +1,9 @@
 (function(root){
   'use strict';
   // Planos del especial 01 (conjunto 'quimera'), hechos con las hojas del propio nivel: la tubería
-  // que suena, el turno con el agua a las rodillas, Varela ante sus lotes y Vega sobre el muelle.
+  // que suena, Inés que la golpea con el agua a las rodillas, Varela ante sus lotes y Vega sobre el muelle.
   const Scenes=root.ArcadeStoryScenes;if(!Scenes)return;
-  const {clamp,ease,hash,shade,plate,cut,glow,vignette,flash,rain,heli,ringPx,bubble}=Scenes.tools,images=Scenes.images;
+  const {clamp,ease,hash,shade,plate,cut,glow,vignette,flash,rain,heli,bubble}=Scenes.tools,images=Scenes.images;
   // Celda de una hoja de luchador, con los pies en (x, floor) y `size` de alto.
   function person(c,key,row,frame,x,floor,size,face=1,alpha=1){const img=images[key];if(!img)return;const k=size/76;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(floor));c.scale(face*k,k);c.globalAlpha*=alpha;c.drawImage(img,Math.floor(frame)%12*120,row*98,120,98,-53,-91,120,98);c.restore();}
   function gait(c,key,phase,x,floor,size,face=1){const img=images[key];if(!img)return;const k=size/76;c.save();c.translate(Math.round(x),Math.round(floor));c.scale(face*k,k);c.drawImage(img,Math.floor(phase*32)%32*96,8*90,96,90,-47,-86,96,90);c.restore();}
@@ -17,40 +17,58 @@
     // Reflejos rotos: se estiran y se aprietan con la corriente.
     for(let i=0;i<70;i++){const d=hash(i+20)**1.4,y=level+12+Math.floor(d*(v.h-level)/6)*6,x=(hash(i)*v.w*1.1+t*(14+hash(i+3)*26)*(1+d))%(v.w+120)-60,w=(8+hash(i+9)*30)*(.6+d)*(.6+.4*Math.sin(t*2.3+i));c.globalAlpha=(.2+.4*Math.abs(Math.sin(t*1.7+i)))*(1-d*.5);c.fillStyle=i%6?'#5fb2c2':i%4?'#ffb08a':'#d8f6f4';c.fillRect(Math.round(x/2)*2,y+wave(x)*.5,Math.max(4,Math.round(w/2)*2),2);}
     for(let i=0;i<14;i++){const u=(t*(.3+hash(i)*.3)+hash(i+5))%1;bubble(c,hash(i+31)*v.w,v.h-u*(v.h-level-10),4+hash(i+8)*6,.5*(1-u));}c.globalAlpha=1;}
-  const load={qPort:'assets/worlds/quimera-puerto-dique.webp',qLab:'assets/worlds/distrito-quimera.png',qFront:'assets/sprites/quimera-frente.webp',qChamber:'assets/sprites/quimera-camara.webp',qObjects:'assets/sprites/quimera-objetos.webp',
-    qShift:'assets/sprites/trabajadores-descanso-huida-v3.png',qVarela:'assets/sprites/quimera-scientist.png',qLizard:'assets/sprites/quimera-lizard.png',qWolf:'assets/sprites/quimera-blackWolf.png',qGunner:'assets/sprites/quimera-gunner.png',qCap:'assets/sprites/quimera-fighter.png',qSteps:'assets/sprites/quimera-pasos-fighter.webp',qActions:'assets/sprites/quimera-acciones.webp'};
+  const load={qPort:'assets/worlds/quimera-puerto-dique.webp',qLab:'assets/worlds/distrito-quimera.png',qChamber:'assets/sprites/quimera-camara.webp',qFauna:'assets/sprites/quimera-fauna.webp',qHammer:'assets/sprites/ines-llave-8.webp',qObjects:'assets/sprites/quimera-objetos.webp',
+    qShift:'assets/sprites/trabajadores-descanso-huida-v3.png',qVarela:'assets/sprites/quimera-scientist.png',qWolf:'assets/sprites/quimera-blackWolf.png',qGunner:'assets/sprites/quimera-gunner.png',qCap:'assets/sprites/quimera-fighter.png',qSteps:'assets/sprites/quimera-pasos-fighter.webp',qActions:'assets/sprites/quimera-acciones.webp'};
   Scenes.register('quimera',load,[
-    // 1 · La lonja vacía; la tubería tiembla con cada tanda de tres golpes.
-    {id:'golpes',dur:6.4,draw(c,t,v){
-      facade(c,v,0,.02+t*.012,1.12);
-      const beat=(t+.5)%2.3,knock=[0,.28,.56].some(k=>beat>k&&beat<k+.11),jolt=knock?Math.round(Math.sin(t*90)*4):0;
-      cut(c,images.qFront,[686,0,420,170],v.w*.56,v.h*.80+jolt,v.w*.66);
-      if(images.qFront)for(const k of [0,.28,.56]){const u=(beat-k)/.7;if(u>0&&u<1){
-        // Cada golpe despega óxido y agua de la tubería, y el eco se abre en dos aros.
-        for(let i=0;i<16;i++){const a=-Math.PI*(.08+.84*hash(i+k*50)),r=u*(70+hash(i+7)*130);c.globalAlpha=1-u;c.fillStyle=i%3?'#ffcf8a':i%2?'#b8642e':'#cfeff2';const s=i%4?4:6;c.fillRect(Math.round(v.w*.44+Math.cos(a)*r),Math.round(v.h*.78+Math.sin(a)*r*.7+u*u*90),s,s);}c.globalAlpha=1;
-        for(let i=0;i<2;i++)ringPx(c,v.w*.44,v.h*.79,30+u*150+i*18,12+u*62+i*8,'#ffd9a0',(1-u)*.55,{size:u>.5?2:4,gap:1.6});}}
+    // 1 · La lonja vacía y, al final del muelle, una tubería que salta con cada golpe: tres y silencio.
+    {id:'golpes',dur:6.6,draw(c,t,v){
+      const cutAt=2.5;
+      if(t<cutAt){facade(c,v,0,.02+ease(t/cutAt)*.10,1.12);
+        // Solo queda una rata, que cruza el muelle mojado.
+        const x=v.w*(1.02-t*.34),y=v.h*.86,img=images.qFauna;if(img){c.fillStyle='rgba(6,8,16,.5)';c.beginPath();c.ellipse(x,y,24,4,0,0,7);c.fill();c.save();c.translate(Math.round(x),Math.round(y));c.scale(-2,2);c.drawImage(img,Math.floor(t*16)%4*44,0,44,26,-20,-21,44,26);c.restore();}
+        rain(c,v,t,.3);vignette(c,v,.9);return;}
+      const a=t-cutAt,view=facade(c,v,1,.86-a*.008,1.62),k=view.k,hit=[.5,.92,1.34,3,3.42,3.84].reduce((m,at)=>a>at?Math.max(m,1-(a-at)/.24):m,0),jolt=hit>0?Math.round(Math.sin(a*95)*5*hit):0;
+      // La pieza que tiembla es la tubería pintada en la pared, con sus tres volantes.
+      const box=[1556,440,178,150];if(jolt)c.drawImage(images.qPort,...box,Math.round(view.px(box[0])+jolt*.4),Math.round(view.py(box[1])+jolt),box[2]*k,box[3]*k);
+      for(const at of [.5,.92,1.34,3,3.42,3.84]){const u=(a-at)/.9;if(u<=0||u>=1)continue;
+        // El óxido se desprende de las juntas y cae.
+        for(let i=0;i<18;i++){const x=view.px(1566+(i%3)*62+hash(i+at*9)*22),y=view.py(486+hash(i*3+at)*62);c.globalAlpha=1-u;c.fillStyle=i%3?'#c8793c':'#7d3c28';const z=i%4?4:6;c.fillRect(Math.round(x+(hash(i+3)-.5)*70*u),Math.round(y+u*u*170),z,z);}c.globalAlpha=1;}
+      // Dos gaviotas dormidas en el murete echan a volar con el primer golpe.
+      const gull=images.qFauna;if(gull)for(const [i,gx]of [1512,1770].entries()){const u=Math.max(0,a-.55-i*.16),dir=i?1:-1,x=view.px(gx)+dir*u*u*150,y=view.py(583)-u*150-u*u*60,f=u>0?1+[0,1,2,1][Math.floor(u*11)%4]:0;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));c.scale(dir*2.2,2.2);c.drawImage(gull,f*44,52,44,34,-21,-24,44,34);c.restore();}
       rain(c,v,t,.3);vignette(c,v,.9);}},
-    // 2 · Inés golpea la compuerta; el agua sube y la luz de emergencia respira.
-    {id:'agua',dur:7,draw(c,t,v){
-      plate(c,images.qLab,v,{u:.98,vy:.7,zoom:1.08+t*.008});shade(c,v,'rgba(6,14,34,.42)');
+    // 2 · Quien golpea es Inés, con una llave inglesa y el turno detrás. Después, la compuerta cerrada y el agua subiendo.
+    {id:'agua',dur:8.4,draw(c,t,v){
+      const cutAt=3.9;
+      const crew=(row,cells,x,y,size,phase,face=1)=>{const img=images.qShift;if(!img)return;c.imageSmoothingEnabled=false;const w=img.width/4,h=img.height/4,k=size/h,n=cells[Math.floor((t*.9+phase)%cells.length)],breath=1+.012*Math.sin(t*3.1+phase*4);c.save();c.translate(Math.round(x+Math.sin(t*1.3+phase*3)*2),Math.round(y));c.scale(face,breath);c.drawImage(img,n%4*w+1,(row+Math.floor(n/4))*h+1,w-2,h-2,-w*k/2,-h*k*.96,w*k,h*k);c.restore();};
+      const red=.5+.5*Math.sin(t*3.6);
+      if(t<cutAt){
+        const view=plate(c,images.qLab,v,{u:.60,vy:.72,zoom:1.42}),floor=v.h*.87,pipe=view?view.px(1520):v.w*.7;shade(c,v,'rgba(6,14,34,.34)');
+        const hits=[.62,1.14,1.66,3.1],next=hits.find(h=>t<h+.16)??9,left=next-t;
+        // Sube el brazo, baja en seco y rebota: el golpe cae justo en `hits`.
+        const frame=left>1?0:left>.36?Math.min(3,Math.floor((1-left)/.2)):left>.12?3:left>.07?4:left>.02?5:left>-.09?6:left>-.16?7:0;
+        const last=hits.filter(h=>t>=h).pop(),since=last==null?9:t-last,jolt=since<.22?Math.round(Math.sin(since*95)*4*(1-since/.22)):0;
+        if(jolt&&view)c.drawImage(images.qLab,1504,0,72,540,Math.round(view.px(1504)+jolt),view.py(0),72*view.k,540*view.k);
+        crew(1,[4,5,4,0],v.w*.16,floor-4,214,0);crew(1,[3,0,3,2],v.w*.31,floor+6,220,1.6);
+        const img=images.qHammer,k=236/231,x=pipe-236*k;if(img){shade2(c,x+92*k,floor+8,70);c.drawImage(img,frame*280,0,280,300,Math.round(x),Math.round(floor+8-292*k),280*k,300*k);}
+        if(since<.4)for(let i=0;i<20;i++){const u=since/.4,a=-Math.PI*(.35+.8*hash(i+last*7)),r=u*(40+hash(i+7)*110);c.globalAlpha=1-u;c.fillStyle=i%3?'#ffcf8a':'#fff3d0';const z=i%4?4:6;c.fillRect(Math.round(pipe-6+Math.cos(a)*r),Math.round(floor-118*k+Math.sin(a)*r+u*u*70),z,z);}c.globalAlpha=1;
+        water(c,v,t,floor-10-t*2);glow(c,v.w*.66,v.h*.08,v.w*.5,'255,58,38',.26*red);vignette(c,v,1);return;}
+      const a=t-cutAt;plate(c,images.qLab,v,{u:.98,vy:.7,zoom:1.08+a*.008});shade(c,v,'rgba(6,14,34,.42)');
       const floor=v.h*.88,gate=v.w*.84,k=v.h*.62/190;
-      // Las dos hojas de la compuerta, cerradas, con el golpe de Inés en la chapa.
-      const jolt=Math.sin(t*5.4)>.96?Math.round(Math.sin(t*80)*2):0;if(images.qChamber)for(const x of [422,844])c.drawImage(images.qChamber,x+114,122,192,190,Math.round(gate-96*k)+jolt,Math.round(floor+6-190*k),Math.round(192*k),Math.round(190*k));
-      // El turno, con el agua a las rodillas: uno pide auxilio con los brazos y otro señala la compuerta.
-      const crew=(row,cells,x,y,size,phase)=>{const img=images.qShift;if(!img)return;c.imageSmoothingEnabled=false;const w=img.width/4,h=img.height/4,k=size/h,n=cells[Math.floor((t*.9+phase)%cells.length)],breath=1+.012*Math.sin(t*3.1+phase*4);c.save();c.translate(Math.round(x+Math.sin(t*1.3+phase*3)*3),Math.round(y));c.scale(1,breath);c.drawImage(img,n%4*w+1,(row+Math.floor(n/4))*h+1,w-2,h-2,-w*k/2,-h*k*.96,w*k,h*k);c.restore();};
+      // Las dos hojas de la compuerta, cerradas: Inés las empuja y no ceden.
+      const push=Math.max(0,Math.sin(a*4.2)),jolt=push>.94?Math.round(Math.sin(t*80)*2):0;if(images.qChamber)for(const x of [422,844])c.drawImage(images.qChamber,x+114,122,192,190,Math.round(gate-96*k)+jolt,Math.round(floor+6-190*k),Math.round(192*k),Math.round(190*k));
       crew(1,[4,5,4,0],v.w*.17,floor,196,0);crew(1,[3,0,3,2],v.w*.32,floor+8,202,1.6);
-      const hit=Math.max(0,Math.sin(t*5.4));root.ArcadeStorySprites?.draw(c,'ines',t*.35,gate-96*k-26+hit*7,floor+6,186);
-      water(c,v,t,floor-34-t*3);const red=.5+.5*Math.sin(t*3.6);glow(c,v.w*.66,v.h*.08,v.w*.5,'255,58,38',.34*red);
+      root.ArcadeStorySprites?.draw(c,'ines',1/11+.01,gate-96*k-34+push*10,floor+6,186);
+      water(c,v,t,floor-34-a*13);glow(c,v.w*.66,v.h*.08,v.w*.5,'255,58,38',.34*red);
       vignette(c,v,1);}},
     // 3 · Varela levanta el frasco; detrás, los tanques y las cajas de los lotes.
     {id:'lotes',dur:7,draw(c,t,v){
       plate(c,images.qLab,v,{u:.96-t*.006,vy:.62,zoom:1.12});const floor=v.h*.87;
       cut(c,images.qObjects,[0,170,260,166],v.w*.17,floor-v.h*.12,v.w*.33);
-      shade2(c,v.w*.54,floor,64);person(c,'qVarela',2,3+Math.sin(t*2)*1.2+1.2,v.w*.54,floor,236,1);
-      const lift=ease(clamp((t-1.4)/1.6)),x=v.w*.54+58,y=floor-128-lift*66;glow(c,x,y,60+16*Math.sin(t*4),'150,255,96',.8);
-      const loom=ease(clamp((t-3)/2.4));if(loom>0){c.save();c.globalAlpha=.42*loom;person(c,'qLizard',2,3,v.w*.80,floor-10,340+40*loom,-1);c.restore();glow(c,v.w*.78,floor-190,150,'110,255,140',.25*loom);}
-      for(let i=0;i<18;i++){const u=(t*.24+hash(i))%1;glow(c,v.w*(.62+hash(i+5)*.36),floor-40-u*260,5+hash(i)*5,'150,255,150',.5*(1-u));}
-      flash(c,v,clamp(1-Math.abs(t-3)*7)*.35,'190,255,170');vignette(c,v,1);}},
+      // Mira el frasco al trasluz; el suero respira en su mano y en los tanques.
+      const x=v.w*.54,f=[0,1,2,1][Math.floor(t*2.4)%4];shade2(c,x,floor,64);person(c,'qVarela',0,f,x,floor,248,1);
+      glow(c,x+40,floor-150,34+8*Math.sin(t*4),'150,255,96',.55);
+      for(let i=0;i<3;i++)glow(c,v.w*(.70+i*.13),floor-210,120+14*Math.sin(t*1.7+i*2),'110,255,140',.16+.08*Math.sin(t*1.7+i*2));
+      vignette(c,v,1);}},
     // 4 · El Lobo y el artillero esperan en el dique; Vega baja y Cap se ajusta las vendas.
     {id:'bajada',dur:7.4,draw(c,t,v){
       const cutAt=3.2;

@@ -14,7 +14,7 @@
   const paths=()=>theme.paths?theme.paths():({...Q.characterSprites(),loteFall:'assets/sprites/quimera-lote-caida.webp',city:'assets/worlds/distrito-quimera.png',waterfront:'assets/worlds/quimera-vista-del-muelle.webp',facades:'assets/worlds/quimera-fachadas.webp',
     tug:'assets/sprites/quimera-remolcador.webp',access:'assets/sprites/quimera-accesos.webp',pillars:'assets/sprites/quimera-pilares.webp',hull:'assets/sprites/quimera-casco.webp',front:'assets/sprites/quimera-frente.webp',objects:'assets/sprites/quimera-objetos.webp',chamber:'assets/sprites/quimera-camara.webp',fixtures:'assets/sprites/quimera-mobiliario.webp',fauna:'assets/sprites/quimera-fauna.webp',
     supplies:'assets/sprites/quimera-suministros.png',actions:'assets/sprites/quimera-acciones.webp',armed:'assets/sprites/quimera-armados-claves.webp',loot:'assets/sprites/quimera-armas-suelo.webp',
-    blast:'assets/sprites/explosion-cenit-8.webp',smoke:'assets/sprites/humo-cenit-8.webp',steam:'assets/sprites/vapor-torre-8.webp',bike:'assets/sprites/motos-carretera-v3.webp',heli:'assets/sprites/helicoptero-piezas-v1.webp',workers:'assets/sprites/trabajadores-carrera-v4.png'});
+    blast:'assets/sprites/explosion-cenit-8.webp',smoke:'assets/sprites/humo-cenit-8.webp',steam:'assets/sprites/vapor-torre-8.webp',bike:'assets/sprites/motos-carretera-v3.webp',heli:'assets/sprites/helicoptero-piezas-v1.webp',workers:'assets/sprites/trabajadores-carrera-v4.png',crew:'assets/sprites/trabajadores-descanso-huida-v3.png'});
   // Tramos del distrito, de izquierda a derecha, en unidades del mundo.
   const sections=[{id:'lonja',left:0,width:2520},{id:'varadero',left:2474,width:1640},{id:'dique',left:4068,width:2520},{id:'laboratorio',left:6542,width:1388}];
   const LAB_SCALE=.639,STRIP=2520/2172,INDOORS=7440;
@@ -244,8 +244,8 @@
     function smoke(x,y,k,u,alpha=1){const f=Math.min(7,Math.floor(u*8));c.save();c.globalAlpha=alpha*(1-u*.4);c.drawImage(art.smoke,f*96,0,96,96,Math.round(x-48*k),Math.round(y-48*k),96*k,96*k);c.restore();}
     // ── Objetos de la calle ──
     function supply(box){
-      const spec=Q.supplies[box.kind],px=box.kind==='medical'?96:0,x=Math.round(sx(box.x)),y=box.y+TOP,k=Q.floorScale(box.y),w=spec.width*k,h=spec.height*k,age=s.age-box.brokenAt;
-      if(box.taken){const t=s.age-box.takenAt;if(t<.85)text('+'+box.gained+(px?' VIDA':' PTS'),x,y-28-t*23,15,px?'#a9f5b3':'#ffe08b','center');return;}
+      const spec=Q.supplies[box.kind],px=0,x=Math.round(sx(box.x)),y=box.y+TOP,k=Q.floorScale(box.y),w=spec.width*k,h=spec.height*k,age=s.age-box.brokenAt;
+      if(box.taken){const t=s.age-box.takenAt;if(t<.85)text('+'+box.gained+' VIDA',x,y-28-t*23,15,'#a9f5b3','center');return;}
       c.fillStyle='#05060e90';c.beginPath();c.ellipse(x,y+1,box.hp?w*.49:14,box.hp?6:3,0,0,7);c.fill();
       if(box.hp>0){
         const dt=s.age-box.hitAt,shake=dt<.18?Math.round(Math.sin(dt*95)*3*(1-dt/.18)):0;
@@ -256,7 +256,7 @@
       }
       if(age<.42){c.save();c.globalAlpha=Math.min(1,(.42-age)*7);
         for(let i=0;i<6;i++){const col=i%3,row=Math.floor(i/3);c.save();c.translate(x+(col-1)*w/3+(col-1)*age*94,y-h+(row+.5)*h/2+age*(210*age-95+row*19));c.rotate((i%2?1:-1)*age*(3+col));c.drawImage(art.supplies,px+col*32,row*40,32,40,-w/6,-h/4,w/3,h/2);c.restore();}c.restore();}
-      const hop=age<.35?Math.sin(Math.PI*age/.35)*22:2+Math.sin(s.age*4+box.id)*2;c.drawImage(art.supplies,px,80,96,80,x-16,y-24-hop,32,25);
+      const hop=age<.35?Math.sin(Math.PI*age/.35)*22:2+Math.sin(s.age*4+box.id)*2;medkit(x,y-hop);
     }
     function barrel(b){
       const x=sx(b.x),y=b.y+TOP,k=Q.floorScale(b.y)*.92,hot=b.hp<=0&&!b.burst,dt=s.age-b.hitAt,shake=hot?Math.sin(time*80)*2.4:dt<.2?Math.sin(dt*90)*3*(1-dt/.2):0,[a,r,w,h]=objectRect[b.burst?'burst':hot||b.hitAt>0?'dented':'barrel'];
@@ -266,7 +266,9 @@
       if(hot){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.6+.4*Math.sin(time*50);c.drawImage(halos[4],x-52,y-92,104,104);c.restore();}
       if(b.burst){for(let i=0;i<2;i++){const u=(s.age*.6+i/2+b.id*.3)%1;smoke(x+Math.sin(u*6+i)*4,y-44-u*52,.22+u*.32,u,.7);}}
     }
-    function food(f){const x=Math.round(sx(f.x)),y=f.y+TOP,t=s.age-f.at,drop=t<.5?(1-t/.5)**2*70:Math.sin(s.age*4)*2;c.fillStyle='#05060e90';c.beginPath();c.ellipse(x,y+1,17,4,0,0,7);c.fill();c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.34+.1*Math.sin(s.age*5);c.drawImage(halos[2],x-34,y-46-drop,68,60);c.restore();c.drawImage(art.supplies,96,80,96,80,x-24,y-38-drop,48,40);}
+    // El mismo botiquín rojo de todas las misiones, a la escala de la calle.
+    function medkit(x,y){const icon=root.ArcadePickupRenderer?.icon('health');if(!icon)return;c.save();c.imageSmoothingEnabled=false;c.drawImage(icon,x-38,y-63,76,76);c.restore();}
+    function food(f){const x=Math.round(sx(f.x)),y=f.y+TOP,t=s.age-f.at,drop=t<.5?(1-t/.5)**2*70:Math.sin(s.age*4)*2;medkit(x,y-Math.max(0,drop));}
     function drop(d){
       const spec=Q.weapons[d.kind],p=s.player,action=p.pickup,grip=action?.item===d?clamp((action.t-.16)/.10):0;
       if(action?.item===d&&action.gripped)return;

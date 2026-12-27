@@ -45,7 +45,7 @@
     bench:{label:'Banco',like:'stack',hp:26,width:108,height:50,score:110},
     kiosk:{label:'Quiosco de prensa',like:'van',hp:140,width:190,height:150,score:1500,food:true},
     panel:{label:'Cuadro eléctrico',like:'generator',hp:42,width:76,height:112,score:250},
-    table:{label:'Mesa servida',like:'fish',hp:20,width:92,height:62,score:100,food:true},
+    table:{label:'Mesa servida',like:'fish',hp:20,width:92,height:62,score:100},
     cage:{label:'Jaula de correo',like:'stack',hp:40,width:88,height:106,score:180},
     rack:{label:'Estantería de taller',like:'stack',hp:46,width:116,height:124,score:240},
     boiler:{label:'Caldera de pruebas',like:'tank',hp:44,width:84,height:128,score:260}
@@ -64,6 +64,8 @@
     [18,'rack',-260],[18,'boiler',140],[19,'rack',-380],[19,'boiler',-60],[19,'rack',210]
   ];
   const barrelSpots=[[2330,322],[2640,420],[5660,420],[6080,322],[9290,420],[9690,322],[10080,420],[10440,322],[10760,424],[11290,322]];
+  // Cuatro cajas con botiquín en todo el trayecto y uno más tras cada jefe y antes del maquinista.
+  const supplySpots=[[4,-186],[9,-120],[13,-20],[17,-60]],meals=[5,11,16,18];
   const ventSpots=[[2240,398,1.2],[2590,338,3.1],[8420,372,0],[8840,398,2.4],[9330,338,2.2],[9620,398,.8],[10120,372,3.3],[10500,398,1.1]];
   const riders={
     // Tractor de equipajes: se puede reventar de una patada voladora.
@@ -284,7 +286,7 @@
     if(a.t>=m.wind+m.active+m.recover){n.tech=null;n.cool=n.phase===2?.22:.42;k.activity(n,'idle');}
   }
 
-  const level={zones,waves,foes,fixtures,fixtureSpots,barrelSpots,ventSpots,riders,techniques,final:'engineer',
+  const level={zones,waves,foes,fixtures,fixtureSpots,barrelSpots,ventSpots,riders,techniques,final:'engineer',supplySpots,meals,
     stepSpan:{inspector:32,porter:28,engineer:34},bodyScale:{inspector:1.44,porter:1.78,engineer:1.62},
     start(s){Object.assign(s,{ride:rideFor(s.wave),jolt:{phase:'calm',t:0,wait:3.4,dir:1,count:0},props:[],slicks:[]});},
     step(s,input,dt,k){travel(s,dt,k);jolts(s,dt,k);props(s,dt,k);},

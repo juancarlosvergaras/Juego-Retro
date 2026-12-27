@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261227T160535Z
+
+La nave de la misión 10 vuelve a mirar al frente, se apunta mejor con teclado y los enemigos ya no se ponen encima de la nave en la vista 3D. Pasaron las 1.485 pruebas y se verificaron los 742 archivos públicos. [Cambios y verificación](releases/20261227T160535Z.md).
+
 ## Publicado en Mac mini · 20261227T155540Z
 
 Corrige un bloqueo de la misión 8: la emboscada podía quedarse cerrada con enemigos fuera de la vista. La valla policial cruza la calle en diagonal. Pasaron las 1.479 pruebas y se verificaron los 742 archivos públicos. [Cambios y verificación](releases/20261227T155540Z.md).

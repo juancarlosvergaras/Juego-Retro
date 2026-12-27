@@ -16,7 +16,7 @@
  function change(e,p,target){
   const list=forms(p,e.won),from=p.form||'soldier';target=target||list[(list.indexOf(from)+1)%list.length];
   if(e.dead||p.transform>0||p.formCooldown>0||p.burrow||p.rope||p.ladder||target===from||!list.includes(target))return false;
-  e.robotWait=null;p.wolfSprintJump=false;p.ramCooldown=0;p.ramBuffer=0;p.idleTime=0;p.idleGesture=false;p.transformFrom=from;setBody(p,target);p.transform=1.2;p.formCooldown=5;
+  e.robotWait=null;p.wolfSprintJump=false;p.ramCooldown=0;p.ramBuffer=0;p.idleTime=0;p.idleGesture=false;p.transformFrom=from;setBody(p,target);p.transform=1.2;p.formCooldown=2;
   if(target==='robot'&&e.inventory?.selected<3)e.inventory.selected=e.inventory.owned.find(n=>n>=3)||e.inventory.selected;
   p.fighterImpact=null;p.fighterPose=0;p.fighterFreeze=0;p.heroFlight=false;p.jetpack=false;p.claw=0;p.kick=0;p.slide=0;p.ram=null;p.wolfAttack=null;p.wolfQueued=null;p.vx=0;e.weaponAction=null;e.cooldown=0;
   return true;

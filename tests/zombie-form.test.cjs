@@ -11,10 +11,10 @@ test('zombie ignores high falls in both missions while soldier still takes landi
   assert.equal(e.hp,form==='soldier'?hp-4:hp);assert.equal(p.fallDamage,0);assert.equal(p.shield,3);if(form!=='soldier')assert.ok(!p.hurt);
  }
 });
-test('three forms cycle with five-second cooldown and preserve health and inventory',()=>{
+test('three forms cycle with two-second cooldown and preserve health and inventory',()=>{
  const {p,e}=setup();p.form='soldier';e.hp=3.5;const inventory=e.inventory;
- assert.ok(Z.change(e,p));assert.equal(p.form,'wolf');assert.equal(p.formCooldown,5);p.transform=0;
- assert.equal(Z.change(e,p),false);Z.tick(p,4.9);assert.equal(Z.change(e,p),false);Z.tick(p,.11);assert.ok(Z.change(e,p));assert.equal(p.form,'zombie');
+ assert.ok(Z.change(e,p));assert.equal(p.form,'wolf');assert.equal(p.formCooldown,2);p.transform=0;
+ assert.equal(Z.change(e,p),false);Z.tick(p,1.9);assert.equal(Z.change(e,p),false);Z.tick(p,.11);assert.ok(Z.change(e,p));assert.equal(p.form,'zombie');
  assert.equal(e.hp,3.5);assert.equal(e.inventory,inventory);p.transform=0;Z.tick(p,5);assert.ok(Z.change(e,p,'soldier'));assert.equal(e.hp,3.5);
  const locked=setup();locked.p.zombieUnlocked=false;assert.equal(Z.change(locked.e,locked.p,'zombie'),false);
 });

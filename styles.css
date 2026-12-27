@@ -237,3 +237,12 @@ canvas.aiming{cursor:none}
 .evaluation-chip[data-estado=bien]{background:#f7b64c;border-color:#ffe1a6;color:#1c1405}.evaluation-chip[data-estado=mal]{background:#4b2a28;border-color:#ff8a73}
 .evaluation-flag{position:fixed;left:12px;top:12px;z-index:2147483000;pointer-events:none}.evaluation-flag[hidden]{display:none}
 .mobile-play .evaluation-chip{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+
+/* Teclas por estrenar (key-hints.js) y barra de armas que se ordena arrastrando (weapon-order.js). */
+#key-hints[hidden]{display:none}#key-hints{position:absolute;right:14px;top:96px;z-index:6;display:grid;gap:5px;pointer-events:none;justify-items:end}
+#key-hints p{margin:0;display:flex;align-items:center;gap:8px;padding:4px 9px 4px 5px;background:#0c1929d9;border:1px solid #3c5566;border-radius:5px;color:#dfe8ec;font-size:12px;line-height:1.2}
+#key-hints kbd{min-width:22px;text-align:center;padding:3px 6px;border-radius:4px;background:#ffc45e;color:#1a1408;font-weight:700;font-size:11px}
+.game-card:has(.power-card) #key-hints{top:176px}.game-card:has(#radio:not([hidden])) #key-hints{top:112px}.game-card:has(.power-card):has(#radio:not([hidden])) #key-hints{top:244px}
+#weapon-slots [data-slot]{touch-action:none;cursor:grab}#weapon-slots.sorting [data-slot]{cursor:grabbing}#weapon-slots.sorting [data-slot]:not([style*=translate]):hover{outline:2px dashed #ffc45e}
+@media(max-width:600px){#key-hints{display:none}}
+.loading-card [data-loading-menu]{margin-top:10px;width:100%}

@@ -22,7 +22,8 @@ test('completed lessons stay learned across retries and reloads, with an explici
 test('special actions are introduced only in context; future missions receive no mission-one tips',()=>{
  const t=T.create(store()),c=context();for(const id of ['move','fire','jump'])t.state.seen.add(id);
  t.update(c,1);assert.equal(t.state.active,null);
- c.floor=4;c.hookAvailable=true;t.update(c,.1);assert.equal(t.state.active.id,'grip');t.dismiss();
+ c.floor=1;t.update(c,.1);assert.equal(t.state.active.id,'jetpack','se anuncia desde el primer piso');t.dismiss();
+ c.floor=4;c.hookAvailable=true;t.update(c,3);assert.equal(t.state.active.id,'grip');t.dismiss();
  c.hookAvailable=false;c.p.jetpack=true;t.update(c,3);assert.equal(t.state.active.id,'jet');t.dismiss();
  c.p.jetpack=false;c.e.won=true;t.update(c,3);assert.equal(t.state.active.id,'form');
  t.reset();c.mission=2;t.update(c,20);assert.equal(t.state.active,null);assert.equal(t.state.seen.size,0);

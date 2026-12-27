@@ -25,7 +25,12 @@
       const deck=platforms.filter(s=>s.kind==='deck'&&s.floor===floor).sort((a,b)=>a.x-b.x)[0];
       spawns.push({x:Math.round(deck.x+deck.w*.4),y:deck.y,floor,facing:1});
     }
-    return spawns.map((spawn,i)=>createSoldier({...spawn,grenadier:[1,4,7].includes(i)},i));
+    // De la mitad para arriba la milicia es más dura, y tres de ellos guardan los pisos altos.
+    for(const floor of [7,13,19]){
+      const deck=platforms.filter(s=>s.kind==='deck'&&s.floor===floor).sort((a,b)=>b.w-a.w)[0];
+      spawns.push({x:Math.round(deck.x+deck.w*.72),y:deck.y,floor});
+    }
+    return spawns.map((spawn,i)=>{const n=createSoldier({...spawn,grenadier:[1,4,7,10].includes(i)},i);n.hp=n.maxHp=spawn.floor>9?5:spawn.floor>4?4:3;return n;});
   }
   function createSoldier(spawn,id){return Object.assign(P.createPlayer(),{facing:-1,kind:'rifle'},spawn,{id,memory:0,lastKnown:null,hp:3,maxHp:3,shot:1.4+id*.2,jumpWait:0,flash:0,hit:0,death:0,alert:false,attackAge:null,strikePending:false,burst:0,runCycle:0});}
   function contact(n,p,platforms,segmentHit){if(p.cloak>0)return false;
@@ -87,7 +92,7 @@
       if(next){
         const deliberate=!!(p.wolfQueued||pressed),stage=deliberate&&p.wolfChain?p.wolfChain.stage+1:1;
         const duration=next==='kick'?[.44,.48,.54][stage-1]:[.32,.36,.46][stage-1];
-        a=p.wolfAttack={kind:next,stage,age:0,duration,hit:false,facing:p.facing,range:next==='kick'?85+(stage-1)*5:65+(stage-1)*8,damage:(next==='kick'?3:2)+stage-1};
+        a=p.wolfAttack={kind:next,stage,age:0,duration,hit:false,facing:p.facing,range:next==='kick'?85+(stage-1)*5:65+(stage-1)*8,damage:(next==='kick'?4:3)+stage-1};
         p.wolfQueued=null;p.wolfChain=null;p.slide=0;e.cooldown=duration;
         p.kickAir=next==='kick'&&!p.grounded;p.kickFacing=p.facing;p.kickDuration=duration;
         if(p.kickAir){p.vx=p.facing*330;p.vy=Math.min(p.vy,40);}

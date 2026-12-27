@@ -22,7 +22,7 @@
   e=ArcadeMissionCombat.create(ArcadeCampaign.inventory(carry.inventory));p=ArcadePhysics.createPlayer();powers=ArcadePowers.create();ArcadeProgression.apply(profile,p,e,true);
   Object.assign(p,{form:carry.form||'soldier',facing:1,grounded:true,jumps:0,jetpack:false});ArcadeZombieForm.restoreBody(p,saved.form||p.form,true);
   if(resumed&&!fallen&&Number.isFinite(saved.fuel))p.fuel=Math.min(p.fuelMax,Math.max(0,saved.fuel));
-  p.formCooldown=Math.min(5,Math.max(0,Number(carry.formCooldown)||0));for(const [id,v]of Object.entries(carry.cooldowns||{}))if(Number.isFinite(v)&&v>0)powers.cooldowns[id]=v;
+  p.formCooldown=Math.min(2,Math.max(0,Number(carry.formCooldown)||0));for(const [id,v]of Object.entries(carry.cooldowns||{}))if(Number.isFinite(v)&&v>0)powers.cooldowns[id]=v;
  }
  p.gadget=s.rig?'Granada':null;e.dead=false;ArcadeDifficulty.applyPlayerDamage(e,difficulty.id);ArcadeDeveloperMode.prepare(profile,p,e,powers);
  let score={total:carry.score||0},paused=true,started=false,loaded=false,loading=null,renderer,last=0,acc=0,age=0,noticeAge=0,notice='',mainMenu=null,leaving=false,queuedAim=null,pointer=null;
@@ -40,7 +40,7 @@
   const at=r.p;Object.assign(p,{x:at.x,y:at.y,ground:at.ground,grounded:true,fallPeak:at.y,vx:0,vy:0,facing:1,jumps:0,rope:null,ladder:null,burrow:null,jetpack:false,heroFlight:false,crouching:false,slide:0,kick:0,claw:0,hurt:0,transform:0,ram:null,wolfAttack:null,jumpTurn:null,cockpit:null,gadget:'Granada'});
   r.p=p;Rig.reinforce(e.inventory,retry);Object.defineProperty(r,'gear',{value:{e,powers,profile},configurable:true});e.bullets=[];
  }
- function switchForm(target){if(locked()||!s.rig)return;p.previousForm=p.form;if(ArcadeZombieForm.change(e,p,target)){notify(ArcadeZombieForm.label(p.form)+' · T en 5 s');save();}else if(p.formCooldown>0)notify('Transformación en '+Math.ceil(p.formCooldown)+' s');}
+ function switchForm(target){if(locked()||!s.rig)return;p.previousForm=p.form;if(ArcadeZombieForm.change(e,p,target)){notify(ArcadeZombieForm.label(p.form)+' · T en 2 s');save();}else if(p.formCooldown>0)notify('Transformación en '+Math.ceil(p.formCooldown)+' s');}
  const wheel=ArcadeCharacterWheel.create($('characters-two'),switchForm);
  function chooseWeapon(slot){if(locked()||!s.rig)return;if(ArcadeArsenal.selectWeapon(e.inventory,slot,p.form))save();}
  function cyclePower(){if(locked()||!s.rig)return;const list=[...profile.owned,...(p.shield>0?['shield']:[])];profile.equipped=list[(list.indexOf(profile.equipped)+1)%list.length]||null;save();}

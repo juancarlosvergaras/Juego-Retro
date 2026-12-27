@@ -7,12 +7,12 @@ function setup(mission,dir=1){const p=Object.assign(P.createPlayer(),{x:300,y:62
 test('both missions chain three claws, kicks and mixed attacks with one timed hit per stage',()=>{
  for(const mission of [1,2])for(const dir of [-1,1])for(const pattern of [['fire','fire','fire'],['fire','fire','kick'],['kick','fire','kick'],['kick','kick','kick']]){
   const f=setup(mission,dir);let damage=0;
-  pattern.forEach((key,i)=>{f.tick({[key]:true});assert.equal(f.p.wolfAttack.stage,i+1);assert.equal(f.p.wolfAttack.kind,key==='kick'?'kick':'claw');const hp=f.n.hp;f.tick({},.07);assert.equal(f.n.hp,hp,'windup does not damage');f.tick({},.5);damage+=(key==='kick'?3:2)+i;assert.equal(f.n.hp,40-damage);});
+  pattern.forEach((key,i)=>{f.tick({[key]:true});assert.equal(f.p.wolfAttack.stage,i+1);assert.equal(f.p.wolfAttack.kind,key==='kick'?'kick':'claw');const hp=f.n.hp;f.tick({},.07);assert.equal(f.n.hp,hp,'windup does not damage');f.tick({},.5);damage+=(key==='kick'?4:3)+i;assert.equal(f.n.hp,40-damage);});
   f.tick({},.5);assert.equal(f.p.wolfAttack,null);assert.equal(f.n.hp,40-damage);
  }
 });
 test('one buffered press links during recovery; holding a button never builds automatic combos',()=>{
- for(const mission of [1,2]){const f=setup(mission);f.tick({fire:true});f.tick({},.08);f.tick({kick:true});f.tick({},.2);assert.equal(f.p.wolfAttack.stage,2);assert.equal(f.p.wolfAttack.kind,'kick');f.tick({},.8);assert.equal(f.p.wolfAttack,null);assert.equal(f.n.hp,34);
+ for(const mission of [1,2]){const f=setup(mission);f.tick({fire:true});f.tick({},.08);f.tick({kick:true});f.tick({},.2);assert.equal(f.p.wolfAttack.stage,2);assert.equal(f.p.wolfAttack.kind,'kick');f.tick({},.8);assert.equal(f.p.wolfAttack,null);assert.equal(f.n.hp,32);
  const held=setup(mission);for(let i=0;i<190;i++){held.tick({fire:true});if(held.p.wolfAttack)assert.equal(held.p.wolfAttack.stage,1);}
  }
 });

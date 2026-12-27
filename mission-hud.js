@@ -34,7 +34,7 @@ function updateLoadout(ui,player,inv,locked){
    button.title=!owned?'Sin recoger':!available?'Esta forma usa otro ataque':arsenal[slot].ammo===null?'No necesita munición':ammo+' restantes';
  }
 }
-function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onPower,onCycle,onPersist}){
+function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onPower,onCycle,onPersist,hints=false}){
  const ui=Object.fromEntries(['weapon-slots','weapon-name','ammo-count','ammo-unit','jumps','health','health-fill'].map(id=>[id,document.getElementById(id)]));
  const wheel=document.getElementById('power-wheel');let wheelKey='',blocked=true;
  const hitFeedback=root.ArcadeEncounter?.createHitFeedback?.();
@@ -96,6 +96,7 @@ function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onP
  function update(locked,arrival=false){
   ArcadeProgression.showLives(document,profile);blocked=locked;root.ArcadeMobile?.update(player,encounter,profile,powers,(locked&&!arrival)||encounter.dead,arrival);
   document.getElementById('score-value').textContent=profile.wallet.toLocaleString('es-CO');
+  if(hints)root.ArcadeKeyHints?.render({form:player.form||'soldier',forms:1+['wolf','zombie','robot','tank','fighter','hero'].filter(f=>f==='wolf'||player[f+'Unlocked']).length,power:!!profile.equipped},locked||encounter.dead||player.transform>0);
   updateLoadout(ui,player,encounter.inventory,blocked);
   ui.jumps.textContent=Array.from({length:player.maxJumps||2},(_,i)=>i<player.jumps?'○':'●').join(' ');ui.jumps.setAttribute('aria-label',(Math.max(0,player.maxJumps-player.jumps))+' de '+player.maxJumps+' saltos disponibles');
   ui.health.textContent=String(encounter.hp).replace('.',',')+' / '+encounter.maxHp;ui['health-fill'].style.width=(100*encounter.hp/encounter.maxHp)+'%';ui['health-fill'].parentElement.setAttribute('aria-valuenow',encounter.hp);ui['health-fill'].parentElement.setAttribute('aria-valuemax',encounter.maxHp);

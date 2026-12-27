@@ -15,7 +15,7 @@
   progression.apply(profile,p,e,true);
   const forms=typeof module!=='undefined'&&module.exports?require('./zombie-form'):root.ArcadeZombieForm;
   forms.restoreBody(p,s.form,e.won);
-  p.fuel=Math.min(p.fuelMax,n(s.fuel,p.fuelMax));p.shield=Math.min(10,n(s.shield));p.formCooldown=Math.min(5,n(s.formCooldown));progression.protect(p,s.dead?progression.RESPAWN_SECONDS:(s.respawnProtection||0));e.hp=s.dead?e.maxHp:Math.max(1,Math.min(e.maxHp,n(s.hp,e.maxHp)));e.inventory=campaign.inventory(s.inventory);
+  p.fuel=Math.min(p.fuelMax,n(s.fuel,p.fuelMax));p.shield=Math.min(10,n(s.shield));p.formCooldown=Math.min(2,n(s.formCooldown));progression.protect(p,s.dead?progression.RESPAWN_SECONDS:(s.respawnProtection||0));e.hp=s.dead?e.maxHp:Math.max(1,Math.min(e.maxHp,n(s.hp,e.maxHp)));e.inventory=campaign.inventory(s.inventory);
   const contains=(list,id)=>Array.isArray(list)&&list.includes(id);
   // Las armas del suelo se sortean en cada partida: al reanudar vuelven las mismas, en su sitio.
   // Sin esto, «recogida» se aplicaría a otras armas y recargar volvería a repartirlas.

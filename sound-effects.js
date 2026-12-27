@@ -9,7 +9,7 @@
   // Esas grabaciones son la capa real de los disparos y de la explosión en las hojas que crea
   // assets/audio/build-efectos.py; sound-bank.js las reparte. Lo que sigue siendo síntesis en directo
   // es la reserva que suena mientras las hojas llegan o si no se pueden descargar.
-  const names=['knife','axe','pistol','shotgun','rifle','rocket','bow','crossbow','grenade','explosion','debris','whiteRoar','blackRoar','zombieRoar','wolfHurt','wolfDeath','claw','kick','punch','fistSwing','scream','brake','carHorn','door','pickup','heal','cryo','wave','drone','turret','orbital','shield','hurt','jump','land','step','grip','splash','plasma','bat','thunder','distant','coverHit','coverBreak','steelTear','titanBlast','trainWhistle','railBrake','anvil','laser','minigun','reload','shipHorn','leviathan',
+  const names=['star','radio','megaphone','knife','axe','pistol','shotgun','rifle','rocket','bow','crossbow','grenade','explosion','debris','whiteRoar','blackRoar','zombieRoar','wolfHurt','wolfDeath','claw','kick','punch','fistSwing','scream','brake','carHorn','door','pickup','heal','cryo','wave','drone','turret','orbital','shield','hurt','jump','land','step','grip','splash','plasma','bat','thunder','distant','coverHit','coverBreak','steelTear','titanBlast','trainWhistle','railBrake','anvil','laser','minigun','reload','shipHorn','leviathan',
     'cannon','casing','armorImpact','ricochet','fleshHit','glass','enemyHurt','enemyDeath','zombieHurt','alienHurt','robotHurt','stepMetal','stepEarth','stepWater','heartbeat','uiMove','uiSelect','uiBack','uiBuy','uiDeny','hitMark','killMark','critical','missionStart','bossAlarm','missionDone'];
   // Síntesis de reserva de los sonidos que nacieron con las hojas.
   const stand={cannon:'explosion',casing:'grip',armorImpact:'coverHit',ricochet:'coverHit',fleshHit:'punch',glass:'coverBreak',enemyHurt:'hurt',enemyDeath:'hurt',zombieHurt:'wolfHurt',alienHurt:'wolfHurt',robotHurt:'coverHit',stepMetal:'step',stepEarth:'step',stepWater:'step',heartbeat:'land',uiMove:'grip',uiSelect:'pickup',uiBack:'grip',uiBuy:'heal',uiDeny:'grip',hitMark:'grip',killMark:'grip',critical:'coverHit',missionStart:'distant',bossAlarm:'distant',missionDone:'heal'};
@@ -183,6 +183,10 @@
       else if(name==='brake'){layer({duration:.55,gain:.27,filter:'bandpass',cut:drift(1710,.1),q:2.4,attack:.05});layer({type:'triangle',freq:1010,end:410,duration:.43,gain:.13,vibrato:23,cut:2700,attack:.04});}
       else if(name==='door'){noise(.18,.16,1600);tone(130,55,.16,.2);noise(.055,.2,2700,.17);}
       else if(name==='pickup'||name==='heal'){const heal=name==='heal',notes=heal?[392,494,587]:[659,880,1175];for(const [i,hz] of notes.entries())tone(hz,hz*(heal?1.025:1),heal?.28:.17,.13,heal?'sine':'triangle',i*(heal?.11:.066));}
+      else if(name==='star'){for(const [i,hz] of [988,1319,1568,2093].entries())tone(hz,hz*1.005,.2+.05*i,.12,'triangle',i*.055);noise(.18,.03,6800,.05);}
+      // Radio: clic de portadora, soplido y dos tonos cortos. Megafonía: acople grave y golpe de altavoz.
+      else if(name==='radio'){crack(.12,.012);noise(.16,.09,2600);body(.2,.14,1500,2.2,.02);tone(1180,1180,.06,.05,'square',.07);tone(1480,1480,.07,.05,'square',.15);noise(.05,.07,3400,.24);}
+      else if(name==='megaphone'){body(.09,.3,520,1.1);layer({type:'sawtooth',freq:610,end:880,duration:.34,gain:.07,filter:'bandpass',cut:1250,q:3,delay:.05,attack:.05});noise(.3,.06,1500,.05);tone(740,740,.16,.07,'square',.36);tone(588,588,.22,.07,'square',.52);}
       else if(name==='cryo'){noise(.7,.2,6500);for(let i=0;i<4;i++)tone(1400+i*280,2600,.22,.065,'sine',i*.06);}
       else if(name==='plasma'){tone(620,95,.32,.18,'sawtooth');noise(.16,.09,850);}
       else if(name==='wave'){tone(360,32,.7,.4);noise(.5,.25,1100);}

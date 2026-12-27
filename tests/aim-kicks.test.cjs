@@ -53,7 +53,7 @@ test('first mission buffers one diagonal tap during cooldown without extra shots
 
 test('fire buffer cancels on weapon changes, no ammunition, pause clear and expiry',()=>{
  for(const reason of ['weapon','empty','pause','expiry','rope']){const buffer=A.createFireBuffer(),p=P.createPlayer(),e=E.createEncounter();buffer.press(3);e.cooldown=1;
- if(reason==='weapon')e.inventory.selected=1;if(reason==='empty')e.inventory.ammo[3]=0;if(reason==='pause')buffer.clear();if(reason==='rope')p.rope={};
+ if(reason==='weapon')e.inventory.selected=1;if(reason==='empty')e.inventory.ammo[3]=0;if(reason==='pause')buffer.clear();if(reason==='rope')p.rope={mantle:{age:0}};
  assert.equal(buffer.tick(reason==='expiry'?.2:.01,p,e,e.weaponAction),false);
  }
 });
@@ -63,12 +63,9 @@ test('both missions share trigger mapping, including independent pointer and key
  for(const key of A.fireKeys){const held=new Set([key]);assert.equal(A.triggerInput(held).fire,true);held.clear();assert.equal(A.triggerInput(held).fire,false);}
  const keys=new Set(['ArrowUp','ArrowLeft']);assert.equal(A.triggerInput(keys).fire,false);
  assert.equal(A.triggerInput(keys,true).fireHeld,true);keys.add('KeyJ');assert.equal(A.triggerInput(keys,false).fireHeld,true);
- keys.delete('KeyJ');assert.deepEqual(A.triggerInput(keys,false,true),{fireHeld:false,fire:true,diagonalUp:false,diagonalDown:false});
- for(const key of ['KeyQ','KeyC','KeyO','KeyM'])for(const facing of [-1,1]){
-  const controls=A.triggerInput(new Set([key])),p=Object.assign(P.createPlayer(),{facing});p.aim=A.aimDirection(controls,facing);
-  const e=E.createEncounter();e.enemies=[];e.boss.hp=0;e.finalBoss.hp=0;E.updateEncounter(e,p,controls,1/120,[]);
-  assert.equal(e.inventory.ammo[3],35);const b=e.bullets.find(b=>!b.enemy);assert.ok(b);assert.equal(Math.sign(b.vx),facing);assert.equal(Math.sign(b.vy),['KeyC','KeyM'].includes(key)?1:-1);
- }
+ keys.delete('KeyJ');assert.deepEqual(A.triggerInput(keys,false,true),{fireHeld:false,fire:true});
+ // Las antiguas teclas de diagonal ya no disparan.
+ for(const key of ['KeyQ','KeyC','KeyO','KeyM'])assert.equal(A.triggerInput(new Set([key])).fire,false,key);
 });
 test('tank and hero keep a buffered tap with an empty pistol; the robot keeps it while any gun is loaded',()=>{
  for(const [form,owned,ammo,kept] of [['tank',[1,3],{3:0},true],['hero',[1,3],{3:0},true],['robot',[1,3,5],{3:0,5:20},true],['robot',[1,3,5],{3:0,5:0},false],['soldier',[1,3],{3:0},false]]){

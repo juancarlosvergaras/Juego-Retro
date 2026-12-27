@@ -13,7 +13,7 @@
  if(!fresh&&saved.space&&!saved.dead&&Number.isFinite(carry.hp))e.hp=Math.max(1,Math.min(e.maxHp,carry.hp));
  ArcadeZombieForm.restoreBody(p,saved.form||p.form,true);
  if(!fresh&&!saved.dead&&Number.isFinite(saved.fuel))p.fuel=Math.min(p.fuelMax,Math.max(0,saved.fuel));
- p.formCooldown=Math.min(5,Math.max(0,Number(carry.formCooldown)||0));for(const [id,v]of Object.entries(carry.cooldowns||{}))if(Number.isFinite(v)&&v>0)powers.cooldowns[id]=v;
+ p.formCooldown=Math.min(2,Math.max(0,Number(carry.formCooldown)||0));for(const [id,v]of Object.entries(carry.cooldowns||{}))if(Number.isFinite(v)&&v>0)powers.cooldowns[id]=v;
  const bossScale=level=>level.bossHealth??level.health;
  let difficulty=ArcadeDifficulty.get(ArcadeDifficulty.load(store)),s=Space.create(saved.space||{},difficulty.health,bossScale(difficulty));if(saved.dead)s=ArcadeSpaceWorld.retry(s);
  ArcadeSpaceWorld.configure(s,p,e);
@@ -27,11 +27,11 @@
  function save(){if(leaving||!started)return;if(e.dead)ArcadeProgression.loseLife(profile,e,key);try{profile.shield=p.shield;ArcadeProgression.save(profile,store);const shared=ArcadeCampaign.snapshot(p,e,score,powers);store.setItem(key,JSON.stringify({...shared,respawnProtection:p.respawnProtection,dead:e.dead,space:ArcadeSpaceWorld.snapshot(s,p)}));ArcadeCampaign.write(store,{...shared,level:7,arrival:false,complete:s.complete});}catch{}}
  function notify(text){notice=text;noticeAge=3;}
  function locked(){return paused||s.intro<Space.INTRO||s.travel>=0||s.ending>=0||p.transform>0;}
- function switchForm(target){if(locked())return;p.previousForm=p.form;if(ArcadeZombieForm.change(e,p,target)){notify(ArcadeZombieForm.label(p.form)+' · Nave alienígena'+' · T en 5 s');save();}else if(p.formCooldown>0)notify('Transformación en '+Math.ceil(p.formCooldown)+' s');}
+ function switchForm(target){if(locked())return;p.previousForm=p.form;if(ArcadeZombieForm.change(e,p,target)){notify(ArcadeZombieForm.label(p.form)+' · Nave alienígena'+' · T en 2 s');save();}else if(p.formCooldown>0)notify('Transformación en '+Math.ceil(p.formCooldown)+' s');}
  const wheel=ArcadeCharacterWheel.create($('characters-two'),switchForm);
  function chooseWeapon(slot){if(locked())return;if(ArcadeArsenal.selectWeapon(e.inventory,slot,p.form))save();}
  function cyclePower(){if(locked())return;const list=profile.owned;profile.equipped=list[(list.indexOf(profile.equipped)+1)%list.length]||null;save();}
- const hud=ArcadeMissionHud.create({player:p,encounter:e,profile,powers,canvas,audio,score:()=>score.total,onSelect:chooseWeapon,onPower:()=>{if(!locked())queue.add('power');},onCycle:cyclePower,onPersist:save});
+ const hud=ArcadeMissionHud.create({hints:true,player:p,encounter:e,profile,powers,canvas,audio,score:()=>score.total,onSelect:chooseWeapon,onPower:()=>{if(!locked())queue.add('power');},onCycle:cyclePower,onPersist:save});
  const dock=ArcadeRobotForm.installDock(p,e,save);
  function clear(){keys.clear();queue.clear();firePointers.clear();}
  function pause(){if(!loaded)return;pointer?.release();paused=true;clear();audio.setRunning(false);save();menu.hidden=false;canvas.inert=true;$('pause-options').hidden=false;$('level-two-title').textContent=e.dead?'Has caído en la nave':'Partida en pausa';$('level-two-message').textContent=e.dead?'Vuelve al último checkpoint con tus armas y mejoras.':'La misión queda detenida mientras consultas el menú.';play.textContent=e.dead?'Volver al CHECK POINT':'Continuar';if(e.dead)ArcadeProgression.showGameOver(document,profile);play.focus();}
@@ -128,7 +128,7 @@
   if(ages[0]<Space.INTRO||ages[1]>=0||s.ending>=0){if(s.ending>=0)runEnding();ArcadeSoldierAnimation.advanceWalk(p,dt);sceneSounds(...ages);}
   // Pasos, saltos, caídas, explosiones, recogidas y ataques del jefe.
   if(acting())soundEvents?.update({player:p,encounter:e,powers,dischargesHandled:true},dt);soundEvents?.boss?.(s.boss?.active?s.boss:null,s.hazards,p,['drone',.26]);
-  if(stashHere()&&acting())stash?.update(dt,p,e);indicators?.update(dt,combatView());for(const ev of events){if(ev.type==='unlock'){if(!profile.owned.includes('alien'))profile.owned.push('alien');profile.equipped='alien';save();}if(ev.type==='points'){score.total+=ev.amount;ArcadeProgression.credit(profile,ev.amount);notify(ev.text+' · +'+ev.amount);save();}if(ev.type==='checkpoint'){if(!ev.keepPowers){powers.beams=[];powers.drones=[];powers.turrets=[];powers.effects=[];}notify(ev.text);audio.play('pickup',{gain:.5});save();}if(ev.type==='pickup')notify(ev.text);
+  if(stashHere()&&acting())stash?.update(dt,p,e);indicators?.update(dt,combatView());for(const ev of events){if(ev.type==='unlock'){if(!profile.owned.includes('alien'))profile.owned.push('alien');profile.equipped='alien';save();}if(ev.type==='points'){if(/^Estrella/.test(ev.text||''))audio.play('star',{gain:.7});score.total+=ev.amount;ArcadeProgression.credit(profile,ev.amount);notify(ev.text+' · +'+ev.amount);save();}if(ev.type==='checkpoint'){if(!ev.keepPowers){powers.beams=[];powers.drones=[];powers.turrets=[];powers.effects=[];}notify(ev.text);audio.play('pickup',{gain:.5});save();}if(ev.type==='pickup')notify(ev.text);
    if(ev.type==='gun'){audio.play(ev.act==='fire'?'cannon':'laser',{gain:ev.act==='fire'?.4:.22});if(ev.act==='charge'&&!staged.gun){staged.gun=true;notify('Batería del casco · Sal de las marcas y revienta el cañón');}if(ev.act==='fire')shake(.15);}
    if(ev.type==='orb')audio.play('plasma',{gain:.25});
    if(ev.type==='egg'){audio.play(ev.act==='crack'?'steelTear':'glass',{gain:.35});if(ev.act==='crack'&&!staged.egg){staged.egg=true;notify('La incubadora se abre · Rómpela antes de que salga la cría');}}

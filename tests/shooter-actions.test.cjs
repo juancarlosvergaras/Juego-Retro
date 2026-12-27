@@ -74,10 +74,20 @@ test('la dificultad y la resistencia de la skin se conservan en la obra, la call
   }
 });
 
-test('subir una escalera, colgarse o transformarse bloquea la descarga en ambos motores',()=>{
-  for(const first of [true,false])for(const slot of [1,3,6])for(const state of [{ladder:{}},{rope:{}},{transform:.6}]){
+test('subir una escalera, trepar o transformarse bloquea la descarga en ambos motores',()=>{
+  for(const first of [true,false])for(const slot of [1,3,6])for(const state of [{ladder:{}},{rope:{mantle:{age:.1}}},{transform:.6}]){
     const {p,e,step}=shooter(first,'soldier',slot,'normal');Object.assign(p,state);
     const ammo={...e.inventory.ammo};step({fire:true});
     assert.deepEqual(e.inventory.ammo,ammo);assert.equal(e.weaponAction,undefined);assert.equal(e.bullets.length,0);
+  }
+});
+
+test('colgado del gancho se dispara con la mano libre hacia el puntero, sin blandir cuchillo ni hacha',()=>{
+  const M=require('../mouse-aim'),A=require('../arsenal'),Pose=require('../soldier-animation');
+  for(const first of [true,false])for(const [slot,fires] of [[3,true],[5,true],[1,false]]){
+    const {p,e,step}=shooter(first,'soldier',slot,'normal');p.rope={x:p.x,y:p.y-60,length:3,surface:{x:p.x-60,y:p.y-80,w:120,thickness:19}};
+    const input=M.apply({fire:true},p,{x:p.x-140,y:p.y-170},slot);assert.ok(input.aimVector.x<0&&input.aimVector.y<0);A.playerAim(p,input,{turn:'always'});assert.equal(p.facing,-1);
+    step(input);const shot=e.bullets.find(b=>!b.enemy);assert.equal(!!shot,fires);
+    if(shot){assert.ok(shot.vx<0&&shot.vy<0,'sigue al puntero');assert.ok(Pose.hangingShot(p,e));}
   }
 });

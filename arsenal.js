@@ -40,7 +40,8 @@
         candidates.push({x:Math.round(x),y:pl.y,zone});
       }
     }
-    const slots=shuffle([2,3,4,5,6,7,8,9]).slice(0,4),items=[];
+    // No se dejan en el suelo armas que ya se llevan; si casi no falta ninguna, valen las que gastan munición.
+    const owned=options.owned||[],all=shuffle([2,3,4,5,6,7,8,9]),slots=[...all.filter(n=>!owned.includes(n)),...all.filter(n=>owned.includes(n)&&weapons[n].ammo!==null)].slice(0,4),items=[];
     // One random placement per height zone keeps all four spread through the level.
     for(let id=0;id<4;id++){
       const free=candidates.filter(c=>items.every(item=>Math.abs(c.x-item.x)>=62||Math.abs(c.y-item.y)>=68));
@@ -69,10 +70,10 @@
   }
   function collect(inv,pickups,p){const found=[];for(const item of pickups){if(item.taken||Math.abs(p.x-item.x)>23||Math.abs(p.y-item.y)>24)continue;item.taken=true;const w=weapons[item.slot];if(!inv.owned.includes(item.slot))inv.owned.push(item.slot);if(w.ammo!==null)inv.ammo[item.slot]=(inv.ammo[item.slot]||0)+load(w.ammo);found.push(w.name);}return found;}
   function controlCode(event){return /^Arrow(Left|Right|Up|Down)$/.test(event.key||'')?event.key:event.code;}
-  const fireKeys=['KeyJ','KeyX','Numpad0','KeyQ','KeyC','KeyO','KeyM'];
+  const fireKeys=['KeyJ','KeyX','Numpad0'];
   function triggerInput(keys,pointerHeld=false,queued=false){
     const fireHeld=pointerHeld||fireKeys.some(code=>keys.has(code));
-    return{fireHeld,fire:fireHeld||queued,diagonalUp:keys.has('KeyQ')||keys.has('KeyO'),diagonalDown:keys.has('KeyC')||keys.has('KeyM')};
+    return{fireHeld,fire:fireHeld||queued};
   }
   function createFireBuffer(){
     let remaining=0,slot=null;
@@ -84,11 +85,13 @@
         // Luchador, tanque y héroe no gastan munición; el robot dispara mientras le quede algún cañón cargado.
         const loaded=n=>!!weapons[n]&&(weapons[n].ammo===null||e.inventory.ammo[n]>0);
         const armed=p.form==='fighter'||p.form==='tank'||p.form==='hero'||loaded(slot)||p.form==='robot'&&e.inventory.owned.some(n=>n>=3&&loaded(n));
-        if(e.weaponAction!==previousAction||e.dead||p.form==='wolf'||p.transform>0||p.rope||p.ladder||slot!==e.inventory.selected||!armed)remaining=0;
+        if(e.weaponAction!==previousAction||e.dead||p.form==='wolf'||p.transform>0||hanging(p,slot)||p.ladder||slot!==e.inventory.selected||!armed)remaining=0;
         return remaining>0;
       }
     };
   }
+  // Colgado del gancho queda una mano libre: se puede disparar, pero no blandir un arma ni mientras se trepa.
+  function hanging(p,slot){return !!p.rope&&(!!p.rope.mantle||(p.form||'soldier')!=='soldier'||!(slot>=3));}
   function lowStance(p,input){return p.form==='soldier'&&p.grounded&&p.crouching&&input.down&&!input.up&&!p.ladder&&!p.rope&&!p.jetpack;}
   // Con mouse las teclas arriba y abajo no apuntan: siguen sirviendo para subir y agacharse.
   function movementInput(p,input){if(input.mouseAim)return input;return input.fire&&!input.jumpPressed&&!p.rope&&!p.jetpack&&!p.heroFlight&&!input.jetpackPressed&&p.form!=='wolf'?{...input,up:false,down:!!lowStance(p,input),blockLadder:true}:input;}
@@ -98,13 +101,13 @@
     if(queuedAim&&input.fire&&input.fireHeld===false)return queuedAim;
     return aimDirection(input,facing);
   }
-  // Puntería única de todas las misiones y formas. Arriba y abajo apuntan; las
-  // cuatro teclas de diagonal (Q/C y O/M) siguen hacia donde mira el personaje;
+  // Puntería única de todas las misiones y formas. Arriba y abajo apuntan; con K mantenida
+  // el personaje se queda quieto y las teclas de dirección solo apuntan (controls.js);
   // una pulsación breve conserva la dirección del momento del disparo.
   function aimInput(input,p){const low=p&&lowStance(p,input)&&!input.left&&!input.right;return{...input,aimUp:!!(input.aimUp||input.up),aimDown:!low&&!!(input.aimDown||input.down)};}
   function playerAim(p,input,{queuedAim=null,turn=true}={}){
     const aim=firingAim(aimInput(input,p),p.facing||1,queuedAim);
-    if(turn&&aim.x&&!p.rope&&(turn==='always'||p.form!=='wolf'))p.facing=Math.sign(aim.x);
+    if(turn&&aim.x&&(!p.rope||input.fire&&!p.rope.mantle)&&(turn==='always'||p.form!=='wolf'))p.facing=Math.sign(aim.x);
     p.aim=aim;return aim;
   }
   function aimDirection(input,facing=1){
@@ -159,7 +162,7 @@
   // pull always creates the same action, ammunition cost and projectiles.
   function startAttack(e,p,input,onShot){
     const fighter=p.form==='fighter',alternate=(fighter||p.form==='tank')&&input.kick;
-    if(!input.fire&&!alternate||e.dead||e.cooldown>0||p.transform||p.rope||p.ladder||
+    if(!input.fire&&!alternate||e.dead||e.cooldown>0||p.transform||hanging(p,e.inventory.selected)||p.ladder||
        p.form==='wolf'||p.form==='zombie'||fighter&&p.hurt>0)return false;
     if(fighter||p.form==='tank')p.fighterKickInput=!!input.kick;
     const shot=p.form==='robot'?fireRobot(e,p):fire(e.inventory,p);
@@ -175,6 +178,6 @@
     if(fighter&&onShot)onShot(p,'fistSwing');
     return true;
   }
-  const api={GUN_NOISE,noiseRadius,impactDamage,supplyRolls,grantAmmo,reflect,robotMuzzle,controlCode,fireKeys,triggerInput,createFireBuffer,movementInput,firingAim,aimInput,playerAim,weapons,createInventory,createPickups,canEquip,selectWeapon,collect,aimDirection,barrel,muzzle,fire,tickRobot,fireRobot,startAttack};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeArsenal=api;root.ArcadeBalance?.linkWeapons?.(weapons);}
+  const api={hanging,GUN_NOISE,noiseRadius,impactDamage,supplyRolls,grantAmmo,reflect,robotMuzzle,controlCode,fireKeys,triggerInput,createFireBuffer,movementInput,firingAim,aimInput,playerAim,weapons,createInventory,createPickups,canEquip,selectWeapon,collect,aimDirection,barrel,muzzle,fire,tickRobot,fireRobot,startAttack};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeArsenal=api;root.ArcadeBalance?.linkWeapons?.(weapons);}
 })(typeof window!=='undefined'?window:globalThis);
 

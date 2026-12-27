@@ -64,7 +64,7 @@
   document.getElementById('open-main-menu')?.addEventListener('click',()=>mainMenu?.show());
 
   const profile=ArcadeProgression.load(saveStore);if(!savedMission&&window.ArcadeCampaign?.read(saveStore)?.level!==2){ArcadeProgression.beginWorld(profile);ArcadeProgression.save(profile,saveStore);}let powers=ArcadePowers.create(),powerQueued=false;
-  ArcadeProgression.apply(profile,player,encounter,true);fuelMax=player.fuelMax;player.formCooldown=Math.min(5,ArcadeCampaign.first(saveStore)?.formCooldown||0);
+  ArcadeProgression.apply(profile,player,encounter,true);fuelMax=player.fuelMax;player.formCooldown=Math.min(2,ArcadeCampaign.first(saveStore)?.formCooldown||0);
   if(savedMission){const resumed=window.ArcadeMissionOneSave.restore(savedMission,{player,encounter,score,profile,platforms,challenges,fuelTanks,progression:ArcadeProgression,campaign:ArcadeCampaign});if(resumed){checkpoint=resumed.checkpoint;maxFloor=resumed.maxFloor;if(weather)weather.count=resumed.rays;}for(const [id,time] of Object.entries(ArcadeCampaign.first(saveStore)?.cooldowns||{})){const power=ArcadeProgression.catalog.find(c=>c.id===id&&c.kind==='power');if(power&&Number.isFinite(time))powers.cooldowns[id]=Math.max(0,Math.min(power.cooldown,time));}soundEvents.prime?.(powers);window.ArcadePowerFx?.prime?.(powers);}
   window.ArcadeDeveloperMode?.prepare(profile,player,encounter,powers);fuelMax=player.fuelMax;
   let loadoutAge=0,missionClosed=false;
@@ -127,7 +127,7 @@
     button.onclick=()=>{if(!loaded||paused||encounter.dead)return;chooseWeapon(slot);canvas.focus({preventScroll:true});};ui['weapon-slots'].append(button);
   }
   function cycleWeapon(step){const inv=encounter.inventory,list=inv.owned.filter(s=>ArcadeArsenal.canEquip(player.form,s)).sort((a,b)=>a-b);if(!list.length)return;chooseWeapon(list[(list.indexOf(inv.selected)+step+list.length)%list.length]);}
-  function changeForm(target){if(arrival?.active)return;if(toggleForm(encounter,player,target))notify('Forma de '+ArcadeZombieForm.label(player.form)+' · T en 5 s');else if(player.formCooldown>0)notify('Transformación disponible en '+Math.ceil(player.formCooldown)+' s');else if(!encounter.won)notify('Derrota al Capataz para desbloquear ambas formas.');}
+  function changeForm(target){if(arrival?.active)return;if(toggleForm(encounter,player,target))notify('Forma de '+ArcadeZombieForm.label(player.form)+' · T en 2 s');else if(player.formCooldown>0)notify('Transformación disponible en '+Math.ceil(player.formCooldown)+' s');else if(!encounter.won)notify('Derrota al Capataz para desbloquear ambas formas.');}
   function clearInput(){pointer?.release();player.wolfQueued=null;fireBuffer.clear();powerQueued=false;queuedAim=null;keys.clear();touch.clear();jumpQueued=false;hookQueued=false;climbQueued=false;fireQueued=false;kickQueued=false;jetpackQueued=false;}
   function overlay(title,text,button){document.getElementById('next-mission').hidden=true;document.getElementById('shop').hidden=true;ui['pause-options'].hidden=true;ui['overlay-title'].textContent=title;ui['overlay-text'].textContent=text;ui.resume.textContent=button||'Continuar';ui.resume.hidden=!button;ui.overlay.hidden=false;}
   function togglePause(){
@@ -170,7 +170,7 @@
     // Held controls must be refreshed even on repeat or after a HUD button had focus.
     if(!paused&&!encounter.dead&&!encounter.extraction&&movementKeys.includes(code))keys.add(code);
     if(e.repeat)return;
-    if(code==='KeyP'||code==='Escape'){e.preventDefault();togglePause();return;}if(code==='KeyR'&&loaded&&!encounter.extraction){if(paused||arrival?.active)return;
+    if(code==='KeyP'||code==='Escape'){e.preventDefault();togglePause();return;}if(code==='KeyZ'&&loaded&&!encounter.extraction){if(paused||arrival?.active)return;
       // Volver al checkpoint por voluntad propia no cura: solo quien ha caído reaparece con la vida completa.
       const kept=encounter.dead?0:encounter.hp;respawn();if(kept>0&&kept<encounter.maxHp){encounter.hp=kept;rememberLoadout();notify('De vuelta al checkpoint. Conservas la salud que tenías.');}return;}
     if(opening&&!paused&&(code==='Space'||code==='Enter')){opening.age=99;return;}
@@ -206,7 +206,11 @@
   });
   ui['show-shortcuts'].onclick=()=>{ui.shortcuts.hidden=!ui.shortcuts.hidden;ui['show-shortcuts'].setAttribute('aria-expanded',String(!ui.shortcuts.hidden));ui['show-shortcuts'].textContent=ui.shortcuts.hidden?'Ver controles':'Ocultar controles';};
   ui.pause.onclick=togglePause;ui.resume.onclick=()=>encounter.extraction?.done?respawn(true):encounter.dead?respawn():togglePause();document.querySelector('#restart').onclick=()=>loaded&&respawn(true);
-  function input(){return{jetpackPressed:jetpackQueued,...ArcadeArsenal.triggerInput(keys,touch.has('fire'),fireQueued),left:keys.has('KeyA')||keys.has('ArrowLeft')||touch.has('left'),right:keys.has('KeyD')||keys.has('ArrowRight')||touch.has('right'),up:(climbQueued&&!!player.rope)||keys.has('KeyW')||keys.has('ArrowUp')||touch.has('up'),down:keys.has('KeyS')||keys.has('ArrowDown')||touch.has('down'),run:keys.has('ShiftLeft')||keys.has('ShiftRight')||touch.has('run'),jumpPressed:jumpQueued,jumpHeld:jumpQueued||keys.has('Space')||touch.has('jump'),hookPressed:hookQueued,hookHeld:keys.has('KeyE')||touch.has('hook'),kick:player.form!=='robot'&&(kickQueued||keys.has("KeyL")||touch.has("kick")),aimUp:keys.has("KeyI")||keys.has("KeyW")||keys.has("ArrowUp")||touch.has("up"),aimDown:keys.has("KeyK")||keys.has("KeyS")||keys.has("ArrowDown")||touch.has("down")};}
+  // Mientras el Capataz siga en pie la azotea final está cerrada: ni con gancho, ni con jetpack, ni a saltos.
+  const closedRoof=ArcadePhysics.availablePlatforms(platforms,{won:false}),reachable=()=>encounter.won?platforms:closedRoof;
+  function holdRoof(){if(encounter.won||player.y-player.h>=ArcadePhysics.ROOF_LIMIT-player.h)return;player.y=ArcadePhysics.ROOF_LIMIT;player.vy=Math.max(0,player.vy);if(roofNotice<=0){roofNotice=4;notify('La azotea está cerrada: primero, el Capataz');}}
+  let roofNotice=0;
+  function input(){return{jetpackPressed:jetpackQueued,...ArcadeArsenal.triggerInput(keys,touch.has('fire'),fireQueued),left:keys.has('KeyA')||keys.has('ArrowLeft')||touch.has('left'),right:keys.has('KeyD')||keys.has('ArrowRight')||touch.has('right'),up:(climbQueued&&!!player.rope)||keys.has('KeyW')||keys.has('ArrowUp')||touch.has('up'),down:keys.has('KeyS')||keys.has('ArrowDown')||touch.has('down'),run:keys.has('ShiftLeft')||keys.has('ShiftRight')||touch.has('run'),jumpPressed:jumpQueued,jumpHeld:jumpQueued||keys.has('Space')||touch.has('jump'),hookPressed:hookQueued,hookHeld:keys.has('KeyE')||touch.has('hook'),kick:player.form!=='robot'&&(kickQueued||keys.has("KeyL")||touch.has("kick")),aimUp:keys.has("KeyW")||keys.has("ArrowUp")||touch.has("up"),aimDown:keys.has("KeyS")||keys.has("ArrowDown")||touch.has("down")};}
   // Teclado, mando y táctil, con la mira del mouse encima si es lo último que se ha usado.
   function commands(){const raw=window.ArcadeControls?.decorate(input())||input();return pointer?pointer.apply(raw,player,encounter.inventory.selected):raw;}
   // Radio and toast timers also run during the rescue, where update() returns early.
@@ -241,8 +245,9 @@
     if(encounter.extraction){tickNarration(dt);ArcadeEncounter.updateDebris(encounter,dt,platforms);encounter.finalBoss.age+=dt;encounter.finalBoss.hit=Math.max(0,encounter.finalBoss.hit-dt);encounter.finalBoss.death=Math.max(0,encounter.finalBoss.death-dt);encounter.explosions=encounter.explosions.filter(b=>(b.life-=dt)>0);const s=encounter.extraction;ArcadeExtraction.update(s,player,dt);const rewards=ArcadeChallenges.update(challenges,player,encounter,dt);let earned=0;for(const reward of rewards)earned+=ArcadeScore.bonus(score,reward);if(earned){ArcadeProgression.credit(profile,earned);persist();rememberLoadout();}ArcadeExtraction.updateCamera(camera,s,player,{width:canvas.width,height:canvas.height},dt);if(s.done&&!s.shown){s.shown=true;if(victory){paused=true;clearInput();ui.overlay.hidden=true;victory.start();}else overlay('¡Misión cumplida!','El helicóptero te ha sacado de la obra.\n\n'+(story?story.epilogue+'\n\n':'')+ArcadeScore.summary(score),'Reiniciar aventura');}return;}
     ArcadeProgression.tickProtection(player,dt);
     const controls=commands();if(controls.left!==controls.right)player.facing=controls.left?-1:1;ArcadeArsenal.playerAim(player,controls,{queuedAim,turn:'always'});
-    if(controls.hookPressed&&!player.rope){if(player.form==='wolf'||player.form==='zombie')notify('El gancho solo está disponible para el soldado');else if(!findAnchor(player,anchors,platforms))notify('No hay techo al alcance hacia donde miras.');}
-    mode=step(player,ArcadeArsenal.movementInput(player,controls),dt,platforms,{ladders:ArcadePhysics.availableLadders(ladders,encounter),anchors});jumpQueued=false;hookQueued=false;climbQueued=false;if(jetpackQueued)notify(player.form==='wolf'||player.form==='zombie'?'El jetpack solo está disponible para el soldado':player.fuel<=0?'Sin gasolina · Busca un depósito':player.jetpack?'Jetpack activo':'Jetpack apagado');jetpackQueued=false;if(player.aim.x&&player.form!=='wolf'&&!player.rope)player.facing=Math.sign(player.aim.x);player.crouching=!!mode.crouching;player.aimHeight=mode.crouching||mode.sliding?20:28;ArcadeSoldierAnimation.advanceWalk(player,dt);
+    if(controls.hookPressed&&!player.rope){if(player.form==='wolf'||player.form==='zombie')notify('El gancho solo está disponible para el soldado');else if(!findAnchor(player,anchors,reachable()))notify('No hay techo al alcance hacia donde miras.');}
+    mode=step(player,ArcadeArsenal.movementInput(player,controls),dt,reachable(),{ladders:ArcadePhysics.availableLadders(ladders,encounter),anchors});jumpQueued=false;hookQueued=false;climbQueued=false;if(jetpackQueued)notify(player.form==='wolf'||player.form==='zombie'?'El jetpack solo está disponible para el soldado':player.fuel<=0?'Sin gasolina · Busca un depósito':player.jetpack?'Jetpack activo':'Jetpack apagado');jetpackQueued=false;if(player.aim.x&&player.form!=='wolf'&&!player.rope)player.facing=Math.sign(player.aim.x);player.crouching=!!mode.crouching;player.aimHeight=mode.crouching||mode.sliding?20:28;ArcadeSoldierAnimation.advanceWalk(player,dt);
+    roofNotice=Math.max(0,roofNotice-dt);holdRoof();
     if(player.grounded&&player.ground?.kind==='deck')maxFloor=Math.max(maxFloor,player.ground.floor||0);
     if(player.y>WORLD.height+50){
       if(player.respawnProtection>0||encounter.developerInvulnerable){player.x=checkpoint.x;player.y=checkpoint.y;player.vy=0;player.fallPeak=player.y;}
@@ -256,7 +261,7 @@
     const wasFinalActive=encounter.finalBoss.active,wasFinalStage=encounter.finalBoss.stage,wasFinalWon=encounter.finalWon,wasActive=encounter.boss.active,wasDefeated=encounter.won;
     updateCamera(camera,player,{width:canvas.width,height:canvas.height},dt);
     const powerMessage=ArcadePowers.update(powers,encounter,player,profile,powerQueued||controls.power||keys.has('KeyG')||touch.has('power'),dt,platforms,{left:camera.x,right:camera.x+canvas.width,top:camera.y,bottom:camera.y+canvas.height});powerQueued=false;if(powerMessage)notify(powerMessage);if(encounter.boss.hp<=0&&!encounter.won)transformWolf(encounter,player);
-    const previousAction=encounter.weaponAction;updateEncounter(encounter,player,controls,dt,platforms);indicators?.update(dt,combatView());const rewards=ArcadeChallenges.update(challenges,player,encounter,dt);let earned=ArcadeScore.sync(score,encounter,fuelTanks);for(const reward of rewards)earned+=ArcadeScore.bonus(score,reward);if(rewards.length)notify(rewards.map(r=>r.label+' +'+r.points+' pts').join(' · '));if(earned){ArcadeProgression.credit(profile,earned);persist();rememberLoadout();}if(profile.shield!==player.shield){profile.shield=player.shield;persist();}updateIdle(player,controls,dt);fireQueued=fireBuffer.tick(dt,player,encounter,previousAction);if(!fireQueued)queuedAim=null;kickQueued=false;
+    const previousAction=encounter.weaponAction;updateEncounter(encounter,player,controls,dt,platforms);indicators?.update(dt,combatView());const starsBefore=challenges.stars.filter(a=>a.taken).length,rewards=ArcadeChallenges.update(challenges,player,encounter,dt),starsNow=challenges.stars.filter(a=>a.taken).length;if(starsNow>starsBefore){sound.play('star',{gain:.75});notify('Estrella '+starsNow+' de '+challenges.stars.length);}let earned=ArcadeScore.sync(score,encounter,fuelTanks);for(const reward of rewards)earned+=ArcadeScore.bonus(score,reward);if(rewards.length)notify(rewards.map(r=>r.label+' +'+r.points+' pts').join(' · '));if(earned){ArcadeProgression.credit(profile,earned);persist();rememberLoadout();}if(profile.shield!==player.shield){profile.shield=player.shield;persist();}updateIdle(player,controls,dt);fireQueued=fireBuffer.tick(dt,player,encounter,previousAction);if(!fireQueued)queuedAim=null;kickQueued=false;
     if(!wasActive&&encounter.boss.active){presentation?.intro('EL CAPATAZ','Lobo Blanco · Señor de la obra');}
     if(wasFinalStage!==2&&encounter.finalBoss.stage===2)presentation?.phase('LOBO ZOMBI','Fase 2 · La manada no muere');
     if(!wasFinalActive&&encounter.finalBoss.active&&encounter.finalBoss.stage!==2){presentation?.intro('LOBO NEGRO','Jefe de la manada');}
@@ -268,7 +273,7 @@
     if(!wasDefeated&&encounter.won){notify('¡Forma de lobo desbloqueada! Acceso a la azotea abierto.');presentation?.defeat('EL CAPATAZ HA CAÍDO','Su mordida te ha cambiado');}
     if(encounter.dead){showFall();return;}
     const activated=ArcadeCheckpoints.update(checkpoints,player,dt,{blocked:encounter.dead||!!encounter.extraction});if(activated){checkpoint={x:activated.x,y:activated.y,floor:activated.floor};notify('CHECK POINT · Progreso guardado');sound.play('pickup',{gain:.45});rememberLoadout();}
-    tutorial?.update({p:player,e:encounter,input:controls,ladders:ArcadePhysics.availableLadders(ladders,encounter),hookAvailable:!!findAnchor(player,anchors,platforms),floor:maxFloor,mission:1,blocked:encounter.dead||!!encounter.extraction||talking()},dt);
+    tutorial?.update({p:player,e:encounter,input:controls,ladders:ArcadePhysics.availableLadders(ladders,encounter),hookAvailable:!!findAnchor(player,anchors,reachable()),floor:maxFloor,mission:1,blocked:encounter.dead||!!encounter.extraction||talking()},dt);
     tickNarration(dt);
   }
   function skyline(){
@@ -288,11 +293,12 @@
     // Preserve all interior artwork so suspended platforms retain their exact art.
     ctx.clip();
     const {cut,tileHeight,count,height}=EXTENSION;
+    ArcadeBuildingRenderer.frame(ctx,building,platforms);
     ctx.drawImage(cleanBuilding,0,0,729,cut,0,0,729,cut);
-    for(let i=0;i<count;i++)ArcadeBuildingRenderer.bay(ctx,building,cut+i*tileHeight,tileHeight,i);
+    for(let i=0;i<count;i++)ArcadeBuildingRenderer.bay(ctx,building,cut+i*tileHeight,tileHeight,i,cleanBuilding);
     ctx.drawImage(cleanBuilding,0,cut,729,building.height-cut,0,cut+height,729,building.height-cut);ctx.restore();
   }
-  function drawPlatforms(){for(const pl of platforms){if((pl.supportBottom||pl.y)<camera.y-40||pl.y>camera.y+canvas.height+20)continue;if(pl.crane)continue;if(pl.custom)ArcadeBuildingRenderer.platform(ctx,building,pl);else{ctx.fillStyle=pl.kind==='ledge'?'#ffd79499':'#edc78b45';ctx.fillRect(pl.x,pl.y,pl.w,1);}}}
+  function drawPlatforms(){ArcadeBuildingRenderer.chains(ctx,platforms,camera.y,camera.y+canvas.height);for(const pl of platforms){if((pl.supportBottom||pl.y)<camera.y-40||pl.y>camera.y+canvas.height+20)continue;if(pl.crane)continue;if(pl.custom)ArcadeBuildingRenderer.platform(ctx,building,pl);}}
   function drawTraversal(){
     for(const l of ArcadePhysics.availableLadders(ladders,encounter)){if(l.bottom<camera.y||l.top>camera.y+canvas.height)continue;ArcadeBuildingRenderer.ladder(ctx,building,l);}
     if(player.rope&&(!player.rope.surface||player.rope.length>4)){ctx.strokeStyle='#142331';ctx.lineWidth=4;ctx.beginPath();const pose=ArcadeSoldierAnimation.pose(player),cell=CLIMB_FRAMES[1][pose.frame],handX=player.form==='wolf'?player.x:player.x-player.facing*cell[2]*CLIMB_SCALE*.12,handY=player.form==='wolf'?player.y-30:player.y-cell[3]*CLIMB_SCALE+3;ctx.moveTo(handX,handY);ctx.lineTo(player.rope.x,player.rope.y);ctx.stroke();ctx.strokeStyle='#a6eef7';ctx.lineWidth=1.5;ctx.stroke();}
@@ -304,7 +310,7 @@
     if(ArcadeZombieForm.drawPlayer(ctx,player))return;if(window.ArcadeRobotForm?.draw(ctx,player,encounter)){ArcadeWeaponRenderer.draw(ctx,player,encounter);return;}
     if(encounter.invincible>0&&!player.transform&&!(player.hurt>0)&&Math.floor(player.anim*16)%2===0)return;
     if(ArcadeSoldierAnimation.basePose(ctx,player,mode,encounter)){
-      if(!powers.flame&&!encounter.extraction&&player.form!=='wolf'&&ArcadeSoldierAnimation.pose(player,mode,encounter).armed)ArcadeWeaponRenderer.draw(ctx,player,encounter);
+      if(!powers.flame&&!encounter.extraction&&player.form!=='wolf'&&(ArcadeSoldierAnimation.hangingShot(player,encounter)||ArcadeSoldierAnimation.pose(player,mode,encounter).armed))ArcadeWeaponRenderer.draw(ctx,player,encounter);
       return player.h;
     }
     let row=0,frame=Math.floor(player.anim*4)%8,img=soldier,frames=SOLDIER_FRAMES,scale=.39,lift=0;
@@ -315,7 +321,7 @@
       img=wolf;frames=ACTION_FRAMES.wolf;scale=.48;row=0;frame=7;
       if(player.ladder||player.rope?.mantle){img=wolfClimb;frames=WOLF_CLIMB_FRAMES;row=0;frame=((Math.floor(player.y/6.5)%4)+4)%4;scale=WOLF_CLIMB_SCALE;}
       else if(ramPose){img=wolfRam;frames=ArcadeSoldierAnimation.wolfRamFrames;scale=ArcadeSoldierAnimation.wolfRamScale;row=ramPose.row;frame=ramPose.frame;}
-      else if(comboPose){img=comboPose.sheet==='actions'?wolfActions.texture:wolfCombos;frames=comboPose.sheet==='actions'?ArcadeSoldierAnimation.wolfActionFrames:ArcadeSoldierAnimation.wolfComboFrames;scale=comboPose.scale;row=comboPose.row;frame=comboPose.frame;}
+      else if(comboPose){img=comboPose.sheet==='jump'?wolfJump.texture:comboPose.sheet==='actions'?wolfActions.texture:wolfCombos;frames=comboPose.sheet==='jump'?ArcadeSoldierAnimation.wolfJumpFrames:comboPose.sheet==='actions'?ArcadeSoldierAnimation.wolfActionFrames:ArcadeSoldierAnimation.wolfComboFrames;scale=comboPose.scale;row=comboPose.row;frame=comboPose.frame;}
       else if(player.claw>0){row=1;frame=Math.min(7,Math.floor((.3-player.claw)/.3*8));}
       else if(player.rope){row=4;frame=player.rope.surface?3:Math.floor(player.anim*9)%8;}
       else if(airPose){row=airPose.row;frame=airPose.frame;if(airPose.sheet==='jump'){img=wolfJump.texture;frames=ArcadeSoldierAnimation.wolfJumpFrames;scale=.24;}}
@@ -340,7 +346,7 @@
       stepFrame=>gait?.flight?sprite(soldierV2,SOLDIER_V2_FRAMES,4,0,player.x,player.y,SOLDIER_V2_SCALE,player.facing):sprite(soldierWalk,WALK_FRAMES,0,stepFrame,player.x,player.y,WALK_SCALE,player.facing),
       bob=>sprite(img,frames,row,frame,player.x,player.y+bob-lift,scale,facing),img===meleeSoldier.texture?{row,frame}:null);
     if(player.jetpack&&player.form!=='wolf'&&!encounter.extraction)drawJetpack('front');
-    const armed=!powers.flame&&!encounter.extraction&&player.form!=='wolf'&&!player.ladder&&!player.rope&&!player.transform&&ArcadeSoldierAnimation.pose(player,mode,encounter).armed;
+    const armed=!powers.flame&&!encounter.extraction&&player.form!=='wolf'&&!player.ladder&&!player.transform&&(ArcadeSoldierAnimation.hangingShot(player,encounter)||!player.rope&&ArcadeSoldierAnimation.pose(player,mode,encounter).armed);
     if(armed)ArcadeWeaponRenderer.draw(ctx,player,encounter);
     if(mode.sliding&&player.grounded){ctx.fillStyle='#b9a08080';for(let i=0;i<4;i++){const phase=(player.anim*9+i*.23)%1;ctx.fillRect(player.x-player.facing*(15+phase*25),player.y-2-phase*5,4-phase*2,2);}}
     if(player.landing>0){const spread=(.24-player.landing)*80;ctx.fillStyle='#d9c5a088';for(const side of [-1,1])ctx.fillRect(player.x+side*(12+spread)-3,player.y-3,6,3);}
@@ -391,7 +397,9 @@
         if(final.phase==='mutate'){row=0;frame=Math.min(3,Math.floor(final.age/2.4*4));scale=.4+.15*Math.min(1,final.age/2.4);ctx.translate(Math.sin(final.age*55)*3,0);}
         else if(final.hp<=0){const dying=ArcadeFinalBoss.deathPose(final);row=dying.row;frame=dying.frame;groundInset=dying.groundInset;}
         else if(['zWindup','zClaw','zRecover'].includes(final.phase)){row=2;frame=final.phase==='zWindup'?0:final.phase==='zRecover'?3:final.age<.25?1:2;}
-        else if(final.phase==='crouch'){row=3;frame=0;}
+        else if(final.phase==='crouch'||final.phase==='dashWarn'){row=3;frame=0;if(final.phase==='dashWarn')ctx.translate(Math.sin(final.age*60)*1.5,0);}
+        else if(['dashGo','dash'].includes(final.phase)){row=1;frame=Math.floor(final.t*(final.phase==='dash'?17:11))%4;if(final.phase==='dash'){ctx.translate(final.x,final.y);ctx.scale(1.12,.78);ctx.rotate(final.facing*.05);ctx.translate(-final.x,-final.y);}}
+        else if(final.phase==='dashEnd'){row=3;frame=2;}
         else if(ArcadeFinalBoss.airborne(final)){row=3;frame=1;}
         else if(final.phase==='impact'){row=3;frame=2;}
         sprite(zombieWolf,ZOMBIE_WOLF_FRAMES,row,frame,final.x,final.y+groundInset*scale,scale,final.facing,final.hit);
@@ -404,6 +412,7 @@
   }
   const frameBudget=window.ArcadeFrameBudget?.create();
   // Lo que los indicadores comunes (combat-hud.js) necesitan saber de esta misión.
+  function keyHints(blocked){window.ArcadeKeyHints?.render({form:player.form||'soldier',forms:encounter.won?2:1,power:!!profile.equipped,checkpoint:checkpoint.floor>0},blocked);}
   function combatView(){return{player,encounter,enemies:encounter.enemies,bosses:[{unit:encounter.boss,name:'El Capataz'},{unit:encounter.finalBoss,name:'Lobo Negro'}]};}
   function missionProgress(){
     if(opening||arrival?.active||encounter.dead)return null;
@@ -433,7 +442,7 @@
     if(inCombat&&!opening&&!encounter.dead)indicators?.draw(ctx,{...combatView(),camera,pointer:pointer?.cursor||null});
     presentation?.draw(ctx,canvas.width,canvas.height);
     if(inCombat)window.ArcadePixelCinema?.release?.();else window.ArcadePixelCinema?.finish(ctx,{overlay:true});
-    if(!updateHud)return;indicators?.panels({player,encounter});indicators?.progress(missionProgress());ArcadeProgression.showLives(document,profile);window.ArcadeMobile?.update(player,encounter,profile,powers,paused||encounter.dead||player.transform>0||!!encounter.extraction||!!arrival?.active);
+    if(!updateHud)return;keyHints(paused||encounter.dead||!!encounter.extraction||!!opening||!!arrival?.active||player.transform>0);indicators?.panels({player,encounter});indicators?.progress(missionProgress());ArcadeProgression.showLives(document,profile);window.ArcadeMobile?.update(player,encounter,profile,powers,paused||encounter.dead||player.transform>0||!!encounter.extraction||!!arrival?.active);
     document.getElementById('score-value').textContent=profile.wallet.toLocaleString('es-CO');
     characterWheel.update(player.form,encounter.won,paused||encounter.dead||!!encounter.extraction||!!arrival?.active||player.transform>0||!!player.burrow,player.zombieUnlocked,player.formCooldown,player.robotUnlocked,player.tankUnlocked,player.fighterUnlocked,player.heroUnlocked);
     ArcadeMissionHud.updateLoadout(ui,player,encounter.inventory,paused||encounter.dead||!!arrival?.active||!!encounter.extraction||player.transform>0);
@@ -446,7 +455,7 @@
     document.getElementById('challenge-status').textContent=ArcadeChallenges.status(challenges);document.getElementById('fuel-value').textContent=(player.form||'soldier')!=='soldier'?'JETPACK · SOLO SOLDADO':(player.jetpackMk2?'MK II ×2 · ':'GASOLINA · ')+Math.round(player.fuel/fuelMax*100)+'%';document.getElementById('fuel-meter').value=player.fuel/fuelMax*100;
     drawPowerWheel();
     const equipped=ArcadeProgression.catalog.find(c=>c.id===profile.equipped),wait=powers.cooldowns[profile.equipped]||0;document.getElementById('power-status').textContent=(equipped?'G · '+equipped.name+(wait?' · '+Math.ceil(wait)+' s':' · LISTO'):'G · Sin poder equipado')+' | ESC: tienda · Escudo '+(player.shield||0)+'/10';
-    ui['hook-status'].textContent=(player.form||'soldier')!=='soldier'?'GANCHO · SOLO SOLDADO':player.jetpack?'SHIFT · TURBO / F · APAGAR':player.rope?'A/D: RECORRER · W: TREPAR · E/ESPACIO: SOLTAR':player.ladder?'ESCALANDO':findAnchor(player,anchors,platforms)?'E · AGARRARSE AL TECHO':'BUSCA UN TECHO';
+    ui['hook-status'].textContent=(player.form||'soldier')!=='soldier'?'GANCHO · SOLO SOLDADO':player.jetpack?'SHIFT · TURBO / F · APAGAR':player.rope?'A/D: RECORRER · W: TREPAR · E/ESPACIO: SOLTAR':player.ladder?'ESCALANDO':findAnchor(player,anchors,reachable())?'E · AGARRARSE AL TECHO':'BUSCA UN TECHO';
 
     ui.state.textContent=player.transform>0?'Transformándose en '+ArcadeZombieForm.label(player.form).toLowerCase():player.burrow?'Bajo tierra · ↑ / Espacio para salir':player.heroFlight?'Centella · Volando':player.jetpack?(player.jetBoost?'Jetpack · Turbo':mode.hovering?'Jetpack · Suspendido':'Jetpack · Volando'):encounter.dead?'Sin salud':paused?'En pausa':player.ladder?'Escalando':player.rope?'Agarrado al techo':!player.grounded?(player.vy<0?'En el aire':'Descendiendo'):mode.sliding?'Deslizándose':mode.crouching?'Agachado':Math.abs(player.vx)>170?'Corriendo':Math.abs(player.vx)>15?'Caminando':'En reposo';
     if(arrival?.active)ui.state.textContent=arrival.phase==='reverse'?'Llegando en jeep':arrival.phase==='jump'?'Desembarco':'Preparando la misión';
@@ -505,7 +514,7 @@
     [kicks,'assets/sprites/lobo-patadas-v1.png'],
     [bows,'assets/sprites/soldado-escudo-arco-ballesta-v1.png'],
     [soldier,'assets/sprites/soldado-v1.png'],
-    [building,'assets/worlds/mundo-01-edificio-v1.png'],
+    [building,'assets/worlds/mundo-01-edificio-v2.webp'],
     [mobility,'assets/sprites/soldado-movilidad-v1.png'],
     [weapons,'assets/sprites/soldado-armas-v1.png'],
     [wolf,'assets/sprites/soldado-lobo-v1.png'],

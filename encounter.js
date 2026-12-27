@@ -11,7 +11,7 @@
   const Impact=typeof module!=='undefined'&&module.exports?require('./impact-effects.js'):root.ArcadeImpact;
   // Vida con la que empieza el soldado antes de vencer al Capataz (progression.js suma las mejoras).
   const START_HP=6;
-  function createEncounter({pickups}={}){return{medkits:Medkits.create(),finalBoss:Final.create(),finalWon:false,enemies:Enemies.create(),inventory:Arsenal.createInventory(),pickups:pickups??Arsenal.createPickups(),boss:{x:550,y:235,hp:18,maxHp:18,t:0,shot:1.4,active:false},hp:START_HP,maxHp:START_HP,invincible:0,cooldown:0,flash:0,bullets:[],explosions:[],won:false,dead:false};}
+  function createEncounter({pickups}={}){return{medkits:Medkits.create(),finalBoss:Final.create(),finalWon:false,enemies:Enemies.create(),inventory:Arsenal.createInventory(),pickups:pickups??Arsenal.createPickups({owned:[1,3]}),boss:{x:550,y:235,hp:26,maxHp:26,t:0,shot:1.4,active:false},hp:START_HP,maxHp:START_HP,invincible:0,cooldown:0,flash:0,bullets:[],explosions:[],won:false,dead:false};}
   function chip(e,x,y,surface,power=1){
     e.debris??=[];const metal=surface.kind==='scaffold'||surface.kind==='ledge';
     for(let i=0;i<Math.min(14,4+power*2);i++){const angle=Math.random()*Math.PI*2,speed=25+Math.random()*65*power;e.debris.push({x,y,vx:Math.cos(angle)*speed,vy:-25-Math.abs(Math.sin(angle)*speed),size:metal?2+Math.random()*2:2+Math.random()*4,life:1.3+Math.random()*.7,bounces:0,color:metal?(i%2?'#ba9560':'#747c7c'):(i%2?'#aaa598':'#676963')});}

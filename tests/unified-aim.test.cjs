@@ -1,13 +1,18 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const A=require('../arsenal.js');
 const near=(a,b)=>Math.abs(a-b)<1e-9;
-test('the four diagonal keys follow the direction the character faces',()=>{
- for(const key of ['KeyQ','KeyO','KeyC','KeyM'])for(const facing of [-1,1]){
-  const input=A.triggerInput(new Set([key])),p={facing,form:'zombie'},aim=A.playerAim(p,input,{turn:false});
-  assert.equal(Math.sign(aim.x),facing,key+' fires towards the facing side');
-  assert.equal(Math.sign(aim.y),['KeyC','KeyM'].includes(key)?1:-1);
-  assert.ok(near(Math.hypot(aim.x,aim.y),1));assert.equal(p.aim,aim);}
- assert.ok(!('aimRight' in A.triggerInput(new Set(['KeyO']))),'no key forces a fixed side');
+test('con K mantenida los pies no se mueven y las teclas de dirección apuntan en ocho sentidos',()=>{
+ const C=require('../controls.js');
+ for(const [held,x,y] of [[['right'],1,0],[['up'],0,-1],[['left','up'],-1,-1],[['right','down'],1,1],[['down'],0,1]]){
+  const input=C.decorateInput({},new Set(['aimHold','fire',...held]),null),p={facing:1,form:'soldier',grounded:true};
+  for(const id of ['left','right','up','down','run'])assert.equal(input[id],false,id);
+  const aim=A.playerAim(p,input,{turn:'always'}),m=Math.hypot(x,y);assert.ok(near(aim.x,x/m)&&near(aim.y,y/m),held.join());
+ }
+ // Al soltar la dirección se conserva la última; al soltar K vuelve a andar.
+ assert.ok(C.decorateInput({},new Set(['aimHold']),null).aimVector.y>.9);assert.equal(C.decorateInput({},new Set(['right']),null).right,true);assert.equal(C.decorateInput({},new Set(['right']),null).aimVector,undefined);
+ // Las teclas sueltas de apuntado ya no existen: quedan libres para lo que se quiera.
+ for(const code of ['KeyI','KeyQ','KeyC','KeyO','KeyM'])assert.equal(C.keyboardAction(C.fresh(),code),undefined,code);
+ assert.equal(C.keyboardAction(C.fresh(),'KeyZ').id,'restart');assert.equal(C.keyboardAction(C.fresh(),'KeyR'),undefined);
 });
 test('up and down aim in every mission and a tap keeps its direction',()=>{
  const p={facing:-1,form:'soldier'};

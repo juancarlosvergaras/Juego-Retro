@@ -7,10 +7,10 @@
   // Hilo de la misión: el Capataz no manda en la torre, sujeta la puerta de lo que
   // hay en la azotea. Lo va contando él mismo por la megafonía, sin decir quién es.
   const briefing=[
-    {text:'La guerra terminó un martes. El miércoles, la ciudad ya tenía precio. Desde entonces, cada noche se apaga una ventana más.'},
-    {text:'Cap Dollar cobra por cazar lo que otros dejan escapar. Vega lo lleva hasta la puerta y vuelve por él. Siempre.'},
-    {text:'Esta noche el nombre es el Capataz. Los obreros entraron a su torre un lunes. Nadie ha fichado la salida.'},
-    {text:'Solo bajó uno. Dijo que la puerta de arriba estaba arañada por dentro, y luego dos palabras: lobo blanco.'}
+    {text:'Acabó la guerra y el Consorcio compró la ciudad. Sus torres suben cada noche, y la gente que entra a trabajar en ellas no vuelve a salir.'},
+    {text:'Cap Dollar es cazador a sueldo. Vega, su piloto, lo deja al pie de la torre y lo recogerá arriba, en la azotea.'},
+    {text:'El encargo de esta noche es el Capataz. Tiene encerrados a los obreros de esta obra y paga a una milicia para que nadie suba.'},
+    {text:'Un solo obrero escapó. Dijo que el Capataz se ha vuelto un lobo blanco y que arriba encierra algo peor. Hasta él hay veinte pisos.'}
   ];
   // Tras el vuelo de victoria: la mordida y el rastro que deja.
   const outro=[
@@ -102,7 +102,9 @@
       finale(data,callback){const script=typeof config.finale?.script==='function'?config.finale.script(data||{}):config.finale?.script;return run('finale',script,{},config.finale?.label||'Epílogo',callback,{theme:config.finale?.theme,data});},
       reset(){radio.reset();panel.hidden=true;shown=null;},
       update(c,dt){radio.update(c,dt);},
-      render(blocked){const current=blocked?null:radio.state.current;if(current?.id!==shown?.id){shown=current;if(current){speaker.textContent=current.who;text.textContent=current.text;}}panel.hidden=!current;if(current)portrait(current.who,radio.state.age,current.text.length);if(current)panel.classList.toggle('leaving',radio.state.age>current.duration-.35);}
+      render(blocked){const current=blocked?null:radio.state.current;if(current?.id!==shown?.id){shown=current;if(current){speaker.textContent=current.who;text.textContent=current.text;
+        // Cada aviso entra con su ruido: chasquido de radio o acople de megafonía.
+        if(current.who!=='CAP DOLLAR')root.ArcadeAudio?.current?.play(/MEGAFON/.test(current.who)?'megaphone':'radio',{gain:.42});}}panel.hidden=!current;if(current)portrait(current.who,radio.state.age,current.text.length);if(current)panel.classList.toggle('leaving',radio.state.age>current.duration-.35);}
     };
   }
   const config={briefing,outro,beats,epilogue,eyebrow:'MISIÓN 01 · LA OBRA',scenes:'one'};

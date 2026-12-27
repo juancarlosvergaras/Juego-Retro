@@ -149,7 +149,7 @@ test('game.js: cierre de misión, reaparición y accesos protegidos',()=>{
   assert.match(source,/if\(!arrival\?\.active&&!missionClosed\)window\.ArcadeMissionOneSave\?\.write\(/);
   assert.match(source,/if\(full\)\{missionClosed=false;/);
   // R no actúa en pausa ni durante la llegada en jeep.
-  assert.match(source,/code==='KeyR'&&loaded&&!encounter\.extraction\)\{if\(paused\|\|arrival\?\.active\)return;/);
+  assert.match(source,/code==='KeyZ'&&loaded&&!encounter\.extraction\)\{if\(paused\|\|arrival\?\.active\)return;/);
   // Las recargas que se conservan al reaparecer o al reanudar no suenan ni se dibujan como lanzamientos nuevos.
   assert.match(source,/Object\.assign\(powers\.cooldowns,previousCooldowns\);soundEvents\.prime\?\.\(powers\);window\.ArcadePowerFx\?\.prime\?\.\(powers\);/);
   assert.match(source,/powers\.cooldowns\[id\]=Math\.max\(0,Math\.min\(power\.cooldown,time\)\);\}soundEvents\.prime\?\.\(powers\);/);

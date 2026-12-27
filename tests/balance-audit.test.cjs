@@ -286,9 +286,9 @@ test('el destello se dibuja en la boca del arma del soldado y de la torreta',()=
 });
 
 // ---- Tecla R de la misión 1 ----
-test('la tecla R vuelve al checkpoint sin curar: solo quien ha caído reaparece con la vida completa',()=>{
+test('la tecla Z vuelve al checkpoint sin curar: solo quien ha caído reaparece con la vida completa',()=>{
   const source=read('game.js');
-  assert.match(source,/code==='KeyR'&&loaded&&!encounter\.extraction\)\{[\s\S]{0,200}const kept=encounter\.dead\?0:encounter\.hp;respawn\(\);if\(kept>0&&kept<encounter\.maxHp\)\{encounter\.hp=kept;/);
-  assert.doesNotMatch(source,/code==='KeyR'&&loaded&&!encounter\.extraction\)\{respawn\(\);return;\}/);
-  assert.match(read('index.html'),/<dt>Volver al checkpoint<\/dt><dd><kbd>R<\/kbd> · No cura: conservas tu salud<\/dd>/);
+  assert.match(source,/code==='KeyZ'&&loaded&&!encounter\.extraction\)\{[\s\S]{0,200}const kept=encounter\.dead\?0:encounter\.hp;respawn\(\);if\(kept>0&&kept<encounter\.maxHp\)\{encounter\.hp=kept;/);
+  assert.doesNotMatch(source,/code==='KeyZ'&&loaded&&!encounter\.extraction\)\{respawn\(\);return;\}/);
+  assert.match(read('index.html'),/<dt>Volver al checkpoint<\/dt><dd><kbd>Z<\/kbd> · No cura: conservas tu salud<\/dd>/);
 });

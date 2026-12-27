@@ -25,6 +25,8 @@
   function zombieEffects(ctx,b){ctx.save();if(b.phase==='attack')root.ArcadeBossAttackSprites?.draw(ctx,'slash',b.age,b.x+b.facing*43,b.y-45,95,80,{flip:b.facing<0,duration:.35,loop:false});
     if(b.discarded){const d=b.discarded;ctx.save();ctx.globalAlpha=Math.min(1,d.life);ctx.translate(d.x,d.y);ctx.rotate(d.angle);cannonArt(ctx,{recoil:0});ctx.restore();}
     if(b.marker){const m=b.marker,locked=b.phase!=='track';ctx.fillStyle=locked?'#ff574866':'#b6ef6244';ctx.strokeStyle=locked?'#ff8260':'#d7ff87';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(m.x,m.y-2,100,10,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillStyle=locked?'#ffc3a7':'#d7ff87';ctx.fillText(locked?'¡APÁRTATE!':'TE SIGUE',m.x,m.y-19);}
+    // Franja que va a cruzar la embestida, a ras de suelo.
+    if(b.phase==='dashWarn'||b.phase==='dash'){const x0=Math.min(b.x,b.dashTo),x1=Math.max(b.x,b.dashTo),k=b.phase==='dash'?.5:.22+.3*Math.min(1,b.age/.85)*(.7+.3*Math.sin(b.age*26));ctx.fillStyle='rgba(255,74,58,'+k.toFixed(3)+')';ctx.fillRect(Math.round(x0-50),Math.round(b.y-5),Math.round(x1-x0+100),6);}
     if(b.phase==='mutate'){ctx.globalAlpha=.35;ctx.strokeStyle='#b2dd66';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(b.x,b.y-65,40+b.age*12,70+b.age*6,0,0,Math.PI*2);ctx.stroke();}
     ctx.restore();
   }

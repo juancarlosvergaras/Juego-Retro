@@ -12,25 +12,7 @@
   function cleanArtwork(img){
     const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
     const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(img,0,0);
-    // Remove painted ladder rails; traversal draws only the actual climbable routes.
-    const painted=[[236,1668,1905],[164,1519,1628],[433,1348,1628],[551,1168,1519],[125,1168,1348],[145,1000,1168],[550,831,1105],[145,831,940],[125,670,831],[211,503,605],[533,503,619],[162,360,454],[533,223,320]];
-    for(const [x,top,bottom] of painted){
-      const y=top-8,h=bottom-y+8;
-      patch(ctx,img,x+25,y,42,h,(x-20)*S,y*S,42*S,h*S);
-    }
-    // Preserve the slab edges where one painted ladder crossed several floors.
-    const P=root.ArcadePhysics;
-    for(const p of P.createPlatforms().filter(p=>!p.custom)){
-      const y=p.y>=P.EXTENSION.cut+P.EXTENSION.height?p.y-P.EXTENSION.height:p.y;
-      ctx.drawImage(img,p.x,y,p.w,p.thickness,p.x,y,p.w,p.thickness);
-      for(const [x,top,bottom] of painted){
-        if(y+p.thickness<(top-8)*S||y>(bottom+8)*S)continue;
-        const left=Math.max(p.x,(x-20)*S),right=Math.min(p.x+p.w,(x+22)*S);
-        if(right<=left)continue;
-        if(p.kind==='ledge')patch(ctx,img,340,1247,30,9,left,y,right-left,p.thickness);
-        else patch(ctx,img,180,1348,40,18,left,y,right-left,p.thickness);
-      }
-    }
+    // Las escaleras pintadas ya vienen borradas del archivo (assets/worlds/build-torre-limpia.py).
     // Keep the crane and rooftop silhouettes; the sky comes exclusively from the live background.
     const mask=document.createElement('canvas');mask.width=canvas.width;mask.height=canvas.height;const m=mask.getContext('2d');m.fillStyle='#fff';m.fillRect(0,223*S,canvas.width,canvas.height);
     const silhouettes=[
@@ -59,25 +41,84 @@
     // Blue scenery painted inside open bays is not part of the structure.
     // Keep warm masonry, chains, lamps and platform silhouettes over the live skyline.
     const openings=ctx.getImageData(0,0,canvas.width,canvas.height);
-    const bays=[[260,357,255,457],[390,501,309,481],[540,669,235,480],[709,830,250,455],[861,999,228,478],[1038,1167,250,478],[1206,1347,249,477],[1385,1518,250,476],[1553,1666,250,477]];
-    for(const [top,bottom,left,right] of bays)for(let y=Math.ceil(top*S);y<bottom*S;y++)for(let x=Math.ceil(left*S);x<right*S;x++){
-      const i=(y*canvas.width+x)*4,r=openings.data[i],g=openings.data[i+1],b=openings.data[i+2];
-      if(b>r+5&&b>=g&&g>r+2)openings.data[i+3]=0;
+    // Cada vano llega de columna a columna y también entre los cantos de las dos losas partidas.
+    const gaps=[[262,357,254,458],[357,392,330,422],[386,501,310,458],[540,669,254,458],[665,712,334,390],[709,830,254,458],[826,874,288,453],[861,999,254,458],[996,1040,314,365],[1038,1167,254,458],[1164,1210,327,396],[1206,1347,254,458],[1385,1518,254,458],[1515,1556,288,367],[1553,1666,254,458]];
+    const data=openings.data,W=canvas.width;
+    for(const [top,bottom,left,right] of gaps)for(let y=Math.ceil(top*S);y<bottom*S;y++)for(let x=Math.ceil(left*S);x<right*S;x++){
+      const i=(y*W+x)*4,r=data[i],g=data[i+1],b=data[i+2],sky=b>r+3&&b>=g-2&&g>r-14,cloud=b>g+4&&r>b&&b>52&&r-g<92||y<400*S&&b>60&&r>95&&Math.abs(x-402)>9;
+      // La cadena que sujeta la carga de la azotea cruza el cielo: se queda.
+      if((sky||cloud)&&!(y<345&&Math.abs(x-402)<5&&r+g+b<190))data[i+3]=0;
     }
+    loose(data,W,Math.ceil(205*S),Math.floor(1668*S),Math.floor(250*S),Math.ceil(462*S));
     ctx.putImageData(openings,0,0);
     return canvas;
   }
-  function bay(ctx,img,y,height,index){
+  // Restos del paisaje pintado (ventanas, escombro sin losa): lo que no toca la estructura se borra.
+  // Losas, repisas y los dos bordes del hueco sostienen lo demás; un salto de un píxel no corta una cadena.
+  function loose(data,W,top,bottom,left,right){
+    const w=right-left+1,h=bottom-top+1,held=new Uint8Array(w*h),stack=[],solid=(x,y)=>data[((y+top)*W+x+left)*4+3]>60;
+    const hold=(x,y)=>{if(x>=0&&y>=0&&x<w&&y<h&&!held[y*w+x]&&solid(x,y)){held[y*w+x]=1;stack.push(x,y);}};
+    const P=root.ArcadePhysics;
+    for(const p of P.createPlatforms())if(!p.custom){const y=p.y>=P.EXTENSION.cut+P.EXTENSION.height?p.y-P.EXTENSION.height:p.y;for(let yy=y+1;yy<y+p.thickness;yy++)for(let x=Math.max(left,p.x+2);x<=Math.min(right,p.x+p.w-3);x++)hold(x-left,yy-top);}
+    for(let y=0;y<h;y++){hold(0,y);hold(w-1,y);}
+    while(stack.length){const y=stack.pop(),x=stack.pop();for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(dx||dy)hold(x+dx,y+dy);}
+    // El escombro que el corte de la torre dejó sin suelo tampoco se queda en el aire.
+    const cut=P.EXTENSION.cut-top,decks=P.createPlatforms().filter(p=>p.custom&&p.kind==='deck'&&p.y===P.EXTENSION.cut);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const orphan=y<cut&&!decks.some(p=>x+left>=p.x&&x+left<p.x+p.w)&&y>cut-40;
+      if(!held[y*w+x]||orphan)data[((y+top)*W+x+left)*4+3]=0;
+    }
+  }
+  // Vigas traseras a la altura de cada losa: de ellas cuelgan los tablones.
+  const deckLevels=platforms=>[...new Set(platforms.filter(p=>p.kind==='deck'&&!p.arena).map(p=>p.y))].sort((a,b)=>a-b);
+  function frame(ctx,img,platforms){
+    for(const y of deckLevels(platforms).slice(1,-1)){
+      tile(ctx,img,111,1370,139,13,108,y+19,512,13);
+      ctx.fillStyle='rgba(12,18,32,.42)';ctx.fillRect(108,y+19,512,13);ctx.fillStyle='rgba(6,9,18,.5)';ctx.fillRect(108,y+32,512,2);
+    }
+  }
+  // Eslabón de frente y de canto, alternados, con borde de tinta y brillo: se leen sobre el cielo y sobre el muro.
+  function chain(ctx,x,top,bottom){
+    ctx.fillStyle='#0d0f17';ctx.fillRect(x-3,top,7,bottom-top);
+    for(let y=top,i=0;y<bottom;y+=6,i++){
+      const h=Math.min(6,bottom-y);
+      if(i%2){ctx.fillStyle='#8f7a4e';ctx.fillRect(x-1,y,3,h);ctx.fillStyle='#d8bf83';ctx.fillRect(x-1,y,1,h);}
+      else{ctx.fillStyle='#b79a5e';ctx.fillRect(x-2,y,5,h);ctx.fillStyle='#f2dfa8';ctx.fillRect(x-2,y,2,Math.max(1,h-1));ctx.fillStyle='#0d0f17';if(h>4)ctx.fillRect(x,y+2,1,2);}
+    }
+  }
+  // Cadenas de los tablones, por delante de muros y pilares: siempre se ven las dos.
+  function chains(ctx,platforms,top=-Infinity,bottom=Infinity){
+    const levels=deckLevels(platforms);
+    for(const p of platforms){
+      if(p.kind!=='ledge'||p.crane||p.floor<0||p.y<top-10||p.y>bottom+180)continue;const middle=p.x+p.w/2;
+      // La carga de la azotea ya trae su cadena pintada; la cesta grande, solo la horquilla de abajo.
+      if(!p.custom&&(middle<262||middle>470||p.y<420))continue;const basket=!p.custom&&p.w===Math.round(112*S);
+      const above=levels.filter(y=>y<p.y-12).pop();if(above===undefined)continue;
+      for(const x of basket?[342,418]:[p.x+9,p.x+p.w-10]){
+        const from=above+32,to=p.y-(basket?24:1);chain(ctx,x,from,to);
+        ctx.fillStyle='#0d0f17';ctx.fillRect(x-6,from-4,13,7);ctx.fillStyle='#a9863f';ctx.fillRect(x-5,from-3,11,4);ctx.fillStyle='#f0d38c';ctx.fillRect(x-5,from-3,11,1);
+        if(basket)continue;ctx.fillStyle='#0d0f17';ctx.fillRect(x-6,p.y-5,13,6);ctx.fillStyle='#a9863f';ctx.fillRect(x-5,p.y-4,11,4);ctx.fillStyle='#f0d38c';ctx.fillRect(x-5,p.y-4,11,1);
+      }
+    }
+  }
+  // Interiores de la propia pintura, a su escala: se turnan para que dos pisos seguidos no sean iguales.
+  const rooms=[[120,1272,118,146],[120,572,118,130],[120,1622,118,132],[120,745,118,130]];
+  function bay(ctx,img,y,height,index,clean=img){
     ctx.save();ctx.beginPath();ctx.rect(75,y,581,height);ctx.clip();
     // The distant city remains visible through the unfinished central shaft.
     // Leave open spans transparent so the same city is visible inside and outside.
-    const left=index%3!==1,right=index%3!==0;
-    if(left)patch(ctx,img,160,1193,65,150,110,y+19,126,height-19);
-    if(right){ctx.save();ctx.translate(729,0);ctx.scale(-1,1);patch(ctx,img,160,1193,65,150,110,y+19,126,height-19);ctx.restore();}
+    const left=index%3!==1,right=index%3!==0,P=root.ArcadePhysics,all=bay.decks||=P.createPlatforms().filter(p=>p.kind==='deck');
+    // El muro nunca asoma más allá de las losas que tiene arriba y abajo.
+    const edge=level=>all.filter(p=>Math.abs(p.y-level)<3),upper=edge(y),lower=edge(y+height),reach=Math.min(...[upper,lower].map(l=>Math.min(...l.filter(p=>p.x<120).map(p=>p.x+p.w))));
+    const start=Math.max(493,...[upper,lower].map(l=>Math.max(...l.filter(p=>p.x+p.w>600).map(p=>p.x))));
+    const room=(k,x,w,flip)=>{const [sx,sy,sw,sh]=rooms[k%rooms.length];ctx.save();if(flip){ctx.translate(729,0);ctx.scale(-1,1);x=729-x-w;}ctx.drawImage(clean,sx,sy,sw,sh,x,y+19,w,height-19);ctx.restore();};
+    if(left)room(index,106,Math.min(reach,238)-106,false);
+    if(right)room(index+2,start,622-start,true);
     // Real masonry pillars replace the flat painted strips.
     for(const x of [76,620])tile(ctx,img,76,1190,29,151,x,y,32,height);
-    if(index%2===0)tile(ctx,img,76,1190,18,151,240,y+19,19,height-19);
-    else tile(ctx,img,76,1190,18,151,470,y+19,19,height-19);
+    // Cada interior acaba en un pilar que se apoya en las dos losas.
+    if(left&&reach>=255)tile(ctx,img,76,1190,18,151,236,y+19,19,height-19);
+    if(right)tile(ctx,img,76,1190,18,151,start,y+19,19,height-19);
     ctx.restore();
   }
   function platform(ctx,img,p){
@@ -133,5 +174,5 @@
     }
     ctx.restore();
   }
-  root.ArcadeBuildingRenderer={bay,platform,ladder,cleanArtwork};
+  root.ArcadeBuildingRenderer={bay,frame,chains,platform,ladder,cleanArtwork};
 })(typeof window!=='undefined'?window:globalThis);

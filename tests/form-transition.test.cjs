@@ -13,8 +13,8 @@ test('rendering keeps opaque feet anchored in both directions without changing p
   assert.equal(T.draw(c,p),true);assert.equal(calls,1);assert.equal(JSON.stringify(p),before);
  }
 });
-test('visual transitions preserve the five second lock, health, ammunition and world position',()=>{
- for(const [from,to]of T.PAIRS.flatMap(([a,b])=>[[a,b],[b,a]])){const p=Object.assign(P.createPlayer(),{form:from,zombieUnlocked:true}),e={hp:7,won:true,inventory:{ammo:{3:27}}},before={x:p.x,y:p.y,hp:e.hp,ammo:e.inventory.ammo[3]};assert.equal(Z.change(e,p,to),true);assert.equal(p.transform,1.2);assert.equal(p.formCooldown,5);assert.equal(p.transformFrom,from);assert.equal(Z.change(e,p,from),false);assert.deepEqual({x:p.x,y:p.y,hp:e.hp,ammo:e.inventory.ammo[3]},before);}
+test('visual transitions preserve the two second lock, health, ammunition and world position',()=>{
+ for(const [from,to]of T.PAIRS.flatMap(([a,b])=>[[a,b],[b,a]])){const p=Object.assign(P.createPlayer(),{form:from,zombieUnlocked:true}),e={hp:7,won:true,inventory:{ammo:{3:27}}},before={x:p.x,y:p.y,hp:e.hp,ammo:e.inventory.ammo[3]};assert.equal(Z.change(e,p,to),true);assert.equal(p.transform,1.2);assert.equal(p.formCooldown,2);assert.equal(p.transformFrom,from);assert.equal(Z.change(e,p,from),false);assert.deepEqual({x:p.x,y:p.y,hp:e.hp,ammo:e.inventory.ammo[3]},before);}
 });
 test('both missions preload and route the shared transformation sprites',()=>{
  for(const page of ['index.html','level-two.html','level-three.html']){const source=fs.readFileSync(page,'utf8');assert.ok(source.indexOf('form-transition.js')<source.indexOf('zombie-form.js'));}

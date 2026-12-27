@@ -61,7 +61,7 @@ El mundo tiene 20 pisos numerados. Diez módulos intermedios reutilizan un tramo
 
 ## Disparo direccional y patadas
 
-Mantén J para disparar. W/S o flechas arriba/abajo apuntan verticalmente; combinarlas con A/D o izquierda/derecha permite diagonales. I/K también permiten apuntar arriba/abajo sin activar escaleras. Mientras el soldado dispara, W/S se dedica al apuntado. Los proyectiles salen desde la boca del arma y mantienen su velocidad en diagonal; la dispersión de la escopeta gira con el disparo. Brazos y arma se articulan sobre el cuerpo, con retroceso y fogonazo.
+Mantén J para disparar. W/S o flechas arriba/abajo apuntan verticalmente; combinarlas con A/D o izquierda/derecha permite diagonales. Con K mantenida el personaje se queda quieto y las teclas de dirección solo apuntan, en ocho sentidos. Mientras el soldado dispara, W/S se dedica al apuntado. Los proyectiles salen desde la boca del arma y mantienen su velocidad en diagonal; la dispersión de la escopeta gira con el disparo. Brazos y arma se articulan sobre el cuerpo, con retroceso y fogonazo.
 
 Después de transformarte, J sigue dando zarpazos. L da una patada en tierra; L en el aire ejecuta una patada voladora con impulso y suelta el cable si estabas enganchado. También hay botón táctil L. Las animaciones usan lobo-patadas-v1.png y kick-atlas.js. Incluye kick-atlas.js al publicar. Las pruebas adicionales están en tests/aim-kicks.test.cjs.
 

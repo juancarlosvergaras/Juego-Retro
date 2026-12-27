@@ -36,8 +36,8 @@
     const level=applyPlayerDamage(encounter,id);
     for(const enemy of encounter.enemies)scaleEnemy(enemy,level);
     const boss={...level,health:level.bossHealth??level.health};
-    scaleEnemy(encounter.boss,boss,18);
-    scaleEnemy(encounter.finalBoss,boss,encounter.finalBoss.stage===2?64:32);
+    scaleEnemy(encounter.boss,boss,26);
+    scaleEnemy(encounter.finalBoss,boss,encounter.finalBoss.stage===2?84:40);
     encounter.finalBoss.healthScale=boss.health;
     return level;
   }

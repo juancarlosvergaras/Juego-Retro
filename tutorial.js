@@ -9,6 +9,7 @@
     {id:'jump',title:'Supera los obstáculos',text:'Espacio salta. Otra vez en el aire, voltereta.',when:(c,s)=>s.seen.has('fire'),done:c=>c.input.jumpPressed},
     {id:'ladder',title:'Sube al siguiente piso',text:'Mantén W o ↑ para subir; S o ↓ para bajar.',when:c=>c.ladders.some(l=>Math.abs(l.x-c.p.x)<55&&c.p.y>=l.top-10&&c.p.y<=l.bottom+12),done:c=>!!c.p.ladder},
     {id:'weapons',title:'Prueba el arma que recogiste',text:'Rueda del mouse o 1–9 para cambiar de arma.',when:c=>c.e.inventory.owned.length>2,done:c=>![1,3].includes(c.e.inventory.selected)},
+    {id:'jetpack',title:'Llevas un jetpack',text:'F lo enciende y lo apaga. Vuela con WASD mientras quede gasolina.',when:(c,s)=>c.floor>=1&&s.seen.has('jump'),done:c=>!!c.p.jetpack},
     {id:'jet',title:'Controla el jetpack',text:'WASD para volar, Shift acelera y F lo apaga.',when:c=>!!c.p.jetpack,done:c=>!c.p.jetpack},
     {id:'grip',title:'Agárrate bajo la plataforma',text:'E te agarra al techo; A / D te mueven y W trepa. Suelta con E.',when:c=>c.floor>=3&&c.hookAvailable,done:c=>!!c.p.rope},
     {id:'form',title:'Has desbloqueado al lobo',text:'T alterna soldado y lobo. En lobo, J da zarpazos.',when:c=>c.e.won&&!c.p.transform,done:c=>c.p.form==='soldier'}
@@ -32,7 +33,7 @@
       }
     };
   }
-  const touchLessons={"move": "Arrastra la palanca para moverte. Al borde corres; en diagonal también puedes apuntar.", "fire": "Mantén Atacar y dirige la palanca para apuntar, incluso en diagonal.", "jump": "Toca Saltar. Tócalo otra vez en el aire para dar un segundo salto.", "ladder": "Junto a una escalera, mueve la palanca arriba o abajo para subir o bajar.", "weapons": "Toca Arma ↻ para recorrer las armas recogidas. Arriba verás la elegida y su munición.", "jet": "Toca Jetpack para encenderlo o apagarlo. La palanca dirige el vuelo; al borde usas turbo y gastas más gasolina.", "grip": "Mantén Gancho cerca del techo. La palanca te desplaza y permite trepar; Saltar te suelta.", "form": "Toca el botón con el nombre de tu personaje para cambiar de forma. Atacar da zarpazos cuando eres lobo."};
+  const touchLessons={"move": "Arrastra la palanca para moverte. Al borde corres; en diagonal también puedes apuntar.", "fire": "Mantén Atacar y dirige la palanca para apuntar, incluso en diagonal.", "jump": "Toca Saltar. Tócalo otra vez en el aire para dar un segundo salto.", "ladder": "Junto a una escalera, mueve la palanca arriba o abajo para subir o bajar.", "weapons": "Toca Arma ↻ para recorrer las armas recogidas. Arriba verás la elegida y su munición.", "jetpack": "Toca Jetpack para encenderlo y mueve la palanca para volar. Tócalo otra vez para apagarlo.", "jet": "Toca Jetpack para encenderlo o apagarlo. La palanca dirige el vuelo; al borde usas turbo y gastas más gasolina.", "grip": "Mantén Gancho cerca del techo. La palanca te desplaza y permite trepar; Saltar te suelta.", "form": "Toca el botón con el nombre de tu personaje para cambiar de forma. Atacar da zarpazos cuando eres lobo."};
   function mount(host,controller,onDismiss){
     const panel=document.createElement('aside');panel.id='tutorial-hint';panel.hidden=true;panel.setAttribute('aria-label','Tutorial');
     panel.innerHTML='<div role="status" aria-live="polite" aria-atomic="true"><span class="tutorial-label">TUTORIAL · MISIÓN 01</span><strong></strong><p></p></div><button type="button">Entendido</button>';

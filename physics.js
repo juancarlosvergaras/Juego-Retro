@@ -27,6 +27,9 @@
     return [{x:0,y:WORLD.ground,w:729,kind:'ground',floor:0,thickness:12},...slabs.map(([x,y,w,floor])=>({x:Math.round(x*S),y:mapY(Math.round(y*S)),w:Math.round(w*S),floor:floor+(y<670?10:0),kind:'deck',thickness:19})),...ledges.map(([x,y,w])=>({x:Math.round(x*S),y:mapY(Math.round(y*S)),w:Math.round(w*S),floor:0,kind:'ledge',thickness:9})),...added,{x:24,y:-140,w:681,kind:'deck',floor:20,thickness:16,custom:true,arena:true}].map((p,id)=>({...p,id}));
   }
   function createLadders(){return [...[[236,1775,1905],[433,1348,1519],[551,1168,1348],[550,1000,1105],[145,831,940],[125,670,831],[533,503,619],[162,360,454],[533,223,320]].map(([x,top,bottom])=>({x:Math.round(x*S),top:mapY(Math.round(top*S)),bottom:mapY(Math.round(bottom*S))})),...[0,3,6,9].map(i=>({x:i%2?570:150,top:EXTENSION.cut+i*EXTENSION.tileHeight,bottom:EXTENSION.cut+(i+1)*EXTENSION.tileHeight,custom:true})),{x:160,top:-140,bottom:235,custom:true,finalAccess:true}].map((l,id)=>({...l,id}));}
+  // La azotea del jefe final está cerrada hasta vencer al Capataz: ni se pisa ni sirve de techo para el gancho.
+  function availablePlatforms(platforms,encounter){return encounter.won?platforms:platforms.filter(p=>!p.arena);}
+  const ROOF_LIMIT=70;
   function availableLadders(ladders,encounter){return ladders.filter(l=>!l.finalAccess||encounter.won);}
   function createAnchors(){return createPlatforms().filter(p=>p.kind==='deck').flatMap(p=>[.22,.68].map((t,i)=>({x:Math.round(p.x+p.w*t),y:p.y+p.thickness,ceiling:p.id,id:p.id*2+i})));}
   // Count actual jump impulses, separately from mobility slots spent by a fall or ramp.
@@ -203,13 +206,18 @@
       else{
         if(r.mantle)return mantle(p,r,dt);
         if(r.length<=3){
-          if(input.up){
-            const inset=Math.min(s.w/2,p.w/2+3),topX=Math.max(inset,Math.min(s.w-inset,p.x-s.x));
-            const blocked=platforms.some(pl=>pl!==s&&s.x+topX+p.w/2>pl.x&&s.x+topX-p.w/2<pl.x+pl.w&&pl.y<s.y&&pl.y+(pl.thickness||0)>s.y-p.h-3);
-            if(!blocked){r.mantle={age:0,topX,x:p.x-s.x,y:p.y-s.y};return mantle(p,r,dt);}
+          if(dir)r.seek=null;
+          if(input.up||r.seek!=null){
+            const inset=Math.min(s.w/2,p.w/2+3),here=Math.max(inset,Math.min(s.w-inset,p.x-s.x));
+            // Si algo estorba justo encima, se corre por el borde hasta el hueco libre más cercano y sube por ahí.
+            const free=x=>!platforms.some(pl=>pl!==s&&s.x+x+p.w/2>pl.x&&s.x+x-p.w/2<pl.x+pl.w&&pl.y<s.y&&pl.y+(pl.thickness||0)>s.y-p.h-3);
+            let topX=free(here)?here:null;
+            for(let d=1;topX===null&&d<=170;d++)for(const x of [here-d,here+d])if(topX===null&&x>=inset&&x<=s.w-inset&&free(x))topX=x;
+            if(topX!==null&&Math.abs(topX-here)<5){r.mantle={age:0,topX,x:p.x-s.x,y:p.y-s.y};r.seek=null;return mantle(p,r,dt);}
+            r.seek=topX;
           }
-          const move=dir,oldOffset=r.offset;
-          r.offset=Math.max(6,Math.min(s.w-6,r.offset+move*78*dt));
+          const move=dir||(r.seek!=null?Math.sign(r.seek-(p.x-s.x)):0),oldOffset=r.offset;
+          r.offset=Math.max(6,Math.min(s.w-6,r.offset+move*(r.seek!=null?120:78)*dt));
           p.hangCycle=(p.hangCycle||0)+Math.abs(r.offset-oldOffset)/9;
           const side=r.offset<=6?-1:r.offset>=s.w-6?1:0;
           if(side&&move===side){
@@ -249,8 +257,8 @@
     if(!input.down||!input.run)p.slideLatch=false;
     p.slide=Math.max(0,p.slide-dt);
     const crouching=input.down&&p.grounded&&p.slide<=0;
-    const formSpeed=p.form==='wolf'?1.22:p.form==='tank'?.88:p.form==='fighter'?1.1:1;
-    const run=own('player.run',220),runSpeed=p.kind?235*formSpeed:p.form==='wolf'?310*run/220:run;
+    const formSpeed=p.form==='wolf'?1.34:p.form==='tank'?.88:p.form==='fighter'?1.1:1;
+    const run=own('player.run',220),runSpeed=p.kind?235*formSpeed:p.form==='wolf'?345*run/220:run;
     const target=dir*(crouching?own('player.crouch',65)*formSpeed:input.run?runSpeed:own('player.walk',145)*formSpeed)*(p.speedBonus||1)*(p.kind?tune('enemies.speed',1):1);
     if(p.hurt>.16){p.vx=p.hitDirection*210;}
     else if(p.ram&&p.form==='wolf'){p.vx=p.ram.dir*520;p.facing=p.ram.dir;}
@@ -261,7 +269,7 @@
       const second=p.jumps>=1;registerJump(p);
       p.wolfSprintJump=p.form==='wolf'&&!!input.run&&!!dir&&Math.abs(p.vx)>170;
       const jump=own('player.jump',430)/430,airJump=own('player.airJump',350)/350;
-      p.vy=p.form==='wolf'?(second?-420*airJump:-510*jump):(second?-350*airJump:-430*jump);p.jumps++;p.grounded=false;p.coyote=0;p.buffer=0;p.slide=0;p.jumpRising=true;
+      p.vy=p.form==='wolf'?(second?-460*airJump:-560*jump):(second?-350*airJump:-430*jump);p.jumps++;p.grounded=false;p.coyote=0;p.buffer=0;p.slide=0;p.jumpRising=true;
     }
     // Variable jump height: releasing the button early trims the ascent. Callers
     // that do not report `jumpHeld` (enemies, tests) always get the full jump.
@@ -303,7 +311,7 @@
     c.y=Math.max(WORLD.top,Math.min(WORLD.height-view.height,c.y+(y-c.y)*blend));
     return c;
   }
-  const api={WORLD,jumpTurn,EXTENSION,mapY,decks,createPlatforms,createLadders,availableLadders,createAnchors,createPlayer,findAnchor,attachHook,updateCamera,updateIdle,step,surfaceY,terrainHit};
+  const api={ROOF_LIMIT,availablePlatforms,WORLD,jumpTurn,EXTENSION,mapY,decks,createPlatforms,createLadders,availableLadders,createAnchors,createPlayer,findAnchor,attachHook,updateCamera,updateIdle,step,surfaceY,terrainHit};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ArcadePhysics=api;
 })(typeof window!=='undefined'?window:globalThis);

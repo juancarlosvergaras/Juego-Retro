@@ -154,6 +154,7 @@
     const t=p.anim||0,facing=p.facing||1;
     if(p.hurt>0)return{lean:-.15*Math.min(1,p.hurt/.32),bob:0,stretch:1,dx:-facing*2*Math.min(1,p.hurt/.32)};
     const a=p.wolfAttack;
+    if(a&&a.kind!=='kick'&&p.grounded===false){const u=Math.max(0,Math.min(1,a.age/a.duration));return{lean:-.16+.42*Math.sin(Math.PI*Math.min(1,u*1.25)),bob:0,stretch:1,dx:facing*4*Math.sin(Math.PI*u)};}
     if(a){const u=Math.max(0,Math.min(1,a.age/a.duration)),swing=Math.sin(Math.PI*u),windup=u<.25?-(1-u/.25)*.05:0;return{lean:windup+swing*(a.stage===3?.1:.07),bob:0,stretch:1,dx:facing*swing*(a.kind==='kick'?5:7)};}
     if(p.ram)return{lean:.1,bob:0,stretch:1,dx:0};
     if(!p.grounded)return{lean:Math.max(-.08,Math.min(.1,(p.vy||0)/5200)),bob:0,stretch:1+Math.max(-.03,Math.min(.05,-(p.vy||0)/9000)),dx:0};
@@ -180,6 +181,8 @@
   function wolfComboPose(p){
     const a=p.wolfAttack;if(p.form!=='wolf'||!a)return null;
     const t=Math.max(0,Math.min(.999,a.age/a.duration));
+    // En el aire el zarpazo va con el cuerpo estirado del salto, no con la pose de pie.
+    if(a.kind!=='kick'&&p.grounded===false)return{sheet:'jump',row:0,frame:t<.18?2:t<.62?3:t<.84?4:5,scale:.24};
     if(a.kind==='kick')return{sheet:'actions',row:p.kickAir?3:2,frame:p.kickAir?(t<.12?0:t<.25?1:t<.60?2:t<.76?3:t<.90?4:5):(t<.12?0:t<.24?1:t<.34?2:t<.64?3:t<.84?4:5),scale:wolfActionScale};
     return{sheet:'combo',row:a.kind==='kick'?3:a.stage-1,frame:t<.14?0:t<.3?1:t<.43?2:t<.64?3:t<.83?4:5,scale:wolfComboScale};
   }
@@ -237,7 +240,10 @@
     const age=encounter.weaponAction?encounter.weaponAction.age:10;
     return{row:5,frame:age<.1?1:age<.2?2:0,armed:true};
   }
+  // Colgado con una mano, el arma asoma en la otra mientras se apunta o acaba de disparar.
+  function hangingShot(p,encounter={}){const a=encounter.weaponAction,slot=encounter.inventory?.selected;return !!p.rope&&!p.rope.mantle&&(p.form||'soldier')==='soldier'&&slot>=3&&!!a&&a.slot===slot&&a.age<Math.max(.55,Math.min(1,(a.duration||0)+.2));}
   function grip(p,mode={},encounter={}){
+    if(p.rope)return{x:9,y:-27};
     const f=pose(p,mode,encounter);
     if(f.sheet==='crouch')return{x:10,y:-17+(root.ArcadePixelStride?.bob('low',cycleFrame(p.walkCycle||0))||0)};
     const points={1:[[10,-24],[11,-24],[12,-24],[11,-24],[12,-24],[12,-24]],2:[[16,-25],[18,-24],[16,-25],[16,-27],[19,-24],[16,-25]],5:[[13,-30],[13,-33],[13,-30],[13,-30],[13,-33],[13,-30]],6:[[6,-45],[6,-44],[6,-44],[13,-39],[13,-39],[14,-39]],7:[[7,-19],[7,-19],[7,-19],[10,-21],[10,-21],[10,-21]]};
@@ -308,6 +314,6 @@
     ctx.clip();
     const height=drawTorso(steps.bob);ctx.restore();return height;
   }
-  const api={loadBase,climbBack,baseSprite,basePose,RUN_LIFT,wolfMotion,applyWolfMotion,wolfJumpFrames,pose,grip,weaponGrip,gait,advanceWalk,drawGait,meleeFrame,wolfIdlePose,wolfActionFrames,wolfActionScale,wolfAirPose,wolfComboPose,wolfComboFrames,wolfComboScale,wolfRamPose,wolfRamFrames,wolfRamScale,wolfSprintPose,wolfWalkPose,transformation,transformationFrames};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeSoldierAnimation=api;
+  const api={hangingShot,loadBase,climbBack,baseSprite,basePose,RUN_LIFT,wolfMotion,applyWolfMotion,wolfJumpFrames,pose,grip,weaponGrip,gait,advanceWalk,drawGait,meleeFrame,wolfIdlePose,wolfActionFrames,wolfActionScale,wolfAirPose,wolfComboPose,wolfComboFrames,wolfComboScale,wolfRamPose,wolfRamFrames,wolfRamScale,wolfSprintPose,wolfWalkPose,transformation,transformationFrames};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeSoldierAnimation=api;
 })(typeof window!=='undefined'?window:globalThis);
 

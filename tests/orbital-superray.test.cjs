@@ -20,10 +20,10 @@ test('orbital respects the visible rectangle and never wakes inactive bosses',()
  p.x=400;p.y=850;e.won=true;Object.assign(e.boss,{x:400,y:700,active:false});Object.assign(e.finalBoss,{x:400,y:800,active:false});
  e.enemies=[{x:400,y:450,hp:100},{x:400,y:350,hp:100},{x:400,y:960,hp:100},{x:530,y:700,hp:100}];
  W.update(s,e,p,profile,true,.5,[],view);
- assert.deepEqual(e.enemies.map(n=>n.hp),[40,100,100,100]);assert.equal(e.boss.hp,18);assert.equal(e.boss.active,false);assert.equal(e.finalBoss.hp,32);assert.equal(e.finalBoss.active,false);
+ assert.deepEqual(e.enemies.map(n=>n.hp),[40,100,100,100]);assert.equal(e.boss.hp,26);assert.equal(e.boss.active,false);assert.equal(e.finalBoss.hp,40);assert.equal(e.finalBoss.active,false);
 });
 test('active white wolf is only damaged when visible and inside the column',()=>{
- for(const visible of [false,true]){const s=W.create(),e=E.createEncounter(),p=P.createPlayer(),profile={owned:['orbital'],equipped:'orbital'};p.x=400;Object.assign(e.boss,{x:400,y:visible?600:200,active:true});W.update(s,e,p,profile,true,.5,[],{left:0,right:729,top:400,bottom:900});assert.equal(e.boss.hp,visible?0:18);}
+ for(const visible of [false,true]){const s=W.create(),e=E.createEncounter(),p=P.createPlayer(),profile={owned:['orbital'],equipped:'orbital'};p.x=400;Object.assign(e.boss,{x:400,y:visible?600:200,active:true});W.update(s,e,p,profile,true,.5,[],{left:0,right:729,top:400,bottom:900});assert.equal(e.boss.hp,visible?0:26);}
 });
 test('beam checks the current viewport when impact begins after charging',()=>{
  const s=W.create(),e=E.createEncounter(),p=P.createPlayer(),profile={owned:['orbital'],equipped:'orbital'};p.x=400;e.enemies=[{x:400,y:600,hp:40}];

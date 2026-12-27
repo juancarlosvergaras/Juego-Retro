@@ -10,10 +10,8 @@
   ['form','Cambiar forma','KeyT',['KeyT'],3],['power','Usar poder','KeyG',['KeyG'],6],
   ['cyclePower','Cambiar poder','KeyH',['KeyH','KeyB'],4],['nextWeapon','Arma siguiente','BracketRight',['BracketRight'],11],
   ['prevWeapon','Arma anterior','BracketLeft',['BracketLeft'],8],['pause','Pausa / continuar','Escape',['Escape','KeyP'],9],
-  ['aimUp','Apuntar arriba','KeyI',['KeyI'],null],['aimDown','Apuntar abajo','KeyK',['KeyK'],null],
-  ['diagonalUp','Disparar diagonal arriba','KeyQ',['KeyQ'],null],['diagonalDown','Disparar diagonal abajo','KeyC',['KeyC'],null],
-  ['diagonalRightUp','Diagonal arriba (mano derecha)','KeyO',['KeyO'],null],['diagonalRightDown','Diagonal abajo (mano derecha)','KeyM',['KeyM'],null],
-  ['restart','Checkpoint (misión 1)','KeyR',['KeyR'],null],
+  ['aimHold','Mantener para apuntar quieto (WASD)','KeyK',['KeyK'],null],
+  ['restart','Checkpoint (misión 1)','KeyZ',['KeyZ'],null],
   ...Array.from({length:9},(_,i)=>['weapon'+(i+1),'Arma '+(i+1),'Digit'+(i+1),['Digit'+(i+1),'Numpad'+(i+1)],null])
  ].map(([id,label,code,keys,button])=>({id,label,code,keys,button}));
  const buttonNames=['A','B','X','Y','LB','RB','LT','RT','Vista','Menú','Stick izquierdo','Stick derecho','Cruceta ↑','Cruceta ↓','Cruceta ←','Cruceta →'];
@@ -44,11 +42,18 @@
   function sync(){const next=new Set([...sources.values()].flatMap(s=>[...s])),previous=active;active=next;for(const id of previous)if(!next.has(id))emit(id,false);for(const id of next)if(!previous.has(id))emit(id,true);}
   return{get held(){return active;},set(source,ids){if(ids.length===0)sources.delete(source);else sources.set(source,new Set(ids));sync();},clear(){sources.clear();sync();}};
  }
- function decorateInput(input,held,aim){const result={...input};for(const [id,key]of Object.entries({left:'left',right:'right',up:'up',down:'down',run:'run',hook:'hookHeld',kick:'kick',power:'power',aimUp:'aimUp',aimDown:'aimDown'}))if(held.has(id))result[key]=true;
+ let steady=null;
+ function decorateInput(input,held,aim){const result={...input};for(const [id,key]of Object.entries({left:'left',right:'right',up:'up',down:'down',run:'run',hook:'hookHeld',kick:'kick',power:'power',aimHold:'aimHold'}))if(held.has(id))result[key]=true;
   if(held.has('up'))result.aimUp=true;if(held.has('down'))result.aimDown=true;
-  if(['fire','diagonalUp','diagonalDown','diagonalRightUp','diagonalRightDown'].some(id=>held.has(id)))result.fire=result.fireHeld=true;
-  if(held.has('diagonalUp')||held.has('diagonalRightUp'))result.diagonalUp=true;if(held.has('diagonalDown')||held.has('diagonalRightDown'))result.diagonalDown=true;
-  if(aim)result.aimVector=aim;return result;
+  if(held.has('fire'))result.fire=result.fireHeld=true;
+  if(aim)result.aimVector=aim;
+  // Con esta tecla mantenida los pies no se mueven: las teclas de dirección solo apuntan, en ocho sentidos.
+  if(result.aimHold){
+    const x=(result.right?1:0)-(result.left?1:0),y=(result.down?1:0)-(result.up?1:0),m=Math.hypot(x,y);
+    if(m)steady={x:x/m,y:y/m};if(steady&&!aim)result.aimVector=steady;
+    result.left=result.right=result.up=result.down=result.run=result.aimUp=result.aimDown=false;
+  }else steady=null;
+  return result;
  }
  function keyName(code){return({Space:'Espacio',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'Shift izq.',ShiftRight:'Shift der.',Escape:'Esc',BracketLeft:'[',BracketRight:']'})[code]||code.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num ');}
  function bind(settings,kind,id,value){const map=settings[kind==='key'?'keyboard':'gamepad'],action=actions.find(a=>a.id===id);
@@ -59,7 +64,7 @@
   map[id]=value;return{ok:true,message:conflict&&value!==null?(kind==='key'?'Teclas intercambiadas: ':'Botones intercambiados: ')+action.label+' y '+conflict.label+'.':''};
  }
  // Orden de la tabla de asignaciones: cada acción aparece una sola vez.
- const groups=[['Movimiento',['left','right','up','down','jump','run','hook','jet']],['Combate',['fire','kick','aimUp','aimDown','diagonalUp','diagonalDown','diagonalRightUp','diagonalRightDown']],['Formas, poderes y armas',['form','power','cyclePower','nextWeapon','prevWeapon',...Array.from({length:9},(_,i)=>'weapon'+(i+1))]],['Partida',['pause','restart']]];
+ const groups=[['Movimiento',['left','right','up','down','jump','run','hook','jet']],['Combate',['fire','kick','aimHold']],['Formas, poderes y armas',['form','power','cyclePower','nextWeapon','prevWeapon',...Array.from({length:9},(_,i)=>'weapon'+(i+1))]],['Partida',['pause','restart']]];
  // A controller has no native browser focus navigation. Keep an explicit selection,
  // including after a purchase replaces its button or a mouse click blurs the menu.
  function createMenuFocus(doc,visible){
@@ -78,7 +83,9 @@
   let keyAllowed=()=>true;
   // Teclas que una misión reserva para sí: llegan tal cual, sin convertirse en la acción compartida.
   let raw=new Set();
-  const emit=(id,down)=>{const a=actions.find(a=>a.id===id);if(!a)return;const e=new KeyboardEvent(down?'keydown':'keyup',{code:a.code,key:a.code==='Escape'?'Escape':a.code,bubbles:true,cancelable:true});Object.defineProperty(e,'arcadeControl',{value:true});doc.dispatchEvent(e);};
+  const emit=(id,down)=>{const a=actions.find(a=>a.id===id);if(!a)return;if(down)root.ArcadeKeyHints?.use(id);
+   // Los números siguen al orden que se haya dado a las armas (weapon-order.js).
+   const code=root.ArcadeWeaponOrder?.map(a.code)||a.code;const e=new KeyboardEvent(down?'keydown':'keyup',{code,key:code==='Escape'?'Escape':code,bubbles:true,cancelable:true});Object.defineProperty(e,'arcadeControl',{value:true});doc.dispatchEvent(e);};
   const router=createRouter(emit);
   const visible=el=>el&&!el.hidden&&!el.closest('[hidden]')&&!el.closest('[inert]');
   const menuFocus=createMenuFocus(doc,visible);
@@ -115,7 +122,7 @@
    if(e.arcadeControl)return;
    if(capture){e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape'){capture=null;notice.textContent='Asignación cancelada.';return;}if(capture.kind==='pad'){if(e.code==='Delete')assign('pad',capture.id,null);return;}if(e.repeat)return;const candidate=clean({keyboard:{[capture.id]:e.code}});if(candidate.keyboard[capture.id])assign('key',capture.id,e.code);else notice.textContent='Esta tecla está reservada. Elige otra.';return;}
    if(dialog&&!dialog.hidden){if(e.code==='Escape'){e.preventDefault();close();}else if(e.key==='Tab'){const list=focusable(dialog),i=list.indexOf(doc.activeElement);e.preventDefault();list[(i+(e.shiftKey?-1:1)+list.length)%list.length]?.focus();}e.stopImmediatePropagation();return;}
-   const surface=menu();if(surface||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName))return;
+   const surface=menu();if(surface&&menuKeys(e,surface))return;if(surface||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName))return;
    // Atajo del navegador (Ctrl+R, Alt+D…): no es una orden del juego. No se cancela, pero tampoco llega a la misión,
    // que dejaría la tecla pulsada para siempre si su suelta no llega (macOS con Cmd).
    if(e.ctrlKey||e.metaKey||e.altKey){if(keyboardAction(settings,e.code,e.key)||actions.some(a=>a.keys.includes(e.code)))e.stopImmediatePropagation();return;}
@@ -123,7 +130,7 @@
    // Acknowledge that transition before recording it, so poll cannot erase it.
    if(surface!==lastMenu){reset();lastMenu=surface;}
    if(raw.has(e.code)||raw.has(e.key))return;
-   const a=keyboardAction(settings,e.code,e.key);if(a){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);const continuous=['left','right','up','down','aimUp','aimDown','run','fire','diagonalUp','diagonalDown','diagonalRightUp','diagonalRightDown'].includes(a.id);if((!e.repeat||continuous)&&keyAllowed(e.code,a.id))router.set('key:'+e.code,[a.id]);}else if(actions.some(a=>a.keys.includes(e.code))){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);}
+   const a=keyboardAction(settings,e.code,e.key);if(a){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);const continuous=['left','right','up','down','aimHold','run','fire'].includes(a.id);if((!e.repeat||continuous)&&keyAllowed(e.code,a.id))router.set('key:'+e.code,[a.id]);}else if(actions.some(a=>a.keys.includes(e.code))){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);}
   },true);
   // En un menú la suelta pertenece al navegador: Espacio activa botones y casillas al soltarse.
   root.addEventListener('keyup',e=>{if(e.arcadeControl||!routed.delete(e.code))return;e.preventDefault();e.stopImmediatePropagation();router.set('key:'+e.code,[]);},true);
@@ -150,7 +157,24 @@
    menuFocus.clear();const input=sample(pad,settings);if(neutral){if(!input.held.size&&Math.hypot(input.aim.x,input.aim.y)===0)neutral=false;previous=heldButtons;return;}
    aim=Math.hypot(input.aim.x,input.aim.y)>0?input.aim:null;router.set('pad',input.held);previous=heldButtons;
   }
-  mount();return{poll,reset,pointer:()=>({aim:settings.mouse,right:settings.rightButton,x:settings.sensX,y:settings.sensY,stick:settings.stick}),setKeyFilter(filter){keyAllowed=filter;},reserveKeys(codes){raw=new Set(codes);},setTouch:(source,ids)=>router.set('touch:'+source,menu()?[]:ids),decorate:input=>decorateInput(input,router.held,aim)};
+  // Menú con el teclado: flechas para moverse entre los botones, Entrar para pulsar y ←/→ para cambiar valores.
+  function menuKeys(e,surface){
+   const dir={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key];if(!dir||e.ctrlKey||e.metaKey||e.altKey)return false;
+   const el=doc.activeElement,side=e.key==='ArrowLeft'||e.key==='ArrowRight';
+   if(el&&surface.contains(el)&&(el.type==='range'||el.tagName==='SELECT')&&side)return false;
+   if(/^(text|search|number|password|email)$/.test(el?.type||'')||el?.tagName==='TEXTAREA')return false;
+   const next=nearest(surface,e.key)||(!side?menuFocus.move(surface,dir):null);if(!next)return false;
+   next.focus({preventScroll:true});next.scrollIntoView?.({block:'nearest',inline:'nearest'});e.preventDefault();e.stopImmediatePropagation();return true;
+  }
+  // El botón más cercano en la dirección pedida: los menús tienen varias columnas.
+  function nearest(surface,key){
+   const list=menuFocus.list(surface).filter(el=>el.getClientRects().length),el=doc.activeElement;if(!list.includes(el))return list[0]||null;
+   const box=el.getBoundingClientRect(),cx=box.left+box.width/2,cy=box.top+box.height/2;let best=null,score=Infinity;
+   for(const o of list){if(o===el)continue;const q=o.getBoundingClientRect(),dx=q.left+q.width/2-cx,dy=q.top+q.height/2-cy,main=key==='ArrowUp'?-dy:key==='ArrowDown'?dy:key==='ArrowLeft'?-dx:dx,cross=/Up|Down/.test(key)?Math.max(0,Math.abs(dx)-(box.width+q.width)/2+8):Math.max(0,Math.abs(dy)-(box.height+q.height)/2+8);
+    if(main<6)continue;const v=main+cross*20;if(v<score){score=v;best=o;}}
+   return best;
+  }
+  mount();return{poll,reset,menuKeys,keyFor(id){const a=actions.find(a=>a.id===id);return a?settings.keyboard[id]?keyName(settings.keyboard[id]):a.keys.map(keyName)[0]:'';},pointer:()=>({aim:settings.mouse,right:settings.rightButton,x:settings.sensX,y:settings.sensY,stick:settings.stick}),setKeyFilter(filter){keyAllowed=filter;},reserveKeys(codes){raw=new Set(codes);},setTouch:(source,ids)=>router.set('touch:'+source,menu()?[]:ids),decorate:input=>decorateInput(input,router.held,aim)};
  }
  const api={actions,groups,buttonNames,fresh,clean,load,sample,keyboardAction,createRouter,createMenuFocus,decorateInput,bind};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeControls={...api,...install()};}

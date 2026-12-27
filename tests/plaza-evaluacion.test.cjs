@@ -72,3 +72,17 @@ test('sin símbolos ajenos: los avisos son la postura, la línea de tiro y la fr
 test('hidrantes, bombonas y carritos se apoyan en la acera, no en el asfalto',()=>{
  for(const f of [0,1]){const {s}=setup(f),curb=s.geometry.curb;assert.ok(War.CURB+4<=curb-8&&War.CURB+4>=curb-16,'base '+(War.CURB+4)+' y bordillo '+curb);for(const b of War.breakables(s))assert.equal(b.y+b.thickness,M.FLOOR,'se les acierta desde la calle');}
 });
+test('la valla policial cruza la calle en diagonal, bloquea donde se ve y se pasa saltando o a tiros',()=>{
+ const F=M.FENCE;assert.ok(F[0].y-14<=451&&F[2].y+14>=525,'de la acera al primer plano');for(let k=1;k<3;k++)assert.deepEqual([F[k].dx-F[k-1].dx,F[k].y-F[k-1].y],[56,28],'tramos seguidos');
+ // El choque cae donde el dibujo corta la línea de paso.
+ const cross=F[0].dx+(M.FLOOR-F[0].y)*2;for(const f of [0,1]){const g=setup(f);for(const b of g.s.barriers)assert.ok(Math.abs(b.at+cross-(b.x+b.w/2))<1);}
+ const go=(shoot,jump)=>{const g=setup(0);alone(g);const b=g.s.barriers[0],p=g.p;Object.assign(p,{x:b.at-120,y:M.FLOOR,grounded:true,ground:g.s.geometry.platforms[0]});if(shoot)for(let i=0;i<5;i++)b.impact('t'+i);for(let i=0;i<2.4/DT;i++){P.step(p,{right:true,jumpPressed:jump&&i===60,jumpHeld:jump},DT,g.s.geometry.platforms,{anchors:[],ladders:[]});M.update(g.s,p,g.e,{},DT);}return p.x-b.at;};
+ assert.ok(go(false,false)<-25,'cierra el paso');assert.ok(go(false,true)>60,'se salta');assert.ok(go(true,false)>60,'rota deja pasar');
+});
+test('nadie queda encerrado en la emboscada: quieto en cualquier punto, todos los enemigos llegan a la vista y la calle se abre',()=>{
+ for(const f of [0,1])for(const spot of [-455,0,455]){const g=setup(f),plan=War.AMBUSH[f],{s,p,e}=g;alone(g);Object.assign(p,{x:plan.x,y:M.FLOOR,grounded:true,ground:s.geometry.platforms[0]});e.maxHp=e.hp=1e9;let clear=false,far=0,t=0;const met=new Map();
+  for(let i=0;i<60/DT&&!clear;i++){t+=DT;e.invincible=9;M.updateCamera(s,p);e.enemies=s.enemies;C.update(e,p,{},DT,s.geometry.platforms,g.pw,{owned:[],levels:{}},{left:s.camera.x,right:s.camera.x+960,top:0,bottom:540});for(const v of M.update(s,p,e,{},DT))if(v.type==='ambush'&&v.act==='clear')clear=true;if(s.ambush)p.x=plan.x+spot;
+   // Quien juega solo derriba a quien ya tiene delante.
+   for(const n of s.enemies){if(!(n.hp>0)||!String(n.id).startsWith('asalto'))continue;if(Math.abs(n.x-p.x)<340){met.set(n.id,(met.get(n.id)||0)+DT);if(met.get(n.id)>1.5)n.hp=0;}}}
+  assert.ok(clear,'avenida '+f+' en '+spot+' sigue cerrada');assert.ok(t<36,'tarda '+t.toFixed(0));assert.equal(met.size,plan.waves.flat().length,'los ve a todos');}
+});

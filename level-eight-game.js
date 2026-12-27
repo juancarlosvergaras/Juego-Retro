@@ -119,6 +119,8 @@
  const stashHere=()=>s.floor===1&&s.ending<0&&s.travel<0;
  function update(dt){ArcadeProgression.tickProtection(p,dt);ArcadeDeveloperMode.tick(p,e);const input=controls();narrate(dt);ArcadeZombieForm.tick(p,dt);for(const k of ['transform','claw','kick','healGlow'])p[k]=Math.max(0,(p[k]||0)-dt);noticeAge=Math.max(0,noticeAge-dt);
   audio.music?.follow?.(dt,p,e,{quiet:s.intro<City.INTRO||s.travel>=0,boss:s.boss.active,victory:s.ending>=0});
+  // La primera vez que alguien se queda contra la valla se le dice cómo pasar.
+  if(!staged.fence&&s.floor<2&&s.intro>=City.INTRO&&s.barriers.some(b=>b.hp>0&&p.grounded&&Math.abs(p.x-b.at)<36&&p.y>City.FLOOR-4)){staged.fence=true;notify('Valla policial · Salta por encima o rómpela a tiros');}
   // Se pasa al siguiente distrito con solo seguir caminando.
   queue.delete('interact');if(p.vx>20&&City.atExit(s,p))interact();
   if(s.intro>=City.INTRO&&s.travel<0&&s.ending<0){const actual=p.transform>0?{}:input;ArcadeArsenal.playerAim(p,actual,{queuedAim,turn:false});s.mode=ArcadePhysics.step(p,ArcadeArsenal.movementInput(p,actual),dt,s.geometry.platforms,{anchors:[],ladders:[]});p.crouching=!!s.mode.crouching;p.aimHeight=p.crouching?20:28;if(p.aim.x&&p.form!=='wolf'&&!p.rope)p.facing=Math.sign(p.aim.x);ArcadeSoldierAnimation.advanceWalk(p,dt);
@@ -216,7 +218,7 @@
   }).catch(error=>{console.error(error);loading=null;ArcadeLoading.fail();mainMenu.fail();return false;});return loading;}
  mainMenu.defer(loadLevel);if(entry)loadLevel();const budget=ArcadeFrameBudget.create();
  // Cámara cercana: personajes más grandes fuera de cinemáticas y jefes.
- const view=ArcadeFrameBudget.createView?.(1.75)||{limit:1,update(){},draw(c,w,h,x,y,f,d,paint){paint();}},stage=document.querySelector('.viewport'),closeUp=()=>!stage?.classList?.contains?.('road-cinematic')&&!!$('boss-hud')?.hidden&&!window.ArcadeNewYorkWar?.fighting(s);
+ const view=ArcadeFrameBudget.createView?.(1.75)||{limit:1,update(){},draw(c,w,h,x,y,f,d,paint){paint();}},stage=document.querySelector('.viewport'),closeUp=()=>!stage?.classList?.contains?.('road-cinematic')&&!!$('boss-hud')?.hidden&&!s.ambush&&!window.ArcadeNewYorkWar?.fighting(s);
  // Con el blindado la cámara se aparta lo justo para que quepan los dos.
  const zoomTo=view.update.bind(view);view.update=(target,dt)=>zoomTo(target===1&&window.ArcadeNewYorkWar?.fighting(s)?1.4:target,dt);
 

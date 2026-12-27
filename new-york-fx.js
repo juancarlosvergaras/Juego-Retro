@@ -7,7 +7,7 @@
  function glow(c,x,y,r,rgb,a){if(a<=.006||r<2)return;c.save();c.globalCompositeOperation='screen';const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+rgb+','+Math.min(1,a).toFixed(3)+')');g.addColorStop(.4,'rgba('+rgb+','+Math.min(1,a*.36).toFixed(3)+')');g.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.restore();}
  // Luces pintadas y fachadas que arden, en la referencia de 900 × 600 de cada lámina.
  const LAMPS=[[[60,470,92],[715,470,84],[855,470,84],[212,395,46]],[[50,470,96],[745,470,86],[860,470,80],[703,440,50],[195,440,46]]],FIRES=[[[227,378],[748,398]],[[795,386],[34,372]]],AVENUE=[[395,366],[505,372]];
- const RUBBLE=[[560,2100,3000,4540,5380,6930],[560,2000,2990,4100,5380]],CRATERS=[[930,3330,5740],[930,3330,5730]];
+ const RUBBLE=[[560,2100,3000,4540,5380,6930],[560,2000,2990,4100,5380]],CRATERS=[[600,3330,5740],[600,3330,5730]];
  const TONE=[[.34,.36,.1],[.34,.34,.08],[.16,.2,.06]],AMBIENT=[.17,.2,.13],WARM='255,190,112',FIRE='255,146,64';
  function create(images){
   const War=root.ArcadeNewYorkWar,Cars=root.ArcadeWreckedCars,tones=[];

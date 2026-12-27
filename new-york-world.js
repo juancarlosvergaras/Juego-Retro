@@ -29,13 +29,16 @@
  }
  // Donde se repite la lámina hay un andamio de obra: tapa la unión y sus dos primeros pisos se pisan.
  function seams(floor){const map=floor<2?panorama(floor):null,list=[];if(map)for(let x=map.origin;x<widths[floor]-300;x+=blockWidth)if(x>200)list.push(x);return list;}
+ // La valla policial cruza la calle en diagonal: tres tramos, de la acera al primer plano. El choque está
+ // donde corta la línea por la que se camina; se salta, o se rompe a tiros sin que los detenga.
+ const FENCE=[0,1,2].map(k=>({dx:-28+56*k,y:FLOOR-14+28*k}));
  function geometry(floor){
   const platforms=[{id:'ny-ground',x:0,y:FLOOR,w:widths[floor],kind:'ground',thickness:68}];
   let curb=FLOOR;
   if(floor<2){
    const map=panorama(floor);
    curb=Math.round(map.top+districts[floor].curb*map.height/600);
-   for(const [i,x] of posts.entries())platforms.push({id:'police-cover-'+i,x:x-51,y:curb-37,w:102,kind:'barricade',solid:true,cover:true,thickness:37});
+   for(const [i,x] of posts.entries())platforms.push({id:'police-cover-'+i,at:x,x:x-19,y:FLOOR-38,w:38,kind:'barricade',solid:true,cover:true,through:true,thickness:38});
    for(const [i,x]of CANOPIES[floor].entries())platforms.push({id:'ny-awning-'+i,x:x-78,y:curb-80,w:156,kind:'ledge',thickness:6});
    for(const [i,x]of seams(floor).entries())for(const level of [0,1])platforms.push({id:'ny-andamio-'+i+'-'+level,x:x-76,y:curb-100-level*104,w:152,kind:'ledge',thickness:6});
   }
@@ -112,7 +115,7 @@
    const key=s.floor+':'+pl.id;
    Object.assign(pl,{hp:streetHp(s.streetHealth,key,5),hits:new Set(),fall:1});
    pl.impact=shot=>{
-    if(!Cars.hit(pl,shot))return;
+    if(!Cars.hit(pl,shot))return;pl.shake=.16;
     s.streetHealth[key]=pl.hp;
     s.streetSounds.push({type:'streetSound',name:pl.hp?'coverHit':'coverBreak',x:pl.x+pl.w/2});
     if(!pl.hp){pl.fall=0;s.geometry.platforms.splice(s.geometry.platforms.indexOf(pl),1);}
@@ -178,7 +181,7 @@
    const car={x,y:s.geometry.curb+12,w:116,h:43};
    target(s.floor+':patrol:'+i,car,true);return car;
   });
-  e.streetTargets=targets.concat(policeTargets(s),s.hunter?War.targets(s,s.hunter,e,later):[]);
+  e.streetTargets=targets.concat(s.barriers.filter(pl=>pl.hp>0),policeTargets(s),s.hunter?War.targets(s,s.hunter,e,later):[]);
  }
  function meetsCar(car,actor){
   // The street runs into the screen. A distant car can overlap a silhouette
@@ -212,7 +215,7 @@
   if(b.stage===1&&!b.fury&&b.hp<=b.maxHp/2){b.fury=true;emit(s,'fury');War.swarm(s,p,emit);}
   Boss.attack(s,p,e,dt,{emit,swarm:()=>War.swarm(s,p,emit)});Boss.hazards(s,p,e,dt);
  }
- const LOOT=[390,690,1690,2120,2990,3230,4090,4400,5400,5630,6490,6760];
+ const LOOT=[390,690,1690,2120,3060,3230,4090,4400,5400,5630,6490,6760];
  function makeDistrictLoot(floor,taken,savedTypes){
   const original=['health','ammo','fuel','star','health','ammo','fuel','star','health','ammo','health','fuel'];
   const valid=Array.isArray(savedTypes)&&savedTypes.length===original.length&&
@@ -258,7 +261,7 @@
  }
  // Lo que suena mientras el Titán se desploma.
  const collapseSounds=[[.12,'steelTear',.85],[1,'explosion',.75],[1.8,'debris',.66],[2.5,'explosion',.85],[3.15,'steelTear',.8],[4,'titanBlast',1],[4.9,'debris',.72]];
- function update(s,p,e,input,dt){s.events=s.streetSounds.splice(0);dt=clamp(dt,0,.05);s.time+=dt;if(s.ending<0&&!e.dead&&s.intro>=INTRO)s.elapsed+=dt;Cars.tick([...s.vehicleDamage.values()],dt);for(const bar of s.barriers)if(!bar.hp)bar.fall=Math.min(1,bar.fall+dt);s.hunter=p;updateVehicles(s,e);s.debris=s.debris.filter(f=>(f.age+=dt)<1);
+ function update(s,p,e,input,dt){s.events=s.streetSounds.splice(0);dt=clamp(dt,0,.05);s.time+=dt;if(s.ending<0&&!e.dead&&s.intro>=INTRO)s.elapsed+=dt;Cars.tick([...s.vehicleDamage.values()],dt);for(const bar of s.barriers){bar.shake=Math.max(0,(bar.shake||0)-dt);if(!bar.hp)bar.fall=Math.min(1,bar.fall+dt);}s.hunter=p;updateVehicles(s,e);s.debris=s.debris.filter(f=>(f.age+=dt)<1);
   if(s.ending>=0){s.boss.hit=Math.max(0,s.boss.hit-dt);const previous=s.ending;s.ending+=dt;updateCamera(s,p);
    for(const a of s.allies){a.flash=Math.max(0,a.flash-dt);a.hit=Math.max(0,a.hit-dt);a.death=Math.max(0,a.death-dt);a.vx=0;}
    for(const [at,name,gain] of collapseSounds)if(previous<at&&s.ending>=at)emit(s,'collapseSound',{name,gain});
@@ -287,5 +290,5 @@
  function land(s,p){Object.assign(p,{x:s.x,y:s.y,vx:0,vy:0,grounded:s.y===FLOOR,ground:s.y===FLOOR?s.geometry.platforms[0]:null,fallPeak:s.y});updateCamera(s,p);}
  function skipIntro(s,p){if(s.intro<INTRO){s.intro=INTRO;if(p)land(s,p);}return s;}
  function tally(s){return{fallen:[...s.awarded].filter(id=>/^ny-\d-\d+$/.test(id)).length,total:TROOPS*2,stars:s.stars.size,starTotal:STARS,allies:s.allies.filter(a=>a.joined&&a.hp>0).length,seconds:s.elapsed};}
- const api={ORDERS:Boss.ORDERS,LANES,PERIOD,CANOPIES,PERCHED,LOOT,TROOPS,avenues,patrolPositions,RANGE,seams,INTRO,ENDING,TRAVEL,SWITCH,STARS,LANE_SHELL,PATROL_SHELL,atExit,muzzle:Boss.muzzle,rescale,skipIntro,tally,panorama,districts,create,configure,update,interact,snapshot,retry,geometry,updateCamera,blockWidth,widths,names,FLOOR,enemyUpdate,trafficAt,crossings,posts,checkpoints};if(common)module.exports=api;else root.ArcadeNewYorkWorld=api;
+ const api={FENCE,ORDERS:Boss.ORDERS,LANES,PERIOD,CANOPIES,PERCHED,LOOT,TROOPS,avenues,patrolPositions,RANGE,seams,INTRO,ENDING,TRAVEL,SWITCH,STARS,LANE_SHELL,PATROL_SHELL,atExit,muzzle:Boss.muzzle,rescale,skipIntro,tally,panorama,districts,create,configure,update,interact,snapshot,retry,geometry,updateCamera,blockWidth,widths,names,FLOOR,enemyUpdate,trafficAt,crossings,posts,checkpoints};if(common)module.exports=api;else root.ArcadeNewYorkWorld=api;
 })(typeof window!=='undefined'?window:globalThis);

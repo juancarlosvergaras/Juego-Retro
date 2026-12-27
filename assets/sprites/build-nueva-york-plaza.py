@@ -6,6 +6,7 @@
   blindado-rueda-12.webp   su rueda en doce giros (12 de 48×48)
   blindado-piezas-6.webp   lo que sale volando: portón, faldón, morteros, escotilla, blindaje y defensa (6 de 100×80)
   marquesina-2.webp        marquesina de comercio que sirve de plataforma (2 de 180×70, piso en la fila 20)
+  valla-diagonal-3.webp    tramo de valla policial en diagonal: entero, golpeado y roto (3 de 90×90, pie en la fila 60)
   comandante-marcha-8.webp el Comandante corriendo y corriendo mientras apunta (8×2 de 192×128)
 """
 import importlib.util
@@ -220,6 +221,46 @@ def canopy(k):
     return sc.finish(120, ink=(16, 13, 20))
 
 
+def fence(k):
+    """Un tramo cruza 56 px hacia la derecha y 28 hacia quien mira: puestos en fila cierran la calle en diagonal."""
+    sc = Scene(90, 90, (45, 60), yaw=0, pitch=24, **DUSK)
+    wood, legs = (232, 228, 218), paint((206, 204, 198), 0, False, .2, 3)
+    dz = 14 / math.sin(math.radians(24))
+    at = lambda u, y, off=0: (28 * u, y, dz * u + off)
+
+    def boards(p, n):
+        u, v = p[:, 0], p[:, 1]
+        c = np.where((np.mod(u * 1.25 + v, 17) < 8.5)[:, None], rgb(38, 88, 206), rgb(*wood))
+        c = c * (.86 + .22 * grain(u / 6, v / 5, 4))[:, None]
+        return blend(c, rgb(74, 60, 52) * np.ones((len(c), 1)), (noise(u / 3, v / 14, 9) - (.86 if k == 0 else .62)) * 5)
+
+    def plank(u0, u1, y0, y1, h, tilt=0):
+        a, b = at(u0, y0), at(u1, y1)
+        for off in (3, -3):
+            sc.quad((a[0], a[1], a[2] + off), (b[0], b[1], b[2] + off), (b[0], b[1] + h, b[2] + off), (a[0], a[1] + h, a[2] + off), boards, 1)
+        sc.quad((a[0], a[1] + h, a[2] - 3), (b[0], b[1] + h, b[2] - 3), (b[0], b[1] + h, b[2] + 3), (a[0], a[1] + h, a[2] + 3), flat(rgb(246, 242, 230)), 2)
+    if k < 2:
+        for u in (-.86, .86):
+            x, _, z = at(u, 0)
+            for sx, sz in ((-6, 7), (6, -7)):
+                sc.tube((x + sx, 0, z + sz), (x, 36, z), 2.3, legs, sides=8)
+            sc.line([(x - 4, 10, z + 4.6), (x + 4, 10, z - 4.6)], 1.3, legs)
+        if k == 0:
+            plank(-1.04, 1.04, 24, 24, 13)
+            plank(-.98, .98, 11, 11, 7)
+        else:
+            plank(-1.04, -.06, 24, 20, 12)
+            plank(.1, 1.04, 17, 24, 12)
+            plank(-.98, .3, 11, 7, 6)
+    else:
+        plank(-1.0, -.12, 1, 3, 8)
+        plank(.04, .92, 3, 0, 8)
+        for u, a in ((-.7, .5), (.5, -.6), (.8, .3)):
+            x, _, z = at(u, 0)
+            sc.tube((x - 13, 2, z + 9 * a), (x + 13, 3, z - 9 * a), 2.2, legs, sides=8)
+    return sc.finish(90, ink=(13, 11, 16))
+
+
 def chief(_):
     """El Comandante con sus propias piernas articuladas: corre con el fusil bajo y corre apuntando."""
     spec = importlib.util.spec_from_file_location('ny', HERE / 'build-nueva-york.py')
@@ -250,7 +291,7 @@ def chief(_):
 
 
 JOBS = {'casco': (hull, range(4), 'blindado-casco-2'), 'rueda': (wheel, range(12), 'blindado-rueda-12'), 'piezas': (piece, range(6), 'blindado-piezas-6'),
-        'marquesina': (canopy, range(2), 'marquesina-2'), 'comandante': (chief, [0], 'comandante-marcha-8')}
+        'valla': (fence, range(3), 'valla-diagonal-3'), 'marquesina': (canopy, range(2), 'marquesina-2'), 'comandante': (chief, [0], 'comandante-marcha-8')}
 
 
 def main():

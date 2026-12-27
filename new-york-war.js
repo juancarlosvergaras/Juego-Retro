@@ -88,7 +88,7 @@
  function shed(n,i,force=1){const [kind,x,y]=LOOSE[i%LOOSE.length],once=(n.loose??=new Set());if(once.has(i%LOOSE.length)&&(kind==='turret'||kind==='wheel'||kind===2||kind===5))return;once.add(i%LOOSE.length);n.parts.push({kind,x:n.x+x,y:n.y+y,vx:(x*1.7+((i*53)%120-60))*force,vy:-(250+(i*71)%170)*force,a:0,va:((i%2?1:-1)*(3+i%4))*force,age:0});}
  function debris(n,dt){for(const q of n.parts){q.age+=dt;if(q.rest)continue;q.vy+=720*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.a+=q.va*dt;const low=FLOOR+(q.kind==='wheel'?-14:-3);if(q.y>=low&&q.vy>0){q.y=low;q.vy*=-.36;q.vx*=.62;q.va*=.5;if(Math.abs(q.vy)<46){q.rest=true;if(q.kind!=='wheel')q.a=Math.round(q.a/Math.PI)*Math.PI;}}}}
  // ── Emboscada: el Consorcio cierra la calle por los dos lados y hay que resistir dos oleadas ──
- const AMBUSH=[{x:4250,waves:[['cityAssault','cityAssault','cityGrenadier','cityAssault'],['cityAssault','knife','cityAssault','cityGrenadier','knife']]},{x:3050,waves:[['cityAssault','knife','cityAssault','cityGrenadier'],['cityAssault','cityAssault','knife','cityGrenadier','cityAssault','knife']]}];
+ const AMBUSH=[{x:4250,waves:[['cityAssault','cityAssault','cityGrenadier','cityAssault'],['cityAssault','knife','cityAssault','cityGrenadier','knife']]},{x:4250,waves:[['cityAssault','knife','cityAssault','cityGrenadier'],['cityAssault','cityAssault','knife','cityGrenadier','cityAssault','knife']]}];
  function squad(s,id,x,kind){if(s.awarded.has(id)||s.enemies.some(n=>n.id===id))return;const n=N.createSoldier({x,y:FLOOR,kind,facing:-1,grenadier:kind==='cityGrenadier'},id);n.hp=n.maxHp=(kind==='cityAssault'?5:4)*s.difficulty;n.shot=.9;n.active=true;s.enemies.push(n);}
  function ambush(s,p,emit,dt){
   const plan=AMBUSH[s.floor],mark='asalto-'+s.floor,a=s.ambush;
@@ -96,6 +96,16 @@
   if(!plan)return;
   if(!a){if(!s.awarded.has(mark)&&Math.abs(p.x-plan.x)<60&&p.y>FLOOR-260){s.ambush={wave:0,age:0};s.holdX=plan.x-480;emit(s,'ambush',{act:'start',x:plan.x});}return;}
   a.age+=dt;p.x=clamp(p.x,plan.x-455,plan.x+455);
+  // Quien ataca va siempre a buscar al cazador, esté donde esté, y una vez dentro no sale del cuadro.
+  for(const n of s.enemies){
+   if(!(n.hp>0)||!String(n.id).startsWith(mark)||n.frozen>0)continue;const dx=p.x-n.x,dir=Math.sign(dx)||1;
+   if(Math.abs(dx)>260){const v=(n.kind==='cityGrenadier'?95:125)*tune('enemies.speed');n.x+=dir*v*dt;n.vx=dir*v;n.facing=dir;n.march=(n.march||0)+v/20*dt;n.runCycle=(n.runCycle||0)+v*dt/14;n.alert=true;}
+   if(Math.abs(n.x-plan.x)<440)n.inside=true;if(n.inside)n.x=clamp(n.x,plan.x-450,plan.x+450);
+   // Si algo lo retiene, vuelve a entrar por el borde más cercano al cazador.
+   if(a.age>18&&!n.again&&Math.abs(dx)>300){n.again=true;Object.assign(n,{x:clamp(p.x+(p.x>plan.x?-300:300),plan.x-440,plan.x+440),y:FLOOR,vy:0,grounded:true});}
+  }
+  // Pase lo que pase, la calle no se queda cerrada.
+  if(a.sent&&a.age>45)for(const n of s.enemies)if(String(n.id).startsWith(mark))n.hp=0;
   if(!a.sent&&a.age>.9){a.sent=true;plan.waves[a.wave].forEach((kind,i)=>squad(s,mark+'-'+a.wave+'-'+i,plan.x+(i%2?-1:1)*(505+(i>>1)*46),kind));emit(s,'ambush',{act:'wave',wave:a.wave,x:plan.x});}
   if(a.sent&&!s.enemies.some(n=>n.hp>0&&String(n.id).startsWith(mark))){if(++a.wave<plan.waves.length){a.sent=false;a.age=0;}else{s.awarded.add(mark);s.ambush=null;emit(s,'ambush',{act:'clear',x:plan.x});}}
  }

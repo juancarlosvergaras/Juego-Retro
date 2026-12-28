@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261228T003900Z
+
+Nivel secreto de La obra rehecho: túnel que baja, arañas colgadas, bola de seda, obreros por rescatar y huida por la chimenea. Pasaron las 1.537 pruebas y se verificaron los 787 archivos públicos. [Cambios y verificación](releases/20261228T003900Z.md).
+
 ## Publicado en Mac mini · 20261228T001552Z
 
 Base militar más compacta: personajes grandes, tiendas juntas y helicóptero a su tamaño. Pasaron las 1.529 pruebas y se verificaron los 779 archivos públicos. [Cambios y verificación](releases/20261228T001552Z.md).

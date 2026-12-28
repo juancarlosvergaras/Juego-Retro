@@ -2,8 +2,8 @@
 
     python assets/worlds/build-base.py [piezas…]
 
-  base-militar.webp  2520 × 450, transparente por encima de las construcciones: barracón, taller de mejoras, tablero,
-                     armería, torre y pista. El suelo está en la fila 372.
+  base-militar.webp  1810 × 330, transparente por encima de las construcciones: barracón, taller de mejoras, tablero,
+                     armería, torre y pista. El suelo está en la fila 268.
   base-cielo.webp    1500 × 400: anochecer con sierra y mar, para el fondo que se mueve más despacio.
 Los carteles, las fichas del tablero, las armas del mostrador, los vehículos y la gente los pinta base-renderer.js.
 """
@@ -17,7 +17,8 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / 'sprites'))
 from modelo_pixel import Scene, masonry, paint, flat, glow, rgb, noise, grain, blend, stripes  # noqa: E402
 
-W, H, FLOOR = 2520, 450, 372
+# S encoge las construcciones frente a los personajes; PAD es el centro de la pista. Igual que en base.js.
+W, H, FLOOR, S, PAD = 1810, 330, 268, .8, 1550
 LOOK = dict(sun=(-.42, .74, .52), warm=(1.16, .98, .78), cool=(.42, .45, .62), rim=(.85, .55, .38))
 OLIVE, SAND, STEEL, WOOD = (92, 102, 68), (150, 134, 100), (104, 108, 118), (128, 88, 56)
 
@@ -55,6 +56,50 @@ def camo(seed=5):
     return mat
 
 
+def tin_roof(sc, x0, x1, profile, tone, seed=3, sheet=36, wave=6.4):
+    """Tejado de chapas solapadas: cada una con su onda de verdad, su tono, su óxido y su remate desigual.
+
+    `profile` son los puntos (y, z) de la cumbrera al alero."""
+    rng = np.random.default_rng(seed)
+    n = max(2, round((x1 - x0) / sheet))
+    edges = np.linspace(x0, x1, n + 1)
+    prof = np.array(profile, float)
+    base = np.array(tone, float)
+    for k in range(n):
+        a, b, drop, lift = edges[k] - 2.4, edges[k + 1] + 2.4, rng.uniform(-3.4, 3.4), 1.3 * (k % 2)
+        shade, spot = rng.uniform(.84, 1.12), rng.integers(1, 90)
+
+        def mat(p, nrm, shade=shade, spot=int(spot), a=a, b=b):
+            c = base * shade * (.8 + .34 * grain(p[:, 0] / 5, p[:, 1] / 4 + p[:, 2] / 9, spot))[:, None]
+            run = np.clip((noise(p[:, 0] / 3.4, p[:, 1] / 26 + p[:, 2] / 40, spot + 2) - .56) * 3.4, 0, .85) * np.clip(1.25 - (p[:, 1] - prof[-1][0]) / 44, .15, 1)
+            c = blend(c, rgb(124, 70, 42) * np.ones_like(c), run)
+            seam = (p[:, 0] - a < 1.3) | (b - p[:, 0] < 1.1)
+            return np.where(seam[:, None], c * .62, c)
+        rows = []
+        for i, (y, z) in enumerate(prof):
+            end = drop if i == len(prof) - 1 else 0
+            rows.append([(x, y + lift + 1.5 * math.sin(x * math.tau / wave) - end * .25, z + end) for x in np.linspace(a, b, max(12, round((b - a) / 1.15)))])
+        sc.grid(rows, mat)
+        # Tornillos con su cerco de óxido.
+        for t in (.3, .72):
+            j = t * (len(prof) - 1)
+            lo = int(j)
+            y, z = prof[lo] + (prof[min(lo + 1, len(prof) - 1)] - prof[lo]) * (j - lo)
+            for x in (a + 6, (a + b) / 2, b - 6):
+                sc.ball((x, y + lift + 2, z + 1.4), 1.1, flat(rgb(58, 48, 44)))
+
+
+def gutter(sc, x0, x1, y, z, down=()):
+    metal = paint((116, 112, 108), 0, rust=.5, seed=6)
+    sc.tube((x0, y, z), (x1, y, z), 3.4, metal, sides=14)
+    for x in np.arange(x0 + 12, x1 - 6, 46):
+        sc.box((x, x + 2.4), (y - 4, y + 5), (z - 4, z + 3.6), paint(STEEL, 0))
+    for x, foot in down:
+        sc.tube((x, y, z), (x, foot, z - 6), 2.6, metal, sides=12)
+        for yy in np.arange(foot + 16, y - 10, 34):
+            sc.tube((x, yy, z - 3), (x, yy + 3, z - 3), 3.5, paint(STEEL, 0), sides=12)
+
+
 def bag(sc, x, y, z, w=26):
     rows = []
     for u in np.linspace(0, 1, 7):
@@ -79,18 +124,26 @@ def crate(sc, x, y, z, w=34, h=24, d=24, tone=OLIVE):
 
 
 def scene(w, yaw=0, pitch=7):
-    return Scene(w, H, (0, FLOOR), yaw=yaw, pitch=pitch, **LOOK)
+    return Scene(round(w * S), H, (0, FLOOR), yaw=yaw, pitch=pitch, scale=S, **LOOK)
 
 
 def barracks():
     sc = scene(380)
     # Barracón de chapa curva, visto de costado, con su puerta y dos ventanas.
-    rows = []
-    for a in np.linspace(math.radians(4), math.radians(178), 26):
-        rows.append([(x, 118 * math.sin(a), 52 * math.cos(a) - 20) for x in np.linspace(26, 330, 24)])
-    sc.grid(rows, ribbed((108, 116, 82), 10))
-    sc.box((18, 28), (0, 122), (-66, 30), paint(STEEL, 0, rust=.4))
-    sc.box((326, 336), (0, 122), (-66, 30), paint(STEEL, 0, rust=.4))
+    sc.box((26, 330), (0, 104), (18, 28), planks((112, 116, 84), 15, seed=5))
+    sc.box((22, 334), (0, 13), (26, 33), masonry((104, 98, 96), (122, 104, 88), (20, 9), seed=8))
+    for x in (24, 118, 200, 326):
+        sc.box((x, x + 7), (0, 106), (27, 32), planks((98, 74, 50), 30))
+    # Cubierta de medio punto en chapas, con cumbrera, canalón y chimenea.
+    arc = [(98 + 60 * math.sin(a), -26 + 72 * math.cos(a)) for a in np.linspace(math.radians(94), math.radians(6), 15)]
+    tin_roof(sc, 12, 344, arc, (122, 130, 92), seed=5, sheet=38)
+    for x in np.arange(18, 336, 26):
+        sc.tube((x, 160, -27), (x + 25, 160, -27), 4, paint((98, 104, 78), 0, rust=.5, seed=int(x) % 9), sides=14)
+    gutter(sc, 10, 346, 97, 50, down=((16, 4), (340, 4)))
+    sc.tube((74, 142, -2), (74, 186, -2), 6.4, paint((92, 88, 92), 0, rust=.7, seed=2), sides=18)
+    for y in (152, 172):
+        sc.tube((74, y, -2), (74, y + 3, -2), 7.4, paint(STEEL, 0, rust=.4), sides=18)
+    sc.tube((74, 190, -2), (74, 197, -2), 11, paint((82, 78, 84), 0, rust=.6), 2.4, sides=18)
     sc.box((128, 196), (0, 92), (26, 40), paint((78, 84, 62), 0, rust=.3))
     sc.box((136, 188), (0, 82), (39, 42), flat(rgb(26, 24, 30)))
     sc.box((138, 186), (0, 80), (41, 43), planks((104, 92, 62), 12, axis=0))
@@ -102,8 +155,10 @@ def barracks():
         sc.box((x + 22, x + 26), (39, 69), (35, 37), flat(rgb(58, 54, 50)))
     sandbags(sc, 30, 112, 2)
     sandbags(sc, 214, 318, 2)
-    sc.tube((300, 0, -30), (300, 178, -30), 2.4, paint(STEEL, 0))
-    sc.box((301, 352), (140, 172), (-31, -29), stripes((150, 52, 46), (214, 204, 178), 17, 0, axis=1))
+    # Asta con su driza; la tela la mueve base-renderer.js.
+    sc.tube((296, 128, 0), (296, 228, 0), 2.6, paint((150, 146, 140), 0, rust=.25), 1.8, sides=12)
+    sc.ball((296, 231, 0), 4, paint((206, 168, 76), 0))
+    sc.line([(299, 226, 2), (300.5, 180, 3), (299, 136, 2)], .6, flat(rgb(206, 196, 170)))
     return sc.finish(110, ink=(16, 14, 22))
 
 
@@ -115,8 +170,15 @@ def workshop():
         sc.box((x, x + 10), (0, 156), (-78, 30), paint((112, 84, 52), 0, rust=.5))
     for x in (24, 190, 366):
         sc.box((x, x + 9), (0, 152), (24, 33), paint((150, 112, 58), 0, rust=.4))
-    rows = [[(x, y, z) for x in np.linspace(12, 388, 24)] for y, z in ((172, -86), (164, -30), (152, 44))]
-    sc.grid(rows, ribbed((132, 74, 52), 11, seed=9))
+    tin_roof(sc, 8, 392, [(186, -70), (182, -44), (176, -18), (168, 8), (159, 30), (151, 50)], (150, 80, 54), seed=9, sheet=40)
+    for x in np.arange(12, 384, 30):
+        sc.tube((x, 187, -70), (x + 29, 187, -70), 4, paint((122, 66, 46), 0, rust=.4, seed=int(x) % 7), sides=14)
+    gutter(sc, 6, 394, 149, 53, down=((14, 4),))
+    # Remiendo clavado y una bombilla colgando.
+    sc.quad((262, 160, 32), (300, 160, 32), (298, 172, 4), (264, 172, 4), paint((104, 108, 104), 0, rust=.6, seed=4))
+    sc.line([(286, 146, 10), (286, 126, 10)], .8, flat(rgb(40, 36, 42)))
+    sc.tube((286, 121, 10), (286, 127, 10), 6.4, paint((70, 80, 66), 0), 2.4, sides=16)
+    sc.ball((286, 120, 10), 3, glow(rgb(255, 226, 150)))
     sc.box((12, 388), (146, 153), (40, 46), paint((160, 118, 60), 0, rust=.3))
     # Saco de boxeo.
     sc.line([(84, 150, -16), (84, 112, -16)], 1.4, paint(STEEL, 0))
@@ -182,7 +244,17 @@ def armory():
     sc.box((20, 398), (0, 158), (-86, -80), flat(rgb(48, 50, 60)))
     sc.box((20, 34), (0, 158), (-86, 24), ribbed((86, 98, 74), 9))
     sc.box((384, 398), (0, 158), (-86, 24), ribbed((86, 98, 74), 9))
-    sc.box((20, 398), (150, 166), (-86, 28), ribbed((94, 106, 80), 9))
+    sc.box((20, 398), (148, 154), (-86, 28), ribbed((94, 106, 80), 9))
+    tin_roof(sc, 12, 406, [(176, -80), (173, -52), (168, -24), (162, 6), (156, 36)], (104, 116, 86), seed=14, sheet=44)
+    gutter(sc, 10, 408, 154, 40, down=((402, 4),))
+    # Extractor y antena sobre la cubierta.
+    sc.tube((86, 166, -20), (86, 186, -20), 9, paint(STEEL, 0, rust=.5), sides=18)
+    for y in (174, 180):
+        sc.tube((86, y, -20), (86, y + 2, -20), 10.6, flat(rgb(52, 50, 58)), sides=18)
+    sc.ball((86, 188, -20), 9.6, paint((132, 136, 142), 0, rust=.4))
+    sc.tube((344, 166, -30), (344, 214, -30), 1.6, paint(STEEL, 0))
+    for y, w in ((190, 15), (199, 11), (208, 7)):
+        sc.tube((344 - w, y, -30), (344 + w, y, -30), 1, paint(STEEL, 0))
     sc.box((20, 398), (0, 46), (14, 26), ribbed((94, 106, 80), 9))
     sc.box((34, 384), (46, 53), (6, 40), paint((132, 124, 108), 0, rust=.35))
     sc.box((34, 384), (122, 150), (18, 25), ribbed((94, 106, 80), 9))
@@ -213,8 +285,11 @@ def tower():
     for x in (42, 164):
         for z in (-56, 16):
             sc.tube((x, 204, z), (x, 280, z), 2.8, leg)
-    rows = [[(x, y, z) for x in np.linspace(26, 184, 14)] for y, z in ((282, -72), (300, -20), (282, 34))]
-    sc.grid(rows, ribbed((104, 112, 80), 10))
+    tin_roof(sc, 24, 186, [(300, -30), (297, -12), (291, 8), (283, 28), (276, 42)], (112, 120, 86), seed=21, sheet=32)
+    for x in np.arange(28, 180, 26):
+        sc.tube((x, 301, -30), (x + 25, 301, -30), 3.6, paint((92, 98, 74), 0, rust=.5, seed=int(x) % 9), sides=14)
+    for x in (42, 164):
+        sc.line([(x, 262, 16), (x + (18 if x < 100 else -18), 279, 16)], 2, leg)
     sc.tube((92, 246, 26), (118, 238, 34), 11, paint((92, 96, 106), 0), 13, sides=18)
     sc.tube((118, 238, 34), (121, 237, 35), 11.5, glow(rgb(255, 240, 196)), sides=18)
     # Antena y su caseta.
@@ -223,14 +298,14 @@ def tower():
 
 
 def apron():
-    sc = scene(760)
+    sc = scene(676)
     # Valla de la pista, manga de viento, bidones y cajas.
     post = paint(STEEL, 0, rust=.4)
-    for x in range(8, 760, 62):
+    for x in range(8, 676, 62):
         sc.tube((x, 0, -70), (x, 84, -70), 2.2, post)
     for y in (30, 82):
-        sc.tube((0, y, -70), (760, y, -70), 1.4, post)
-    for x in range(0, 760, 14):
+        sc.tube((0, y, -70), (676, y, -70), 1.4, post)
+    for x in range(0, 638, 14):
         sc.line([(x, 4, -70), (x + 40, 80, -70)], .5, flat(rgb(96, 98, 110)))
         sc.line([(x + 40, 4, -70), (x, 80, -70)], .5, flat(rgb(84, 86, 98)))
     for x, tone in ((36, (134, 66, 48)), (64, (84, 96, 66)), (50, (150, 118, 54))):
@@ -238,14 +313,14 @@ def apron():
         sc.tube((x, y, -34), (x, y + 34, -34), 13, paint(tone, 0, rust=.4), sides=18)
         for yy in (10, 23):
             sc.tube((x, y + yy, -34), (x, y + yy + 2, -34), 13.6, post, sides=18)
-    crate(sc, 690, 0, -40, 42, 30, 28)
-    crate(sc, 700, 30, -38, 30, 22, 22, (118, 72, 52))
-    sc.tube((640, 0, -44), (640, 150, -44), 2.2, post)
-    sc.tube((640, 146, -44), (596, 138, -44), 10, stripes((206, 92, 48), (226, 214, 188), 9, 0), 5, sides=14)
+    crate(sc, 622, 0, -40, 42, 30, 28)
+    crate(sc, 628, 30, -38, 30, 22, 22, (118, 72, 52))
+    sc.tube((606, 0, -44), (606, 150, -44), 2.2, post)
+    sc.tube((606, 146, -44), (562, 138, -44), 10, stripes((206, 92, 48), (226, 214, 188), 9, 0), 5, sides=14)
     return sc.finish(110, ink=(16, 14, 22))
 
 
-PIECES = {'barracks': (barracks, 30), 'workshop': (workshop, 420), 'board': (board, 840), 'armory': (armory, 1262), 'tower': (tower, 1690), 'apron': (apron, 1760)}
+PIECES = {'barracks': (barracks, -8), 'workshop': (workshop, 276), 'board': (board, 576), 'armory': (armory, 925), 'tower': (tower, 1236), 'apron': (apron, 1270)}
 
 
 def make(name):
@@ -259,10 +334,10 @@ def ground():
     joint = np.abs(np.mod(xx - (xx - W / 2) * persp * .06, 96) - 48) > 47
     c = np.where((joint | (np.abs(yy - FLOOR - 26) < 1))[..., None], c * .56, c)
     # Línea amarilla y pista pintada.
-    line = (np.abs(yy - FLOOR - 48) < 2.6) & (np.mod(xx, 64) < 42) & (xx > 1780)
+    line = (np.abs(yy - FLOOR - 46) < 2.4) & (np.mod(xx, 64) < 42) & (xx > PAD - 250)
     c = np.where((line & (noise(xx / 3, yy / 3, 4) > .24))[..., None], rgb(206, 164, 66), c)
-    ring = ((xx - 2010) / 150) ** 2 + ((yy - FLOOR - 14) / 11) ** 2
-    pad = ((ring < 1) & (ring > .78)) | ((np.abs(xx - 2010) > 38) & (np.abs(xx - 2010) < 54) & (np.abs(yy - FLOOR - 14) < 6)) | ((np.abs(xx - 2010) < 46) & (np.abs(yy - FLOOR - 14) < 1.6))
+    ring = ((xx - PAD) / 196) ** 2 + ((yy - FLOOR - 14) / 11) ** 2
+    pad = ((ring < 1) & (ring > .78)) | ((np.abs(xx - PAD) > 38) & (np.abs(xx - PAD) < 54) & (np.abs(yy - FLOOR - 14) < 6)) | ((np.abs(xx - PAD) < 46) & (np.abs(yy - FLOOR - 14) < 1.6))
     c = np.where((pad & (noise(xx / 2.4, yy / 2.4, 9) > .2))[..., None], rgb(214, 204, 184), c)
     wet = np.clip((noise(xx / 80, yy / 13, 9) - .6) * 6, 0, 1)[..., None]
     c = c * (1 - wet * .5) + np.array((92, 84, 112)) * wet * .5
@@ -304,7 +379,8 @@ def main():
     page.paste(Image.fromarray(ground()).convert('RGBA'), (0, FLOOR))
     for name in ('tower', 'apron', 'barracks', 'workshop', 'board', 'armory'):
         if name in done:
-            page.alpha_composite(done[name].crop((0, 0, min(done[name].width, W - PIECES[name][1]), H)), (PIECES[name][1], 0))
+            x = PIECES[name][1]
+            page.alpha_composite(done[name].crop((max(0, -x), 0, min(done[name].width, W - x), H)), (max(0, x), 0))
     page.save(HERE / 'base-militar.webp', quality=92, method=5, exact=False)
     sky().save(HERE / 'base-cielo.webp', quality=90, method=5)
     print(page.size, (HERE / 'base-militar.webp').stat().st_size, (HERE / 'base-cielo.webp').stat().st_size)

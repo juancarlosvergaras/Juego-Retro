@@ -5,37 +5,41 @@
   // base-viaje.js, y base-game.js las une a la página.
   const common=typeof module!=='undefined'&&module.exports;
   const Map=common?require('./mission-map.js'):root.ArcadeMissionMap,Shell=common?require('./menu-shell.js'):root.ArcadeMenuShell,Armory=common?require('./armory.js'):root.ArcadeArmory;
-  const WIDTH=2520,FLOOR=372,HEIGHT=450,START=210;
-  const PLATFORMS=[{id:0,x:0,y:FLOOR,w:WIDTH,kind:'ground',thickness:78,noBurrow:true}];
+  const WIDTH=1810,FLOOR=268,HEIGHT=330;
+  // Las construcciones se pintan a escala S (build-base.py) y la gente a BODY: así Cap manda en la escena.
+  // `PLACE` dice dónde empieza cada una; `at` pasa una medida suya al mundo.
+  const S=.8,BODY=1.42,PAD=1550,PLACE={barracks:-8,workshop:276,board:576,armory:925,tower:1236},at=(piece,x)=>PLACE[piece]+x*S,up=y=>FLOOR-y*S;
+  const START=at('barracks',162);
+  const PLATFORMS=[{id:0,x:0,y:FLOOR,w:WIDTH,kind:'ground',thickness:HEIGHT-FLOOR,noBurrow:true}];
   // Lo que se usa con ↑: x del centro y medio ancho.
   const STATIONS=[
-    {id:'menu',x:192,half:40,label:'Menú y ajustes'},
-    {id:'shop',x:716,half:72,label:'Tienda de mejoras'},
-    {id:'board',x:1036,half:140,label:'Tablero de misiones'},
-    {id:'armory',x:1470,half:140,label:'Armería'},
-    {id:'vega',x:2010,half:120,label:'Hablar con Vega'}
+    {id:'menu',x:at('barracks',162),half:44,label:'Menú y ajustes'},
+    {id:'shop',x:at('workshop',270),half:78,label:'Tienda de mejoras'},
+    {id:'board',x:at('board',196),half:128,label:'Tablero de misiones'},
+    {id:'armory',x:at('armory',209),half:128,label:'Armería'},
+    {id:'vega',x:PAD,half:170,label:'Hablar con Vega'}
   ];
   // Hueco del corcho en el mundo: siete columnas por dos filas.
-  const CORK={x:898,y:196,cols:7,w:40,h:60};
-  const RACK={x:1322,y:279,step:42,slots:[2,4,5,6,7,8,9,3]};
+  const CORK={x:at('board',58),y:up(176),cols:7,w:40*S,h:60*S};
+  const RACK={x:at('armory',64),y:up(92),step:41*S,slots:[2,4,5,6,7,8,9,3]};
   const crew=(done,ids)=>ids.some(id=>done.includes(id));
   // La gente de la base sale del reparto del juego. `when` mira qué misiones están completadas.
   const PEOPLE=[
-    {id:'tuerca',name:'TUERCA · TALLER',art:'worker',row:0,x:742,behind:326,facing:-1,reach:0,lines:()=>['Cuatro mejoras, ni una más. Lo demás es chatarra.']},
-    {id:'mora',name:'SARGENTO MORA · ARMERÍA',art:'police',row:0,x:1500,behind:319,facing:-1,reach:0,lines:()=>['Cada dos misiones me llega un envío nuevo.']},
-    {id:'guardia',name:'GUARDIA DE LA TORRE',art:'march',row:1,x:1716,facing:-1,reach:34,lines:done=>[
+    {id:'tuerca',name:'TUERCA · TALLER',art:'worker',row:0,x:at('workshop',330),behind:up(46),facing:-1,reach:0,lines:()=>['Cuatro mejoras, ni una más. Lo demás es chatarra.']},
+    {id:'mora',name:'SARGENTO MORA · ARMERÍA',art:'police',row:0,x:at('armory',262),behind:up(53),facing:-1,reach:0,lines:()=>['Cada dos misiones me llega un envío nuevo.']},
+    {id:'guardia',name:'GUARDIA DE LA TORRE',art:'march',row:1,x:1262,facing:-1,reach:26,lines:done=>[
       'Desde arriba se ve la ciudad entera. Se ve arder, quiero decir.',
       done.length?'Volviste entero, cazador. Aposté una lata de café a que sí.':'¿Primera salida? El tablero está bajo la red. Hay un solo papel clavado.',
       'Si oyes una sirena, no es el turno de comer. Todavía no me creo la diferencia.']},
-    {id:'patrulla',name:'CABO ROLDÁN · PATRULLA',art:'march',row:0,x:1830,walk:[1762,1900],reach:34,lines:()=>[
+    {id:'patrulla',name:'CABO ROLDÁN · PATRULLA',art:'march',row:0,x:1640,walk:[1400,1720],reach:26,lines:()=>[
       'Doy vueltas a la pista. Alguien tiene que contar los pasos.',
       'Vega revisa el helicóptero tres veces antes de cada vuelo. Por algo sigue volando.',
       'Con W se usa todo por aquí: el tablero, la tienda, la armería.']},
-    {id:'obreros',name:'OBREROS DE LA TORRE',art:'worker',row:0,x:300,pair:334,facing:1,reach:46,when:done=>done.includes('m1'),lines:()=>[
+    {id:'obreros',name:'OBREROS DE LA TORRE',art:'worker',row:0,x:200,pair:240,facing:1,reach:26,when:done=>done.includes('m1'),lines:()=>[
       'Aquí el café sabe igual de mal que en la obra, pero nadie nos muerde.',
       'Contamos los pisos para dormir. Nunca pasamos del veinte.',
       'La torre nueva la dibujamos nosotros. Sin sótano.']},
-    {id:'patrullera',name:'AGENTE DÍAZ · NUEVA YORK',art:'police',row:0,x:1238,facing:1,reach:32,when:done=>done.includes('m8'),lines:()=>[
+    {id:'patrullera',name:'AGENTE DÍAZ · NUEVA YORK',art:'police',row:0,x:912,facing:1,reach:24,when:done=>done.includes('m8'),lines:()=>[
       'Manhattan ya duerme. Más o menos.',
       'Pedí el traslado aquí. Dicen que se come mejor. Dicen mal.']}
   ];
@@ -94,6 +98,6 @@
   function camera(c,p,w,dt){const x=Math.max(0,Math.min(WIDTH-w,p.x+p.facing*w*.08-w/2));c.x+=(x-c.x)*(1-Math.exp(-6*dt));return c;}
   // Armas que han llegado desde la última visita: la armería lo avisa una vez.
   const arrivals=(before,now)=>Object.keys(Armory.UNLOCK).map(Number).filter(slot=>Armory.UNLOCK[slot]>before&&Armory.UNLOCK[slot]<=now);
-  const api={WIDTH,HEIGHT,FLOOR,START,PLATFORMS,STATIONS,CORK,RACK,PEOPLE,ROUTES,TRAVEL,ARRIVE,board,halfway,link,travel,advance,create,target,talk,radio,update,camera,arrivals};
+  const api={S,BODY,PAD,PLACE,at,up,WIDTH,HEIGHT,FLOOR,START,PLATFORMS,STATIONS,CORK,RACK,PEOPLE,ROUTES,TRAVEL,ARRIVE,board,halfway,link,travel,advance,create,target,talk,radio,update,camera,arrivals};
   if(common)module.exports=api;else root.ArcadeBase=api;
 })(typeof window!=='undefined'?window:globalThis);

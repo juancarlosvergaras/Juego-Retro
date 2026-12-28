@@ -64,3 +64,10 @@ test('la página de la base carga sus piezas en orden y se puede usar con teclad
  assert.match(game,/pointerdown/);assert.match(game,/ArcadeControls\.poll/);assert.match(html,/id="base-skip"/);
  for(const f of [...read('base-renderer.js').matchAll(/'(assets\/[^']+)'/g),...read('base-viaje.js').matchAll(/'(assets\/[^']+)'/g)].map(m=>m[1]))assert.ok(fs.existsSync(f),f);
 });
+test('la base es compacta: Cap manda en la escena, las tiendas están juntas y el helicóptero es de su tamaño',()=>{
+ const x=id=>B.STATIONS.find(s=>s.id===id).x;assert.ok(x('board')-x('shop')<260&&x('armory')-x('board')<380,'del taller a la armería hay tres pasos');assert.ok(B.WIDTH/(B.HEIGHT*16/9)<3.3,'poco más de tres pantallas');
+ assert.ok(46*B.BODY/B.HEIGHT>.18,'Cap ocupa casi un quinto del alto');assert.ok(46*B.BODY>.7*82*B.S,'y llena la puerta del barracón');
+ const scale=Number(read('base-renderer.js').match(/images\.heli,PAD,FLOOR\+\d+,([\d.]+)/)[1]);assert.ok(70*scale>=46*B.BODY,'cabe por la puerta del helicóptero');
+ for(const n of B.PEOPLE)for(const at of n.walk||[n.x,n.pair||n.x])assert.ok(at>30&&at<B.WIDTH-30,n.id);
+ const [w,h,floor]=read('assets/worlds/build-base.py').match(/W, H, FLOOR, S, PAD = (\d+), (\d+), (\d+)/).slice(1).map(Number);assert.deepEqual([w,h,floor],[B.WIDTH,B.HEIGHT,B.FLOOR],'la imagen y las reglas usan las mismas medidas');
+});

@@ -11,8 +11,8 @@
   const remember=()=>{try{store.setItem(SEEN,JSON.stringify(seen));}catch{}};
   const scene=B.create(board.done);
   // Quien vuelve de una misión aparece junto al tablero; la primera vez, en la puerta del barracón.
-  Object.assign(player,{x:seen.visited?B.STATIONS[2].x-170:B.START,y:B.FLOOR,ground:B.PLATFORMS[0],facing:1});
-  function resize(){const box=canvas.getBoundingClientRect();if(!(box.width>0&&box.height>0))return;const h=Math.max(B.HEIGHT,Math.min(620,B.HEIGHT)),w=Math.round(Math.max(420,Math.min(1100,h*box.width/box.height))),tall=Math.round(w*box.height/box.width);if(canvas.width!==w||canvas.height!==tall){canvas.width=w;canvas.height=tall;}}
+  Object.assign(player,{x:seen.visited?B.STATIONS[2].x-40:B.START,y:B.FLOOR,ground:B.PLATFORMS[0],facing:1});
+  function resize(){const box=canvas.getBoundingClientRect();if(!(box.width>0&&box.height>0))return;const w=Math.round(Math.max(340,Math.min(960,B.HEIGHT*box.width/box.height))),tall=Math.round(w*box.height/box.width);if(canvas.width!==w||canvas.height!==tall){canvas.width=w;canvas.height=tall;}}
   new ResizeObserver(resize).observe(canvas);
   const sfx=(name,gain=.4)=>audio.play(name,{gain});
   function toast(text){const el=$('base-toast');el.textContent=text;el.classList.add('on');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('on'),4200);}
@@ -93,7 +93,7 @@
   canvas.addEventListener('pointerdown',e=>{
     if(trip){leave();return;}if(panel||!loaded)return;audio.unlock();canvas.focus({preventScroll:true});if(speech&&speech.age*38<speech.text.length){speech.age=99;return;}
     const box=canvas.getBoundingClientRect(),x=(e.clientX-box.left)/box.width*canvas.width+camera.x,spot={x},target=B.target(scene,spot);
-    walkTo={x:Math.max(40,Math.min(B.WIDTH-40,target?.kind==='person'?target.person.x+(player.x<target.person.x?-30:30):x)),use:!!target&&(e.clientY-box.top)/box.height>.18};hush();});
+    walkTo={x:Math.max(40,Math.min(B.WIDTH-40,target?.kind==='person'?target.person.x+(player.x<target.person.x?-24:24):x)),use:!!target&&(e.clientY-box.top)/box.height>.18};hush();});
   for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{audio.unlock();use(b.dataset.go);};
   for(const b of document.querySelectorAll('[data-close]'))b.onclick=close;
   $('base-skip').onclick=leave;$('base-talk').onclick=()=>{if(speech&&speech.age*38<speech.text.length)speech.age=99;else hush();};
@@ -109,7 +109,7 @@
     const raw=panel?{}:pad();let input={left:!!raw.left,right:!!raw.right,run:!!raw.run,jumpPressed:jump||!!raw.jumpPressed,jumpHeld:true};jump=false;
     if(walkTo&&!input.left&&!input.right){const d=walkTo.x-player.x;if(Math.abs(d)<6){const go=walkTo;walkTo=null;if(go.use)interact();}else{input.left=d<0;input.right=d>0;input.run=Math.abs(d)>150;}}
     if(speech&&(input.left||input.right))hush();
-    mode=P.step(player,input,dt,B.PLATFORMS,{ladders:[],anchors:[]});player.x=Math.max(46,Math.min(B.WIDTH-46,player.x));player.aim={x:player.facing,y:0};player.crouching=false;player.aimHeight=28;ArcadeSoldierAnimation.advanceWalk(player,dt);P.updateIdle(player,input,dt);
+    player.speedBonus=1.35;mode=P.step(player,input,dt,B.PLATFORMS,{ladders:[],anchors:[]});player.x=Math.max(46,Math.min(B.WIDTH-46,player.x));player.aim={x:player.facing,y:0};player.crouching=false;player.aimHeight=28;ArcadeSoldierAnimation.advanceWalk(player,dt);P.updateIdle(player,input,dt);
     if(player.grounded&&Math.abs(player.vx)>20){left+=Math.abs(player.vx)*dt;if(left>34){left=0;sfx('step',.16);}}
     B.camera(camera,player,canvas.width,dt);
   }

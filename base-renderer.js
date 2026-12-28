@@ -9,6 +9,8 @@
   const ok=img=>img&&(img.naturalWidth>0||img.width>0);
   // Cuadrícula de cada hoja y tamaño en pantalla: columnas, filas y alto de la figura.
   const CAST={mora:[4,1,69],worker:[4,4,69],police:[4,4,70],march:[8,4,70]};
+  // Eje de la cabeza del sargento en cada postura: al cambiar de gesto se mueven los brazos, no la cabeza.
+  const AXIS={mora:[173,155,146,129]};
   let trimmed=null;
   function load(){
     return Promise.all(Object.entries(FILES).map(([k,src])=>new Promise((done,fail)=>{const img=new root.Image();img.onload=()=>{images[k]=img;done();};img.onerror=()=>fail(Error(src));img.src=src;}))).then(()=>{
@@ -19,7 +21,7 @@
   }
   function person(c,kind,row,frame,x,y,facing){
     const f=trimmed[kind][row][frame],k=CAST[kind][2]/Math.max(...trimmed[kind][row].map(q=>q[3]));
-    c.save();c.translate(Math.round(x),Math.round(y));c.scale(facing<0?-1:1,1);c.drawImage(images[kind],...f,-f[2]*k/2,-f[3]*k,f[2]*k,f[3]*k);c.restore();
+    c.save();c.translate(Math.round(x),Math.round(y));c.scale(facing<0?-1:1,1);const cell=images[kind].width/CAST[kind][0],left=AXIS[kind]?f[0]-frame*cell-AXIS[kind][frame]:-f[2]/2;c.drawImage(images[kind],...f,left*k,-f[3]*k,f[2]*k,f[3]*k);c.restore();
   }
   function shadow(c,x,y,w){c.fillStyle='rgba(12,9,20,.45)';c.beginPath();c.ellipse(x,y+1,w,3.4,0,0,7);c.fill();}
   function halo(c,x,y,r,color,a){const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,'rgba('+color+','+a+')');g.addColorStop(.35,'rgba('+color+','+a*.34+')');g.addColorStop(1,'rgba('+color+',0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
@@ -69,12 +71,12 @@
   // El armero atiende: espera, enseña el género, cuenta con las dos manos y señala la pared.
   const ACT=[[3.2,0],[1.1,1],[.7,2],[1,1],[2.6,0],[1.5,3],[.6,1]],ACTS=ACT.reduce((n,a)=>n+a[0],0);
   function gesture(time){let t=time%ACTS;for(const [long,frame] of ACT){if(t<long)return frame;t-=long;}return 0;}
-  function crowd(c,s,behind){
+  function crowd(c,s){
     for(const n of s.people){
-      if(!!n.behind!==behind||n.place!==s.place)continue;
+      // Quien atiende la armería se pinta una sola vez, en outside(), entre la pared y el mostrador.
+      if(n.behind||n.place!==s.place)continue;
       const slow=Math.floor(s.time*1.4+n.x*.01)%4,frame=n.art==='march'?n.walk?Math.floor(n.step/7)%8:[3,3,3,4][slow]:n.art==='police'?0:slow;
       const bob=n.walk?0:Math.sin(s.time*1.9+n.x)*.6;
-      if(n.behind){c.save();c.beginPath();c.rect(n.x-70,0,140,n.behind);c.clip();person(c,n.art,n.row,frame,n.x,n.foot+bob,n.face);c.restore();continue;}
       shadow(c,n.x,FLOOR,21);person(c,n.art,n.row,frame,n.x,FLOOR+1,n.face);
       if(n.pair){shadow(c,n.pair,FLOOR,21);person(c,n.art,n.row,(frame+2)%4,n.pair,FLOOR+1,-1);}
     }
@@ -116,12 +118,12 @@
     c.drawImage(images.base,Math.max(0,x),0,w,B.HEIGHT,Math.max(0,x),0,w,B.HEIGHT);
     if(x<QUAY)boat(c,'neumatica',318,392,s.time+1);
     smoke(c,HQ-104,42,s.time);c.fillStyle='#15121a';c.fillRect(HQ+22,20,4,54);c.fillStyle='#9a948c';c.fillRect(HQ+23,20,1,54);c.fillStyle='#e0b85a';c.fillRect(HQ+22,17,4,4);flag(c,HQ+26,23,s.time);
-    gulls(c,x,w,s.time);crowd(c,s,true);
+    gulls(c,x,w,s.time);
     // Encima de quien atiende van el mostrador y lo que hay sobre él; las armas cuelgan detrás.
     rack(c,v.inventory,v.unlocked);{const m=s.people.find(n=>n.id==='mora');if(m){c.save();c.beginPath();c.rect(m.x-60,0,120,m.behind);c.clip();person(c,m.art,m.row,gesture(s.time),m.x,m.foot+Math.sin(s.time*1.9)*.6,m.face);c.restore();}}
     {const y=B.BAR,h=306-y;c.drawImage(images.base,ARM-60,y,166,h,ARM-60,y,166,h);}
     shadow(c,PAD,FLOOR+4,186);root.ArcadeHelicopter.draw(c,images.heli,PAD,FLOOR+8,.95,s.time*.34,{anchor:[252,211],door:1});
-    fire(c,1134,312,s.time);crowd(c,s,false);
+    fire(c,1134,312,s.time);crowd(c,s);
   }
   // La puerta de la sala: por las rendijas entra la luz de fuera y el farol rojo respira. Se nota que por ahí se sale.
   function leaving(c,time){
@@ -132,7 +134,7 @@
     g.addColorStop(0,'rgba(255,220,156,'+(.5*a).toFixed(2)+')');g.addColorStop(1,'rgba(255,220,156,0)');c.fillStyle=g;c.beginPath();c.moveTo(x-28,y);c.lineTo(x+28,y);c.lineTo(x+66,y+34);c.lineTo(x-46,y+34);c.fill();
   }
   function inside(c,s,v,x){
-    c.fillStyle='#100c12';c.fillRect(0,0,v.w,B.HEIGHT);c.save();c.translate(-x,0);c.drawImage(images.room,0,0);posters(c,v.board);crowd(c,s,false);
+    c.fillStyle='#100c12';c.fillRect(0,0,v.w,B.HEIGHT);c.save();c.translate(-x,0);c.drawImage(images.room,0,0);posters(c,v.board);crowd(c,s);
   }
   /** Una escena entera. `v`: {camera,w,h,player,mode,stats,powers,board,inventory,unlocked,target,busy} */
   function draw(c,s,v){

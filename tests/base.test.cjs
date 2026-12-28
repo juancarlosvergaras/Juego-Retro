@@ -155,3 +155,7 @@ test('una misión tachada no pierde su X al pasar las siguientes, ni en partida 
   assert.deepEqual(crossed(own),[]);assert.equal(JSON.parse(own.getItem(D.MARKS)).length,14);
  }finally{delete globalThis.ArcadeProgression;}
 });
+test('cada persona de la base se dibuja una sola vez',()=>{
+ const code=read('base-renderer.js');assert.equal((code.match(/n\.id==='mora'/g)||[]).length,1);assert.match(code,/if\(n\.behind\|\|n\.place!==s\.place\)continue;/);
+ assert.equal((code.match(/[^n]\scrowd\(c,s\)|;crowd\(c,s\)/g)||[]).length,2,'una vez fuera y otra dentro');
+});

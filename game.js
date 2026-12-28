@@ -308,15 +308,15 @@
   }
   function buildNest(stage,inventory){
     const level=ArcadeDifficulty.get(difficulty),tower=outer.encounter;
-    nest=Nest.create({health:level.health,boss:level.bossHealth??level.health,stage});
+    nest=Nest.create({health:level.health,boss:level.bossHealth??level.health,stage,saved:nest?.saved});
     encounter=ArcadeMissionCombat.create(inventory);encounter.won=tower.won;ArcadeDifficulty.applyPlayerDamage(encounter,difficulty);Nest.start(nest,encounter);
     Object.assign(WORLD,Nest.WORLD);
     Object.assign(powers,{beams:[],drones:[],turrets:[],marks:[],flame:0});
   }
-  function placeInNest(){const x=nest.stage==='lair'?Nest.LEFT-90:74;stand(x,Nest.FLOOR,nest.plats[0]);player.facing=1;Nest.camera(nest,camera,player,canvas,9);}
+  function placeInNest(){const at=Nest.spawn(nest);stand(at.x,at.y,at.ground);player.facing=1;Nest.camera(nest,camera,player,canvas,9);}
   function enterNest(stage){
     rememberLoadout();const {hp,maxHp}=encounter;outer={encounter};buildNest(stage,encounter.inventory);Object.assign(encounter,{hp,maxHp});placeInNest();
-    indicators?.reset();score.floating=[];mode={};notify('Algo se mueve en las rejillas');
+    indicators?.reset();score.floating=[];mode={};notify('Algo se mueve ahí abajo');
   }
   function leaveNest(where){
     const back=towerBook();back.invincible=0;back.bullets=[];encounter=back;outer=null;nest=null;Object.assign(WORLD,TOWER);Object.assign(powers,{beams:[],drones:[],turrets:[],marks:[],flame:0});
@@ -334,17 +334,17 @@
     if(beaten)Object.assign(encounter,{dead:false,lifeLost:false,bullets:[],explosions:[]});else buildNest(nest.stage,inventory);
     ArcadeProgression.apply(profile,player,encounter,true);fuelMax=player.fuelMax;ArcadeZombieForm.restoreBody(player,form,encounter.won);
     Object.assign(player,{fuel:Math.min(fuelMax,fuel),shield,formCooldown,zombieUnlocked});powers.cooldowns=cooldowns;soundEvents.prime?.(powers);
-    placeInNest();if(beaten)player.x=Nest.LEFT+70;ArcadeProgression.protect(player,died?ArcadeProgression.RESPAWN_SECONDS:remaining);
+    placeInNest();if(beaten){Nest.retry(nest);stand(Nest.LEFT+70,Nest.FLOOR,nest.plats[1]);Nest.camera(nest,camera,player,canvas,9);}ArcadeProgression.protect(player,died?ArcadeProgression.RESPAWN_SECONDS:remaining);
     paused=false;canvas.inert=false;ui['weapon-slots'].inert=false;accumulator=0;clearInput();ui.overlay.hidden=true;ui.pause.innerHTML='Menú <kbd>ESC</kbd>';
-    window.ArcadeDeveloperMode?.prepare(profile,player,encounter,powers);rememberLoadout();notify(nest.stage==='lair'?'De vuelta ante la guarida.':'De vuelta a la entrada del pasillo.');canvas.focus({preventScroll:true});
+    window.ArcadeDeveloperMode?.prepare(profile,player,encounter,powers);rememberLoadout();notify(beaten?'La chimenea sigue abierta.':{lair:'De vuelta ante la guarida.',cave:'De vuelta al fondo del pozo.'}[nest.stage]||'De vuelta a la entrada del sótano.');canvas.focus({preventScroll:true});
   }
   function updateNest(dt){
     ArcadeProgression.tickProtection(player,dt);ArcadeZombieForm.tick(player,dt);
     for(const id of ['transform','claw','kick'])player[id]=Math.max(0,(player[id]||0)-dt);
-    const controls=commands();if(controls.left!==controls.right)player.facing=controls.left?-1:1;ArcadeArsenal.playerAim(player,controls,{queuedAim,turn:'always'});
+    const controls=Nest.level(player,commands());if(controls.left!==controls.right)player.facing=controls.left?-1:1;ArcadeArsenal.playerAim(player,controls,{queuedAim,turn:'always'});
     if(controls.hookPressed&&!player.rope){if((player.form||'soldier')!=='soldier')notify('El gancho solo está disponible para el soldado');else if(!findAnchor(player,anchors,reachable()))notify('No hay techo al alcance hacia donde miras.');}
     player.speedBonus=(1+(profile.levels.speed||0)*.08)*Nest.slow(nest);
-    const x=player.x;mode=step(player,ArcadeArsenal.movementInput(player,controls),dt,nest.plats,{ladders:[],anchors});Nest.confine(nest,player,x);jumpQueued=hookQueued=climbQueued=jetpackQueued=false;
+    mode=step(player,ArcadeArsenal.movementInput(player,controls),dt,nest.plats,{ladders:[],anchors});Nest.confine(nest,player);jumpQueued=hookQueued=climbQueued=jetpackQueued=false;
     if(player.aim.x&&player.form!=='wolf'&&!player.rope)player.facing=Math.sign(player.aim.x);player.crouching=!!mode.crouching;player.aimHeight=mode.crouching||mode.sliding?20:28;ArcadeSoldierAnimation.advanceWalk(player,dt);
     const collected=ArcadeArsenal.collect(encounter.inventory,encounter.pickups,player);if(collected.length)notify(collected.join(', ')+' recogida');
     player.healGlow=Math.max(0,(player.healGlow||0)-dt);const healed=ArcadeMedkits.collect(encounter,player);if(healed)notify('Botiquín rojo · +'+healed.amount+' de vida');
@@ -362,6 +362,12 @@
     else if(event.type==='intro')presentation?.intro('LA VIUDA','Reina de los cimientos');
     else if(event.type==='phase')presentation?.phase('LA VIUDA, HERIDA','Fase 2 · Su camada despierta');
     else if(event.type==='defeat')presentation?.defeat('LA VIUDA HA CAÍDO','Recoge lo que guardaba');
+    else if(event.type==='escape')notify('EL TECHO SE VIENE ABAJO · Sube por la chimenea: '+(window.ArcadeControls?.keyFor?.('hook')||'E')+' lanza la telaraña');
+    else if(event.type==='rescue'){
+      const all=event.n>=event.total,won=ArcadeScore.bonus(score,{id:'capullo-'+event.id,points:all?1500:300,label:all?'Todos a salvo':'Obrero a salvo',x:event.x,y:event.y});if(won)ArcadeProgression.credit(profile,won);
+      if(all)encounter.hp=encounter.maxHp;sound.play('heal',{gain:.5});notify(all?'Todos los obreros a salvo · Vida completa':'Obrero a salvo · '+event.n+' de '+event.total);persist();
+    }
+    else if(event.type==='checkpoint')notify(nest.stage==='cave'?'Fondo del pozo · Si caes, vuelves aquí':'');
     else if(event.type==='leave')passage(()=>leaveNest(outer.encounter.finalWon?'roof':'door'));
     else if(event.type==='prize'){
       const first=!profile.webLauncher;profile.webLauncher=true;ArcadeProgression.apply(profile,player,encounter);encounter.hp=encounter.maxHp;
@@ -526,7 +532,7 @@
   function combatView(){if(nest)return{player,encounter,enemies:Nest.alive(encounter),bosses:[Nest.bossView(nest)]};return{player,encounter,enemies:encounter.enemies,bosses:[{unit:encounter.boss,name:'El Capataz'},{unit:encounter.finalBoss,name:'Lobo Negro'}]};}
   function missionProgress(){
     if(opening||arrival?.active||encounter.dead)return null;
-    if(nest){const q=nest.queen;return{axis:'x',value:Math.max(0,Math.min(1,player.x/3000)),label:'BAJO LA OBRA',objective:nest.prize?nest.prize.taken?'Vuelve a la obra':'Recoge lo que guardaba':q.active?q.stage===2?'Remátala: está herida':'Derrota a la Viuda':'Recorre el pasillo',marks:[{at:.82,icon:'flag',done:nest.stage==='lair'},{at:1,icon:'skull',done:q.state==='dead'}]};}
+    if(nest){const q=nest.queen;return{axis:'x',value:Nest.progress(nest,player),label:nest.hatch?'LA CHIMENEA':'BAJO LA OBRA',objective:nest.prize?nest.prize.taken?'Sube por la chimenea':'Recoge lo que guardaba':q.active?q.stage===2?'Remátala: está herida':'Derrota a la Viuda':player.x<Nest.WELL.x0?'Baja por el túnel':player.y<Nest.WELL.bottom-40?'Baja por el pozo':'Cruza la cueva',marks:nest.hatch?[{at:1,icon:'flag',done:nest.done}]:[{at:.65,icon:'flag',done:nest.stage!=='door'},{at:1,icon:'skull',done:q.state==='dead'}]};}
     const height=Math.max(0,Math.min(1,(WORLD.ground-player.y)/(WORLD.ground-ArcadeFinalBoss.ARENA.y))),at=y=>(WORLD.ground-y)/(WORLD.ground-ArcadeFinalBoss.ARENA.y);
     const objective=encounter.extraction?'Vuelve al helicóptero':encounter.finalBoss.active&&encounter.finalBoss.hp>0?(encounter.finalBoss.stage===2?'Acaba con el Lobo Zombi':'Derrota al Lobo Negro'):encounter.won?'Sal a la azotea':encounter.boss.active?'Derrota al Capataz':'Sube y encuentra al Capataz';
     return{value:height,label:'PISO '+Math.min(20,maxFloor)+' / 20',objective,marks:checkpoints.stations.map(p=>({at:at(p.y),icon:'flag',done:checkpoints.visited.has(p.id)})).concat([{at:.94,icon:'skull',done:encounter.won},{at:1,icon:'heli',done:!!encounter.extraction}])};
@@ -547,7 +553,7 @@
     NestArt.back(ctx,nest,camera,w,h);drawPickups();ArcadeMedkits.draw(ctx,encounter.medkits,player,camera,h);drawRope();NestArt.actors(ctx,nest,encounter);
     for(const n of Nest.alive(encounter))if(n.hp<n.maxHp)ArcadeMissionKit.enemyBar(ctx,{...n,alert:false},Nest.KINDS[n.kind].lift);
     ArcadeMissionCombat.draw(ctx,encounter,powers,player,{left:camera.x,right:camera.x+w,top:camera.y,bottom:camera.y+h});window.ArcadePowerFx?.draw(ctx,powers,player,encounter);
-    drawPlayerWithMarker();NestArt.front(ctx,nest,player);playerFx(true);ctx.restore();
+    drawPlayerWithMarker();NestArt.front(ctx,nest,player,camera.y,h);playerFx(true);ctx.restore();
     NestArt.light(ctx,nest,encounter,player,camera,w,h);
     ctx.save();ctx.translate(-Math.round(camera.x),-Math.round(camera.y));ArcadeScore.draw(ctx,score);ctx.restore();ctx.restore();
   }

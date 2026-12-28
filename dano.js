@@ -18,10 +18,10 @@
     roadGun:14,roadRam:30,captainSweep:9,captainShot:14,captainWave:18,captainMissile:24,captainElectric:26,captainRush:28,captainLand:32,
     giantRock:22,giantWave:24,giantThrow:26,giantFist:32,voidDefault:24,voidBite:28,voidRise:26,voidDrop:34,
     commanderGun:12,commanderSlide:18,commanderVault:28,titanWave:22,titanBlast:22,titanMissile:26,titanFist:34,
-    widowTouch:14,widowWave:15,widowStab:20,widowLeap:26,widowCharge:30,widowFall:34
+    widowTouch:14,widowWave:15,widowStab:20,widowLeap:26,widowCharge:30,widowFall:34,silkBall:26
   };
   // Lo que quita rozar a cada clase de enemigo.
-  const touches={knife:foe.knife,bat:foe.bat,zombie:foe.zombie,stormZombie:foe.stormPlasma,mecha:foe.mechaTouch,arana:foe.spider,tejedora:foe.web,jetSoldier:foe.jet};
+  const touches={knife:foe.knife,bat:foe.bat,zombie:foe.zombie,stormZombie:foe.stormPlasma,mecha:foe.mechaTouch,arana:foe.spider,tejedora:foe.web,colgada:foe.spider,jetSoldier:foe.jet};
   const touch=kind=>touches[kind]??foe.touch;
   // Golpes propios: una caída larga y la granada que estalla cerca.
   const own={fall:15,blastNear:25,blastFar:12};

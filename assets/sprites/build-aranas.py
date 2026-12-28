@@ -1,9 +1,11 @@
 """Arañas del nivel secreto de «La obra».
 
-    python assets/sprites/build-aranas.py [arana] [tejedora] [reina]
+    python assets/sprites/build-aranas.py [arana] [tejedora] [colgada] [reina]
 
-  arana-obra-16.webp       16 celdas de 128 × 80  · 0-7 marcha · 8-9 agazapada · 10-12 salto · 13-15 muerte
-  arana-tejedora-16.webp   igual, en 176 × 112
+  arana-obra-16.webp       16 celdas de 64 × 44  · 0-7 marcha · 8-9 agazapada · 10-12 salto · 13-15 muerte
+  arana-tejedora-16.webp   igual, en 92 × 62
+  arana-colgada-20.webp    20 celdas de 78 × 86 · 0-7 balanceo cabeza abajo · 8-11 abre las patas · 12-14 dispara ·
+                           15-16 trepa · 17-19 muerte. Cuelga del punto (39, 8), donde nace su hilo.
   arana-reina-44.webp      44 celdas de 400 × 250 en 11 columnas; las 22 primeras, fase 1; las otras, fase 2 (sin dos patas y
                            con el abdomen abierto): 0-7 marcha · 8-9 alza las patas · 10-11 clava · 12-13 escupe · 14 encogida ·
                            15-16 en el aire · 17 aplastada al caer · 18-19 rugido · 20-21 derrotada
@@ -72,6 +74,19 @@ def spider(sc, k, pose, look, legs_off=(), split=False):
                 limb(sc, [hip, at(hx + (4 if fx > 0 else -4), 9, side * 14)], (3.4 * k, 2.6 * k), leg, knot)
                 sc.ball(at(hx + (4 if fx > 0 else -4), 9.5, side * 14.5), 2.8 * k, glow(rgb(150, 236, 88)))
                 continue
+            if pose.get('hang') is not None:
+                # Cabeza abajo: el cuerpo entero gira y las patas de atrás se cogen al hilo.
+                q, wide = pose['hang'], pose.get('open', 0)
+                bend = 3.2 * math.sin(math.tau * (q + i * .17 + side * .09))
+                hip = at(hx, 1.5, side * 8)
+                if i == 3:
+                    foot, knee_at = at(-66 - side * 4, 4 + bend * .4, side * 2), at(-34, 14 + bend, side * 24)
+                else:
+                    reach = (fx * .82 + 12 * wide * (i == 0), 8 + 20 * wide - bend * .6 - 10 * (i == 1), side * (fz * .92 + 13 * wide + bend))
+                    foot, knee_at = at(*reach), at(hx + (reach[0] - hx) * .5, 13 + 9 * wide + bend, side * (fz * .78 + 11 + 5 * wide))
+                ankle = tuple(a + (b - a) * .6 for a, b in zip(knee_at, foot))
+                limb(sc, [hip, knee_at, ankle, foot], (3.8 * k, 2.9 * k, 2.1 * k, .5 * k), leg, knot)
+                continue
             t = phase + (0 if (i + (side > 0)) % 2 else math.pi)
             swing, up = math.sin(t) * 9 * pose.get('stride', 1), max(0, math.cos(t)) * 9 * pose.get('stride', 1)
             hip = at(hx, 1.5, side * 8)
@@ -138,18 +153,26 @@ QUEEN = [dict(gait=i / 8, bite=.15) for i in range(8)] + [
     dict(stride=0, height=13, tilt=.05), dict(height=22, lift=5, tilt=.2, stride=0, spread=1, bite=1), dict(height=22, lift=3, tilt=-.14, stride=0, spread=1, bite=1),
     dict(stride=0, height=11, tilt=-.03, swell=1.06, bite=.7), dict(stride=0, height=30, tilt=.3, front=(56, -4), bite=1), dict(stride=0, height=31, tilt=.33, front=(64, 6), bite=1.2),
     dict(height=14, stride=0, curl=.45, tilt=.12), dict(height=8.5, stride=0, curl=.95)]
+DOWN = -math.pi / 2
+HANG = [dict(hang=i / 8, tilt=DOWN + .07 * math.sin(i / 8 * math.tau)) for i in range(8)] + [
+    dict(hang=.1, open=o, tilt=DOWN + t, bite=b, abdomen=a) for o, t, b, a in ((.25, .06, .2, 2), (.55, .14, .5, 5), (.85, .2, .8, 8), (1, .24, 1, 10), (.9, -.05, 1.3, -3), (.6, -.12, .9, -5), (.3, -.04, .4, -1))] + [
+    dict(hang=.3, open=-.25, tilt=DOWN - .05), dict(hang=.8, open=-.3, tilt=DOWN + .05)] + [
+    dict(height=16, stride=0, curl=.35, tilt=-.9), dict(height=11, stride=0, curl=.75, tilt=-.3), dict(height=9, stride=0, curl=1.05)]
 KINDS = {
-    'arana': (SMALL, 128, 80, .98, dict(skin=(74, 56, 58), mark=(176, 120, 72), joint=(44, 32, 38), hour=(214, 62, 46), eyes=(255, 74, 52)), 8),
-    'tejedora': (SMALL, 176, 112, 1.46, dict(skin=(122, 116, 118), mark=(226, 216, 196), joint=(78, 70, 80), hour=(232, 178, 76), eyes=(255, 196, 82)), 8),
+    'arana': (SMALL, 64, 44, .46, dict(skin=(112, 76, 66), mark=(214, 150, 88), joint=(66, 44, 46), hour=(214, 62, 46), eyes=(255, 74, 52)), 8),
+    'tejedora': (SMALL, 92, 62, .72, dict(skin=(122, 116, 118), mark=(226, 216, 196), joint=(78, 70, 80), hour=(232, 178, 76), eyes=(255, 196, 82)), 8),
+    'colgada': (HANG, 78, 86, .66, dict(skin=(116, 94, 122), mark=(228, 198, 140), joint=(58, 44, 66), hour=(244, 178, 62), eyes=(255, 190, 84)), 10),
     'reina': (QUEEN, 420, 280, 2.9, dict(skin=(58, 40, 54), mark=(168, 58, 52), joint=(30, 20, 32), hour=(236, 58, 44), eyes=(255, 62, 46)), 11),
 }
-NAMES = {'arana': 'arana-obra-16', 'tejedora': 'arana-tejedora-16', 'reina': 'arana-reina-44'}
+NAMES = {'arana': 'arana-obra-16', 'tejedora': 'arana-tejedora-16', 'colgada': 'arana-colgada-20', 'reina': 'arana-reina-44'}
 
 
 def cell(job):
     kind, i, second = job
     poses, w, h, k, look, _ = KINDS[kind]
-    sc = Scene(w, h, (w * .5, h - 8 - 11 * k * .35), yaw=look.get('yaw', 34), pitch=10, scale=1, **LOOK)
+    # La colgada gira alrededor del centro de la celda; muerta, ya está en el suelo como las demás.
+    air = 'hang' in poses[i]
+    sc = Scene(w, h, (w * .5, h * .56 + 24.4 * k) if air else (w * .5, h - 8 - 11 * k * .35), yaw=look.get('yaw', 34), pitch=10, scale=1, **LOOK)
     spider(sc, k, poses[i], look, legs_off={(1, 1), (-1, 2)} if second else (), split=second)
     return sc.finish(96, ink=(12, 8, 16))
 

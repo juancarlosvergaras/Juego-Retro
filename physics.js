@@ -17,8 +17,8 @@
       const layouts=[[[76,210],[475,181]],[[76,180],[320,95],[500,156]],[[76,245],[460,196]],[[76,190],[390,266]],[[76,205],[350,90],[525,131]]];
       for(const [x,w] of layouts[i%5])added.push({x,y,w,kind:'deck',floor:17-i,thickness:19,custom:true});
       for(const [x,offset,w] of (i%2?[[290,58,110],[420,115,100]]:[[335,58,110],[205,115,100]])){
-        // Tres tramos con escalera o andamio pierden un descanso intermedio.
-        if((i===2||i===9)&&offset===58||i===6&&offset===115)continue;
+        // Un solo tablón colgado por piso, el que se alcanza mejor desde todas sus losas: el alto en los tramos 4 a 8, el bajo en los demás.
+        if(offset===(i>3&&i<9?115:58))continue;
         added.push({x,y:y+offset,w,kind:'ledge',floor:0,thickness:9,custom:true});
       }
       // Side scaffolds make an alternate jumping route through the upper bays.

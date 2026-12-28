@@ -110,7 +110,7 @@
  function orders(dt){
   if(locked()){firePointers.clear();queue.clear();return{};}
   // A y D (o el stick izquierdo) corren a Cap a los lados de su puesto; las flechas (o el derecho) llevan la mira.
-  const input=ArcadeControls.decorate({left:keys.has('KeyA'),right:keys.has('KeyD'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))});
+  const input=ArcadeControls.decorate({left:keys.has('KeyA'),right:keys.has('KeyD'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))},true);
   // Un mando con una sola palanca, como las pistolas antiguas, la usa para apuntar.
   const pads=[...(navigator.getGamepads?.()||[])].filter(Boolean),single=pads.some(g=>g.axes.length<4&&Math.hypot(g.axes[0]||0,g.axes[1]||0)>.2),stick=pads.map(g=>g.axes.length<4?[g.axes[0]||0,g.axes[1]||0]:[g.axes[2]||0,g.axes[3]||0]).find(a=>Math.hypot(...a)>.2);
   const cursor=pointer?.cursor;if(cursor&&lastAim==='mouse')reticle={x:cursor.x,y:cursor.y};

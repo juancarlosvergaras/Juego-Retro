@@ -54,7 +54,7 @@
  function press(code){if(paused||story?.briefingOpen())return;
   if(code==='Space'||code==='Enter'){if(opening()){World.skipDeparture(s);return;}if(ending()){if(s.ending>1)s.ending=Math.max(s.ending,Stage.ENDING-.05);return;}}
   keys.add(code);if(locked())return;
-  if(['KeyE','KeyK','KeyL'].includes(code))queue.add('missile');if(ArcadeArsenal.fireKeys.includes(code))queue.add('fire');}
+  if(['KeyE','KeyL'].includes(code))queue.add('missile');if(ArcadeArsenal.fireKeys.includes(code))queue.add('fire');}
  window.addEventListener('keydown',ev=>{if(mainMenu.isOpen()||!$('victory-screen').hidden||window.ArcadeMissionResults?.isOpen?.()||story?.briefingOpen())return;const code=ArcadeArsenal.controlCode(ev);if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space',...ArcadeArsenal.fireKeys].includes(code))ev.preventDefault();if(code==='Escape'||code==='KeyP'){paused?play.click():pause();return;}if(!ev.repeat)press(code);});
  window.addEventListener('keyup',ev=>{keys.delete(ArcadeArsenal.controlCode(ev));keys.delete(ev.code);});
  for(const b of document.querySelectorAll('[data-key]')){b.addEventListener('pointerdown',ev=>{ev.preventDefault();b.setPointerCapture(ev.pointerId);press(b.dataset.key);});for(const kind of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(kind,()=>keys.delete(b.dataset.key));}
@@ -67,9 +67,9 @@
  // Las órdenes comunes (teclas, mando y pantalla táctil) en el idioma del avión.
  function orders(){
   if(locked())firePointers.clear();
-  const input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),run:keys.has('ShiftLeft')||keys.has('ShiftRight'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))});
+  const input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),run:keys.has('ShiftLeft')||keys.has('ShiftRight'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))},true);
   const cursor=pointer?.cursor;
-  return{x:Number(!!input.right)-Number(!!input.left),y:Number(!!input.down)-Number(!!input.up),boost:keys.has('Space')||input.run,fire:input.fire,special:queue.has('missile')||keys.has('KeyE')||keys.has('KeyK')||keys.has('KeyL'),aim:cursor?Lens.aim(s,cursor.x,cursor.y,canvas.width,canvas.height):null};
+  return{x:Number(!!input.right)-Number(!!input.left),y:Number(!!input.down)-Number(!!input.up),boost:keys.has('Space')||input.run,fire:input.fire,special:queue.has('missile')||keys.has('KeyE')||keys.has('KeyL'),aim:cursor?Lens.aim(s,cursor.x,cursor.y,canvas.width,canvas.height):null};
  }
  const C=Stage.CUES,near=(n,range)=>n.hp>0&&n.z-s.route<range&&n.z>s.route-20;
  // La radio sigue el vuelo; el contexto solo lleva datos sencillos.

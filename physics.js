@@ -66,7 +66,8 @@
   // El lanzador de telaraña (nido.js) llega más lejos y recoge más deprisa que el gancho.
   const hookReach=p=>p.web?430:290,hookSpeed=p=>p.web?660:380;
   function findAnchor(p,anchors,platforms=[]){
-    if((p.form||'soldier')!=='soldier')return null;
+    // `noHook`: todavía no se ha ganado el lanzador de telaraña (nido.js).
+    if((p.form||'soldier')!=='soldier'||p.noHook)return null;
     const direct=!anchors.length,handY=p.y-(direct?hangReach(p):30);
     const blockedByBarricade=a=>platforms.some(s=>{
       if(!s.solid)return false;let lo=0,hi=1;
@@ -120,7 +121,7 @@
     if(!p.kind&&(p.grounded||p.jumps===0||p.rope||p.ladder||p.jetpack||p.heroFlight))resetJumpTurn(p);
     if(!p.kind)p.w=p.form==='tank'?64:24;
     // Also discard grips restored from saves made before hooks became soldier-only.
-    if((p.form||'soldier')!=='soldier'){p.rope=null;p.hookHeld=false;input={...input,hookPressed:false,hookHeld:false};}
+    if((p.form||'soldier')!=='soldier'||p.noHook){p.rope=null;p.hookHeld=false;input={...input,hookPressed:false,hookHeld:false};}
     const Z=typeof module!=='undefined'&&module.exports?require('./zombie-form'):root.ArcadeZombieForm;const underground=Z?.step(p,input,dt,platforms,WORLD,surfaceY);if(underground){resetJumpTurn(p);return underground;}
     if(p.ram&&p.form==='wolf')input={...input,left:p.ram.dir<0,right:p.ram.dir>0,run:true,up:false,down:false,jumpPressed:false,hookPressed:false};
     const oldX=p.x,solids=platforms.filter(s=>s.solid);
@@ -168,8 +169,8 @@
     }
     if(p.jetpack||p.heroFlight){
       const vertical=(input.down?1:0)-(input.up?1:0),length=Math.hypot(dir,vertical)||1,oldY=p.y;
-      p.jetBoost=!!input.run&&!!(dir||vertical);
-      const speed=(p.jetBoost?280/160:1)*own('player.jet',160)*(p.jetpackMk2?2:1),burn=(dir||vertical?(p.jetBoost?320:160):40)*own('player.burn',1);
+      p.jetBoost=!!input.run&&!input.auto&&!!(dir||vertical);
+      const speed=(p.jetBoost?280/160:input.auto?220/160:1)*own('player.jet',160)*(p.jetpackMk2?2:1),burn=(dir||vertical?(p.jetBoost?320:input.auto?220:160):40)*own('player.burn',1);
       p.rope=null;p.ladder=null;p.slide=0;p.buffer=0;p.coyote=0;p.jumps=0;p.dropping=false;
       const used=hero?0:Math.min(p.fuel,burn*dt),flightDt=hero||!burn?dt:used/burn;p.fuel=Math.max(0,p.fuel-used);
       p.vx=dir/length*speed;p.vy=vertical/length*speed;dt=flightDt;
@@ -255,7 +256,7 @@
     }
     p.coyote=p.grounded?own('player.coyote',.1):Math.max(0,p.coyote-dt);
     if(input.jumpPressed)p.buffer=Math.max(dt,own('player.buffer',.13));else p.buffer=Math.max(0,p.buffer-dt);
-    if(input.down&&input.run&&p.grounded&&!p.slideLatch){p.slide=.44;p.slideLatch=true;p.vx=p.facing*own('player.slide',330);}
+    if(input.down&&input.run&&p.grounded&&!p.slideLatch&&(!input.auto||Math.abs(p.vx)>150)){p.slide=.44;p.slideLatch=true;p.vx=p.facing*own('player.slide',330);}
     if(!input.down||!input.run)p.slideLatch=false;
     p.slide=Math.max(0,p.slide-dt);
     const crouching=input.down&&p.grounded&&p.slide<=0;

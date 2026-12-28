@@ -72,7 +72,7 @@
  function press(code){if(paused||story?.briefingOpen())return;
   if(code==='Space'||code==='Enter'){if(opening()){World.skipDeparture(s);return;}if(ending()){if(s.ending>1)s.ending=Math.max(s.ending,Stage.ENDING-.05);return;}}
   keys.add(code);if(locked())return;
-  if(code==='KeyE'||sailing()&&(code==='KeyK'||code==='KeyL'))queue.add('gadget');if(ArcadeArsenal.fireKeys.includes(code)){queue.add('fire');if(s.rig)queuedAim=ArcadeArsenal.aimDirection(ArcadeArsenal.aimInput(controls()),p.facing);}
+  if(code==='KeyE'||sailing()&&code==='KeyL')queue.add('gadget');if(ArcadeArsenal.fireKeys.includes(code)){queue.add('fire');if(s.rig)queuedAim=ArcadeArsenal.aimDirection(ArcadeArsenal.aimInput(controls()),p.facing);}
   if(!s.rig)return;
   if(code==='Space')queue.add('jump');if(code==='KeyF')queue.add('jet');if(code==='KeyT')switchForm();if(code==='KeyG')queue.add('power');if(code==='KeyH')cyclePower();if(code==='KeyL'&&p.form==='robot'){ArcadeRobotForm.cycle(e.inventory);save();}if(code==='KeyL')queue.add('kick');if(/^Digit[1-9]$/.test(code))chooseWeapon(Number(code.slice(-1)));if(code==='BracketLeft'||code==='BracketRight')cycleWeapon(code==='BracketRight'?1:-1);}
  window.addEventListener('keydown',ev=>{if(mainMenu.isOpen()||!$('victory-screen').hidden||window.ArcadeMissionResults?.isOpen?.()||story?.briefingOpen())return;const code=ArcadeArsenal.controlCode(ev);if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space',...ArcadeArsenal.fireKeys].includes(code))ev.preventDefault();if(code==='Escape'||code==='KeyP'){paused?play.click():pause();return;}if(!ev.repeat)press(code);});
@@ -94,7 +94,7 @@
  window.addEventListener('blur',()=>{if(!paused&&!window.__keepRunning)pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&!window.__keepRunning)pause();});window.addEventListener('pagehide',save);
  function controls(){
   if(locked())firePointers.clear();
-  const input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),run:keys.has('ShiftLeft')||keys.has('ShiftRight'),jumpPressed:queue.has('jump'),jetpackPressed:queue.has('jet'),kick:p.form!=='robot'&&(queue.has('kick')||keys.has('KeyL')),power:queue.has('power')||keys.has('KeyG'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))});
+  const input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),run:keys.has('ShiftLeft')||keys.has('ShiftRight'),jumpPressed:queue.has('jump'),jetpackPressed:queue.has('jet'),kick:p.form!=='robot'&&(queue.has('kick')||keys.has('KeyL')),power:queue.has('power')||keys.has('KeyG'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))},!s.rig);
   return pointer&&s.rig?pointer.apply(input,p,e.inventory.selected):input;
  }
  // Las mismas órdenes, en el idioma del río (timón y gas) y de la torre (a pie).
@@ -102,7 +102,7 @@
   const input=controls(),x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up),special=queue.has('gadget')||keys.has('KeyE');
   if(s.rig)return{x,y,run:input.run,jump:keys.has('Space')||queue.has('jump'),fire:input.fire,kick:input.kick,power:input.power,jet:queue.has('jet'),special,orders:input,queuedAim};
   const cursor=pointer?.cursor;
-  return{x,y,boost:keys.has('Space')||input.run,fire:input.fire,special:special||keys.has('KeyK')||keys.has('KeyL'),aim:cursor?Lens.aim(s,cursor.x,cursor.y,canvas.width,canvas.height):null};
+  return{x,y,boost:keys.has('Space')||input.run,fire:input.fire,special:special||keys.has('KeyL'),aim:cursor?Lens.aim(s,cursor.x,cursor.y,canvas.width,canvas.height):null};
  }
  const flagship=()=>s.rivals.find(n=>n.boss),leader=()=>{const n=flagship();return n&&n.hp>0?n:null;};
  // La radio sigue lo que ocurre en el río y en la torre; el contexto solo lleva datos sencillos.

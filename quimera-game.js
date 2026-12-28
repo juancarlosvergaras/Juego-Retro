@@ -15,7 +15,7 @@
  const p=ArcadePhysics.createPlayer(),e=ArcadeMissionCombat.create({owned:[1],selected:1,ammo:{}}),powers=ArcadePowers.create();ArcadeProgression.apply(profile,p,e,true);Object.assign(p,{form:'fighter',facing:1,grounded:true});
  let paused=true,started=false,loaded=false,loading=null,renderer,stage,last=0,acc=0,age=0,notice='',noticeAge=0,mainMenu=null,leaving=false,pointer=null,briefed=false;
  let scene=null,sceneTime=0,from=null,script=null,view={},slow=0,punch=0,rival=null,brawl=0,prizeSaved=false,lit='',look=Stage.edge(0),lift=Stage.playFy(366);
- const art={},keys=new Set(),queue=new Set(),firePointers=new Set(),staged={},shown=new WeakMap(),health=new WeakMap(),attacks={KeyK:'uppercut',KeyT:'uppercut',KeyQ:'uppercut',KeyO:'uppercut',KeyL:'kick',KeyI:'sweep',KeyH:'sweep',KeyC:'sweep',KeyM:'sweep'};
+ const art={},keys=new Set(),queue=new Set(),firePointers=new Set(),staged={},shown=new WeakMap(),health=new WeakMap(),attacks={KeyT:'uppercut',KeyQ:'uppercut',KeyO:'uppercut',KeyL:'kick',KeyI:'sweep',KeyH:'sweep',KeyC:'sweep',KeyM:'sweep'};
  const opening=()=>scene==='intro',ending=()=>scene==='ending',locked=()=>paused||!!scene||state.mode!=='play',boss=()=>state.enemies.find(n=>Q.foes[n.kind].boss&&(n.hp>0||n.morph>0));
  // Dificultad, balance y mejoras permanentes llegan juntas a las reglas, también a media pelea.
  const kit=()=>{const gift=window.ArcadeSecrets?.total(profile)||{};return{life:4*((profile.levels.life||0)+(gift.life||0)),speed:1+.08*(profile.levels.speed||0),damage:1+.1*((profile.levels.damage||0)+(gift.damage||0))};};
@@ -85,7 +85,7 @@
  function unproject(x,y){const l=lens();return{x:(x-l.x)/l.zoom+Math.round(view.cam??state.cam),y:(y-l.y)/l.zoom-TOP};}
  function orders(dt){
   if(locked()){firePointers.clear();return{};}
-  const f=state.player,input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,false)});
+  const f=state.player,input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,false)},true);
   const ready=!f.attack&&!f.pickup&&f.stun<=0&&state.hitstop<=0,wanted=[...queue].find(q=>q.startsWith('attack:')),held=input.fire,stick=input.aimVector;
   // Mantener el botón encadena golpes; con un fusil, dispara en ráfaga.
   const attack=ready?wanted?.slice(7)||(held&&(!f.weapon||Q.weapons[f.weapon.kind].auto)?'jab':''):'';
@@ -180,7 +180,7 @@
   p.cockpit={fire:grab?'Rodilla':spec?spec.ranged?'Disparar':'Batear':'Golpe',jump:'Saltar',kick:grab?'Lanzar':'Patada',form:'Gancho',hook:grab?'Lanzar':Q.nearestDrop(state)?'Recoger':w?'Lanzar arma':'Agarrar',jet:'Cubrir',power:ready?'Giro':'Furia '+Math.round(f.fury)+'%',cyclePower:'Barrido',weapon:name+' · '+uses,status:'Combo ×'+(state.combo||0),gauge:'Furia '+Math.round(f.fury)+'%',aux:Q.zones[Q.zoneOf(Math.min(Q.waves.length-1,state.wave))],hull:Math.round(100*f.hp/f.maxHp),stick:'MOVER POR LA CALLE'};
   const slot=(id,k,icon,label,status,active,onUse,ratio=1)=>({id,key:k,icon,name:label,status,ratio,active,onUse:back(onUse)});
   return{label:'SALUD',hull:Math.max(0,f.hp),max:f.maxHp,weapon:name,count:uses,unit:w?'USOS · E LANZA':'CUERPO A CUERPO',gauge:{label:'FURIA',value:fury},aux:{label:'TORBELLINO',ready,text:ready?'LISTO':Math.round(f.fury)+' / '+Q.WHIRL,left:0},status:'Racha ×'+(state.combo||0)+' · Mejor ×'+(state.bestCombo||0)+' · Desvía con Shift justo antes del golpe · ESC: tienda y ajustes',
-   slots:[slot('punch','CLIC',spec?spec.ranged?'bullet':'blade':'fist',spec?name:'Puños',spec?uses+' usos':chain,!!f.attack&&['jab','cross','batSwing','heavySwing','rifleShot','pistolShot'].includes(f.attack.name),()=>strike('jab')),slot('kick','L','boot','Patada','Clic der.',['kick','airkick'].includes(f.attack?.name),()=>strike('kick')),slot('uppercut','K','jump','Gancho','Lanza al aire',f.attack?.name==='uppercut',()=>strike('uppercut')),
+   slots:[slot('punch','CLIC',spec?spec.ranged?'bullet':'blade':'fist',spec?name:'Puños',spec?uses+' usos':chain,!!f.attack&&['jab','cross','batSwing','heavySwing','rifleShot','pistolShot'].includes(f.attack.name),()=>strike('jab')),slot('kick','L','boot','Patada','Clic der.',['kick','airkick'].includes(f.attack?.name),()=>strike('kick')),slot('uppercut','Q','jump','Gancho','Lanza al aire',f.attack?.name==='uppercut',()=>strike('uppercut')),
     slot('sweep','I','sweep','Barrido','En el aire: mazazo',['sweep','slam'].includes(f.attack?.name),()=>strike('sweep')),slot('grab','E','claw','Agarrar',grab?'Sujeto':w?'Lanza el arma':'Recoge y lanza',grab,()=>(brawl=.26,queue.add('grab'))),slot('whirl','G','spin','Torbellino',ready?'LISTO':Math.round(f.fury)+' %',ready,()=>queue.add('special'),Math.min(1,f.fury/Q.WHIRL))]};
  }
  function ui(){

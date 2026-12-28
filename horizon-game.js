@@ -103,7 +103,7 @@
     const aim=cursor&&(!held||click)?graphics.aim(state,cursor.x,cursor.y,canvas.width,canvas.height):null;
     if(cursor)cursor.id=aim?.id;
     return {x:Number(has('ArrowRight','KeyD'))-Number(has('ArrowLeft','KeyA')),y:Number(has('ArrowDown','KeyS'))-Number(has('ArrowUp','KeyW')),
-      aim,boost:has('Space','ShiftLeft','ShiftRight'),fire:held||click,special:has('KeyK','KeyL')};
+      aim,boost:has('Space','ShiftLeft','ShiftRight'),fire:held||click,special:has('KeyL')};
   }
   addEventListener('keydown',event=>{
     if(mode!=='play'||menu.isOpen()||cinema.isOpen())return;

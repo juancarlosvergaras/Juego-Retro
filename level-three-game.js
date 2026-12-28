@@ -183,7 +183,7 @@
     }
     if(player.transform>0){queue.clear();queuedAim=null;fireBuffer.clear();return;}
     ArcadeArsenal.playerAim(player,input,{queuedAim,turn:false});
-    if(input.hookPressed&&(player.form==='wolf'||player.form==='zombie'))notify('El gancho solo está disponible para el soldado');
+    if(input.hookPressed&&!player.noHook&&(player.form==='wolf'||player.form==='zombie'))notify('La telaraña solo está disponible para el soldado');
     mode=P.step(player,ArcadeArsenal.movementInput(player,input),dt,state.geometry.platforms,{ladders:state.geometry.ladders,anchors:[]});
     if(mecha.active&&mecha.hp>0)player.x=Math.max(6170,Math.min(7610,player.x));
     player.crouching=!!mode.crouching;player.aimHeight=mode.crouching?20:28;

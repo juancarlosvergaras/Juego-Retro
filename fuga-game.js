@@ -67,7 +67,7 @@
   onShop(place){ArcadeShopUI.special(place,profile,store,()=>{tuneUp();});return true;}});
  $('open-main-menu').onclick=()=>mainMenu.show();
  // ── Órdenes: el mismo idioma de teclas, mando y pantalla táctil que en las demás misiones ──
- const touching=()=>!!window.ArcadeMobile?.active||document.documentElement.classList.contains('mobile-play'),padded=()=>[...(navigator.getGamepads?.()||[])].some(Boolean),missiles=['KeyE','KeyK','KeyL'],slides=['KeyF','KeyQ','KeyC'];
+ const touching=()=>!!window.ArcadeMobile?.active||document.documentElement.classList.contains('mobile-play'),padded=()=>[...(navigator.getGamepads?.()||[])].some(Boolean),missiles=['KeyE','KeyL'],slides=['KeyF','KeyQ','KeyC'];
  // En el móvil la palanca al borde significa «correr»: allí se derrapa con su propio botón.
  const shift=()=>(!touching()||padded())&&(keys.has('ShiftLeft')||keys.has('ShiftRight')),sliding=()=>shift()||slides.some(k=>keys.has(k));
  function press(code){if(paused||story.briefingOpen())return;
@@ -86,7 +86,7 @@
  window.addEventListener('blur',()=>{if(!paused&&!window.__keepRunning)pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&!window.__keepRunning)pause();});window.addEventListener('pagehide',()=>{if(!over())save();});
  function orders(){
   if(locked()){firePointers.clear();return{};}
-  const input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))});
+  const input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))},true);
   const cursor=pointer?.cursor,stick=input.aimVector,at=cursor||(stick?{x:480+stick.x*430,y:300+stick.y*190}:null);
   const result={left:input.left,right:input.right,gas:true,brake:input.down||keys.has('KeyG'),boost:keys.has('Space'),drift:sliding(),driftTap:queue.has('drift'),fire:input.fire,special:queue.has('missile')||missiles.some(k=>keys.has(k)),aim:at?Lens.aim(s,at.x,at.y):null};
   queue.clear();return result;

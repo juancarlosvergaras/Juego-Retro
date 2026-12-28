@@ -56,7 +56,7 @@ test('las armas se reordenan intercambiando huecos y la tecla sigue al hueco',()
 });
 test('los avisos de teclas salen hasta que se estrenan y solo cuando sirven',()=>{
  const m=H.create(['jump']),ids=s=>m.list(s).map(h=>h.id),state={form:'soldier',forms:1,power:false,checkpoint:false};
- assert.deepEqual(ids(state),['jet','hook','run','aimHold','shop']);m.use('jet');m.use('hook');assert.deepEqual(ids(state),['run','aimHold','shop']);
+ assert.deepEqual(ids(state),['jet','hook','aimHold','shop']);m.use('jet');m.use('hook');assert.deepEqual(ids(state),['aimHold','shop']);
  assert.ok(ids({...state,form:'wolf',forms:2}).includes('form'));assert.ok(!ids({...state,form:'wolf'}).includes('aimHold'));
  for(const page of ['index.html','level-two.html','quimera.html'])assert.match(fs.readFileSync(page,'utf8'),/weapon-order\.js"><\/script><script src="key-hints\.js"><\/script><script src="controls\.js"/);
 });

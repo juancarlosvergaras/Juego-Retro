@@ -240,7 +240,7 @@
     if(cemetery)player.speedBonus=(1+(profile.levels.speed||0)*.08)*ArcadeCemeteryEvents.slow(cemetery,player,state.inside);
     const oldX=player.x,oldLadder=player.ladder;
     ArcadeArsenal.playerAim(player,input,{queuedAim,turn:false});
-    if(input.hookPressed&&(player.form==='wolf'||player.form==='zombie'))notify('El gancho solo está disponible para el soldado');
+    if(input.hookPressed&&!player.noHook&&(player.form==='wolf'||player.form==='zombie'))notify('La telaraña solo está disponible para el soldado');
     mode=P.step(player,ArcadeArsenal.movementInput(player,input),dt,state.geometry.platforms,{ladders:state.geometry.ladders,anchors:[]});
     L.finishClimb(player,oldLadder,state.geometry);
     L.solidWalls(player,oldX,state.geometry.buildings);
@@ -316,7 +316,7 @@
     document.getElementById('boss-value').textContent=ArcadeDamage.show(cityTank.hp)+' / '+ArcadeDamage.show(cityTank.maxHp);}
     if(!state.inside&&Math.abs(player.x-storm.x)<800&&storm.hp>0){document.getElementById('boss-hud').hidden=false;document.getElementById('boss-title').textContent='SUBJEFE · HERALDO ELÉCTRICO';const meter=document.getElementById('boss-fill');meter.style.width=(100*storm.hp/storm.maxHp)+'%';meter.parentElement.setAttribute('aria-label','Vida del Heraldo Eléctrico');meter.parentElement.setAttribute('aria-valuemax',storm.maxHp);meter.parentElement.setAttribute('aria-valuenow',Math.ceil(storm.hp));document.getElementById('boss-value').textContent=ArcadeDamage.show(storm.hp)+' / '+ArcadeDamage.show(storm.maxHp);}
     document.getElementById('state').textContent=player.heroFlight?'Centella · Volando':player.form==='hero'||player.form==='fighter'||player.form==='tank'?ArcadeZombieForm.label(player.form):player.form==='robot'?'Robot · Dos armas':player.form==='wolf'?'Lobo':player.form==='zombie'?(player.burrow?'Bajo tierra · '+(3-player.burrow.age).toFixed(1)+' s':'Zombi · Resistencia ×2'):player.jetpack?'Jetpack':player.rope?'Agarrado':player.grounded?'En tierra':'En el aire';
-    document.getElementById('hook-status').textContent=(player.form||'soldier')!=='soldier'?'GANCHO · SOLO SOLDADO':player.rope?'E · SOLTAR / W · TREPAR':'E · AGARRARSE AL TECHO';
+    document.getElementById('hook-status').textContent=player.noHook?'F · JETPACK':(player.form||'soldier')!=='soldier'?'TELARAÑA · SOLO SOLDADO':player.rope?'E · SOLTAR / W · TREPAR':'E · AGARRARSE AL TECHO';
   }
   updateObjectives();
   function sprite(img,frames,row,frame,scale,lift=0){const f=frames[row][frame];ctx.save();ctx.translate(Math.round(player.x),Math.round(player.y-lift));ctx.scale(player.facing,1);ctx.drawImage(img,...f.slice(0,4),-(f[5]??f[2]/2)*scale,-f[3]*scale,f[2]*scale,f[3]*scale);ctx.restore();}

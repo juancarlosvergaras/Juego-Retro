@@ -76,7 +76,7 @@
     p.wolfFireHeld=fire;p.wolfKickHeld=kick;
     if(p.form==='wolf'&&pressed==='kick'&&!p.grounded&&!p.hookHeld&&!p.rope?.surface&&!(p.hurt>0)&&!(p.transform>0)&&e.cooldown<=0){p.rope=null;p.ladder=null;}
     if(p.form!=='wolf'){p.wolfFireHeld=false;p.wolfKickHeld=false;}
-    if(p.form!=='wolf'||p.ram||(p.sprinting&&(p.ramCooldown>0||p.ramBuffer>0))||p.rope||p.ladder||p.transform>0||p.hurt>0||e.dead){p.wolfAttack=null;p.wolfQueued=null;p.wolfChain=null;p.claw=0;p.kick=0;return;}
+    if(p.form!=='wolf'||p.ram||(p.sprinting&&(input.auto?p.ramBuffer>0&&!(p.ramCooldown>0):p.ramCooldown>0||p.ramBuffer>0))||p.rope||p.ladder||p.transform>0||p.hurt>0||e.dead){p.wolfAttack=null;p.wolfQueued=null;p.wolfChain=null;p.claw=0;p.kick=0;return;}
     let a=p.wolfAttack;
     if(a){
       a.age+=dt;p.facing=a.facing;

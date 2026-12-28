@@ -9,7 +9,7 @@
   // el stick derecho la mira se retira, y vuelve en cuanto se mueve el mouse.
   // El táctil no pasa por aquí. La moto de la misión 4, el buceo de la 5, el hidroplano de la 9
   // y el avión de la 10 también la usan.
-  const AIM_KEYS=new Set(['KeyJ','KeyX','Numpad0','KeyK']);
+  const AIM_KEYS=new Set(['KeyJ','KeyX','Numpad0']);
   const NEAR=30,DEAD=7;
   const swimmer=()=>typeof module!=='undefined'&&module.exports?require('./sea-sprites.js'):root.ArcadeSeaSprites;
   const afloat=p=>!!p.swimming&&!p.onMotorcycle;
@@ -52,7 +52,8 @@
   }
   // Mezcla la mira con las órdenes del jugador. Función pura: sin documento ni eventos.
   function apply(input,p,target,slot=3){
-    if(!target||input.aimVector||input.aimHold||p.transform>0||p.rope?.mantle)return input;
+    // Quieto con Shift, si la mira es la del mouse manda el puntero aunque sigan pulsadas las teclas de andar.
+    if(!target||input.aimVector&&!input.steady||p.transform>0||p.rope?.mantle)return input;
     // En la escalera no hay mira libre, pero las teclas siguen siendo de movimiento: disparar no frena la subida.
     if(p.ladder)return{...input,mouseAim:true};
     // El lobo no apunta: corre hacia donde va y solo se vuelve hacia el cursor al atacar.
@@ -129,7 +130,7 @@
       get target(){return aiming()?(options.toWorld?options.toWorld(cursor):cursor):null;},
       apply(input,p,slot){
         // El stick derecho acaba de apuntar: la mira del mouse se retira.
-        if(input.aimVector&&source==='mouse'){source='pad';show(false);}
+        if(input.aimVector&&!input.steady&&source==='mouse'){source='pad';show(false);}
         return apply(input,p,this.target,slot);
       }};
   }

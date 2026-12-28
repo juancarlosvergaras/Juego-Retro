@@ -17,7 +17,7 @@
  }
  function inventory(inv,refill=true){inv.owned=Array.from({length:9},(_,i)=>i+1);inv.ammo=inv.ammo||{};if(!inv.owned.includes(inv.selected))inv.selected=3;if(refill)for(let i=3;i<=9;i++)inv.ammo[i]=9999;}
  function grant(profile,p,e,powers,progression){
-  profile.goldenKey=true;profile.arsenalUnlocked=true;profile.heroUnlocked=true;profile.tankUnlocked=true;profile.fighterUnlocked=true;profile.robotUnlocked=true;profile.zombieUnlocked=true;profile.jetpackMk2=true;profile.wallet=Math.max(profile.wallet||0,99999);profile.levels=profile.levels||{};
+  profile.goldenKey=true;profile.arsenalUnlocked=true;profile.heroUnlocked=true;profile.tankUnlocked=true;profile.fighterUnlocked=true;profile.robotUnlocked=true;profile.zombieUnlocked=true;profile.jetpackMk2=true;profile.webLauncher=true;profile.wallet=Math.max(profile.wallet||0,99999);profile.levels=profile.levels||{};
   for(const c of progression.catalog)if(c.kind==='upgrade')progression.raise(profile.levels,c,c.max);
   profile.owned=progression.catalog.filter(c=>c.kind==='power').map(c=>c.id);if(!profile.owned.includes(profile.equipped))profile.equipped=profile.owned[0];profile.shield=10;
   progression.apply(profile,p,e,true);inventory(e.inventory);p.formCooldown=0;p.fallDamage=0;if(powers)for(const id of Object.keys(powers.cooldowns))powers.cooldowns[id]=0;

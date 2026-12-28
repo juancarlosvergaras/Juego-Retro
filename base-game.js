@@ -25,7 +25,7 @@
   }
   function close(){if(!panel)return;panel.hidden=true;panel=null;document.body.classList.remove('in-panel');sfx('uiBack',.4);refresh();canvas.focus({preventScroll:true});}
   function use(id){
-    if(id==='menu'){location.assign('index.html');return;}if(id==='use'){interact();return;}if(id==='run')return;
+    if(id==='menu'){location.assign('index.html');return;}if(id==='use'){interact();return;}
     if(id==='cuartel'||id==='salir'){if(B.go(scene,id==='cuartel'?'cuartel':'base')){walkTo=null;hush();sfx('door',.5);}return;}
     if(id==='vega'){speak(B.radio(scene),null);sfx('radio',.35);return;}
     if(id==='board'){if(panel||going||!loaded)return;if(scene.place!=='cuartel')settle('cuartel',B.BOARD);open('panel-board');drawBoard();return;}
@@ -84,7 +84,7 @@
   const hum={jeep:['jeep',.35],moto:['jeep',.32],car:['jeep',.4],boat:['jeep',.24],heli:['helicopter',.34],jet:['jetpack',.4]};
 
   // ── Teclado, ratón, táctil y mando ──
-  const DIRS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ShiftLeft:'run',ShiftRight:'run'};
+  const DIRS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
   window.addEventListener('keydown',e=>{
     if(trip){if(['Space','Enter','Escape'].includes(e.code)){e.preventDefault();leave();}return;}
     if(panel){if(e.key==='Escape'){e.preventDefault();close();}else if(e.key==='Tab'){const list=[...panel.querySelectorAll('button')].filter(b=>!b.disabled&&b.getClientRects().length),i=list.indexOf(document.activeElement);if(list.length){e.preventDefault();list[(i+(e.shiftKey?-1:1)+list.length)%list.length].focus();}}return;}
@@ -110,16 +110,16 @@
   for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>audio.unlock(),{capture:true,once:true});
   document.addEventListener('visibilitychange',()=>audio.setRunning(!document.hidden));
   let padUp=false;
-  function pad(){const raw=ArcadeControls.decorate({left:keys.has('left'),right:keys.has('right'),run:keys.has('run'),up:false,jumpPressed:false,jumpHeld:false});if(raw.up&&!padUp&&!panel&&!trip)interact();padUp=!!raw.up;return raw;}
+  function pad(){const raw=ArcadeControls.decorate({left:keys.has('left'),right:keys.has('right'),up:false,jumpPressed:false,jumpHeld:false});if(raw.up&&!padUp&&!panel&&!trip)interact();padUp=!!raw.up;return raw;}
 
   // ── Tiempo ──
   function step(dt){
     if(trip){B.advance(trip,dt);const [id,g]=hum[trip.by];audio.loop(id,g*Math.min(1,trip.age*2)*Math.min(1,(B.TRAVEL-trip.age)*1.5),0,1);if(trip.done)leave();return;}
     const was=scene.place;B.update(scene,player,dt,busy);if(scene.place!==was){P.WORLD.width=place().width;player.ground=place().platforms[0];player.y=B.FLOOR;B.camera(scene,camera,player,canvas.width,9);}if(speech){speech.age+=dt;$('talk-text').textContent=speech.text.slice(0,Math.floor(speech.age*38));}
     const raw=panel||scene.pass?{}:pad();let input={left:!!raw.left,right:!!raw.right,run:!!raw.run,jumpPressed:jump||!!raw.jumpPressed,jumpHeld:true};jump=false;
-    if(walkTo&&!input.left&&!input.right){const d=walkTo.x-player.x;if(Math.abs(d)<6){const go=walkTo;walkTo=null;if(go.use)interact();}else{input.left=d<0;input.right=d>0;input.run=Math.abs(d)>150;}}
+    if(walkTo&&!input.left&&!input.right){const d=walkTo.x-player.x;if(Math.abs(d)<6){const go=walkTo;walkTo=null;if(go.use)interact();}else{input.left=d<0;input.right=d>0;input.run=true;}}
     if(speech&&(input.left||input.right))hush();
-    player.speedBonus=1.62;mode=P.step(player,input,dt,place().platforms,{ladders:[],anchors:[]});player.x=Math.max(place().min,Math.min(place().width-place().min,player.x));player.aim={x:player.facing,y:0};player.crouching=false;player.aimHeight=28;ArcadeSoldierAnimation.advanceWalk(player,dt);P.updateIdle(player,input,dt);
+    player.speedBonus=1.25;mode=P.step(player,input,dt,place().platforms,{ladders:[],anchors:[]});player.x=Math.max(place().min,Math.min(place().width-place().min,player.x));player.aim={x:player.facing,y:0};player.crouching=false;player.aimHeight=28;ArcadeSoldierAnimation.advanceWalk(player,dt);P.updateIdle(player,input,dt);
     if(player.grounded&&Math.abs(player.vx)>20){left+=Math.abs(player.vx)*dt;if(left>34){left=0;sfx('step',.16);}}
     B.camera(scene,camera,player,canvas.width,dt);
   }

@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261228T001552Z
+
+Base militar más compacta: personajes grandes, tiendas juntas y helicóptero a su tamaño. Pasaron las 1.529 pruebas y se verificaron los 779 archivos públicos. [Cambios y verificación](releases/20261228T001552Z.md).
+
 ## Publicado en Mac mini · 20261227T231755Z
 
 Base militar en lugar del mapa de misiones, tienda de cuatro mejoras y armería con desbloqueos. Pasaron las 1.528 pruebas y se verificaron los 779 archivos públicos. [Cambios y verificación](releases/20261227T231755Z.md).

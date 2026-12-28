@@ -124,7 +124,7 @@
     c.drawImage(images.submarines,139,155,46,21,0,-6,26*k,12);c.restore();
    }
    if(form==='robot'&&e?.inventory){
-    const inv=e.inventory,guns=inv.owned.filter(n=>n>=3);
+    const inv=e.inventory,guns=inv.owned.filter(n=>n>=3&&n<10);
     const slots=[guns.includes(inv.selected)?inv.selected:guns[0],root.ArcadeRobotForm.secondary(inv)];
     for(const arm of [1,0]){
      const slot=slots[arm];if(!slot)continue;

@@ -4,16 +4,16 @@
   // Only essentials belong to mission one. Advanced combat and power combinations
   // are deliberately left out; later missions can supply their own lesson set.
   const lessons=[
-    {id:'move',title:'Muévete por la obra',text:'A / D o ← / → para caminar.',when:()=>true,done:c=>(c.input.left||c.input.right)&&Math.abs(c.p.vx)>5},
+    {id:'move',title:'Muévete por la obra',text:'A / D o ← / → para caminar. Con Shift corres.',when:()=>true,done:c=>(c.input.left||c.input.right)&&Math.abs(c.p.vx)>5},
     {id:'fire',title:'Tu primer disparo',text:'Apunta con el mouse y haz clic. Con teclado, J.',when:(c,s)=>s.moved,done:c=>c.input.fire},
     {id:'jump',title:'Supera los obstáculos',text:'Espacio salta. Otra vez en el aire, voltereta.',when:(c,s)=>s.seen.has('fire'),done:c=>c.input.jumpPressed},
     {id:'ladder',title:'Sube al siguiente piso',text:'Mantén W o ↑ para subir; S o ↓ para bajar.',when:c=>c.ladders.some(l=>Math.abs(l.x-c.p.x)<55&&c.p.y>=l.top-10&&c.p.y<=l.bottom+12),done:c=>!!c.p.ladder},
     {id:'weapons',title:'Prueba el arma que recogiste',text:'Rueda del mouse o 1–9 para cambiar de arma.',when:c=>c.e.inventory.owned.length>2,done:c=>![1,3].includes(c.e.inventory.selected)},
     {id:'jetpack',title:'Llevas un jetpack',text:'F lo enciende y lo apaga. Vuela con WASD mientras quede gasolina.',when:(c,s)=>c.floor>=1&&s.seen.has('jump'),done:c=>!!c.p.jetpack},
-    {id:'jet',title:'Controla el jetpack',text:'WASD para volar y F lo apaga.',when:c=>!!c.p.jetpack,done:c=>!c.p.jetpack},
+    {id:'jet',title:'Controla el jetpack',text:'WASD para volar, Shift acelera y F lo apaga.',when:c=>!!c.p.jetpack,done:c=>!c.p.jetpack},
     {id:'grip',title:'Agárrate bajo la plataforma',text:'E te agarra al techo; A / D te mueven y W trepa. Suelta con E.',when:c=>c.floor>=3&&c.hookAvailable,done:c=>!!c.p.rope},
     {id:'form',title:'Has desbloqueado al lobo',text:'T alterna soldado y lobo. En lobo, J da zarpazos.',when:c=>c.e.won&&!c.p.transform,done:c=>c.p.form==='soldier'},
-    {id:'hold',title:'Apunta sin moverte',text:'Mantén Shift y apunta con el mouse o con WASD: los pies se quedan quietos.',when:(c,s)=>c.floor>=1&&s.seen.has('jump'),done:c=>!!c.input.aimHold}
+    {id:'hold',title:'Apunta sin moverte',text:'Mantén Ctrl (o C) y apunta con el mouse o con WASD: los pies se quedan quietos.',when:(c,s)=>c.floor>=1&&s.seen.has('jump'),done:c=>!!c.input.aimHold}
   ];
   function create(storage){
     let saved={};try{storage=storage||root.localStorage;saved=JSON.parse(storage.getItem(key)||'{}')||{};}catch{}

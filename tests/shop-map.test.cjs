@@ -6,10 +6,10 @@ const Map=require('../mission-map.js');
 
 const profile=wallet=>({wallet});
 test('la armería vende un arma nueva con su munición inicial',()=>{
-  const inv=Arsenal.createInventory(),p=profile(2000);
+  const inv=Arsenal.createInventory(),p=profile(9000);
   const result=Armory.buy(p,inv,4);
-  assert.equal(result.ok,true);assert.equal(p.wallet,2000-Armory.prices[4]);
-  assert.ok(inv.owned.includes(4));assert.equal(inv.ammo[4],Arsenal.weapons[4].ammo);
+  assert.equal(result.ok,true);assert.equal(p.wallet,9000-Armory.prices[4]);
+  assert.ok(inv.owned.includes(4));assert.equal(inv.ammo[4],Arsenal.weapons[4].ammo*Armory.FIRST);
   assert.equal(Arsenal.selectWeapon(inv,4),true,'el arma comprada se puede equipar');
 });
 test('con el arma en el equipo se compra munición, más barata y con tope',()=>{
@@ -37,7 +37,7 @@ test('un arma cuerpo a cuerpo solo se compra una vez',()=>{
 });
 test('la armería ofrece todas las armas menos el cuchillo inicial',()=>{
   const offers=Armory.offers(Arsenal.createInventory());
-  assert.deepEqual(offers.map(o=>o.slot),[2,3,4,5,6,7,8,9]);
+  assert.deepEqual(offers.map(o=>o.slot),Armory.ORDER);assert.equal(offers.length,9);
   for(const o of offers){assert.ok(o.cost>0&&o.note.length>10);assert.ok(Object.values(o.stats).every(v=>v>0&&Number.isFinite(v)),o.name);}
   assert.equal(Armory.buy(profile(9999),Arsenal.createInventory(),1).ok,false);
 });

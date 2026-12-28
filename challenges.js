@@ -8,7 +8,9 @@ function update(s,p,e,dt){if(s.done)return [];s.elapsed+=dt;if(e.damageTaken>0||
  if(e.extraction?.done&&!e.dead){if(s.elapsed<120)award('speed',1000,'Nivel en menos de 2 minutos');if(!s.damaged)award('perfect',1000,'Nivel sin perder vida');if(s.awarded.stars&&s.awarded.speed&&s.awarded.perfect)award('all',4000,'Los tres retos');s.done=true;}
  return rewards;
 }
+// Las de partidas anteriores salen ya cogidas, y no se vuelven a pagar.
+function keep(s,ids){for(const star of s.stars)if(ids.includes(star.id))star.taken=true;if(s.stars.every(x=>x.taken)&&!s.awarded.stars)s.awarded.stars=1;}
 function draw(ctx,s){for(const a of s.stars)if(!a.taken)root.ArcadePickupRenderer.star(ctx,a,s.elapsed);}
 function status(s){const sec=Math.floor(s.elapsed),time=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');return '★ '+s.stars.filter(x=>x.taken).length+'/3 · '+time+' / 2:00 · Sin daño: '+(s.damaged?'no': 'sí')+(s.done?' · Retos cerrados':'');}
-const api={create,update,draw,status};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeChallenges=api;
+const api={create,keep,update,draw,status};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeChallenges=api;
 })(typeof window!=='undefined'?window:globalThis);

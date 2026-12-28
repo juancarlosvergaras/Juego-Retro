@@ -45,11 +45,11 @@
       node.append(art(item),info,button);grid.append(node);};
     if(!state.permanent&&active==='armory'&&!inventory){grid.append(el('p','shop-closed','Este mundo especial trae su propio equipo. La armería abre en las misiones de la campaña.'));return;}
     if(!state.permanent&&active==='armory'){
-      const list=root.ArcadeArmory.offers(inventory),top={damage:Math.max(...list.map(o=>o.stats.damage)),rate:Math.max(...list.map(o=>o.stats.rate)),reach:Math.max(...list.map(o=>o.stats.reach))};
+      const list=root.ArcadeArmory.offers(inventory,undefined,!!state.field),top={damage:Math.max(...list.map(o=>o.stats.damage)),rate:Math.max(...list.map(o=>o.stats.rate)),reach:Math.max(...list.map(o=>o.stats.reach))};
       for(const o of list){const stats=el('div','shop-stats');stats.append(bar('Daño',o.stats.damage,top.damage),bar('Cadencia',o.stats.rate,top.rate),bar('Alcance',o.stats.reach,top.reach));
         const can=wallet>=o.cost&&!o.locked;
-        card(o,{title:o.name,meta:stats,body:o.note,price:o.full||o.locked?null:o.cost,label:o.locked?'En camino':o.full?(o.pack===null?'En tu equipo':'Munición al máximo'):o.owned?'+'+o.pack+' de munición':'Comprar arma',disabled:o.full||!can,
-          status:o.locked?root.ArcadeArmory.wait(o.need):o.owned?(o.pack===null?'Sin munición · siempre lista':'Tienes '+o.have+' / '+o.limit):o.pack===null?'Cuerpo a cuerpo':'Incluye '+o.pack+' de munición',tone:o.full?'maxed':o.owned?'owned':can?'affordable':'locked',onClick:()=>state.onBuyWeapon(o.slot)});}
+        card(o,{title:o.name,meta:stats,body:o.note,price:o.full||o.locked||o.stored?null:o.cost,label:o.locked?'Bloqueada':o.stored?'Llevar':o.full?(o.pack===null?'En tu equipo':'Munición al máximo'):o.owned?'+'+o.pack+' de munición':'Comprar arma',disabled:o.full||!can,
+          status:o.locked?root.ArcadeArmory.wait(o.need):o.stored?'Guardada en la base':o.owned?(o.pack===null?'Sin munición · siempre lista':'Tienes '+o.have+' / '+o.limit):o.pack===null?'Cuerpo a cuerpo':'Incluye '+o.first+' de munición',tone:o.full?'maxed':o.owned||o.stored?'owned':can?'affordable':'locked',onClick:()=>state.onBuyWeapon(o.slot)});}
       return;
     }
     for(const c of catalog.filter(c=>state.permanent?c.kind==='upgrade':active==='powers'?c.kind==='power':c.kind!=='power')){

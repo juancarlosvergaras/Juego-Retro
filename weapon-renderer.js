@@ -25,6 +25,14 @@
     const shape=(color,points)=>{ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](x,y));ctx.closePath();ctx.fill();};
     const line=(color,points,width=1)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='miter';ctx.beginPath();points.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](x,y));ctx.stroke();};
     if(slot===2){axePickup(ctx,22,17);return;}
+    if(slot===10){
+      // Espada larga en diagonal: pomo y guarda de latón, puño de cuero y hoja con canal.
+      shape(ink,[[2,29],[5,26],[9,26],[12,23],[8,19],[11,16],[15,19],[36,1],[43,0],[42,6],[22,25],[25,28],[22,31],[18,27],[14,30],[13,33],[7,34],[3,33]]);
+      shape(steel,[[17,20],[37,3],[41,2],[40,5],[21,23]]);shape(light,[[19,22],[40,4],[40,5],[21,23]]);shape(edge,[[20,23],[41,3],[40,6],[22,24]]);line(shadow,[[18,20],[34,7]]);r(28,13,2,2,edge);r(35,7,2,2,edge);
+      shape('#9a7130',[[9,19],[11,18],[23,28],[22,30]]);line('#e8c574',[[10,19],[22,29]]);
+      shape(darkWood,[[9,27],[13,23],[17,27],[13,30]]);line(wood,[[10,27],[14,30]]);line(grain,[[12,25],[16,28]]);
+      r(5,28,5,4,'#9a7130');r(5,28,4,1,'#e8c574');return;
+    }
     if(slot===1){
       shape(ink,[[5,27],[15,17],[14,15],[17,12],[20,14],[30,4],[38,1],[35,10],[24,21],[26,24],[23,27],[20,24],[11,33],[7,33],[4,30]]);
       shape(wood,[[7,27],[16,19],[20,23],[11,31],[8,31],[6,29]]);
@@ -100,11 +108,11 @@
     if(p.form==='robot'&&!e.robotArm){
       const R=root.ArcadeRobotForm,inv=e.inventory;
       // On a motorcycle or in the water the body is a different drawing; keep the simple mount there.
-      if(!R?.hands||p.onMotorcycle||p.swimming){const slots=[inv.selected,R?.secondary(inv)];for(let i=0;i<slots.length;i++){const slot=slots[i];if(slot<3||!slot)continue;const a=p.aim||{x:p.facing,y:0};ctx.save();const k=p.onMotorcycle?.8:1;ctx.translate(p.x+(p.onMotorcycle?p.facing*12:0)+a.x*i*8*k,p.y-(p.onMotorcycle?64:p.swimming?22:p.crouching?23:35)+(i*8+a.y*i*8)*k);ctx.scale(p.facing*k,k);ctx.rotate(Math.atan2(a.y,a.x*p.facing));ctx.drawImage(itemSprite(slot),10,-17,44,34);ctx.fillStyle='#a7b3b3';ctx.fillRect(4,-2,14,4);if(e.flash>0){ctx.fillStyle='#ffdd83';ctx.fillRect(49,-2,6,4);}ctx.restore();}return;}
+      if(!R?.hands||p.onMotorcycle||p.swimming){const slots=[inv.selected,R?.secondary(inv)];for(let i=0;i<slots.length;i++){const slot=slots[i];if(slot<3||slot>9||!slot)continue;const a=p.aim||{x:p.facing,y:0};ctx.save();const k=p.onMotorcycle?.8:1;ctx.translate(p.x+(p.onMotorcycle?p.facing*12:0)+a.x*i*8*k,p.y-(p.onMotorcycle?64:p.swimming?22:p.crouching?23:35)+(i*8+a.y*i*8)*k);ctx.scale(p.facing*k,k);ctx.rotate(Math.atan2(a.y,a.x*p.facing));ctx.drawImage(itemSprite(slot),10,-17,44,34);ctx.fillStyle='#a7b3b3';ctx.fillRect(4,-2,14,4);if(e.flash>0){ctx.fillStyle='#ffdd83';ctx.fillRect(49,-2,6,4);}ctx.restore();}return;}
       // Each fist holds a real weapon by its grip and turns it at the wrist. The
       // far arm is drawn first so the near one overlaps it, as the body does.
       const fists=R.hands(p,e),slots=[inv.selected,R.secondary(inv)],motion=R.motion(p,e);
-      for(const arm of [1,0]){const slot=slots[arm];if(!slot||slot<3||!fists[arm])continue;
+      for(const arm of [1,0]){const slot=slots[arm];if(!slot||slot<3||slot>9||!fists[arm])continue;
         const action=e.weaponAction&&e.weaponAction.age<.5?{...e.weaponAction,slot}:null;
         draw(ctx,{...p,form:'soldier',y:p.y+(motion.bob||0)},{inventory:{...inv,selected:slot},weaponAction:action,robotArm:arm+1,hand:{x:fists[arm].x-(motion.kick||0)*1.5,y:fists[arm].y*(motion.stretch||1)},chrome:true});}
       return;
@@ -119,11 +127,11 @@
     // Mirroring before rotation keeps stocks and grips upright when facing left.
     const angle=Math.atan2(aim.y,aim.x*facing);
     let actionAngle=angle;
-    if(slot<=2)actionAngle=age<rate?-.9+Math.min(1,age/(rate*.65))*1.7:.5;
+    if(slot<=2||slot===10)actionAngle=age<rate?-.9+Math.min(1,age/(rate*.65))*1.7:.5;
     if(slot===9)actionAngle=age<.35?angle-.65*(1-age/.35):angle+.25;
     let supportX=slot===7?19:slot===6?14:18;
     if(slot===4&&age>.14&&age<.5)supportX-=Math.sin((age-.14)/.36*Math.PI)*6;
-    const hand=e.pickup?{x:0,y:0}:e.hand||root.ArcadeSoldierAnimation.grip(p,{},e),grip=e.pickup?{x:slot<=2?22:slot===7?20:slot===9?16:13,y:0}:root.ArcadeSoldierAnimation.weaponGrip(slot);
+    const hand=e.pickup?{x:0,y:0}:e.hand||root.ArcadeSoldierAnimation.grip(p,{},e),grip=e.pickup?{x:slot<=2||slot===10?22:slot===7?20:slot===9?16:13,y:0}:root.ArcadeSoldierAnimation.weaponGrip(slot);
     if(e.pickup)actionAngle=0;
     if(slot===7&&!e.pickup){
       // Extend the support arm along the aiming direction, keeping the bow clear of the torso.
@@ -133,17 +141,19 @@
     }
     // Rotate around the hand, never around the torso: every handle stays attached.
     ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(actionAngle);ctx.translate(-grip.x,-grip.y);
-    if(slot<=2){
+    if(slot<=2||slot===10){
       rect(10,-2,7,4,'#172021');rect(11,-1,5,2,'#674d35');rect(12,-1,1,2,'#aa8856');
       rect(16,-3,2,6,'#292b25');rect(16,-2,1,4,'#b69c65');
       if(slot===2){
         rect(17,-2,13,4,'#33291f');rect(18,-1,11,2,'#99713d');rect(21,-1,7,1,'#c39a59');
         rect(25,-5,4,9,'#26383c');rect(29,-7,4,14,'#26383c');rect(32,-9,3,18,'#26383c');
         rect(28,-4,4,8,'#78938e');rect(31,-6,3,12,'#a7bab0');rect(34,-8,1,16,'#e0e7d7');
+      }else if(slot===10){
+        rect(15,-6,3,12,'#151b1f');rect(16,-5,1,10,'#e0b65e');rect(18,-3,36,6,'#151b1f');rect(54,-2,3,4,'#151b1f');rect(18,-2,37,2,'#5f747c');rect(18,0,36,2,'#e6eeec');rect(20,-1,22,1,'#3f5159');rect(28,-2,3,4,'#f6faf2');rect(44,-2,2,4,'#f6faf2');
       }else{
         rect(18,-2,7,4,'#263b40');rect(18,-1,8,2,'#77908c');rect(18,-2,6,1,'#c4cec0');rect(25,-1,2,1,'#e0e3c9');
       }
-      if(age<rate*.55){ctx.strokeStyle='#f8e9b455';ctx.lineWidth=1;ctx.beginPath();ctx.arc(13,0,slot===2?24:18,-.4,.5);ctx.stroke();}
+      if(age<rate*.55){ctx.strokeStyle='#f8e9b455';ctx.lineWidth=1;ctx.beginPath();ctx.arc(13,0,slot===10?46:slot===2?24:18,-.4,.5);ctx.stroke();}
     }
     else if(slot===7){
       const draw=age<.16?Math.max(0,1-age/.16):Math.min(1,(age-.16)/.44);

@@ -2,7 +2,7 @@
   'use strict';
   // Dibujo del nivel secreto de «La obra» (nido.js): puerta, pasillo, guarida, arañas y la Viuda.
   const Nest=typeof module!=='undefined'&&module.exports?require('./nido.js'):root.ArcadeNest;
-  const FILES={door:'assets/sprites/guarida-puerta-8.webp',tunnel:'assets/worlds/guarida-tunel.webp',cave:'assets/worlds/guarida-cueva.webp',den:'assets/worlds/guarida-reina.webp',
+  const FILES={sack:'assets/sprites/saco-municion-8.webp',door:'assets/sprites/guarida-puerta-8.webp',tunnel:'assets/worlds/guarida-tunel.webp',cave:'assets/worlds/guarida-cueva.webp',den:'assets/worlds/guarida-reina.webp',
     arana:'assets/sprites/arana-obra-16.webp',tejedora:'assets/sprites/arana-tejedora-16.webp',colgada:'assets/sprites/arana-colgada-20.webp',reina:'assets/sprites/arana-reina-44.webp',
     grate:'assets/sprites/guarida-rejilla-7.webp',veil:'assets/sprites/guarida-velo-6.webp',silk:'assets/sprites/viuda-seda-8.webp',venom:'assets/sprites/viuda-veneno-8.webp',pools:'assets/sprites/viuda-charco-8.webp',crest:'assets/sprites/viuda-onda-8.webp',burst:'assets/sprites/viuda-golpe-6.webp',prize:'assets/sprites/lanzador-telarana-8.webp',leg:'assets/sprites/guarida-pata.webp',cocoon:'assets/sprites/guarida-capullo-3.webp',
     eggs:'assets/sprites/guarida-nidada-6.webp',ball:'assets/sprites/guarida-bola.webp',shelf:'assets/sprites/guarida-repisa-2.webp',worker:'assets/sprites/trabajadores-descanso-huida-v3.png'};
@@ -36,6 +36,8 @@
   function back(c,s,cam,w,h){
     const x=Math.round(cam.x),y=Math.round(cam.y),seen=(a,b=60)=>a>x-b&&a<x+w+b;c.fillStyle='#08070c';c.fillRect(x,y,w,h);
     for(const [name,tx,ty] of TILES){const img=art[name],a=Math.max(x,tx),b=Math.min(x+w,tx+img.width),t=Math.max(y,ty),d=Math.min(y+h,ty+img.height);if(b>a&&d>t)c.drawImage(img,a-tx,t-ty,b-a,d-t,a,t,b-a,d-t);}
+    // La escalera del pozo llega hasta el suelo: se sube desde abajo.
+    if(seen(2680)&&y<2060&&y+h>1950)c.drawImage(art.cave,24,1056,34,94,2664,1956,34,94);
     // La chimenea queda tapada por la losa hasta que se viene abajo.
     const shut=s.hatch?1-Math.min(1,s.hatch.age/.5):1,S=Nest.SHAFT;
     // Mientras está cerrada se ve la misma roca y la misma viga que a su lado.
@@ -49,11 +51,16 @@
     // La salida: el mismo vano por el que se entró, con la luz de la calle.
     if(x<60){const F=Nest.ENTRY,top=Nest.ceilAt(0);c.fillStyle='#0c0b12';c.fillRect(0,top,44,200);const g=c.createLinearGradient(0,0,44,0);g.addColorStop(0,'#8fa6c2');g.addColorStop(1,'#3a4458');c.fillStyle=g;c.fillRect(0,F-92,34,92);c.fillStyle='#5c5764';c.fillRect(34,F-98,8,98);c.fillRect(0,F-98,42,7);}
     for(const [lx,ly,lw,silk] of Nest.RUNGS)if(!silk&&seen(lx+80,160))c.drawImage(art.shelf,0,0,200,44,lx-6*lw/188,ly-12,200*lw/188,44);
+    {const [bx,by,bw]=Nest.BRINK;if(seen(bx+40,120)&&y<by+60&&y+h>by-60)c.drawImage(art.shelf,232,0,bw+6,44,bx-4,by-12,bw+6,44);}
     if(s.hatch)for(const [i,[bx,by,bw]] of Nest.BEAMS.entries()){const u=Math.min(1,Math.max(0,s.hatch.age*2.2-i*.12));if(u<=0)continue;c.save();c.globalAlpha*=u;for(let k=0;k<bw;k+=136){const part=Math.min(136,bw-k);c.drawImage(art.shelf,232,0,part,44,bx+k,by-12-(1-u)*26,part,44);}c.restore();}
     if(seen(2900,340)){for(const q of s.all)if(q.silk&&!(q.torn>0))net(c,s,q);mattress(c,s);}
     for(const o of s.cocoons)if(seen(o.x,120))cocoon(c,s,o);
     for(const o of s.eggs)if(seen(o.x)){const f=o.state==='open'?5:o.state==='shake'?1+Math.floor(o.age*9)%4:Math.floor((Math.sin(s.time*2.2+o.x)+1)*1.4),j=o.state==='shake'?Math.sin(o.age*58)*1.7:0;c.save();c.translate(Math.round(o.x+j),o.y+5);c.rotate(tilt(o.x));c.drawImage(art.eggs,f*76,0,76,56,-38,-48,76,56);if(o.hurt>0){c.globalCompositeOperation='lighter';c.globalAlpha=o.hurt*3;c.drawImage(art.eggs,f*76,0,76,56,-38,-48,76,56);}c.restore();}
     drips(c,s,x,w);for(const o of s.pools)pool(c,o);
+  }
+  // Saco grande de munición (build-saco.py): respira apenas y un destello le cruza la canana cada pocos segundos.
+  function bag(c,item,p){
+    if(!ok(art.sack))return;const t=(p?.anim||0)%2.6,f=t<.72?Math.floor(t/.09):0;c.save();c.fillStyle='rgba(8,6,12,.5)';c.beginPath();c.ellipse(item.x,item.y+1,42,4,0,0,7);c.fill();c.drawImage(art.sack,f*92,0,92,72,Math.round(item.x)-46,Math.round(item.y)-65,92,72);c.restore();
   }
   const tilt=x=>x>Nest.LEFT?0:Math.atan((Nest.floorAt(x+7)-Nest.floorAt(x-7))/14);
   // Claridad que cae de la calle por una reja, con el polvo en suspensión.
@@ -79,9 +86,11 @@
       for(let r=0;r<5;r++)for(let x=x0+6;x<x1-10;x+=74){const o=(r*31)%74,a=Math.min(x1-8,x+o);c.moveTo(a-30<x0?x0+4:a-30,bottom+1);c.quadraticCurveTo(a+8,bottom-16+r*3-(x*7%5),Math.min(x1-4,a+46),bottom+1);}c.stroke();}
   }
   function cocoon(c,s,o){
-    const a=Math.sin(s.time*1.1+o.x)*.03+Math.sin(o.age*26)*o.sway*.13,open=o.state==='open';
+    const kick=o.state==='shut'?o.kick||0:0,a=Math.sin(s.time*1.1+o.x)*.03+Math.sin(o.age*26)*o.sway*.13+Math.sin(s.time*17+o.id)*kick*.085,open=o.state==='open',puff=1+Math.sin(s.time*23+o.id*2)*kick*.09;
     c.save();c.translate(o.x,o.top);c.rotate(a);const y=o.y-o.top;thread(c,0,0,y-(open?24:57));thread(c,-4,0,y-(open?20:50));
-    c.drawImage(art.cocoon,open?92:(o.id%2)*46,0,46,74,-23,Math.round(y-70),46,74);
+    // El bulto se hincha de un lado y de otro con cada empujón, y suelta hebras.
+    c.save();c.translate(Math.sin(s.time*19+o.id)*kick*2.4,y-33);c.scale(puff,2-puff);c.drawImage(art.cocoon,open?92:(o.id%2)*46,0,46,74,-23,-37,46,74);c.restore();
+    if(kick>.35)for(let i=0;i<5;i++){const t=(s.time*2.1+i*.23+o.id*.4)%1;c.globalAlpha=(1-t)*kick;c.fillStyle='#e9edf6';c.fillRect(Math.round((i%2?1:-1)*(14+t*13)),Math.round(y-52+i*9+t*t*26),1,3);}c.globalAlpha=1;
     if(o.sway>.6){c.globalCompositeOperation='lighter';c.globalAlpha=(o.sway-.6)*1.6;c.drawImage(art.cocoon,(o.id%2)*46,0,46,74,-23,Math.round(y-70),46,74);}c.restore();
   }
   // Gotas de las estalactitas: caen, salpican y vuelta a empezar.
@@ -230,6 +239,6 @@
     // Halo de cada lámpara, que tiembla con ella.
     c.save();c.globalCompositeOperation='lighter';for(const [lx,cord] of LAMPS){const px=lx-x0,py=Nest.ceilAt(lx)+cord+4-y0,r=74;if(px<-r||px>w+r||py<-r||py>h+r)continue;const g=c.createRadialGradient(px,py,1,px,py,r);g.addColorStop(0,'rgba(255,214,140,'+(.42*flicker(s,lx)).toFixed(3)+')');g.addColorStop(1,'rgba(255,180,90,0)');c.fillStyle=g;c.fillRect(px-r,py-r,r*2,r*2);}c.restore();
   }
-  const api={FILES,loadDoor,load,ready,door,back,actors,front,light,queenFrame,smallFrame};
+  const api={bag,FILES,loadDoor,load,ready,door,back,actors,front,light,queenFrame,smallFrame};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeNestRenderer=api;
 })(typeof window!=='undefined'?window:globalThis);

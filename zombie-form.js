@@ -3,7 +3,7 @@
  const common=typeof module!=='undefined'&&module.exports;
  const apiOf=(name,file)=>common?require(file):root[name];
  const label=form=>form==='hero'?'Centella Azul':form==='tank'?'Mini tanque':form==='fighter'?'Luchador':form==='robot'?'Robot':form==='zombie'?'Zombi':form==='wolf'?'Lobo':'Soldado';
- function forms(p,won){return ['soldier',...(won||p.zombieUnlocked?['wolf']:[]),...(p.zombieUnlocked?['zombie']:[]),...(p.robotUnlocked?['robot']:[]),...(p.tankUnlocked?['tank']:[]),...(p.fighterUnlocked?['fighter']:[]),...(p.heroUnlocked?['hero']:[])];}
+ function forms(p,won){return ['soldier',...(won||p.wolfUnlocked||p.zombieUnlocked?['wolf']:[]),...(p.zombieUnlocked?['zombie']:[]),...(p.robotUnlocked?['robot']:[]),...(p.tankUnlocked?['tank']:[]),...(p.fighterUnlocked?['fighter']:[]),...(p.heroUnlocked?['hero']:[])];}
  // Movement, collisions and save restoration must agree on each silhouette.
  function setBody(p,form){
   const heights={soldier:46,wolf:64,zombie:68,robot:54,tank:53,fighter:57,hero:46};
@@ -17,7 +17,7 @@
   const list=forms(p,e.won),from=p.form||'soldier';target=target||list[(list.indexOf(from)+1)%list.length];
   if(e.dead||p.transform>0||p.formCooldown>0||p.burrow||p.rope||p.ladder||target===from||!list.includes(target))return false;
   e.robotWait=null;p.wolfSprintJump=false;p.ramCooldown=0;p.ramBuffer=0;p.idleTime=0;p.idleGesture=false;p.transformFrom=from;setBody(p,target);p.transform=1.2;p.formCooldown=2;
-  if(target==='robot'&&e.inventory?.selected<3)e.inventory.selected=e.inventory.owned.find(n=>n>=3)||e.inventory.selected;
+  if(target==='robot'&&(e.inventory?.selected<3||e.inventory?.selected>9))e.inventory.selected=e.inventory.owned.find(n=>n>=3&&n<10)||e.inventory.selected;
   p.fighterImpact=null;p.fighterPose=0;p.fighterFreeze=0;p.heroFlight=false;p.jetpack=false;p.claw=0;p.kick=0;p.slide=0;p.ram=null;p.wolfAttack=null;p.wolfQueued=null;p.vx=0;e.weaponAction=null;e.cooldown=0;
   return true;
  }

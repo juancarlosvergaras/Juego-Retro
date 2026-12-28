@@ -6,10 +6,9 @@
   ['up','Subir / entrar / apuntar arriba','KeyW',['KeyW','ArrowUp'],12],['down','Agacharse / enterrarse','KeyS',['KeyS','ArrowDown'],13],
   ['jump','Saltar','Space',['Space'],0],['fire','Disparar / zarpazo / rayos','KeyJ',['KeyJ','KeyX','Numpad0'],7],
   ['kick','Patada / plasma','KeyL',['KeyL'],1],
-  // A pie apunta sin moverse; en moto, lancha, nave o coche, donde no hay quien se quede quieto, es el turbo.
-  ['aimHold','Apuntar quieto · Turbo en vehículos','ShiftLeft',['ShiftLeft','ShiftRight'],5],
-  // En la moto Shift acelera: esta deja quieto el volante para apuntar con las teclas.
-  ['rideAim','Apuntar sin girar (moto)','KeyQ',['KeyQ'],null],
+  ['run','Correr / turbo','ShiftLeft',['ShiftLeft','ShiftRight'],5],
+  // C hace lo mismo que Control: en una ventana normal, Ctrl+W es del navegador y cierra la pestaña.
+  ['aimHold','Mantener para apuntar quieto','ControlLeft',['ControlLeft','ControlRight','KeyC'],null],
   ['hook','Gancho','KeyE',['KeyE'],2],['jet','Activar jetpack','KeyF',['KeyF'],10],
   ['form','Cambiar forma','KeyT',['KeyT'],3],['power','Usar poder','KeyG',['KeyG'],6],
   ['cyclePower','Cambiar poder','KeyH',['KeyH','KeyB'],4],['nextWeapon','Arma siguiente','BracketRight',['BracketRight'],11],
@@ -28,9 +27,9 @@
   if(['free','classic'].includes(value.mouse))result.mouse=value.mouse;if(['auto','power','kick','hook'].includes(value.rightButton))result.rightButton=value.rightButton;
   if(Number.isFinite(value.deadzone))result.deadzone=Math.max(.1,Math.min(.6,value.deadzone));
   for(const id of ['sensX','sensY','stick'])if(Number.isFinite(value[id]))result[id]=Math.max(.25,Math.min(3,value[id]));
-  for(const a of actions){const k=value.keyboard?.[a.id],b=value.gamepad?.[a.id];if(typeof k==='string'&&/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|Arrow(Up|Down|Left|Right)|Space|Shift(Left|Right)|Bracket(Left|Right)|Comma|Period|Semicolon|Quote|Slash|Backslash|Minus|Equal|Enter|Backspace)$/.test(k))result.keyboard[a.id]=k;if(b===null||Number.isInteger(b)&&b>=0&&b<16)result.gamepad[a.id]=b;}
-  // Quien guardó sus teclas cuando se corría con Shift y se apuntaba con K estrena el reparto nuevo.
-  if(typeof value.keyboard?.run==='string'&&result.keyboard.aimHold==='KeyK')delete result.keyboard.aimHold;
+  for(const a of actions){const k=value.keyboard?.[a.id],b=value.gamepad?.[a.id];if(typeof k==='string'&&/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|Arrow(Up|Down|Left|Right)|Space|Shift(Left|Right)|Control(Left|Right)|Bracket(Left|Right)|Comma|Period|Semicolon|Quote|Slash|Backslash|Minus|Equal|Enter|Backspace)$/.test(k))result.keyboard[a.id]=k;if(b===null||Number.isInteger(b)&&b>=0&&b<16)result.gamepad[a.id]=b;}
+  // Apuntar quieto pasó por K y por Shift: quien los tenía guardados estrena Control. Shift vuelve a ser correr.
+  if(/^(KeyK|Shift(Left|Right))$/.test(result.keyboard.aimHold||''))delete result.keyboard.aimHold;
   return result;
  }
  function load(store){try{return clean(JSON.parse(store.getItem(STORE)));}catch{return fresh();}}
@@ -49,24 +48,21 @@
   return{get held(){return active;},set(source,ids){if(ids.length===0)sources.delete(source);else sources.set(source,new Set(ids));sync();},clear(){sources.clear();sync();}};
  }
  let steady=null;
- function decorateInput(input,held,aim,vehicle=false){const result={...input};for(const [id,key]of Object.entries({left:'left',right:'right',up:'up',down:'down',hook:'hookHeld',kick:'kick',power:'power',aimHold:'aimHold'}))if(held.has(id))result[key]=true;
+ function decorateInput(input,held,aim,vehicle=false){const result={...input};for(const [id,key]of Object.entries({left:'left',right:'right',up:'up',down:'down',run:'run',hook:'hookHeld',kick:'kick',power:'power',aimHold:'aimHold'}))if(held.has(id))result[key]=true;
   if(held.has('up'))result.aimUp=true;if(held.has('down'))result.aimDown=true;
   if(held.has('fire'))result.fire=result.fireHeld=true;
   if(aim)result.aimVector=aim;
-  if(vehicle){result.run=!!(input.run||result.aimHold||held.has('run'));result.aimHold=vehicle==='moto'&&held.has('rideAim');}
+  // Al volante nadie se queda quieto; solo en la moto se puede soltar el manillar para apuntar con las teclas.
+  if(vehicle&&vehicle!=='moto')result.aimHold=false;
   // Con esta tecla mantenida los pies no se mueven: las teclas de dirección solo apuntan, en ocho sentidos.
   if(result.aimHold){
     const x=(result.right?1:0)-(result.left?1:0),y=(result.down?1:0)-(result.up?1:0),m=Math.hypot(x,y);
     if(m)steady={x:x/m,y:y/m};if(steady&&!aim){result.aimVector=steady;result.steady=true;}
     result.left=result.right=result.up=result.down=result.run=result.aimUp=result.aimDown=false;
-  }else{
-    steady=null;
-    // A pie no hay tecla de correr: Cap va siempre a su mejor paso. `auto` lo distingue del turbo de los vehículos.
-    if(!vehicle){result.run=!!result.left!==!!result.right;result.auto=!!(result.left||result.right||result.up||result.down);}
-  }
+  }else steady=null;
   return result;
  }
- function keyName(code){return({Space:'Espacio',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'Shift izq.',ShiftRight:'Shift der.',Escape:'Esc',BracketLeft:'[',BracketRight:']'})[code]||code.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num ');}
+ function keyName(code){return({Space:'Espacio',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'Shift',ControlLeft:'Ctrl',ControlRight:'Ctrl der.',ShiftRight:'Shift der.',Escape:'Esc',BracketLeft:'[',BracketRight:']'})[code]||code.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num ');}
  function bind(settings,kind,id,value){const map=settings[kind==='key'?'keyboard':'gamepad'],action=actions.find(a=>a.id===id);
   if(!action)return{ok:false,message:'Acción desconocida.'};
   const conflict=actions.find(a=>a.id!==id&&(kind==='key'?(map[a.id]?map[a.id]===value:a.keys.includes(value)):(Object.hasOwn(map,a.id)?map[a.id]:a.button)===value));
@@ -75,7 +71,7 @@
   map[id]=value;return{ok:true,message:conflict&&value!==null?(kind==='key'?'Teclas intercambiadas: ':'Botones intercambiados: ')+action.label+' y '+conflict.label+'.':''};
  }
  // Orden de la tabla de asignaciones: cada acción aparece una sola vez.
- const groups=[['Movimiento',['left','right','up','down','jump','hook','jet']],['Combate',['fire','kick','aimHold','rideAim']],['Formas, poderes y armas',['form','shop','power','cyclePower','nextWeapon','prevWeapon',...Array.from({length:9},(_,i)=>'weapon'+(i+1))]],['Partida',['pause','restart']]];
+ const groups=[['Movimiento',['left','right','up','down','jump','run','hook','jet']],['Combate',['fire','kick','aimHold']],['Formas, poderes y armas',['form','shop','power','cyclePower','nextWeapon','prevWeapon',...Array.from({length:9},(_,i)=>'weapon'+(i+1))]],['Partida',['pause','restart']]];
  // A controller has no native browser focus navigation. Keep an explicit selection,
  // including after a purchase replaces its button or a mouse click blurs the menu.
  function createMenuFocus(doc,visible){
@@ -129,6 +125,7 @@
   }
   function assign(kind,id,value){const result=bind(settings,kind,id,value);capture=null;if(!result.ok){notice.textContent=result.message;return;}save();if(result.message)notice.textContent+=' '+result.message;
   }
+  let ctrl=false;
   root.addEventListener('keydown',e=>{
    if(e.arcadeControl)return;
    if(capture){e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape'){capture=null;notice.textContent='Asignación cancelada.';return;}if(capture.kind==='pad'){if(e.code==='Delete')assign('pad',capture.id,null);return;}if(e.repeat)return;const candidate=clean({keyboard:{[capture.id]:e.code}});if(candidate.keyboard[capture.id])assign('key',capture.id,e.code);else notice.textContent='Esta tecla está reservada. Elige otra.';return;}
@@ -136,16 +133,22 @@
    const surface=menu();if(surface&&menuKeys(e,surface))return;if(surface||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName))return;
    // Atajo del navegador (Ctrl+R, Alt+D…): no es una orden del juego. No se cancela, pero tampoco llega a la misión,
    // que dejaría la tecla pulsada para siempre si su suelta no llega (macOS con Cmd).
-   if(e.ctrlKey||e.metaKey||e.altKey){if(keyboardAction(settings,e.code,e.key)||actions.some(a=>a.keys.includes(e.code)))e.stopImmediatePropagation();return;}
+   // Con Control mantenido para apuntar, las demás teclas siguen siendo del juego.
+   const steadying=e.ctrlKey&&!e.metaKey&&!e.altKey&&(keyboardAction(settings,e.code)?.id==='aimHold'||router.held.has('aimHold'));if(steadying)ctrl=true;
+   if(!steadying&&(e.ctrlKey||e.metaKey||e.altKey)){if(keyboardAction(settings,e.code,e.key)||actions.some(a=>a.keys.includes(e.code)))e.stopImmediatePropagation();return;}
    // A key may arrive after Continue but before the next animation frame.
    // Acknowledge that transition before recording it, so poll cannot erase it.
    if(surface!==lastMenu){reset();lastMenu=surface;}
    if(raw.has(e.code)||raw.has(e.key))return;
-   const a=keyboardAction(settings,e.code,e.key);if(a){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);const continuous=['left','right','up','down','aimHold','rideAim','fire'].includes(a.id);if((!e.repeat||continuous)&&keyAllowed(e.code,a.id))router.set('key:'+e.code,[a.id]);}else if(actions.some(a=>a.keys.includes(e.code))){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);}
+   const a=keyboardAction(settings,e.code,e.key);if(a){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);const continuous=['left','right','up','down','aimHold','run','fire'].includes(a.id);if((!e.repeat||continuous)&&keyAllowed(e.code,a.id))router.set('key:'+e.code,[a.id]);}else if(actions.some(a=>a.keys.includes(e.code))){e.preventDefault();e.stopImmediatePropagation();routed.add(e.code);}
   },true);
   // En un menú la suelta pertenece al navegador: Espacio activa botones y casillas al soltarse.
-  root.addEventListener('keyup',e=>{if(e.arcadeControl||!routed.delete(e.code))return;e.preventDefault();e.stopImmediatePropagation();router.set('key:'+e.code,[]);},true);
-  root.addEventListener('blur',()=>{focused=false;reset();});root.addEventListener('focus',()=>{focused=true;reset();});doc.addEventListener('visibilitychange',()=>{if(doc.hidden)reset();});
+  root.addEventListener('keyup',e=>{if(!e.ctrlKey)ctrl=false;if(e.arcadeControl||!routed.delete(e.code))return;e.preventDefault();e.stopImmediatePropagation();router.set('key:'+e.code,[]);},true);
+  // Ctrl+W no se puede quitar al navegador en una ventana normal: al menos pregunta antes de cerrar la partida.
+  root.addEventListener('beforeunload',e=>{if(ctrl&&!menu()){e.preventDefault();e.returnValue='';}});
+  // A pantalla completa sí: el juego se queda con todas las teclas (Esc pausa; mantenerlo pulsado sale).
+  doc.addEventListener('fullscreenchange',()=>{try{if(doc.fullscreenElement)root.navigator.keyboard?.lock?.()?.catch?.(()=>{});else root.navigator.keyboard?.unlock?.();}catch{}});
+  root.addEventListener('blur',()=>{focused=false;ctrl=false;reset();});root.addEventListener('focus',()=>{focused=true;reset();});doc.addEventListener('visibilitychange',()=>{if(doc.hidden)reset();});
   function focusable(surface){return menuFocus.list(surface);}
   function menuInput(surface,pad,t){const buttons=pad.buttons,pressed=i=>buttons[i]?.pressed||buttons[i]?.value>.5;
    const edges=new Set(buttons.flatMap((b,i)=>(b.pressed||b.value>.5)&&!previous.has(i)?[i]:[]));

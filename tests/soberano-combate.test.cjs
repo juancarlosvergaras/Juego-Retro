@@ -52,7 +52,7 @@ test('muera donde muera, acaba en el suelo y a la vista para la escena final',()
 });
 // Un jugador corriente: camina, tarda dos décimas en leer cada marca y salta. No dispara ni usa poderes.
 function dodge(g){
- const {p,b,s}=g;if(/Warn$/.test(b.phase)&&b.age<.2)return p.grounded?{}:{jumpHeld:true};const i={},go=d=>{i[d>0?'right':'left']=true;},T=b.targets,left=F.limit(b,b.phase)-b.age;
+ const {p,b,s}=g;if(/Warn$/.test(b.phase)&&b.age<.2)return p.grounded?{}:{jumpHeld:true};const i={stroll:true},go=d=>{i[d>0?'right':'left']=true;},T=b.targets,left=F.limit(b,b.phase)-b.age;
  const flee=(x,r)=>{if(Math.abs(p.x-x)<r+18)go(p.x>=x?(x+r+30<925?1:-1):(x-r-30>35?-1:1));};
  const wave=s.hazards.find(h=>h.type==='wave'&&!(h.delay>.12)&&Math.sign(p.x-h.x)===Math.sign(h.vx)&&Math.abs(p.x-h.x)<105);if(wave)i.jumpPressed=i.jumpHeld=true;
  if(b.phase==='riseWarn'||b.phase==='rise'&&b.age<.3)flee(T[0]??b.x,F.REACH.rise);else if(b.phase==='dropWarn'||b.phase==='drop')flee(T[0],F.REACH.drop);

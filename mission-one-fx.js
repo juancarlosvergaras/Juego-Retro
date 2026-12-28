@@ -13,9 +13,9 @@
     const a=altitude(camera,height,world),horizon=Math.min(height,city.y+city.h*.78);
     c.save();
     // El atardecer se apaga a medida que se sube: cálido abajo, noche fría arriba.
-    const warm=c.createLinearGradient(0,horizon-260,0,horizon+40);
-    warm.addColorStop(0,'rgba(255,150,80,0)');warm.addColorStop(1,'rgba(255,138,72,'+(.2*(1-a)).toFixed(3)+')');
-    c.fillStyle=warm;c.fillRect(0,horizon-260,width,300);
+    const warm=c.createLinearGradient(0,horizon-260,0,horizon+200);
+    warm.addColorStop(0,'rgba(255,150,80,0)');warm.addColorStop(.6,'rgba(255,138,72,'+(.2*(1-a)).toFixed(3)+')');warm.addColorStop(1,'rgba(255,138,72,0)');
+    c.fillStyle=warm;c.fillRect(0,horizon-260,width,460);
     c.fillStyle='rgba(8,14,34,'+(.34*a).toFixed(3)+')';c.fillRect(0,0,width,height);
     c.globalCompositeOperation='screen';
     for(let i=0;i<3;i++){

@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const C=require('../controls'),A=require('../arsenal'),B=require('../frame-budget');
 const pad=(buttons=[],axes=[0,0,0,0])=>({connected:true,index:0,mapping:'standard',axes,buttons:Array.from({length:16},(_,i)=>({pressed:buttons.includes(i),value:buttons.includes(i)?1:0}))});
 test('Xbox defaults allow running, diagonal aim, fire and jump simultaneously',()=>{
- const s=C.sample(pad([0,5,7],[.8,0,-.8,-.8]),C.fresh());assert.deepEqual([...s.held].sort(),['aimHold','fire','jump','right']);const v=A.aimDirection({right:true,aimVector:s.aim},1);assert.ok(v.x<0&&v.y<0);assert.ok(Math.abs(Math.hypot(v.x,v.y)-1)<1e-8);
+ const s=C.sample(pad([0,5,7],[.8,0,-.8,-.8]),C.fresh());assert.deepEqual([...s.held].sort(),['fire','jump','right','run']);const v=A.aimDirection({right:true,aimVector:s.aim},1);assert.ok(v.x<0&&v.y<0);assert.ok(Math.abs(Math.hypot(v.x,v.y)-1)<1e-8);
 });
 test('sticks ignore drift and aiming includes all eight directions without movement',()=>{
  assert.equal(C.sample(pad([],[.1,-.1,.1,.1]),C.fresh()).held.size,0);

@@ -24,7 +24,7 @@ test('abre la tienda entera: mejoras, poderes, formas, armas y precio cero, y so
  for(const flag of ['tank','hero','fighter','robot','zombie','arsenal'])assert.equal(p[flag+'Unlocked'],true,flag);
  const store={data:{},getItem(k){return this.data[k]??null;},setItem(k,v){this.data[k]=v;}};P.save(p,store);const q=P.load(store);assert.equal(q.goldenKey,true);
  P.beginWorld(q);assert.equal(q.shield,10);assert.ok(q.equipped);q.shield=0;q.wallet=0;assert.equal(P.buy(q,'shield').ok,true,'el escudo no cuesta');assert.equal(q.wallet,0);
- const e=E.createEncounter(),player=Physics.createPlayer();P.apply(q,player,e,true);assert.equal(player.goldenKey,true);assert.deepEqual([...e.inventory.owned].sort(),[1,2,3,4,5,6,7,8,9]);for(let i=3;i<=9;i++)assert.ok(e.inventory.ammo[i]>0,'munición '+i);
+ const e=E.createEncounter(),player=Physics.createPlayer();P.apply(q,player,e,true);assert.equal(player.goldenKey,true);assert.deepEqual(e.inventory.owned,[1,3],'en la misión se lleva lo elegido');const C=require('../campaign');globalThis.ArcadeProgression=P;try{const all=C.locker(store);assert.equal(all.owned.length,10,'en la base está todo');for(let i=3;i<=9;i++)assert.ok(all.ammo[i]>0,'munición '+i);}finally{delete globalThis.ArcadeProgression;}
  const poor=P.fresh();assert.equal(poor.goldenKey,false);assert.equal(P.buy(poor,'life').ok,false);const mine=E.createEncounter();P.apply(poor,Physics.createPlayer(),mine,true);assert.deepEqual(mine.inventory.owned,[1,3]);
 });
 for(const [name,run]of [
@@ -48,7 +48,7 @@ test('carretera y mar encienden y mueven las llamas, y el orden de carga es el m
  for(const page of fs.readdirSync('.').filter(f=>f.endsWith('.html'))){const html=fs.readFileSync(page,'utf8'),at=n=>html.indexOf('src="'+n+'"');if(at('arsenal.js')<0)continue;assert.ok(at('arsenal-key.js')>0&&at('arsenal-key.js')<at('arsenal.js'),page);}
  const art=fs.readFileSync('assets/sprites/armas-llave.webp');assert.ok(art.length>800);
  for(const slot of [3,5,7,8]){assert.ok(Key.NAMES[slot]&&Key.NOTES[slot]);}assert.equal(Key.sound('rifle',{goldenKey:true}),'minigun');assert.equal(Key.sound('rifle',{}),'rifle');
- assert.equal(Armory.offer(E.createEncounter().inventory,5).cost,1800,'sin llave se paga');
+ assert.equal(Armory.offer(E.createEncounter().inventory,5).cost,Armory.prices[5],'sin llave se paga');
 });
 test('carretera y mar: una flecha de fuego sigue haciendo daño después del impacto',()=>{
  function burn(World,setup){

@@ -51,12 +51,12 @@ test('no aparecen en el suelo armas que ya se llevan',()=>{
  assert.equal(A.createPickups({owned:[1,2,3,4,5,6,7,8,9]}).length,4,'con todo el arsenal, dan munición');
 });
 test('las armas se reordenan intercambiando huecos y la tecla sigue al hueco',()=>{
- const order=W.swap(W.plain(),3,5);assert.deepEqual(order,[1,2,5,4,3,6,7,8,9]);assert.equal(W.map(order,'Digit3'),'Digit5');assert.equal(W.map(order,'Numpad5'),'Numpad3');assert.equal(W.map(order,'KeyJ'),'KeyJ');
+ const bar=order=>W.arrange(order,[3,1,9,5]),order=W.swap(W.plain(),'main','side');assert.deepEqual(bar(W.plain()),[1,5,3,9]);assert.deepEqual(bar(order),[1,3,5,9]);assert.equal(W.map(bar(order),'Digit2'),'Digit3');assert.equal(W.map(bar(order),'Numpad3'),'Numpad5');assert.equal(W.map(bar(order),'KeyJ'),'KeyJ');assert.equal(W.map(bar(order),'Digit7'),'','fuera de la barra no hay nada');assert.equal(W.map([10],'Digit1'),'Digit0','la décima arma viaja como 0');
  assert.deepEqual(W.read({getItem:()=>'[1,1,2]'}),W.plain());assert.deepEqual(W.read({getItem:()=>JSON.stringify(order)}),order);
 });
 test('los avisos de teclas salen hasta que se estrenan y solo cuando sirven',()=>{
  const m=H.create(['jump']),ids=s=>m.list(s).map(h=>h.id),state={form:'soldier',forms:1,power:false,checkpoint:false};
- assert.deepEqual(ids(state),['jet','hook','aimHold','shop']);m.use('jet');m.use('hook');assert.deepEqual(ids(state),['aimHold','shop']);
+ assert.deepEqual(ids(state),['jet','hook','run','aimHold','shop']);m.use('jet');m.use('hook');assert.deepEqual(ids(state),['run','aimHold','shop']);
  assert.ok(ids({...state,form:'wolf',forms:2}).includes('form'));assert.ok(!ids({...state,form:'wolf'}).includes('aimHold'));
  for(const page of ['index.html','level-two.html','quimera.html'])assert.match(fs.readFileSync(page,'utf8'),/weapon-order\.js"><\/script><script src="key-hints\.js"><\/script><script src="controls\.js"/);
 });

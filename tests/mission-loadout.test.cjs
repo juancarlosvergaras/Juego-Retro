@@ -5,9 +5,9 @@ test('mission selection inherits the last played first-mission inventory instead
  const store=memory(),inv={selected:6,owned:[1,2,3,6,9],ammo:{3:0,6:2,9:4}};
  C.remember(store,{fuel:321,shield:4},{hp:7,inventory:inv},{total:6300},{cooldowns:{orbital:73}});
  const load=C.loadout(store,'select');
- assert.deepEqual(C.inventory(load.inventory),{...inv,ammo:{...inv.ammo,3:36}},'de la base se sale con la pistola cargada');assert.equal(load.score,6300);assert.equal(load.fuel,321);assert.equal(load.cooldowns.orbital,73);
+ assert.deepEqual(C.inventory(load.inventory),{owned:[1,6,3,9],selected:6,ammo:{3:36,6:2,9:4}},'de la base se sale con una por hueco y la pistola cargada');assert.equal(load.score,6300);assert.equal(load.fuel,321);assert.equal(load.cooldowns.orbital,73);
  const local={inventory:{...inv,ammo:{3:0,6:1,9:3}},cooldowns:{orbital:55},fuel:210};
- assert.deepEqual(C.inventory(C.loadout(store,'resume',local).inventory),{...inv},'suma lo que haya en el armario');assert.equal(C.loadout(store,'resume',local).fuel,210);
+ assert.deepEqual(C.inventory(C.loadout(store,'resume',local).inventory),{owned:[1,6,3,9],selected:6,ammo:inv.ammo},'suma lo que haya en el armario');assert.equal(C.loadout(store,'resume',local).fuel,210);
 });
 test('permanent jumps, fuel capacity, health and purchased powers carry into mission two',()=>{
  const store=memory(),profile=U.fresh();Object.assign(profile.levels,{jump:3,jet:2,life:3,speed:2,damage:2,rate:1});profile.owned=['wave','orbital'];profile.equipped='orbital';profile.shield=6;U.save(profile,store);

@@ -29,13 +29,16 @@
   const LEDGES=[[4394,2080,160],[4734,2000,160],[5084,2080,160]];
   // Repisas del pozo: madera a la derecha y redes de seda a la izquierda, que ceden si uno se queda encima.
   const RUNGS=[[2990,1370,168],[2646,1530,180,'silk'],[2970,1690,188],[2646,1850,190,'silk']];
+  // La escalera de mano del pozo, por donde se vuelve a subir, y el tablón al que llega.
+  const LADDER={x:2680,top:1190,bottom:2050},BRINK=[2640,1190,74];
   // Vigas de la chimenea, que quedan a la vista cuando se viene abajo el techo de la guarida.
   const BEAMS=[[4964,1950,136],[5152,1822,136],[4964,1694,136],[5152,1566,136],[4964,1438,136],[5152,1310,136],[4960,SHAFT.exit,330]];
-  // Huecos del techo y lo que baja por cada uno: a araña, t tejedora. Los dos primeros son rejillas del sótano.
-  const VENTS=[[340,'a'],[540,'aa'],[850,'aa'],[1235,'at'],[1880,'aa'],[2330,'a'],[3200,'aa'],[3560,'at'],[4010,'aat']].map(([x,crew])=>[x,crew,Math.round(ceilAt(x))]);
+  // Huecos del techo y lo que baja por cada uno: a araña, t tejedora. Los dos primeros son rejillas del sótano,
+  // que no abre nadie: el primer tramo es para respirar, y nada baja hasta que el cazador se ha alejado de la entrada.
+  const VENTS=[[340,''],[540,''],[1000,'aa'],[1290,'at'],[1880,'aa'],[2330,'a'],[3200,'aa'],[3560,'at'],[4010,'aat']].map(([x,crew])=>[x,crew,Math.round(ceilAt(x))]);
   const GRATES=2;
   // Arañas que esperan pegadas al techo y se descuelgan para disparar bolas de telaraña: [x, techo, hilo].
-  const HANGERS=[[720,0,92],[985,0,104],[1530,0,92],[2110,0,92],[2790,0,150],[3060,1382,92],[3110,1702,92],[3400,0,170],[3800,0,150]].map(([x,top,len])=>[x,top||Math.round(ceilAt(x)),len]);
+  const HANGERS=[[1130,0,104],[1530,0,92],[2110,0,92],[2790,0,150],[3060,1382,92],[3110,1702,92],[3400,0,170],[3800,0,150]].map(([x,top,len])=>[x,top||Math.round(ceilAt(x)),len]);
   // Obreros envueltos en seda que se pueden liberar, y nidadas que se abren si alguien se acerca.
   const COCOONS=[3270,3510,3730,4140],EGGS=[3340,3640,3890];
   const BALL={x:1120,r:44,trigger:1400,speed:204};
@@ -53,7 +56,7 @@
     return[ground(0,TUNNEL,1300),ground(1,CAVE,200),...LEDGES.map((l,i)=>ledge(3+i,l)),
       roof(10,VAULT.filter(([x])=>x<=WELL.x0),400),roof(11,[[WELL.x0,950],[WELL.x1,950]],400),roof(12,DOME,900),
       roof(13,[[LEFT,HIGH],[SHAFT.x0,HIGH]],900),roof(14,[[SHAFT.x0,HIGH],[SHAFT.x1,HIGH]],90,{cap:true}),roof(15,[[SHAFT.x1,HIGH],[WORLD.width,HIGH]],900),
-      ...RUNGS.map((l,i)=>ledge(20+i,l)),ledge(30,[WELL.x0,WELL.mouth,WELL.x1-WELL.x0,'silk'],{cover:true})];
+      ...RUNGS.map((l,i)=>ledge(20+i,l)),ledge(29,BRINK,{brink:true}),ledge(30,[WELL.x0,WELL.mouth,WELL.x1-WELL.x0,'silk'],{cover:true})];
   }
   const open=challenges=>!!challenges?.stars&&challenges.stars.filter(s=>s.taken).length>=STARS;
   const atDoor=(p,ground)=>Math.abs(p.x-DOOR.x)<DOOR.reach&&p.grounded&&Math.abs(p.y-ground)<3&&!p.ladder&&!p.rope&&!p.burrow;
@@ -72,8 +75,9 @@
     s.eggs=EGGS.map((x,i)=>({id:i,x,y:floorAt(x),age:0,state:past(x)?'open':'shut'}));
     s.cocoons=COCOONS.map((x,i)=>({id:i,x,y:floorAt(x)-14,top:Math.round(ceilAt(x)),age:0,sway:0,state:saved.includes(i)?'open':'shut'}));
     s.queen=makeQueen(boss);
-    s.supply=[{id:'nido-1',slot:0,x:1160,y:790},{id:'nido-2',slot:0,x:3090,y:1690},{id:'nido-3',slot:0,x:MIDDLE,y:2000},{id:'nido-4',slot:0,x:4060}].map(i=>({y:floorAt(i.x),...i,taken:past(i.x)}));
-    s.kits=[[1900],[3110,1370],[3460],[4230],[4434,2080],[5204,2080]].map(([x,y],i)=>({id:'nido-k'+(i+1),type:'red',x,y:y??floorAt(x),taken:past(x)&&x<4200}));
+    // Nada más entrar espera un saco de munición; antes de la Viuda, un botiquín que lo cura todo.
+    s.supply=[{id:'nido-saco',slot:0,x:215,y:ENTRY,bag:true,amount:125},{id:'nido-1',slot:0,x:1160,y:790},{id:'nido-2',slot:0,x:3090,y:1690},{id:'nido-3',slot:0,x:MIDDLE,y:2000},{id:'nido-4',slot:0,x:4060}].map(i=>({y:floorAt(i.x),...i,taken:past(i.x)}));
+    s.kits=[[1900],[3110,1370],[3460],[4230],[4434,2080],[5204,2080]].map(([x,y],i)=>({id:'nido-k'+(i+1),type:x===4230?'full':'red',x,y:y??floorAt(x),taken:past(x)&&x<4200}));
     s.hangers=HANGERS.filter(([x])=>!past(x));s.cleared=cleared;
     if(cleared){Object.assign(s.queen,{hp:0,state:'dead',age:99,gone:true,y:FLOOR});for(const k of s.kits)k.taken=true;s.hatch={age:99};s.all.push(...beams());refresh(s);}
     return s;
@@ -88,8 +92,8 @@
   }
   // Munición para lo que de verdad lleva el cazador: la mejor de sus armas con cargador, o un AK si solo tiene lo básico.
   function restock(s,inventory){
-    const guns=(inventory?.owned||[]).filter(n=>n>=3&&n!==9&&n!==6),pick=guns.length>1?guns.filter(n=>n!==3):[];
-    s.supply.forEach((item,i)=>{if(!item.slot)item.slot=i===1?5:pick.length?pick[i%pick.length]:i?4:5;});
+    const guns=(inventory?.owned||[]).filter(n=>n>=3&&n<9&&n!==6),pick=guns.length>1?guns.filter(n=>n!==3):[];
+    const rifle=guns.includes(5)?5:3;s.supply.forEach((item,at)=>{const i=at-1;if(!item.slot)item.slot=item.bag?rifle:i===1?5:pick.length?pick[i%pick.length]:i?4:5;});
     return s.supply;
   }
   function start(s,e){
@@ -124,7 +128,7 @@
   function vents(s,e,p,dt){
     for(const v of s.vents){
       v.age+=dt;
-      if(v.state==='shut'&&Math.abs(p.x-v.x)<250&&p.y>v.y&&p.y-v.y<420){v.state='rattle';v.age=0;sound(s,v.grate?'steelTear':'coverHit',v.x,.22);}
+      if(v.state==='shut'&&v.crew&&Math.abs(p.x-v.x)<250&&p.y>v.y&&p.y-v.y<420){v.state='rattle';v.age=0;sound(s,v.grate?'steelTear':'coverHit',v.x,.22);}
       else if(v.state==='rattle'&&v.age>.75){v.state='open';v.age=0;v.next=0;v.gap=.12;if(v.grate)s.parts.push({kind:'grate',x:v.x,y:v.y,vx:(s.random()-.5)*60,vy:0,turn:0,spin:(s.random()-.5)*7,life:9});}
       else if(v.state==='open'&&v.next<v.crew.length&&v.age>v.gap){
         const kind=v.crew[v.next]==='t'?'tejedora':'arana',x=lane(s,e,v.x,KINDS[kind].w);if(x===undefined)continue;
@@ -255,7 +259,8 @@
         for(const d of [-1,1])spider(s,e,'arana',o.x+d*14,o.y-26,'thrown',{vx:d*110,vy:-230,facing:d,wait:.8});
       }
     }
-    for(const o of s.cocoons){o.age+=dt;o.sway=Math.max(0,o.sway-dt*1.6);}
+    // Quien sigue envuelto se revuelve a tirones, y con más ganas cuando oye al cazador cerca: así se nota que está vivo.
+    for(const o of s.cocoons){o.age+=dt;o.sway=Math.max(0,o.sway-dt*1.6);if(o.state!=='shut')continue;const near=Math.abs(p.x-o.x)<430&&Math.abs(p.y-o.y)<260,every=near?1.5:2.8,t=(s.time+o.id*.9)%every,want=t<.85?Math.sin(t/.85*Math.PI)*(near?1:.55):0;o.kick=(o.kick||0)+(want-(o.kick||0))*Math.min(1,dt*14);}
     for(const w of s.workers){
       w.age+=dt;const floor=floorAt(w.x);
       if(w.state==='fall'){w.vy+=900*dt;w.y=Math.min(floor,w.y+w.vy*dt);if(w.y>=floor){w.state='thanks';w.age=0;w.facing=p.x<w.x?-1:1;}}
@@ -412,8 +417,11 @@
       x=clamp((p.x*1.25+away*.75)/2,p.x-half+70,p.x+half-70)-half;x=clamp(x,LEFT-46,Math.max(LEFT-46,WORLD.width-view.width));
     }
     if(climb)x=(SHAFT.x0+SHAFT.x1)/2-view.width/2;if(well)x=(WELL.x0+WELL.x1)/2-view.width/2+(p.x-(WELL.x0+WELL.x1)/2)*.35;
+    // Bajo el túnel, a la izquierda del pozo, solo hay roca: no se enseña.
+    if(p.x>=WELL.x0&&p.y>WELL.mouth+40&&!s.hatch)x=Math.max(x,WELL.x0-4);
     x=clamp(x,0,WORLD.width-view.width);
-    const side=d=>floorAt(clamp(p.x+d,20,p.x<WELL.x0?WELL.x0-4:RIGHT)),ahead=(side(-110)+side(110))/2;
+    // Al fondo del pozo solo cuenta el suelo de la cueva: el túnel que queda encima tiraba de la cámara hacia arriba.
+    const side=d=>floorAt(clamp(p.x+d,p.x<WELL.x0?20:WELL.x0,p.x<WELL.x0?WELL.x0-4:RIGHT)),ahead=(side(-110)+side(110))/2;
     let y=climb?p.y-h*.62:well?p.y-h*.42:s.sealed||p.x>LEFT-60?FLOOR+38-h:Math.min(ahead+Math.min(92,h*.24),p.y+h*.62)-h;
     if(!s.sealed&&!well)y=Math.min(y,p.y-h*.2);
     y=clamp(y,WORLD.top,Math.max(WORLD.top,WORLD.height-h));const k=1-Math.exp(-(s.sealed?5:7)*dt);
@@ -421,7 +429,7 @@
   }
   // En plena pelea la munición del andamio alto se repone: se descuelga otra caja del techo.
   function resupply(s,dt){
-    const item=s.supply[2];if(!s.sealed||s.queen.state==='dead')return;
+    const item=s.supply[3];if(!s.sealed||s.queen.state==='dead')return;
     if(item.taken){item.away=(item.away||0)+dt;if(item.away>16){Object.assign(item,{taken:false,away:0,y:HIGH-6,vy:0});}}
     else if(item.y<2000){item.vy=(item.vy||0)+700*dt;item.y=Math.min(2000,item.y+item.vy*dt);}
   }
@@ -475,6 +483,6 @@
     return clamp(p.x<WELL.x0?p.x/WELL.x0*.45:.45+well*.2+Math.max(0,p.x-2900)/(LEFT+200-2900)*.35,0,1);
   }
   const bossView=s=>({unit:s.queen,name:'La Viuda'});
-  const api={WORLD,DOOR,STARS,ENTRY,FLOOR,CEIL,HIGH,LEFT,RIGHT,WAKE,MIDDLE,TUNNEL,CAVE,VAULT,DOME,WELL,SHAFT,WALLS,SPAWN,LEDGES,RUNGS,BEAMS,VENTS,HANGERS,COCOONS,EGGS,BALL,KINDS,QUEEN,ATTACKS,floorAt,ceilAt,platforms,open,atDoor,atExit,spawn,create,start,restock,retry,update,confine,camera,level,slope,slow,progress,alive,bossView};
+  const api={WORLD,DOOR,STARS,ENTRY,FLOOR,CEIL,HIGH,LEFT,RIGHT,WAKE,MIDDLE,TUNNEL,CAVE,VAULT,DOME,WELL,SHAFT,WALLS,SPAWN,LEDGES,RUNGS,LADDER,BRINK,BEAMS,VENTS,HANGERS,COCOONS,EGGS,BALL,KINDS,QUEEN,ATTACKS,floorAt,ceilAt,platforms,open,atDoor,atExit,spawn,create,start,restock,retry,update,confine,camera,level,slope,slow,progress,alive,bossView};
   if(common)module.exports=api;else root.ArcadeNest=api;
 })(typeof window!=='undefined'?window:globalThis);

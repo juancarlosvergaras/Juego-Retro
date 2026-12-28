@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  const weapons=[null,'knife','axe','pistol','shotgun','rifle','rocket','bow','crossbow','grenade'];
+  const weapons=[null,'knife','axe','pistol','shotgun','rifle','rocket','bow','crossbow','grenade','axe'];
   function spatial(source,listener,range=850){
     if(!source||!listener)return{gain:1,pan:0};
     const distance=Math.hypot(source.x-listener.x,(source.y-listener.y)*1.15);

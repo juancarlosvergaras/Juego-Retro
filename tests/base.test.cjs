@@ -8,12 +8,14 @@ test('el tablero empieza con una sola misión y enseña más según se completan
  const all=B.board({level:10,completed:[1,2,3,4,5,6,7,8,9,10],fighter:true,all:true,profile:{heroUnlocked:true,arsenalUnlocked:true,goldenKey:false,owned:['cloak']}});assert.equal(all.open.length,14);assert.equal(all.next.id,'puerto');assert.equal(all.coming,null);
 });
 test('cada misión tiene viaje, vehículo dibujado, fondo y enlace',()=>{
- const viaje=read('base-viaje.js'),kinds=new Set(['jeep','moto','car','boat','heli','jet']);
- for(const m of B.board({developer:true}).open){const t=B.travel(m);assert.ok(kinds.has(t.by),m.id);assert.ok(t.text.length>20&&t.text.length<90,m.id+' '+t.text.length);
+ const T=require('../viaje'),viaje=read('viaje.js').split('const VIEW=')[1],kinds=new Set(['jeep','moto','car','boat','heli','jet']);
+ for(const m of B.board({developer:true}).open){const t=T.create(m.id,m.card);assert.equal(T.PAGES[m.card.href],m.id);assert.ok(kinds.has(t.by),m.id);assert.ok(t.text.length>20&&t.text.length<90,m.id+' '+t.text.length);
   const art=viaje.match(new RegExp('[{,\\s]'+m.id+":\\['([^']+)'"))?.[1];assert.ok(art&&fs.existsSync(art),m.id+' '+art);
   assert.ok(fs.existsSync(B.link(m).split('?')[0]));assert.equal(B.link(m).split('?')[1],m.special?'entry=resume':'entry=select');}
- const t=B.travel(B.board().next);let steps=0;while(!t.done){B.advance(t,.1);steps++;}assert.ok(steps*.1<8,'ningún viaje pasa de ocho segundos');
- for(const id of ['m5','m9','quimera','puerto'])assert.equal(B.ROUTES[id][0],'boat',id+' es de agua');
+ // La barra dura al menos tres segundos aunque todo cargue al instante, y espera lo que haga falta si tarda.
+ const ride=load=>{const t=T.create('m1',B.board().next.card);let time=0,ended=false,last=0;while(!t.done&&time<60){t.real=Math.min(.96,time/load);if(time>=load&&!ended){ended=true;T.finish(t);}T.advance(t,1/60);time+=1/60;assert.ok(t.shown>=last);last=t.shown;}assert.equal(t.shown,1);return time;};
+ assert.ok(ride(.05)>=3&&ride(.05)<4);assert.ok(ride(9)>=9&&ride(9)<10.5);
+ for(const id of ['m5','m9','quimera','puerto'])assert.equal(T.ROUTES[id][0],'boat',id+' es de agua');
 });
 test('los puestos no se pisan, se llega andando a todos y la gente responde por turnos',()=>{
  for(const place of Object.values(B.PLACES))for(const [i,a] of place.stations.entries())for(const b of place.stations.slice(i+1))assert.ok(Math.abs(a.x-b.x)>a.half+b.half,a.id+' y '+b.id);
@@ -39,7 +41,7 @@ test('la cámara de la base no se mueve al girarse y la sala no enseña lo que n
 test('la tecla M abre las mejoras en la base y en las misiones, y la armería solo vende armas',()=>{
  const game=read('base-game.js'),menu=read('main-menu.js');assert.match(game,/'KeyM'\)\{e\.preventDefault\(\);use\('shop'\)/);assert.match(menu,/KeyM[\s\S]{0,500}show\('shop'\)/);assert.match(game,/\['upgrades','powers'\]:\['armory'\]/);
  assert.ok(require('../key-hints').hints.some(h=>h.id==='shop'));assert.match(read('controls.js'),/\['shop','Mejoras','KeyM'/);
- const html=read('base.html');for(const k of ['M','W','1','2','Esc'])assert.ok(html.includes('<kbd>'+k+'</kbd>'),k);assert.ok(html.includes('class="ink"')&&html.includes('id="board-string"'),'se elige sobre el papel');
+ const html=read('base.html');for(const k of ['M','W','Esc'])assert.ok(html.includes('<kbd>'+k+'</kbd>'),k);assert.doesNotMatch(html,/data-go="(board|armory)"/,'al tablero y a la armería se va andando');assert.doesNotMatch(game,/Digit1'\|\|/);assert.ok(html.includes('class="ink"')&&html.includes('id="board-string"'),'se elige sobre el papel');
 });
 test('hay exactamente cuatro mejoras y cada una arrastra lo que promete',()=>{
  const four=U.catalog.filter(c=>c.kind==='upgrade');assert.deepEqual(four.map(c=>c.name),['Fuerza cuerpo a cuerpo','Poder de armas','Potencia de habilidades','Agilidad']);
@@ -52,17 +54,39 @@ test('un perfil con las siete mejoras antiguas no pierde nada',()=>{
  const l=U.load(store).levels;for(const [id,n] of Object.entries(old.levels))assert.ok(l[id]>=n,id);assert.deepEqual([l.melee,l.damage,l.skill,l.speed],[4,4,4,3]);
  U.save(U.load(store),store);assert.deepEqual(U.load(store).levels,l,'volver a cargar no regala más');
 });
-test('las armas llegan a la armería cada dos misiones y no se venden antes',()=>{
- const steps=[...new Set(Object.values(Armory.UNLOCK))].sort((a,b)=>a-b);assert.deepEqual(steps,[0,2,4,6,8]);
- const inv=Arsenal.createInventory(),profile={wallet:1e6};assert.ok(Armory.offer(inv,5,1).locked);const no=Armory.buy(profile,inv,5,1);assert.equal(no.ok,false);assert.match(no.message,/1 misión más/);assert.equal(profile.wallet,1e6);
- assert.ok(Armory.buy(profile,inv,5,2).ok);assert.deepEqual(B.arrivals(1,2).sort(),[4,5]);assert.deepEqual(B.arrivals(2,3),[]);
+test('la armería abre las armas según se avanza: en la primera misión, hacha, espada, pistola y AK',()=>{
+ const inv=Arsenal.createInventory(),profile={wallet:1e6},on=n=>Armory.offers(inv,n).filter(o=>!o.locked).map(o=>o.slot).sort((a,b)=>a-b);
+ assert.deepEqual(on(0),[2,3,5,10]);for(let n=1;n<=8;n++)assert.ok(on(n).length>=on(n-1).length);assert.equal(on(8).length,9);
+ const no=Armory.buy(profile,inv,4,1);assert.equal(no.ok,false);assert.match(no.message,/1 misión más/);assert.equal(profile.wallet,1e6);
+ assert.ok(Armory.buy(profile,inv,4,2).ok);assert.ok(inv.owned.includes(4),'el arma se tiene en cuanto se paga');assert.equal(inv.ammo[4],24,'con cargador y medio');assert.deepEqual(B.arrivals(1,2),[4]);assert.deepEqual(B.arrivals(3,4),[]);
  assert.ok(!Armory.offer({owned:[1,6],ammo:{6:2}},6,0).locked,'lo que ya se tiene se puede recargar');
+});
+test('los precios obligan a ahorrar y la munición es barata',()=>{
+ // La primera misión paga unos 5.500 puntos; las demás, entre 10.000 y 15.000 (deployment/releases explica la medida).
+ const FIRST=5500,LATER=12000,guns=Object.values(Armory.prices),total=guns.reduce((a,b)=>a+b,0);
+ assert.ok(Armory.prices[5]<=FIRST-1500,'tras la 1 alcanza para el AK y la mejora que pide la 2');assert.ok(Armory.prices[5]+Armory.prices[10]>FIRST,'pero no para todo');
+ assert.ok(Armory.prices[6]>LATER,'la más fuerte no se paga con una sola misión');assert.ok(total>LATER*4);
+ for(const [slot,cost] of Object.entries(Armory.ammoPrices)){const w=Arsenal.weapons[slot];assert.ok(cost<=450&&cost<(Armory.prices[slot]??2000)*.08,w.name);}
+});
+test('se sale con cuatro armas como mucho, una por hueco, y lo demás espera en la base',()=>{
+ const L=require('../equipo'),store=memory(),all={selected:5,owned:[1,2,3,4,5,6,7,8,9,10],ammo:{3:50,4:10,5:90,6:3,7:9,8:7,9:4}};C.stow(store,all);
+ const go=C.loadout(store,'select').inventory;assert.equal(go.owned.length,4);assert.equal(new Set(go.owned.map(n=>L.groupOf(n).id)).size,4);
+ assert.ok(L.write(store,{melee:10,main:null,side:7,bomb:null}));const light=C.loadout(store,'select').inventory;assert.deepEqual(light.owned,[10,7]);assert.deepEqual(light.ammo,{7:9});assert.equal(light.selected,7);
+ light.ammo[7]=2;C.stow(store,light);const back=C.locker(store);assert.equal(back.owned.length,10,'nada se pierde');assert.equal(back.ammo[7],2);assert.equal(back.ammo[5],90);
+ const inv={selected:7,owned:[10,7],ammo:{7:2}};C.rearm(store,inv,3);assert.deepEqual(inv.owned.sort((a,b)=>a-b),[3,10]);assert.equal(inv.ammo[3],50);assert.equal(inv.selected,3);assert.equal(C.locker(store).ammo[7],2);
+ for(const g of L.GROUPS)for(const n of g.slots)assert.ok(Arsenal.weapons[n]);assert.equal(L.GROUPS.flatMap(g=>g.slots).length,Arsenal.weapons.length-1,'cada arma tiene su hueco');
+});
+test('la espada larga pega como el cuchillo y llega mucho más lejos',()=>{
+ const [knife,sword]=[Arsenal.weapons[1],Arsenal.weapons[Arsenal.SWORD]];assert.equal(sword.damage,knife.damage);assert.ok(sword.range>knife.range*1.8&&sword.ammo===null);
+ const Anim=require('../soldier-animation'),e={inventory:{selected:10},weaponAction:{slot:10,age:.1,duration:.44}},pose=Anim.pose({form:'soldier',grounded:true,facing:1,vx:0,anim:0},{},e);assert.equal(pose.sheet,'melee');assert.equal(pose.row,2);
+ assert.ok(!Arsenal.canEquip('robot',10),'el robot solo lleva armas de fuego');
+ const w={};new Function('window',read('melee-atlas.js'))(w);assert.equal(w.MELEE_FRAMES[2].length,8);assert.equal(w.SWORD_CLIP.length,8);assert.ok(fs.existsSync('assets/sprites/soldado-cuerpo-a-cuerpo-v2.webp'));
 });
 test('lo comprado en la base entra en la misión y lo gastado vuelve a la base',()=>{
  const store=memory(),inv=C.locker(store);assert.deepEqual(inv.owned,[1,3]);inv.owned.push(5);inv.ammo[5]=90;C.stow(store,inv);
- assert.deepEqual(C.loadout(store,'select').inventory.owned,[1,3,5]);
+ assert.deepEqual(C.loadout(store,'select').inventory.owned,[1,5,3]);
  C.write(store,{level:2,inventory:{selected:5,owned:[1,3,5],ammo:{3:4,5:11}}});assert.equal(C.locker(store).ammo[5],11);assert.equal(C.locker(store).ammo[3],36,'nadie sale sin balas de pistola');
- const more=C.locker(store);more.owned.push(8);more.ammo[8]=15;C.stow(store,more);const back=C.loadout(store,'resume',{inventory:{selected:5,owned:[1,3,5],ammo:{3:4,5:11}}}).inventory;assert.ok(back.owned.includes(8)&&back.ammo[8]===15&&back.ammo[5]===11);
+ const more=C.locker(store);more.owned.push(9);more.ammo[9]=15;C.stow(store,more);const back=C.loadout(store,'resume',{inventory:{selected:5,owned:[1,3,5],ammo:{3:4,5:11}}}).inventory;assert.ok(back.owned.includes(9)&&back.ammo[9]===15&&back.ammo[5]===11);
  const legacy=memory();legacy.setItem('cap-dollar.campaign.v1',JSON.stringify({version:1,level:4,inventory:{selected:4,owned:[1,3,4,6],ammo:{4:9,6:2}}}));assert.deepEqual(C.locker(legacy).owned.sort(),[1,3,4,6],'las armas de antes se conservan');
 });
 test('una misión a medias ofrece continuar y una terminada no',()=>{
@@ -75,10 +99,10 @@ test('los enlaces viejos al mapa llevan al tablero y todas las misiones vuelven 
  assert.match(read('mission-results.js'),/Volver a la base/);
 });
 test('la página de la base carga sus piezas en orden y se puede usar con teclado, ratón y dedo',()=>{
- const html=read('base.html'),order=['physics.js','campaign.js','arsenal.js','mission-map.js','armory.js','shop-ui.js','base.js','base-renderer.js','base-viaje.js','base-game.js'].map(f=>html.indexOf('src="'+f+'"'));assert.ok(order.every((n,i)=>n>0&&(!i||n>order[i-1])),order.join());
+ const html=read('base.html'),order=['physics.js','campaign.js','arsenal.js','mission-map.js','armory.js','shop-ui.js','base.js','base-renderer.js','base-game.js'].map(f=>html.indexOf('src="'+f+'"'));assert.ok(order.every((n,i)=>n>0&&(!i||n>order[i-1])),order.join());
  const game=read('base-game.js');for(const id of new Set([...game.matchAll(/\$\('([\w-]+)'\)/g)].map(m=>m[1])))assert.ok(html.includes('id="'+id+'"'),id);
- assert.match(game,/pointerdown/);assert.match(game,/ArcadeControls\.poll/);assert.match(html,/id="base-skip"/);
- for(const f of [...read('base-renderer.js').matchAll(/'(assets\/[^']+)'/g),...read('base-viaje.js').matchAll(/'(assets\/[^']+)'/g)].map(m=>m[1]))assert.ok(fs.existsSync(f),f);
+ assert.match(game,/pointerdown/);assert.match(game,/ArcadeControls\.poll/);for(const id of ['panel-kit','kit-groups','kit-go'])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const f of [...read('base-renderer.js').matchAll(/'(assets\/[^']+)'/g),...read('viaje.js').matchAll(/'(assets\/[^']+)'/g)].map(m=>m[1]))assert.ok(fs.existsSync(f),f);
 });
 test('la base sigue siendo compacta: Cap del tamaño de las puertas, cuartel y armería juntos y helicóptero a su escala',()=>{
  const x=id=>B.STATIONS.find(s=>s.id===id).x;assert.ok(x('armory')-x('cuartel')<560,'del cuartel a la armería se tarda poco');assert.ok(46*B.BODY/B.HEIGHT>.16,'Cap no se pierde en la escena');assert.ok(46*B.BODY>.66*94,'y llena la puerta del cuartel');

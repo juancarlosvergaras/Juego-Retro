@@ -1,7 +1,7 @@
 (function(root){
  'use strict';
  const KEY='cap-dollar.dev-session.v1',PREFIX='cap-dollar.dev-data.v1:';
- const SAVE_KEYS=['obra10.progress.v1','cap-dollar.campaign.v1','cap-dollar.mission-one-loadout.v1','cap-dollar.mission-two.v1','cap-dollar.mission-three.v1','cap-dollar.mission-four.v1','cap-dollar.mission-five.v1','cap-dollar.mission-six.v1','cap-dollar.mission-seven.v1','cap-dollar.mission-eight.v1','cap-dollar.mission-nine.v1','cap-dollar.mission-ten.v1','cap-dollar.mall-arcade.v1','cap-dollar.difficulty.v1','cap-dollar.tutorial.v1','cap-dollar.mission-one.v1','cap-dollar.quimera.v1','cap-dollar.tren.v1','cap-dollar.puerto.v1',...Array.from({length:10},(_,i)=>'cap-dollar.completed.v1:'+(i+1))];
+ const SAVE_KEYS=['obra10.progress.v1','cap-dollar.campaign.v1','cap-dollar.armory.v1','cap-dollar.loadout.v1','cap-dollar.mission-one-loadout.v1','cap-dollar.mission-two.v1','cap-dollar.mission-three.v1','cap-dollar.mission-four.v1','cap-dollar.mission-five.v1','cap-dollar.mission-six.v1','cap-dollar.mission-seven.v1','cap-dollar.mission-eight.v1','cap-dollar.mission-nine.v1','cap-dollar.mission-ten.v1','cap-dollar.mall-arcade.v1','cap-dollar.difficulty.v1','cap-dollar.tutorial.v1','cap-dollar.mission-one.v1','cap-dollar.quimera.v1','cap-dollar.tren.v1','cap-dollar.puerto.v1',...Array.from({length:10},(_,i)=>'cap-dollar.completed.v1:'+(i+1))];
  function create(persistent,session,now=()=>Date.now()){
   function read(){try{const value=JSON.parse(session.getItem(KEY));return value?.version===1&&typeof value.token==='string'&&Number.isFinite(value.expires)?value:null;}catch{return null;}}
   // Every page retains its original store. A pagehide save after disabling or
@@ -15,14 +15,14 @@
   function option(name,value){if(!['god','resources'].includes(name)||!active())return;const s=read();s[name]=!!value;session.setItem(KEY,JSON.stringify(s));}
   return{start,stop,storage,active,option,get isolated(){return isolated;},get settings(){return read();},get remaining(){return Math.max(0,(read()?.expires||0)-now());}};
  }
- function inventory(inv,refill=true){inv.owned=Array.from({length:9},(_,i)=>i+1);inv.ammo=inv.ammo||{};if(!inv.owned.includes(inv.selected))inv.selected=3;if(refill)for(let i=3;i<=9;i++)inv.ammo[i]=9999;}
+ function inventory(inv,refill=true){inv.owned=Array.from({length:10},(_,i)=>i+1);inv.ammo=inv.ammo||{};if(!inv.owned.includes(inv.selected))inv.selected=3;if(refill)for(let i=3;i<=9;i++)inv.ammo[i]=9999;}
  function grant(profile,p,e,powers,progression){
   profile.goldenKey=true;profile.arsenalUnlocked=true;profile.heroUnlocked=true;profile.tankUnlocked=true;profile.fighterUnlocked=true;profile.robotUnlocked=true;profile.zombieUnlocked=true;profile.jetpackMk2=true;profile.webLauncher=true;profile.wallet=Math.max(profile.wallet||0,99999);profile.levels=profile.levels||{};
   for(const c of progression.catalog)if(c.kind==='upgrade')progression.raise(profile.levels,c,c.max);
   profile.owned=progression.catalog.filter(c=>c.kind==='power').map(c=>c.id);if(!profile.owned.includes(profile.equipped))profile.equipped=profile.owned[0];profile.shield=10;
   progression.apply(profile,p,e,true);inventory(e.inventory);p.formCooldown=0;p.fallDamage=0;if(powers)for(const id of Object.keys(powers.cooldowns))powers.cooldowns[id]=0;
  }
- function sustain(p,e,config){e.developerInvulnerable=!!config?.god;if(!config)return;if(e.inventory.owned.length<9)inventory(e.inventory,false);if(config.resources){p.fuel=p.fuelMax;for(let i=3;i<=9;i++)e.inventory.ammo[i]=9999;}if(p.transform<=0)p.formCooldown=0;}
+ function sustain(p,e,config){e.developerInvulnerable=!!config?.god;if(!config)return;if(e.inventory.owned.length<10)inventory(e.inventory,false);if(config.resources){p.fuel=p.fuelMax;for(let i=3;i<=9;i++)e.inventory.ammo[i]=9999;}if(p.transform<=0)p.formCooldown=0;}
  function install(){let persistent,session;try{persistent=root.ArcadeProfiles?.storage()||root.localStorage;session=root.ArcadeProfiles?.temporary()||root.sessionStorage;}catch{}
   const mode=create(persistent,session),doc=root.document;let refill=null,navigating=false,status,lastSecond=-1,cached=mode.settings;
   const reload=()=>{navigating=true;root.location.reload();};

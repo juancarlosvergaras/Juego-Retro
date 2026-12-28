@@ -25,12 +25,10 @@
     return b;
   }
   const arms=()=>(typeof module!=='undefined'&&module.exports?require('./arsenal.js'):root.ArcadeArsenal)?.weapons;
-  // Las nueve armas quedan en el equipo y el láser siempre tiene carga.
+  // La armería queda abierta entera (campaign.js); en la misión, el láser siempre tiene carga.
   function sustain(p,e){
-    const inv=e?.inventory;if(!p?.goldenKey||!inv?.owned)return;inv.ammo??={};
-    const weapons=arms();if(!weapons)return;
-    if(inv.owned.length<9)for(let slot=1;slot<=9;slot++)if(!inv.owned.includes(slot)){inv.owned.push(slot);if(weapons[slot].ammo!==null)inv.ammo[slot]=Math.max(inv.ammo[slot]||0,weapons[slot].ammo*(slot===5?2:1));}
-    inv.ammo[3]=Math.max(inv.ammo[3]||0,weapons[3].ammo);
+    const inv=e?.inventory;if(!p?.goldenKey||!inv?.owned?.includes(3))return;const weapons=arms();if(!weapons)return;
+    inv.ammo??={};inv.ammo[3]=Math.max(inv.ammo[3]||0,weapons[3].ammo);
   }
 
   // ── Fuego ── una llama es un proyectil más de la lista: viaja con el enemigo y cada poco suelta una

@@ -169,8 +169,8 @@
     }
     if(p.jetpack||p.heroFlight){
       const vertical=(input.down?1:0)-(input.up?1:0),length=Math.hypot(dir,vertical)||1,oldY=p.y;
-      p.jetBoost=!!input.run&&!input.auto&&!!(dir||vertical);
-      const speed=(p.jetBoost?280/160:input.auto?220/160:1)*own('player.jet',160)*(p.jetpackMk2?2:1),burn=(dir||vertical?(p.jetBoost?320:input.auto?220:160):40)*own('player.burn',1);
+      p.jetBoost=!!input.run&&!!(dir||vertical);
+      const speed=(p.jetBoost?280/160:1)*own('player.jet',160)*(p.jetpackMk2?2:1),burn=(dir||vertical?(p.jetBoost?320:160):40)*own('player.burn',1);
       p.rope=null;p.ladder=null;p.slide=0;p.buffer=0;p.coyote=0;p.jumps=0;p.dropping=false;
       const used=hero?0:Math.min(p.fuel,burn*dt),flightDt=hero||!burn?dt:used/burn;p.fuel=Math.max(0,p.fuel-used);
       p.vx=dir/length*speed;p.vy=vertical/length*speed;dt=flightDt;
@@ -256,13 +256,13 @@
     }
     p.coyote=p.grounded?own('player.coyote',.1):Math.max(0,p.coyote-dt);
     if(input.jumpPressed)p.buffer=Math.max(dt,own('player.buffer',.13));else p.buffer=Math.max(0,p.buffer-dt);
-    if(input.down&&input.run&&p.grounded&&!p.slideLatch&&(!input.auto||Math.abs(p.vx)>150)){p.slide=.44;p.slideLatch=true;p.vx=p.facing*own('player.slide',330);}
+    if(input.down&&input.run&&p.grounded&&!p.slideLatch){p.slide=.44;p.slideLatch=true;p.vx=p.facing*own('player.slide',330);}
     if(!input.down||!input.run)p.slideLatch=false;
     p.slide=Math.max(0,p.slide-dt);
     const crouching=input.down&&p.grounded&&p.slide<=0;
     const formSpeed=p.form==='wolf'?1.34:p.form==='tank'?.88:p.form==='fighter'?1.1:1;
-    const run=own('player.run',220),runSpeed=p.kind?235*formSpeed:p.form==='wolf'?345*run/220:run;
-    const target=dir*(crouching?own('player.crouch',65)*formSpeed:input.run?runSpeed:own('player.walk',145)*formSpeed)*(p.speedBonus||1)*(p.kind?tune('enemies.speed',1):1);
+    const run=own('player.run',245),runSpeed=p.kind?235*formSpeed:p.form==='wolf'?370*run/245:run;
+    const target=dir*(crouching?own('player.crouch',65)*formSpeed:input.run?runSpeed:(p.kind||input.stroll?145:own('player.walk',185))*formSpeed)*(p.speedBonus||1)*(p.kind?tune('enemies.speed',1):1);
     if(p.hurt>.16){p.vx=p.hitDirection*210;}
     else if(p.ram&&p.form==='wolf'){p.vx=p.ram.dir*520;p.facing=p.ram.dir;}
     else if(p.form==='wolf'&&p.kick>0&&p.kickAir&&!p.grounded){p.vx=p.kickFacing*330;}
@@ -304,6 +304,8 @@
     const phase=Math.max(0,p.idleTime-3.5)%6;
     p.idleFrame=phase<2.4?Math.min(7,Math.floor(phase/ .3)):-1;
   }
+  // Cuando se ve más ancho que el mundo, el mundo queda centrado.
+  const fitCamera=(x,width)=>width>WORLD.width?Math.round((WORLD.width-width)/2):Math.max(0,Math.min(WORLD.width-width,x));
   function updateCamera(c,p,view,dt){
     const tx=p.x+p.facing*view.width*.13,ty=p.y-25;
     let x=c.x,y=c.y;
@@ -312,11 +314,11 @@
     if(ty-c.y<view.height*.32)y=ty-view.height*.32;
     if(ty-c.y>view.height*.73)y=ty-view.height*.73;
     const blend=1-Math.exp(-7*dt);
-    c.x=Math.max(0,Math.min(WORLD.width-view.width,c.x+(x-c.x)*blend));
+    c.x=fitCamera(c.x+(x-c.x)*blend,view.width);
     c.y=Math.max(WORLD.top,Math.min(WORLD.height-view.height,c.y+(y-c.y)*blend));
     return c;
   }
-  const api={hookReach,ROOF_LIMIT,availablePlatforms,WORLD,jumpTurn,EXTENSION,mapY,decks,createPlatforms,createLadders,availableLadders,createAnchors,createPlayer,findAnchor,attachHook,updateCamera,updateIdle,step,surfaceY,terrainHit};
+  const api={fitCamera,hookReach,ROOF_LIMIT,availablePlatforms,WORLD,jumpTurn,EXTENSION,mapY,decks,createPlatforms,createLadders,availableLadders,createAnchors,createPlayer,findAnchor,attachHook,updateCamera,updateIdle,step,surfaceY,terrainHit};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ArcadePhysics=api;
 })(typeof window!=='undefined'?window:globalThis);

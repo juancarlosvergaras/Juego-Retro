@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const A=require('../arsenal.js');
 const near=(a,b)=>Math.abs(a-b)<1e-9;
-test('con Shift mantenido los pies no se mueven y las teclas de dirección apuntan en ocho sentidos',()=>{
+test('con Control mantenido los pies no se mueven y las teclas de dirección apuntan en ocho sentidos',()=>{
  const C=require('../controls.js');
  for(const [held,x,y] of [[['right'],1,0],[['up'],0,-1],[['left','up'],-1,-1],[['right','down'],1,1],[['down'],0,1]]){
   const input=C.decorateInput({},new Set(['aimHold','fire',...held]),null),p={facing:1,form:'soldier',grounded:true};
@@ -11,7 +11,7 @@ test('con Shift mantenido los pies no se mueven y las teclas de dirección apunt
  // Al soltar la dirección se conserva la última; al soltar K vuelve a andar.
  assert.ok(C.decorateInput({},new Set(['aimHold']),null).aimVector.y>.9);assert.equal(C.decorateInput({},new Set(['right']),null).right,true);assert.equal(C.decorateInput({},new Set(['right']),null).aimVector,undefined);
  // Las teclas sueltas de apuntado ya no existen: quedan libres para lo que se quiera.
- for(const code of ['KeyI','KeyK','KeyC','KeyO'])assert.equal(C.keyboardAction(C.fresh(),code),undefined,code);
+ for(const code of ['KeyI','KeyK','KeyQ','KeyO'])assert.equal(C.keyboardAction(C.fresh(),code),undefined,code);
  assert.equal(C.keyboardAction(C.fresh(),'KeyZ').id,'restart');assert.equal(C.keyboardAction(C.fresh(),'KeyM').id,'shop');assert.equal(C.keyboardAction(C.fresh(),'KeyR'),undefined);
 });
 test('up and down aim in every mission and a tap keeps its direction',()=>{

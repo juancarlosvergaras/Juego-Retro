@@ -70,8 +70,8 @@
  }
  // Light sources for the scene's light map: the optic, brighter while firing.
  function lights(p,encounter){if(p.form!=='robot')return[];const e=eye(p,encounter),hot=encounter?.flash>0;return[{x:p.x+e.x*(p.facing||1),y:p.y+e.y,r:hot?70:42,a:.6,glow:'255,80,60',ga:hot?.22:.12}];}
- function secondary(inv){const guns=inv.owned.filter(n=>n>=3);return guns.includes(inv.secondary)?inv.secondary:guns.includes(inv.selected)?inv.selected:guns[0];}
- function cycle(inv){const guns=inv.owned.filter(n=>n>=3).sort((a,b)=>a-b);if(!guns.length)return;inv.secondary=guns[(guns.indexOf(secondary(inv))+1)%guns.length];return inv.secondary;}
+ function secondary(inv){const guns=inv.owned.filter(n=>n>=3&&n<10);return guns.includes(inv.secondary)?inv.secondary:guns.includes(inv.selected)?inv.selected:guns[0];}
+ function cycle(inv){const guns=inv.owned.filter(n=>n>=3&&n<10).sort((a,b)=>a-b);if(!guns.length)return;inv.secondary=guns[(guns.indexOf(secondary(inv))+1)%guns.length];return inv.secondary;}
  function installDock(player,encounter,onSave){const dock=document.getElementById('weapon-slots');if(!dock)return;const b=document.createElement('button');b.className='secondary';b.type='button';b.id='robot-second-weapon';b.onclick=()=>{cycle(encounter.inventory);onSave?.();refresh();document.querySelector('canvas[tabindex]')?.focus();};dock.after(b);function refresh(){b.hidden=player.form!=='robot';const slot=secondary(encounter.inventory);b.textContent='Brazo secundario: '+(root.ArcadeArsenal.weapons[slot]?.name||'sin arma')+' · '+(encounter.inventory.ammo[slot]||0)+' balas · L / Cambiar';}refresh();return refresh;}
  const api={SCALE,FLOORS,FISTS,pose,hands,eye,motion,lights,movement,load,setSheet,icon,draw,transition,secondary,cycle,installDock};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeRobotForm=api;
 })(typeof window!=='undefined'?window:globalThis);

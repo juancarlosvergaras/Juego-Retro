@@ -134,8 +134,9 @@ test('controls.js solo consume la suelta de las teclas que él mismo dirigió',(
   // Con Ctrl es un atajo del navegador: ni se cancela ni llega a la misión, y su suelta pasa de largo.
   emitted.length=0;const down=fire('keydown','KeyD',{ctrlKey:true});assert.equal(down.prevented,false);assert.equal(down.stopped,true);
   assert.equal(fire('keyup','KeyD',{ctrlKey:true}).stopped,false);assert.equal(emitted.length,0);
-  // Ctrl y Alt no se pueden asignar a una acción.
-  assert.doesNotMatch(read('controls.js'),/Control\(Left\|Right\)|Alt\(Left\|Right\)/);
+  // Con Control mantenido para apuntar, en cambio, las demás teclas siguen siendo del juego.
+  fire('keydown','ControlLeft',{ctrlKey:true});emitted.length=0;assert.equal(fire('keydown','KeyD',{ctrlKey:true}).prevented,true);assert.deepEqual(emitted,[['keydown','KeyD']]);fire('keyup','KeyD',{ctrlKey:true});fire('keyup','ControlLeft');
+  assert.doesNotMatch(read('controls.js'),/Alt\(Left\|Right\)/);
 });
 
 test('game.js: cierre de misión, reaparición y accesos protegidos',()=>{

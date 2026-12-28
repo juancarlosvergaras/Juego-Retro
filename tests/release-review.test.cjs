@@ -4,7 +4,7 @@ const mappings={
  'soldier-v2-atlas.js':{SOLDIER_V2_FRAMES:'soldado-v2.png'},'sprite-atlas.js':{SOLDIER_FRAMES:'soldado-v1.png'},
  'climb-atlas.js':{CLIMB_FRAMES:'soldado-escalada-v2.png'},'crouch-atlas.js':{CROUCH_FRAMES:'soldado-agachado-pasos-v1.png'},
  'walk-atlas.js':{WALK_FRAMES:'soldado-pasos-v3.png'},'slide-atlas.js':{SLIDE_FRAMES:'soldado-deslizamiento-v1.png'},
- 'melee-atlas.js':{MELEE_FRAMES:'soldado-cuchillo-hacha-v1.png'},'kick-atlas.js':{KICK_FRAMES:'lobo-patadas-v1.png'},
+ 'melee-atlas.js':{MELEE_FRAMES:'soldado-cuerpo-a-cuerpo-v2.webp'},'kick-atlas.js':{KICK_FRAMES:'lobo-patadas-v1.png'},
  'wolf-climb-atlas.js':{WOLF_CLIMB_FRAMES:'lobo-escalada-v1.png'},'wolf-walk-atlas.js':{WOLF_WALK_FRAMES:'lobo-caminata-v2.png'},
  'wolf-sprint-atlas.js':{WOLF_SPRINT_FRAMES:'lobo-carrera-cuatro-patas-v1.png'},'enemy-atlas.js':{ENEMY_FRAMES:'soldado-enemigo-v1.png'},
  'black-wolf-atlas.js':{BLACK_WOLF_FRAMES:'lobo-negro-jefe-v1.png'},'zombie-wolf-atlas.js':{ZOMBIE_WOLF_FRAMES:'lobo-zombie-jefe-v1.png'},

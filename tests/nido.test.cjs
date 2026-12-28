@@ -52,7 +52,7 @@ test('el túnel solo baja: sótano, rampa, pozo, cueva y guarida, sin un hueco p
 test('un cazador baja hasta la guarida: salen todas, ninguna cae sobre otra y las colgadas disparan seda',()=>{
  for(const seed of [1,8,21]){const l=lab({seed,hp:9000});try{
   const r=descend(l);assert.ok(l.p.x>=Nest.LEFT-40,'llega: '+Math.round(l.p.x)+','+Math.round(l.p.y)+' en '+r.seconds.toFixed(0)+' s');
-  assert.ok(l.s.vents.every(v=>v.state==='open'&&v.next===v.crew.length),'salieron todas: '+l.s.vents.filter(v=>v.next<v.crew.length).map(v=>v.x));
+  assert.ok(l.s.vents.every(v=>!v.crew||v.state==='open'&&v.next===v.crew.length),'salieron todas: '+l.s.vents.filter(v=>v.next<v.crew.length).map(v=>v.x));
   assert.ok(r.threads>0);assert.ok(r.overlap<1.5,'amontonadas '+r.overlap.toFixed(2)+' s');assert.ok(r.states.has('colgada:aim')&&r.states.has('colgada:spit')&&r.maxGlobs>0,'las colgadas disparan');
   assert.ok(l.atWell<=60&&l.e.damageTaken<=125,'dureza justa: '+l.atWell+' hasta el pozo y '+l.e.damageTaken+' en total');
   assert.equal(l.s.ball.state,'done');assert.equal(count(l,'checkpoint'),1,'se guarda al tocar el fondo del pozo');
@@ -67,7 +67,7 @@ test('dos arañas nunca bajan por el mismo hilo ni aterrizan una encima de otra'
 });
 test('la araña colgada avisa abriendo las patas, trepa al recibir un tiro y al morir se le corta el hilo',()=>{
  const l=lab();try{
-  l.p.x=560;l.p.y=Nest.floorAt(560);l.e.developerInvulnerable=true;const n=l.e.enemies.find(v=>v.kind==='colgada'&&v.home===720);let warned=0,shot=0;
+  l.p.x=970;l.p.y=Nest.floorAt(970);l.e.developerInvulnerable=true;const n=l.e.enemies.find(v=>v.kind==='colgada'&&v.home===1130);let warned=0,shot=0;
   for(let i=0;i<120*6&&!shot;i++){l.step();if(n.state==='aim')warned+=dt;if(n.state==='spit')shot=1;}
   assert.ok(shot&&warned>=.6,'avisa '+warned.toFixed(2));assert.ok(n.y>n.top+60,'está descolgada');
   n.hp-=1;l.step();assert.equal(n.state,'climb');for(let i=0;i<40;i++)l.step();assert.ok(n.y<n.top+60,'trepó');
@@ -81,7 +81,7 @@ test('de la bola de seda se escapa corriendo, se la salta, aplasta arañas y rev
   return{hits:l.e.damageTaken,l:l.s,x:l.p.x,y:l.p.y};
  }finally{l.end();}};
  const run=chase(l=>({right:l.p.x<3000,run:true}));assert.equal(run.hits,0,'corriendo no alcanza');assert.ok(run.l.all.find(q=>q.cover).torn>0,'la red cede');
- const jump=chase(l=>{const gap=l.p.x-l.s.ball.x;return{jumpPressed:l.s.ball.state==='roll'&&(gap<205&&gap>0&&l.p.grounded||l.p.jumps===1&&l.p.vy>-60),jumpHeld:true,left:l.s.ball.state==='roll'&&gap<205&&gap>-90};});assert.equal(jump.hits,0,'se puede saltar');
+ const jump=chase(l=>{const gap=l.p.x-l.s.ball.x;return{stroll:true,jumpPressed:l.s.ball.state==='roll'&&(gap<205&&gap>0&&l.p.grounded||l.p.jumps===1&&l.p.vy>-60),jumpHeld:true,left:l.s.ball.state==='roll'&&gap<205&&gap>-90};});assert.equal(jump.hits,0,'se puede saltar');
  assert.ok(chase(()=>({})).hits>0,'quedarse quieto duele');
 });
 test('las redes del pozo ceden, se vuelven a tejer y nadie se hace daño al caer en la seda',()=>{
@@ -187,7 +187,7 @@ test('del desplome se sale corriendo cuando la sombra deja de seguir',()=>{
 });
 test('la munición de la guarida se repone y ninguna caja queda en el aire',()=>{
  const l=lab({stage:'lair'});try{
-  while(!l.s.sealed)l.step({right:true});l.e.developerInvulnerable=true;const item=l.s.supply[2];item.taken=true;for(let i=0;i<120*18;i++)l.step();assert.ok(!item.taken);assert.equal(item.y,2000);
+  while(!l.s.sealed)l.step({right:true});l.e.developerInvulnerable=true;const item=l.s.supply[3];item.taken=true;for(let i=0;i<120*18;i++)l.step();assert.ok(!item.taken);assert.equal(item.y,2000);
  }finally{l.end();}
 });
 test('el lanzador de telaraña llega más lejos, recoge más deprisa y queda guardado en el perfil',()=>{
@@ -210,7 +210,7 @@ test('la misión carga el nido, pregunta antes de volar y dibuja la telaraña en
 });
 test('la araña asoma boca abajo por el hueco antes de descolgarse, y la cámara no mira hacia el cursor',()=>{
  const l=lab({hp:9000});try{
-  l.p.x=300;l.e.developerInvulnerable=true;let first=null,time=0;for(let i=0;i<120*4;i++){l.step();const n=l.e.enemies.find(v=>v.state==='emerge');if(n){first??=n;time+=dt;assert.ok(n.y<n.top+30,'sigue cogida al borde');}}
+  l.p.x=960;l.p.y=Nest.floorAt(960);l.e.developerInvulnerable=true;let first=null,time=0;for(let i=0;i<120*4;i++){l.step();const n=l.e.enemies.find(v=>v.state==='emerge');if(n){first??=n;time+=dt;assert.ok(n.y<n.top+30,'sigue cogida al borde');}}
   assert.ok(first&&time>=.5,'sale despacio '+time.toFixed(2));
   const view={width:900,height:460},a={x:900,y:300},b={x:900,y:300};l.p.x=1500;l.p.y=Nest.floorAt(1500);
   for(let i=0;i<400;i++){l.p.facing=1;Nest.camera(l.s,a,l.p,view,dt);l.p.facing=-1;Nest.camera(l.s,b,l.p,view,dt);}assert.deepEqual(a,b);assert.ok(Math.abs(a.x+450-1500)<2,'centrada en el cazador');
@@ -219,7 +219,7 @@ test('la araña asoma boca abajo por el hueco antes de descolgarse, y la cámara
 test('con la Viuda vencida el lugar queda vacío y abierto, y se sale por arriba o por donde se entró',()=>{
  const old={...P.WORLD};Object.assign(P.WORLD,Nest.WORLD);try{
   const s=Nest.create({cleared:true}),e=Combat.create({selected:3,owned:[1,3],ammo:{3:99}}),p=P.createPlayer();Nest.start(s,e);Object.assign(p,Nest.spawn(s));
-  const events=[];for(let i=0;i<120*50&&p.x<4800;i++){P.step(p,{right:true,run:true},dt,s.plats,{ladders:[],anchors:[]});Nest.confine(s,p);events.push(...Nest.update(s,e,p,dt));}
+  const events=[];for(let i=0;i<120*50&&p.x<4800;i++){const shelf=p.grounded&&p.ground?.kind==='ledge'&&p.x>2900&&p.y>1250&&p.y<2040;P.step(p,shelf?{left:true}:{right:true,run:true},dt,s.plats,{ladders:[],anchors:[]});Nest.confine(s,p);events.push(...Nest.update(s,e,p,dt));}
   assert.ok(p.x>=4800,'se recorre entero '+p.x);assert.equal(Nest.alive(e).length,0);assert.equal(s.prize,null);assert.ok(!s.sealed&&!events.some(v=>['intro','prize','rescue'].includes(v.type)));
   Object.assign(p,{x:5100,y:Nest.SHAFT.exit,vy:0,grounded:true});assert.ok(Nest.update(s,e,p,dt).some(v=>v.type==='leave'));
  }finally{Object.assign(P.WORLD,old);}
@@ -229,4 +229,28 @@ test('las tres estrellas abren la persiana para siempre y la Viuda solo vuelve a
  const save=fs.readFileSync('mission-one-save.js','utf8'),game=fs.readFileSync('game.js','utf8');assert.match(save,/nestDone:!!e\.nestDone/);assert.match(save,/e\.nestDone=s\.nestDone===true/);assert.match(game,/cleared:!!tower\.nestDone/);
  const M=require('../music');for(const id of ['cimientos','viuda']){assert.deepEqual(M.validate(M.themeFor(id)),[],id);assert.match(game,new RegExp("setTheme\\?\\.\\('"+id));}assert.ok(M.themeFor('viuda').tempo>M.themeFor('cimientos').tempo*1.8,'la pelea va más movida');
  const Style=require('../music-style');for(const id of ['cimientos','viuda']){const t=M.themeFor(id);for(const mode of ['explore','combat','boss','victory']){const seq=Style.produce(M.compile(t,mode),M.scaleNotes(t.key,t.scale));assert.ok(seq&&seq.steps.some(Boolean),id+' '+mode);}}
+});
+
+// ── Tercera ronda ──
+test('la entrada del nivel secreto respira: saco de munición y ni una araña hasta haberse alejado',()=>{
+ const l=lab();try{
+  const bag=l.s.supply.find(i=>i.bag);assert.equal(bag.amount,125);assert.ok(bag.x<260);assert.equal(bag.slot,5,'para el AK, si se lleva');
+  for(let x=74;x<700;x+=4){l.p.x=x;l.p.y=Nest.floorAt(x);l.step();assert.equal(l.e.enemies.filter(n=>n!==l.s.queen&&n.kind!=='colgada').length,0,'nadie baja en '+x);}
+  assert.ok(Math.min(...Nest.HANGERS.map(h=>h[0]))>1000&&Math.min(...Nest.VENTS.filter(v=>v[1]).map(v=>v[0]))>=1000);
+  const inv={selected:3,owned:[1,3],ammo:{3:10}},got=A.collect(inv,[{...bag,slot:3,taken:false}],{x:bag.x,y:bag.y});assert.match(got[0],/Saco de munición/);assert.equal(inv.ammo[3],135);
+ }finally{l.end();}
+});
+test('al pie de la escalera la cámara no se va hacia arriba, y la escalera se sube hasta el tablón',()=>{
+ const l=lab({stage:'cave'});try{
+  const view={width:1100,height:560};for(const x of [2662,2680,2700,2760,2900]){const c={x:2600,y:1700};Object.assign(l.p,{x,y:Nest.floorAt(x),grounded:true});for(let i=0;i<600;i++)Nest.camera(l.s,c,l.p,view,dt);const feet=(l.p.y-c.y)/view.height;assert.ok(feet>.55&&feet<.95,'pies al '+feet.toFixed(2)+' en '+x);assert.ok(c.x>=Nest.WELL.x0-47,'no enseña la roca de la izquierda');}
+  Object.assign(l.p,{x:Nest.LADDER.x,y:Nest.LADDER.bottom,vx:0,vy:0,grounded:true});for(let i=0;i<120*14&&(i<9||l.p.ladder);i++)P.step(l.p,{up:true},dt,l.s.plats,{ladders:[Nest.LADDER],anchors:[]});
+  assert.ok(Math.abs(l.p.y-Nest.LADDER.top)<2,'llega arriba: '+l.p.y);for(let i=0;i<30;i++)P.step(l.p,{},dt,l.s.plats,{ladders:[Nest.LADDER],anchors:[]});assert.ok(l.p.grounded&&Math.abs(l.p.y-1190)<2,'y se queda de pie');
+ }finally{l.end();}
+});
+test('los obreros envueltos se agitan, más si alguien se acerca, y antes de la Viuda hay una cura completa',()=>{
+ const l=lab({stage:'cave'});try{
+  l.e.developerInvulnerable=true;const o=l.s.cocoons[0],shake=x=>{let top=0;Object.assign(l.p,{x,y:Nest.floorAt(x)});for(let i=0;i<120*6;i++){Nest.update(l.s,l.e,l.p,dt);top=Math.max(top,o.kick);}return top;};
+  const near=shake(o.x-60);assert.ok(near>.8);const kit=l.s.kits.find(k=>k.type==='full');assert.ok(kit&&kit.x>4100&&kit.x<Nest.LEFT&&!kit.taken);
+  const M=require('../medkits'),e={hp:3,maxHp:140,medkits:[kit]};M.collect(e,{x:kit.x,y:kit.y,h:46});assert.equal(e.hp,140);
+ }finally{l.end();}
 });

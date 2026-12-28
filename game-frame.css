@@ -52,3 +52,20 @@
   :root:not(.mobile-play) body.special-mission .game-footer,:root:not(.mobile-play) body.special-drive .game-footer{display:flex;height:24px}
   :root:not(.mobile-play) body.special-mission details,:root:not(.mobile-play) body.special-drive .keys{box-sizing:border-box;max-width:calc((100dvh - 108px)*16/9);margin:0 auto;padding:9px 16px}
 }
+
+/* ── A pantalla completa ──
+   La escena llena la ventana de lado a lado, sin marco ni márgenes. Las misiones 1 a 3 enseñan más escenario; las de 16:9
+   crecen hasta cubrir el ancho y, si la ventana es algo más baja, pierden una tira arriba y abajo donde no pasa nada.
+   Las armas y la munición flotan juntas abajo a la derecha. */
+@media (min-width:721px){
+  :root:not(.mobile-play) body:not(.base-page){--dock:0px;--side:0px;--strip:0px;overflow:hidden}
+  :root:not(.mobile-play) body:not(.base-page) .game-card{display:block!important;position:relative;max-width:none!important;width:100vw;height:100dvh;margin:0;box-shadow:none!important}
+  :root:not(.mobile-play) body:not(.base-page) .layout{display:block!important}
+  :root:not(.mobile-play) body:not(.base-page) .game-card .viewport,:root:not(.mobile-play) .horizon-world .game-card #viewport{position:relative;width:100%!important;height:calc(100dvh - var(--bar))!important;min-height:0;aspect-ratio:auto!important;overflow:hidden;margin:0;padding:0}
+  :root:not(.mobile-play) body.mission-four .game-card .viewport>canvas#level-two{--fit:calc((100dvh - var(--bar))*16/9);position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(max(100vw,var(--fit)),calc(var(--fit)*1.16))!important;height:auto!important;aspect-ratio:16/9;max-width:none!important;max-height:none!important}
+  :root:not(.mobile-play) body:not(.base-page) .game-footer,:root:not(.mobile-play) body:not(.base-page) .game-card~*,:root:not(.mobile-play) body.special-mission details,:root:not(.mobile-play) body.special-drive .keys{display:none!important}
+  :root:not(.mobile-play) body:not(.base-page) .weapon-dock{position:absolute;right:14px;bottom:12px;z-index:3;height:auto;padding:0!important;border:0!important;background:none!important;display:flex;flex-direction:row;gap:10px}
+  :root:not(.mobile-play) body:not(.base-page) .weapon-dock .weapon-slots{display:flex!important;gap:8px!important;height:auto}
+  :root:not(.mobile-play) body:not(.base-page) .weapon-dock .weapon-slots button{width:104px;height:84px!important;flex:none}
+  :root:not(.mobile-play) body:not(.base-page) .weapon-dock .weapon-slots button[hidden]{display:none}
+}

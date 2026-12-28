@@ -74,7 +74,7 @@
    // While the veil closes it stays on the landing that both rooms share.
    const leaving=trip.phase==='walk'||trip.phase==='out';
    const walk=!leaving||(trip.dir>0?p.x<escalator(s.floor).exit-4:p.x>landingX-52);
-   input=walk?{left:trip.dir<0,right:trip.dir>0}:{};
+   input=walk?{left:trip.dir<0,right:trip.dir>0,stroll:true}:{};
    if(walk&&p.grounded&&onTreads(s,p.x)){
     p.x+=trip.dir*beltSpeed*dt;p.y=P.surfaceY(groundAt(s,p.x),p.x);
    }

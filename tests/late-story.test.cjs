@@ -206,7 +206,7 @@ test('sin los módulos de historia las misiones 5 a 8 siguen arrancando',async()
 test('la radio acompaña al jefe y cierra cada misión antes del parte, que sustituye al panel antiguo',async()=>{
  const arena={5:{inside:true,started:true,x:180,y:436,checkpoint:3},6:{floor:3,checkpoint:3,started:true,x:350,y:472},7:{floor:2,started:true,x:350,y:472},8:{floor:2,started:true,x:350,y:472}};
  const closing={5:['down','next'],6:['order','orbit'],7:['down','home'],8:['down','sign']},ending={5:14,6:14.4,7:15.6,8:15};
- const next={5:'level-six.html?entry=campaign',6:'level-eight.html?entry=campaign',7:'level-eight.html?entry=campaign'};
+ const next={5:'base.html?salida=m6',6:'base.html?salida=m8',7:'base.html?salida=m8'};
  for(const m of missions){
   const story=fakeStory(m.story),results=fakeResults(),g=await game(m.n,'?entry=resume',{[saveKey(m)]:JSON.stringify({hp:8,[world[m.n]]:arena[m.n]})},{story,results});
   g.survive(12);assert.ok(story.state.shown.has('boss'),'misión '+m.n+': Vega presenta al jefe');
@@ -240,5 +240,5 @@ test('la radio acompaña al jefe y cierra cada misión antes del parte, que sust
   results.open=false;card.next.run();assert.equal(g.navigation,next[m.n]);
  }
  const fork=fakeResults(),five=missions[0],fiveStory=fakeStory(five.story),g=await game(5,'?entry=resume',{[saveKey(five)]:JSON.stringify({hp:8,sea:{inside:true,checkpoint:3,started:true,complete:true,ending:true}})},{story:fiveStory,results:fork});
- g.play();fiveStory.close();fork.shown.at(-1).routes[0].run();assert.equal(g.navigation,'level-seven.html?entry=campaign');
+ g.play();fiveStory.close();fork.shown.at(-1).routes[0].run();assert.equal(g.navigation,'base.html?salida=m7');
 });

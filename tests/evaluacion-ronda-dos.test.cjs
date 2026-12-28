@@ -8,7 +8,7 @@ test('un doble salto a tiempo vuelve a contar la caída desde ahí; sin él, la 
 });
 test('en el suelo solo hay munición: ningún mundo dibuja armas para recoger',()=>{
  const src=fs.readFileSync('pickup-renderer.js','utf8');assert.match(src,/municion-7\.webp/);assert.doesNotMatch(src,/WeaponRenderer/);assert.ok(fs.existsSync('assets/sprites/municion-7.webp'));
- for(const f of fs.readdirSync('.').filter(f=>f.endsWith('.js')&&!['weapon-renderer.js','sea-sprites.js','base-renderer.js'].includes(f)))assert.doesNotMatch(fs.readFileSync(f,'utf8'),/WeaponRenderer\??\.pickup\(/,f);
+ for(const f of fs.readdirSync('.').filter(f=>f.endsWith('.js')&&!['weapon-renderer.js','sea-sprites.js','base-renderer.js','base-game.js'].includes(f)))assert.doesNotMatch(fs.readFileSync(f,'utf8'),/WeaponRenderer\??\.pickup\(/,f);
 });
 test('todas las páginas cargan la interfaz de píxel al final, con su letra y sus piezas',()=>{
  for(const f of fs.readdirSync('.').filter(f=>f.endsWith('.html'))){const css=[...fs.readFileSync(f,'utf8').matchAll(/href="([\w-]+\.css)"/g)].map(m=>m[1]);assert.equal(css.at(-1),'pixel-ui.css',f);}
@@ -21,31 +21,27 @@ test('con un menú abierto en plena misión la música sigue, más baja, y los e
 
 // ── Shift apunta quieto y el gancho se gana ──
 const C=require('../controls');
-test('Shift apunta sin moverse, K no hace nada y a pie se va siempre a paso de carrera',()=>{
- const f=C.fresh();for(const code of ['ShiftLeft','ShiftRight'])assert.equal(C.keyboardAction(f,code).id,'aimHold');assert.equal(C.keyboardAction(f,'KeyK'),undefined);assert.ok(!C.actions.some(a=>a.id==='run'));
- const walk=C.decorateInput({},new Set(['right']),null);assert.ok(walk.run&&walk.auto&&walk.right);assert.ok(!C.decorateInput({},new Set(),null).run);
- const hold=C.decorateInput({run:true},new Set(['right','up','aimHold']),null);assert.ok(!hold.right&&!hold.run&&hold.aimVector.x>.7&&hold.aimVector.y<-.7);C.decorateInput({},new Set(),null);
- // En los vehículos la misma tecla es el turbo y no detiene a nadie.
- const ride=C.decorateInput({},new Set(['right','aimHold']),null,true);assert.ok(ride.right&&ride.run&&!ride.aimHold&&!ride.aimVector);assert.ok(!C.decorateInput({},new Set(['right']),null,true).run);
- for(const n of ['four','ten'])assert.match(fs.readFileSync('level-'+n+'-game.js','utf8'),/ArcadeControls\.decorate\([\s\S]{0,900}?,(true|'moto')\)/);assert.match(fs.readFileSync('level-nine-game.js','utf8'),/ArcadeControls\.decorate\([\s\S]{0,1200}?,!s\.rig\)/);
- const bike=C.decorateInput({},new Set(['right','rideAim']),null,'moto');assert.ok(!bike.right&&bike.aimVector.x===1,'en la moto, Q apunta sin girar');assert.ok(C.decorateInput({},new Set(['right','rideAim']),null,true).right);C.decorateInput({},new Set(),null);
- const old=C.clean({keyboard:{run:'KeyQ',aimHold:'KeyK',jump:'KeyV'}});assert.equal(old.keyboard.aimHold,undefined);assert.equal(old.keyboard.jump,'KeyV','lo demás se conserva');
- for(const p of fs.readdirSync('.').filter(p=>p.endsWith('.html')))assert.doesNotMatch(fs.readFileSync(p,'utf8'),/<kbd>K<\/kbd>|<dt>Correr<\/dt>/,p);
+test('Control (o C) apunta sin moverse, Shift corre y K no hace nada',()=>{
+ const f=C.fresh();for(const code of ['ControlLeft','ControlRight','KeyC'])assert.equal(C.keyboardAction(f,code).id,'aimHold');for(const code of ['ShiftLeft','ShiftRight'])assert.equal(C.keyboardAction(f,code).id,'run');assert.equal(C.keyboardAction(f,'KeyK'),undefined);
+ const held=(ids,v)=>C.decorateInput({},new Set(ids),null,v);assert.ok(!held(['right']).run);assert.ok(held(['right','run']).run);
+ const hold=held(['right','up','run','aimHold']);assert.ok(!hold.right&&!hold.run&&hold.aimVector.x>.7&&hold.aimVector.y<-.7);held([]);
+ // Al volante nadie se detiene; en la moto se suelta el manillar para apuntar con las teclas.
+ const ride=held(['right','run','aimHold'],true);assert.ok(ride.right&&ride.run&&!ride.aimHold);const bike=held(['right','aimHold'],'moto');assert.ok(!bike.right&&bike.aimVector.x===1);held([]);
+ const old=C.clean({keyboard:{aimHold:'ShiftLeft',jump:'KeyV'}});assert.equal(old.keyboard.aimHold,undefined);assert.equal(old.keyboard.jump,'KeyV','lo demás se conserva');
+ for(const p of fs.readdirSync('.').filter(p=>p.endsWith('.html')))assert.doesNotMatch(fs.readFileSync(p,'utf8'),/<kbd>K<\/kbd>/,p);
 });
-test('quieto con Shift y con el mouse manda el puntero; con solo teclado, las direcciones',()=>{
+test('andar es algo más lento que antes y correr con Shift algo más rápido',()=>{
+ const old={...P.WORLD};Object.assign(P.WORLD,{width:9000,height:700,ground:600,top:0});try{
+  const floor=[{id:0,x:0,y:600,w:9000,kind:'ground',thickness:20}],go=run=>{const p=Object.assign(P.createPlayer(),{x:400,y:600,ground:floor[0]});for(let i=0;i<120;i++)P.step(p,{right:true,run},1/120,floor,{ladders:[],anchors:[]});return p.vx;};
+  assert.ok(go(false)>150&&go(false)<220,'andar '+go(false));assert.ok(go(true)>220&&go(true)<270,'correr '+go(true));
+ }finally{Object.assign(P.WORLD,old);}
+});
+test('quieto con Control y con el mouse manda el puntero; con solo teclado, las direcciones',()=>{
  const M=require('../mouse-aim'),p=P.createPlayer();p.x=100;p.y=600;const hold=C.decorateInput({},new Set(['right','aimHold']),null);C.decorateInput({},new Set(),null);
  assert.ok(M.apply(hold,p,{x:100,y:100}).aimVector.y<-.8,'mira al puntero');assert.equal(M.apply(hold,p,null).aimVector.x,1);
  // Y con los eventos de verdad: mover el mouse no se toma por el stick del mando.
  const on={},canvas={width:200,height:200,style:{},classList:{toggle(){}},getBoundingClientRect:()=>({left:0,top:0,width:200,height:200}),addEventListener:(t,f)=>on[t]=f},m=M.bind(canvas,{});on.pointermove({type:'pointermove',pointerType:'mouse',clientX:100,clientY:10,buttons:0});
  assert.ok(m.apply(hold,p).aimVector.y<-.8);assert.equal(m.source,'mouse');
-});
-test('con la carrera automática se sigue pudiendo agachar, deslizar, volar y dar zarpazos',()=>{
- const floor=[{id:0,x:0,y:600,w:9000,kind:'ground',thickness:20}],mk=x=>Object.assign(P.createPlayer(),{x:400,y:600,grounded:true,ground:floor[0],...x}),go=(p,ids,t)=>{let m;for(let i=0;i<t*120;i++)m=P.step(p,C.decorateInput({},new Set(ids),null),1/120,floor,{ladders:[],anchors:[]});return m;};
- const old={...P.WORLD};Object.assign(P.WORLD,{width:9000,height:700,ground:600,top:0});try{
-  const p=mk();go(p,['right'],1);assert.ok(p.vx>200,'corre '+p.vx);let slid=false;for(let i=0;i<30;i++)slid||=go(p,['right','down'],1/120).sliding;assert.ok(slid,'S corriendo desliza');
-  const q=mk();go(q,['down'],.3);const m=go(q,['down','right'],.4);assert.ok(m.crouching&&!m.sliding&&q.vx<90,'agachado se anda despacio');
-  const j=mk({jetpack:true,y:500,grounded:false,ground:null,fuel:500});const x=j.x;go(j,['right'],1);assert.ok(j.x-x>200&&!j.jetBoost);assert.ok(Math.abs((500-j.fuel)-(j.x-x))<12,'gasta según lo que avanza');
- }finally{Object.assign(P.WORLD,old);}
 });
 test('no hay gancho en ninguna misión hasta ganar el lanzador de telaraña, y al ganarlo sirve en el acto',()=>{
  const U=require('../progression'),profile=U.fresh(),p=P.createPlayer(),e={hp:100,maxHp:100},roof=[{id:1,x:0,y:400,w:700,kind:'deck',thickness:18},{id:0,x:0,y:560,w:700,kind:'ground',thickness:20}];
@@ -58,4 +54,19 @@ test('la torre se sube entera sin gancho ni jetpack: a saltos y por escaleras',(
  const gap=(a,b)=>Math.max(0,Math.max(a.x,b.x)-Math.min(a.x+a.w,b.x+b.w));
  while(queue.length){const a=plats[queue.shift()];for(const [i,b] of plats.entries()){if(seen.has(i))continue;const rise=a.y-b.y,jump=rise<=RISE&&gap(a,b)<=GAP,climb=ladders.some(l=>Math.abs(l.bottom-a.y)<14&&Math.abs(l.top-b.y)<14&&l.x>a.x-12&&l.x<a.x+a.w+12&&l.x>b.x-26&&l.x<b.x+b.w+26);if(jump||climb){seen.add(i);queue.push(i);}}}
  const decks=[...new Set(plats.filter(q=>q.kind==='deck').map(q=>q.y))];for(const y of decks)assert.ok(plats.some((q,i)=>q.y===y&&q.kind==='deck'&&seen.has(i)),'no se llega a la altura '+y);
+});
+
+// ── Tercera ronda ──
+test('el lobo ganado y las estrellas cogidas se conservan al repetir una misión',()=>{
+ const U=require('../progression'),Z=require('../zombie-form'),Ch=require('../challenges'),E=require('../encounter'),disk=new Map(),store={getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v)};
+ const profile=U.fresh(),p=P.createPlayer(),e=E.createEncounter();U.apply(profile,p,e);assert.ok(!Z.change(e,p,'wolf'),'antes de ganarlo no');
+ profile.wolfUnlocked=true;profile.stars.m1=[0,2];U.save(profile,store);const back=U.load(store),q=P.createPlayer(),again=E.createEncounter();U.apply(back,q,again);assert.ok(!again.won&&Z.change(again,q,'wolf'));
+ const s=Ch.create(P.createPlatforms());Ch.keep(s,back.stars.m1);assert.deepEqual(s.stars.map(x=>x.taken),[true,false,true]);
+ const last=s.stars[1],pay=()=>Ch.update(s,{x:last.x,y:last.y+23,h:46},{damageTaken:0},.01);assert.equal(pay().filter(r=>r.id==='stars').length,1);
+ U.carryStars(back,'m1',{list:s.stars,store});const full=Ch.create(P.createPlatforms());Ch.keep(full,U.load(store).stars.m1);assert.ok(full.stars.every(x=>x.taken));assert.equal(Ch.update(full,{x:0,y:0},{damageTaken:0},.01).length,0,'no se vuelven a pagar');
+ const set=new Set(['a']),taken=new Set();back.stars.m6=['b'];U.carryStars(back,'m6',{set,taken,store});assert.deepEqual([...set].sort(),['a','b']);assert.ok(taken.has('b'));assert.deepEqual(U.load(store).stars.m6.sort(),['a','b']);
+ for(const n of ['two','three','four','five','six','seven','eight'])assert.match(fs.readFileSync('level-'+n+'-game.js','utf8'),/carryStars\(/,n);
+});
+test('al helicóptero sin el secreto se sube con W dos veces: la primera solo pregunta',()=>{
+ const game=fs.readFileSync('game.js','utf8');assert.match(game,/¿Estás seguro\?/);assert.match(game,/const press=!!controls\.up&&!controls\.fire&&!upHeld/);
 });

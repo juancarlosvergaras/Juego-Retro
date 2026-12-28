@@ -113,8 +113,10 @@
     if(e.dead)return;
 p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?require('./zombie-form'):root.ArcadeZombieForm).setBody(p,'wolf');p.heroFlight=false;p.jetpack=false;p.transform=1.2;p.claw=0;e.maxHp=(root.ArcadeBalance?.get?.('player.life')??START_HP)+(p.healthBonus||0);e.hp=e.maxHp;e.invincible=1.5;e.bullets=[];e.boss.active=false;e.won=true;}
   function transformationFrame(p){const progress=Math.max(0,Math.min(7,Math.floor((1.2-p.transform)/1.2*8)));return p.form==='soldier'?7-progress:progress;}
+  // Hasta que el cazador pisa su planta, el Capataz ni se entera ni recibe daño.
+  const onFloor=(b,p)=>p.y<=b.y+14;
   function hitForeman(b,damage){
-    if(b.hp<=0||!(damage>0))return;
+    if(b.hp<=0||!(damage>0)||!b.active&&!b.reached)return;
     b.hp=Math.max(0,b.hp-damage);
     b.hit=.18;
   }
@@ -262,8 +264,8 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     Enemies.update(e.enemies,p,dt,platforms,e.bullets,segmentHit,noises);
     Final.update(e,p,dt*(e.finalBoss.hp>0&&e.finalBoss.sticky>0?.45:1),hurtPlayer,platforms);
     b.flash=Math.max(0,(b.flash||0)-dt);
-    // Wake after a checkpoint too: nearby gunfire and damage do not require reaching the roof.
-    if(!(p.cloak>0)&&!e.won&&b.hp>0&&(p.y<=320||b.hp<b.maxHp||noises.some(n=>Math.hypot(n.x-b.x,n.y-(b.y-35))<n.radius)))b.active=true;
+    if(b.hp>0&&onFloor(b,p))b.reached=true;
+    if(!(p.cloak>0)&&!e.won&&b.hp>0&&b.reached)b.active=true;
     b.frozen=Math.max(0,(b.frozen||0)-dt);
     if(b.active&&!b.frozen&&!(p.cloak>0)){
       const bossDt=dt*(b.sticky>0?.45:1);
@@ -343,7 +345,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
       else{
         for(const n of e.enemies)if(n.hp>0)consider(bodyBox(n),n,null);
         if(e.finalBoss.active&&e.finalBoss.hp>0)consider(Final.box(e.finalBoss),e.finalBoss,null);
-        if(b.hp>0)consider({x:b.x-30,y:b.y-75,w:60,h:75},b,null);
+        if(b.hp>0&&(b.active||b.reached))consider({x:b.x-30,y:b.y-75,w:60,h:75},b,null);
       }
       bullet.x+=dx*Math.min(first,1);bullet.y+=dy*Math.min(first,1);bullet.life-=travel;
       if(first===Infinity)continue;

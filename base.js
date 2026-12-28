@@ -24,10 +24,10 @@
   const DOORS={cuartel:112,base:HQ};
   // Hueco del corcho en la sala: siete columnas por dos filas. Panel de la armería: dónde cuelga cada arma.
   const CORK={x:BOARD-119,y:131,cols:7,w:34,h:56};
-  const RACK=[[2,-50,172],[4,-8,172],[5,66,170],[6,108,170],[7,-50,212],[8,-14,214],[9,20,214],[3,52,216]].map(([slot,x,y])=>({slot,x:ARM+x,y}));
+  const RACK=[[2,-60,171],[4,-27,171],[10,4,171],[5,64,171],[6,100,171],[7,-60,209],[8,-27,211],[9,5,211],[3,38,212]].map(([slot,x,y])=>({slot,x:ARM+x,y}));
   // La gente de la base sale del reparto del juego. `when` mira qué misiones están completadas.
   const PEOPLE=[
-    {id:'mora',place:'base',name:'SARGENTO MORA · ARMERÍA',art:'police',row:0,x:ARM+100,behind:246,foot:276,facing:-1,reach:0,lines:()=>['Cada dos misiones me llega un envío nuevo.']},
+    {id:'mora',place:'base',name:'SARGENTO MORA · ARMERÍA',art:'mora',row:0,x:ARM+98,behind:246,foot:263,facing:-1,reach:0,lines:()=>['Lo que compras te lo llevas puesto. Lo que no, te espera en la pared.']},
     {id:'guardia',place:'base',name:'GUARDIA DEL CUARTEL',art:'march',row:1,x:HQ+128,facing:-1,reach:26,lines:done=>[
       'El tablero está dentro, en la sala. Ya se cansaron de que lloviera sobre los encargos.',
       done.length?'Volviste entero, cazador. Aposté una lata de café a que sí.':'¿Primera salida? Entra y mira el corcho. Hay un solo papel clavado.',
@@ -83,20 +83,6 @@
   }
   const link=(m,resume=false)=>m.card.href+'?entry='+(m.special?'resume':resume?'resume':'select');
 
-  // Cómo se va a cada sitio. El fondo de llegada es la imagen de la propia misión.
-  const ROUTES={
-    m1:['jeep','Vega se queda arriba, contando pisos con la luz apagada.'],m2:['heli','Desde aquí la ciudad parece dormida. No lo está.'],
-    m3:['heli','Hay una sombra sobre las nubes que no proyecta ninguna nube.'],m4:['moto','La Autopista 04 empieza donde se acaban las farolas.'],
-    m5:['boat','El agua se vuelve negra dos millas antes de la fosa.'],m6:['jeep','Las luces del centro se ven desde la carretera. Todas encendidas.'],
-    m7:['jet','Más arriba del azul no hay radio. Vega silba para que oigas algo.'],m8:['heli','Manhattan huele a humo antes de verse.'],
-    m9:['boat','El delta está bajando. Los tres barcos ya soltaron amarras.'],m10:['jet','Dos cabinas, un cielo y una lista de nombres.'],
-    quimera:['boat','Entras al muelle con el motor en silencio. Se oyen tres golpes.'],fuga:['car','Ese coupé lleva doce minutos de ventaja y una página arrancada.'],
-    tren:['jeep','Once y siete de la noche. El andén 13 no sale en el mapa.'],puerto:['boat','Los contenedores tienen luz por dentro.']
-  };
-  const TRAVEL=7.4,ARRIVE=3.1;
-  function travel(m){const [by,text]=ROUTES[m.id];return{id:m.id,by,text,age:0,title:m.card.title,kicker:(m.special?'ESPECIAL ':'MISIÓN ')+String(m.card.n).padStart(2,'0'),art:m.card.art,done:false};}
-  function advance(t,dt){t.age+=dt;if(t.age>=TRAVEL)t.done=true;return t;}
-
   function create(done=[],place='base'){return{time:0,done,place,pass:null,people:here(done).map(n=>({...n,x:n.x,dir:1,step:0,line:-1,face:n.facing||1})),vega:-1,seen:new Set()};}
   const stationAt=(s,p)=>PLACES[s.place].stations.find(q=>Math.abs(p.x-q.x)<=q.half)||null;
   const personAt=(s,p)=>s.people.filter(n=>n.place===s.place&&n.reach&&Math.min(Math.abs(p.x-n.x),n.pair?Math.abs(p.x-n.pair):1e9)<=n.reach).sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0]||null;
@@ -121,6 +107,6 @@
   function camera(s,c,p,w,dt){const width=PLACES[s.place].width,x=width<=w?(width-w)/2:Math.max(0,Math.min(width-w,p.x-w/2)),k=s.pass?.done||dt>1?1:1-Math.exp(-9*dt);c.x+=(x-c.x)*k;return c;}
   // Armas que han llegado desde la última visita: la armería lo avisa una vez.
   const arrivals=(before,now)=>Object.keys(Armory.UNLOCK).map(Number).filter(slot=>Armory.UNLOCK[slot]>before&&Armory.UNLOCK[slot]<=now);
-  const api={BODY,HQ,ARM,PAD,QUAY,ROOM,BOARD,PLACES,DOORS,WIDTH,HEIGHT,FLOOR,START,PLATFORMS,STATIONS,CORK,RACK,PEOPLE,ROUTES,TRAVEL,ARRIVE,board,halfway,link,travel,advance,create,go,veil,target,talk,radio,update,camera,arrivals};
+  const api={BODY,HQ,ARM,PAD,QUAY,ROOM,BOARD,PLACES,DOORS,WIDTH,HEIGHT,FLOOR,START,PLATFORMS,STATIONS,CORK,RACK,PEOPLE,board,halfway,link,create,go,veil,target,talk,radio,update,camera,arrivals};
   if(common)module.exports=api;else root.ArcadeBase=api;
 })(typeof window!=='undefined'?window:globalThis);

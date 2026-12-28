@@ -3,12 +3,12 @@
   // Dibujo de la base militar (base.js): cielo, construcciones, tablero, panoplia, vehículos y gente.
   const B=root.ArcadeBase,{FLOOR,CORK,RACK,BODY,PAD,HQ,ARM,QUAY,ROOM}=B;
   const FILES={base:'assets/worlds/base-militar.webp',room:'assets/worlds/base-cuartel.webp',sky:'assets/worlds/base-cielo.webp',far:'assets/worlds/base-lejos.webp',boats:'assets/sprites/base-barcos.webp',soldier:'assets/sprites/soldado-v2.png',walk:'assets/sprites/soldado-pasos-v3.png',slide:'assets/sprites/soldado-deslizamiento-v1.png',climb:'assets/sprites/soldado-escalada-v2.png',
-    crouch:'assets/sprites/soldado-agachado-pasos-v1.png',melee:'assets/sprites/soldado-cuchillo-hacha-v1.png',worker:'assets/sprites/trabajadores-descanso-huida-v3.png',police:'assets/sprites/nueva-york-policias-soldados-v1.png',march:'assets/sprites/tropa-marcha-nueva-york.webp',
+    crouch:'assets/sprites/soldado-agachado-pasos-v1.png',melee:'assets/sprites/soldado-cuerpo-a-cuerpo-v2.webp',worker:'assets/sprites/trabajadores-descanso-huida-v3.png',mora:'assets/sprites/armero-base-4.webp',police:'assets/sprites/nueva-york-policias-soldados-v1.png',march:'assets/sprites/tropa-marcha-nueva-york.webp',
     heli:'assets/sprites/helicoptero-piezas-v1.webp',jeep:'assets/sprites/jeep-llegada-v1.png',powers:'assets/sprites/poderes-v1.png'};
   const images={};
   const ok=img=>img&&(img.naturalWidth>0||img.width>0);
   // Cuadrícula de cada hoja y tamaño en pantalla: columnas, filas y alto de la figura.
-  const CAST={worker:[4,4,74],police:[4,4,78],march:[8,4,78]};
+  const CAST={mora:[4,1,82],worker:[4,4,74],police:[4,4,78],march:[8,4,78]};
   let trimmed=null;
   function load(){
     return Promise.all(Object.entries(FILES).map(([k,src])=>new Promise((done,fail)=>{const img=new root.Image();img.onload=()=>{images[k]=img;done();};img.onerror=()=>fail(Error(src));img.src=src;}))).then(()=>{
@@ -48,10 +48,11 @@
     for(let i=0;i<11;i++){const k=(time*.13+i/11)%1,r=2.4+k*8,px=x+Math.sin(time*.8+k*5)*k*6+k*k*24,py=y-k*50;c.moveTo(px+r,py);c.arc(px,py,r,0,7);}c.fill('nonzero');
   }
   function posters(c,board){
-    board.list.forEach((m,i)=>{
-      const x=CORK.x+(i%CORK.cols)*CORK.w+CORK.w/2,y=CORK.y+Math.floor(i/CORK.cols)*CORK.h+CORK.h/2-2,tilt=((i*37)%7-3)*.014;
-      if(!m.open){c.fillStyle='rgba(54,34,24,.6)';c.fillRect(Math.round(x),Math.round(y-18),2,2);return;}
-      c.save();c.translate(Math.round(x),Math.round(y));c.rotate(tilt);c.fillStyle='rgba(30,18,14,.5)';c.fillRect(-13,-20,29,45);c.fillStyle='#e2d6b8';c.fillRect(-15,-22,29,45);c.fillStyle='#f6eed6';c.fillRect(-15,-22,29,1);
+    // Con pocos encargos las fotos se cuelgan grandes; según llegan más, se aprietan.
+    const wide=CORK.cols*CORK.w,high=CORK.h*2,n=board.open.length,[cols,k]=n<=3?[3,2]:n<=5?[5,1.5]:n<=10?[5,1.18]:[CORK.cols,1.12],rows=Math.ceil(n/cols);
+    board.open.forEach((m,i)=>{
+      const x=CORK.x+(i%cols+.5)*wide/cols,y=CORK.y+(Math.floor(i/cols)+.5)*high/rows-1,tilt=((i*37)%7-3)*.014;
+      c.save();c.translate(Math.round(x),Math.round(y));c.rotate(tilt);c.scale(k,k);c.fillStyle='rgba(30,18,14,.5)';c.fillRect(-13,-20,29,45);c.fillStyle='#e2d6b8';c.fillRect(-15,-22,29,45);c.fillStyle='#f6eed6';c.fillRect(-15,-22,29,1);
       c.fillStyle='#4a4036';c.fillRect(-13,-20,25,28);cover(c,thumb(m.card.art),-13,-20,25,28);
       c.fillStyle='#6b3a30';c.fillRect(-11,12,20,2);c.fillStyle='#5b4b3c';c.fillRect(-11,16,14,2);
       if(m.done){for(const [w,tone] of [[4,'rgba(70,14,12,.55)'],[2,'#c8322a']]){c.strokeStyle=tone;c.lineWidth=w;c.beginPath();c.moveTo(-12,-18);c.lineTo(11,19);c.moveTo(11,-17);c.lineTo(-12,18);c.stroke();}}
@@ -61,10 +62,13 @@
   }
   function rack(c,inventory,open){
     RACK.forEach(({slot,x,y})=>{const mine=inventory.owned.includes(slot);
-      c.save();for(const dx of [-9,9]){c.fillStyle='#1a1418';c.fillRect(x+dx,y+3,3,5);c.fillStyle='#b59a6a';c.fillRect(x+dx,y+3,1,4);}
+      c.save();for(const dx of [-7,7]){c.fillStyle='#1a1418';c.fillRect(x+dx,y+3,3,5);c.fillStyle='#b59a6a';c.fillRect(x+dx,y+3,1,4);}
       if(!mine&&!open(slot)){c.globalAlpha=.42;c.filter='brightness(0)';}else if(!mine)c.globalAlpha=.7;
-      root.ArcadeWeaponRenderer?.pickup(c,slot,x,y);c.restore();});
+      c.translate(x,y);c.scale(.8,.8);root.ArcadeWeaponRenderer?.pickup(c,slot,0,0);c.restore();});
   }
+  // El armero atiende: espera, enseña el género, cuenta con las dos manos y señala la pared.
+  const ACT=[[3.2,0],[1.1,1],[.7,2],[1,1],[2.6,0],[1.5,3],[.6,1]],ACTS=ACT.reduce((n,a)=>n+a[0],0);
+  function gesture(time){let t=time%ACTS;for(const [long,frame] of ACT){if(t<long)return frame;t-=long;}return 0;}
   function crowd(c,s,behind){
     for(const n of s.people){
       if(!!n.behind!==behind||n.place!==s.place)continue;
@@ -76,14 +80,18 @@
     }
   }
   // Mar del puerto: franjas que se desplazan, reflejos del atardecer y de los faroles, y espuma en los pilotes.
-  const SEA=262;
+  const SEA=262,SHORE=748; // la orilla lejana queda detrás de los contenedores y del cuartel
   function sea(c,x,w,time,near){
-    const y0=near?334:SEA,y1=near?B.HEIGHT:334,g=c.createLinearGradient(0,y0,0,y1);
+    const EDGE=near?QUAY+8:SHORE,y0=near?334:SEA,y1=near?B.HEIGHT:334,g=c.createLinearGradient(0,y0,0,y1);
     if(near){g.addColorStop(0,'#3a3a52');g.addColorStop(1,'#1c1b2a');}else{g.addColorStop(0,'#b98672');g.addColorStop(.35,'#7c6270');g.addColorStop(1,'#46435c');}
-    const a=Math.max(0,x),b=Math.min(QUAY,x+w);if(b<=a)return;c.fillStyle=g;c.fillRect(a,y0,b-a,y1-y0);
-    for(let i=0;i<(near?70:110);i++){const v=(i*.618)%1,y=y0+Math.pow(v,near?1:1.6)*(y1-y0),size=near?26:4+v*20,px=((i*137.5+time*(near?14:5+v*7)*(i%2?1:-.6))%(QUAY+80)+QUAY+80)%(QUAY+80)-40,wob=.5+.5*Math.sin(time*1.7+i*2.1);if(px>b||px+size<a)continue;
+    const a=Math.max(0,x),b=Math.min(EDGE,x+w);if(b<=a)return;c.fillStyle=g;c.fillRect(a,y0,b-a,y1-y0);
+    // Al fondo, el agua se junta con la orilla de la ciudad en una franja de bruma y pilotes, sin un corte a cuchillo.
+    if(!near){for(let i=0;i<7;i++){c.fillStyle='rgba(196,150,136,'+(.34-i*.045).toFixed(3)+')';c.fillRect(a,y0-7+i*2,b-a,2);}for(let q=Math.floor(a/23)*23;q<b;q+=23){const hh=3+(q*7%5+5)%5;c.fillStyle='rgba(60,46,66,.8)';c.fillRect(Math.max(a,q),y0-hh,Math.min(9+(q*13%11+11)%11,b-q),hh+1);}}
+    for(let i=0;i<(near?70:110);i++){const v=(i*.618)%1,y=y0+Math.pow(v,near?1:1.6)*(y1-y0),size=near?26:4+v*20,px=((i*137.5+time*(near?14:5+v*7)*(i%2?1:-.6))%(EDGE+80)+EDGE+80)%(EDGE+80)-40,wob=.5+.5*Math.sin(time*1.7+i*2.1);if(px>b||px+size<a)continue;
       c.fillStyle=(i%3?'rgba(236,176,134,':'rgba(24,22,40,')+((near?.16:.3)*wob).toFixed(2)+')';const q=Math.max(a,px);c.fillRect(Math.round(q),Math.round(y),Math.min(Math.round(size),b-Math.round(q)),1+(v>.6||near?1:0));}
     if(near)for(let i=0;i<11;i++){const px=26+i*58,r=8+2*Math.sin(time*2+i);if(px<a-20||px>b+20)continue;c.fillStyle='rgba(222,206,196,.42)';c.fillRect(Math.round(px-r),352+Math.round(Math.sin(time*2.2+i)),Math.round(r*2),1);c.fillStyle='rgba(222,206,196,.2)';c.fillRect(Math.round(px-r*1.5),355+Math.round(Math.sin(time*1.8+i)),Math.round(r*3),1);}
+    // Espuma que lame las peñas de la orilla.
+    if(near)for(let i=0;i<16;i++){const t=(time*.5+i*.231)%1,py=338+i*4,edge=QUAY+2-(py-331)*.52,r=5+i%4*3;c.fillStyle='rgba(228,216,206,'+(.5*Math.sin(t*Math.PI)).toFixed(2)+')';c.fillRect(Math.round(edge-r-4+t*6),py,Math.round(r+3),1);}
   }
   // Recortes de base-barcos.webp y su línea de flotación.
   const BOATS={patrullera:[0,0,300,160],remolcador:[300,10,220,150],neumatica:[520,100,150,60]};
@@ -104,16 +112,24 @@
     c.drawImage(images.sky,-Math.round((x*.14)%700),-0,1400,400);if(w>700)c.drawImage(images.sky,1400-Math.round((x*.14)%700),0,1400,400);
     plume(c,900-x*.3,250,s.time);c.drawImage(images.far,-Math.round(x*.42)-40,0);
     c.save();c.translate(-x,0);
-    if(x<QUAY){sea(c,x,w,s.time,false);boat(c,'patrullera',160,309,s.time);boat(c,'remolcador',432,310,s.time+3);sea(c,x,w,s.time,true);}
+    if(x<SHORE){sea(c,x,w,s.time,false);boat(c,'patrullera',160,309,s.time);boat(c,'remolcador',432,310,s.time+3);sea(c,x,w,s.time,true);}
     c.drawImage(images.base,Math.max(0,x),0,w,B.HEIGHT,Math.max(0,x),0,w,B.HEIGHT);
     if(x<QUAY)boat(c,'neumatica',318,392,s.time+1);
     smoke(c,HQ-104,42,s.time);c.fillStyle='#15121a';c.fillRect(HQ+22,20,4,54);c.fillStyle='#9a948c';c.fillRect(HQ+23,20,1,54);c.fillStyle='#e0b85a';c.fillRect(HQ+22,17,4,4);flag(c,HQ+26,23,s.time);
     gulls(c,x,w,s.time);crowd(c,s,true);
     // Encima de quien atiende van el mostrador y lo que hay sobre él; las armas cuelgan detrás.
-    rack(c,v.inventory,v.unlocked);{const m=s.people.find(n=>n.id==='mora');if(m){c.save();c.beginPath();c.rect(m.x-40,0,80,m.behind);c.clip();person(c,m.art,m.row,0,m.x,m.foot+Math.sin(s.time*1.9)*.6,m.face);c.restore();}}
+    rack(c,v.inventory,v.unlocked);{const m=s.people.find(n=>n.id==='mora');if(m){c.save();c.beginPath();c.rect(m.x-60,0,120,m.behind);c.clip();person(c,m.art,m.row,gesture(s.time),m.x,m.foot+Math.sin(s.time*1.9)*.6,m.face);c.restore();}}
     c.drawImage(images.base,ARM-80,232,220,74,ARM-80,232,220,74);
     shadow(c,PAD,FLOOR+4,186);root.ArcadeHelicopter.draw(c,images.heli,PAD,FLOOR+8,.95,s.time*.34,{anchor:[252,211],door:1});
     fire(c,1134,312,s.time);crowd(c,s,false);
+  }
+  // La puerta de la sala: por las rendijas entra la luz de fuera y el farol rojo respira. Se nota que por ahí se sale.
+  function leaving(c,time){
+    const a=.62+.2*Math.sin(time*2.1),x=74,y=300,g=c.createLinearGradient(0,y-4,0,y+34);
+    halo(c,x,y-52,92,'255,214,150',.34*a);halo(c,x,y-117,34,'255,120,70',.75*a);
+    c.fillStyle='rgba(255,226,168,'+(.62*a).toFixed(2)+')';c.fillRect(x-30,y-98,2,98);c.fillRect(x+27,y-98,2,98);c.fillRect(x-30,y-100,59,2);
+    c.fillStyle='rgba(255,206,136,'+(.16*a).toFixed(2)+')';c.fillRect(x-27,y-97,54,97);
+    g.addColorStop(0,'rgba(255,220,156,'+(.5*a).toFixed(2)+')');g.addColorStop(1,'rgba(255,220,156,0)');c.fillStyle=g;c.beginPath();c.moveTo(x-28,y);c.lineTo(x+28,y);c.lineTo(x+66,y+34);c.lineTo(x-46,y+34);c.fill();
   }
   function inside(c,s,v,x){
     c.fillStyle='#100c12';c.fillRect(0,0,v.w,B.HEIGHT);c.save();c.translate(-x,0);c.drawImage(images.room,0,0);posters(c,v.board);crowd(c,s,false);
@@ -125,9 +141,9 @@
     // Cap se pinta a la misma escala que la gente, creciendo desde los pies.
     c.save();c.translate(v.player.x,FLOOR);c.scale(BODY,BODY);c.translate(-v.player.x,-FLOOR);root.ArcadeMissionKit.drawShooter(c,v.player,v.mode,v.stats,images,v.powers,B.PLACES[s.place].platforms);c.restore();
     c.save();c.globalCompositeOperation='screen';const f=.88+.12*Math.sin(s.time*7.3)*Math.sin(s.time*2.1);
-    if(room){for(const lx of [B.BOARD-86,B.BOARD+86])halo(c,lx,108,110,'255,206,130',.34*f);halo(c,132,276,74,'255,132,58',.4+.16*Math.sin(s.time*11)*Math.sin(s.time*3.7));halo(c,617,226,56,'255,214,140',.34);
+    if(room){for(const lx of [B.BOARD-86,B.BOARD+86])halo(c,lx,108,110,'255,206,130',.34*f);leaving(c,s.time);halo(c,132,276,74,'255,132,58',.4+.16*Math.sin(s.time*11)*Math.sin(s.time*3.7));halo(c,617,226,56,'255,214,140',.34);
       for(let i=0;i<16;i++){const t=(s.time*.03+i*.173)%1;c.fillStyle='rgba(255,226,170,'+(.34*Math.sin(t*Math.PI)).toFixed(2)+')';c.fillRect(Math.round(B.BOARD-150+(i*61)%300+Math.sin(s.time*.5+i)*8),Math.round(120+t*170),1,1);}}
-    else{for(const [lx,ly,r] of [[HQ-56,212,66],[HQ+56,212,66],[210,178,72],[574,178,72]])halo(c,lx,ly,r,'255,190,110',.42*f);halo(c,ARM+30,184,120,'255,190,110',.36*f);halo(c,1134,282,92,'255,140,60',.4+.14*Math.sin(s.time*9)*Math.sin(s.time*3.1));
+    else{for(const [lx,ly,r] of [[HQ-56,212,66],[HQ+56,212,66],[210,178,72],[574,178,72]])halo(c,lx,ly,r,'255,190,110',.42*f);halo(c,ARM+30,196,92,'255,190,110',.3*f);halo(c,1134,282,92,'255,140,60',.4+.14*Math.sin(s.time*9)*Math.sin(s.time*3.1));
       for(const lx of [-168,-108,110])halo(c,HQ+lx,226,44,'255,176,88',.18);
       const lx=1806,ly=66,sweep=Math.sin(s.time*.35)*90,g=c.createLinearGradient(lx,ly,lx-150+sweep,FLOOR);g.addColorStop(0,'rgba(255,238,196,.26)');g.addColorStop(1,'rgba(255,238,196,0)');halo(c,lx,ly,60,'255,236,190',.5);c.fillStyle=g;c.beginPath();c.moveTo(lx-3,ly-4);c.lineTo(lx-220+sweep,FLOOR);c.lineTo(lx-70+sweep,FLOOR);c.lineTo(lx+3,ly+4);c.fill();}
     c.restore();

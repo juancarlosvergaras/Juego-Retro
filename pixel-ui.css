@@ -3,7 +3,7 @@
    también incrusta aquí la letra de assets/fonts/build-letra.py. Un em son 12 puntos: los tamaños van de 12 en 12. */
 @font-face{font-family:'Cap Dollar';font-display:block;font-weight:400;src:url(data:font/woff2;base64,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) format('woff2')}
 @font-face{font-family:'Cap Dollar';font-display:block;font-weight:700;src:url(data:font/woff2;base64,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) format('woff2')}
-:root{--ink:#0e0c12;--cream:#f3e6c6;--sand:#c9b78f;--brass:#f0bd5e;--rust:#a4532f;--moss:#7f8f5a;--blood:#d2503a;--mint:#a8d08a;
+:root{--txt:12px;--txt-m:18px;--ink:#0e0c12;--cream:#f3e6c6;--sand:#c9b78f;--brass:#f0bd5e;--rust:#a4532f;--moss:#7f8f5a;--blood:#d2503a;--mint:#a8d08a;
   --marco:url('assets/sprites/interfaz-marco.webp');--placa:url('assets/sprites/interfaz-placa.webp');--boton:url('assets/sprites/interfaz-boton-normal.webp');--boton-encima:url('assets/sprites/interfaz-boton-encima.webp');
   --oro:url('assets/sprites/interfaz-boton-oro.webp');--oro-encima:url('assets/sprites/interfaz-boton-oro-encima.webp');--hundido:url('assets/sprites/interfaz-boton-hundido.webp');--peligro:url('assets/sprites/interfaz-boton-peligro.webp');
   --chapa:url('assets/sprites/interfaz-chapa.webp');--tablon:url('assets/sprites/interfaz-tablon.webp');--corcho:url('assets/sprites/interfaz-corcho.webp')}
@@ -17,67 +17,71 @@ body :is(section,div,article,header,nav,aside,button,input,select,fieldset,a,kbd
 :is(.overlay-panel,.base-card,.main-menu) :is(h1,h2,h3){color:var(--cream);font-weight:700;letter-spacing:1px;text-shadow:2px 2px 0 var(--ink)}
 :is(.overlay-panel,.base-card) h2{font-size:24px!important}
 :is(.overlay-panel,.base-card,.main-menu) :is(p,li,dt,dd,label){line-height:1.5}
-.eyebrow{color:var(--brass)!important;letter-spacing:2px;font-size:12px!important}
+.eyebrow{color:var(--brass)!important;letter-spacing:2px;font-size:var(--txt)!important}
 
 /* ── Botones ── */
 :is(.primary,.secondary,.menu-back,.base-close,#show-shop,#sound-toggle,#open-main-menu,#base-skip,.shop-tab,.character-cycle,.power-cycle,.story-skip,#tutorial-hint button,#secret-tip button,.overlay-panel button:not(.shop-tab,.weapon-slot),#mission-results button,.controls-panel button,.main-menu nav button,.base-card>header button){
-  border:12px solid transparent!important;border-image:var(--boton) 9 fill / 18px / 6px stretch!important;background:none!important;border-radius:0!important;box-shadow:none!important;image-rendering:pixelated;color:var(--cream)!important;text-shadow:1px 1px 0 var(--ink);font-size:12px;font-weight:700;letter-spacing:.5px;padding:4px 8px;transition:none!important}
+  border:12px solid transparent!important;border-image:var(--boton) 9 fill / 18px / 6px stretch!important;background:none!important;border-radius:0!important;box-shadow:none!important;image-rendering:pixelated;color:var(--cream)!important;text-shadow:1px 1px 0 var(--ink);font-size:var(--txt);font-weight:700;letter-spacing:.5px;padding:4px 8px;transition:none!important}
 :is(.primary,.secondary,.menu-back,.base-close,#show-shop,#sound-toggle,#open-main-menu,#base-skip,.shop-tab,.character-cycle,.power-cycle,.story-skip,#tutorial-hint button,#secret-tip button,.overlay-panel button:not(.shop-tab,.weapon-slot),#mission-results button,.controls-panel button,.main-menu nav button,.base-card>header button):is(:hover,:focus-visible):not(:disabled){border-image-source:var(--boton-encima)!important;color:#fff4d2!important;outline:none!important}
 body :is(.primary,.shop-tab.active,[aria-pressed=true].secondary):not(#_,#__){border-image-source:var(--oro)!important;color:#2a1607!important;text-shadow:1px 1px 0 #ffd98a!important}
 body :is(.primary,.shop-tab.active):is(:hover,:focus-visible):not(:disabled,#_,#__){border-image-source:var(--oro-encima)!important;color:#1c0e04!important}
 body button:active:not(:disabled){translate:0 2px}
 body button:focus-visible{outline:2px dashed var(--brass)!important;outline-offset:2px!important}
 body button:disabled{filter:grayscale(.6) brightness(.72);opacity:1}
-kbd{border:0!important;border-radius:0!important;background:var(--cream)!important;color:#20161a!important;font-weight:700!important;font-size:12px!important;padding:2px 5px!important;box-shadow:0 2px 0 #8d7d5a,0 0 0 2px var(--ink)!important;text-shadow:none!important;min-width:0}
+kbd{border:0!important;border-radius:0!important;background:var(--cream)!important;color:#20161a!important;font-weight:700!important;font-size:var(--txt)!important;padding:2px 5px!important;box-shadow:0 2px 0 #8d7d5a,0 0 0 2px var(--ink)!important;text-shadow:none!important;min-width:0}
 input[type=range]{appearance:none;height:24px;background:linear-gradient(var(--ink) 0 0) 0 50%/100% 8px no-repeat,none!important}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:24px;background:var(--brass);box-shadow:inset 3px 3px 0 #ffe0a0,inset -3px -3px 0 #8a5a22,0 0 0 2px var(--ink)}
 input[type=range]::-moz-range-thumb{width:16px;height:24px;border:0;border-radius:0;background:var(--brass);box-shadow:inset 3px 3px 0 #ffe0a0,inset -3px -3px 0 #8a5a22,0 0 0 2px var(--ink)}
 input:is([type=checkbox],[type=radio]){appearance:none;width:20px;height:20px;margin:0 8px 0 0;vertical-align:middle;background:#2a2622;box-shadow:inset 2px 2px 0 #0006,0 0 0 2px var(--ink),0 0 0 4px #8b7e62;display:inline-grid;place-items:center;flex:none}
 input:is([type=checkbox],[type=radio]):checked{background:var(--brass);box-shadow:inset 0 0 0 4px #2a2622,0 0 0 2px var(--ink),0 0 0 4px #c9a55a}
-select,input[type=text]{border:0!important;border-radius:0!important;background:#2a2622!important;color:var(--cream)!important;box-shadow:inset 2px 2px 0 #0008,0 0 0 2px var(--ink),0 0 0 4px #8b7e62!important;padding:7px 9px!important;font-size:12px!important}
+select,input[type=text]{border:0!important;border-radius:0!important;background:#2a2622!important;color:var(--cream)!important;box-shadow:inset 2px 2px 0 #0008,0 0 0 2px var(--ink),0 0 0 4px #8b7e62!important;padding:7px 9px!important;font-size:var(--txt)!important}
 fieldset{border:0!important;border-radius:0!important;background:#0e0c1266!important;box-shadow:inset 0 0 0 2px #0e0c12,inset 0 0 0 4px #6d6350!important;padding:16px!important}
-legend{color:var(--brass)!important;font-weight:700;font-size:12px!important;padding:3px 8px!important;background:#2a2622}
+legend{color:var(--brass)!important;font-weight:700;font-size:var(--txt)!important;padding:3px 8px!important;background:#2a2622}
+
+.kit-weapon{border:10px solid transparent!important;border-image:var(--boton) 9 fill / 16px / 4px stretch!important;background:none!important;color:var(--cream)!important;padding:0 4px!important;image-rendering:pixelated}
+.kit-weapon:is(:hover,:focus-visible){border-image-source:var(--boton-encima)!important}
+body .kit-weapon.chosen:not(#_){border-image-source:var(--oro)!important;color:#2a1607!important}.kit-weapon.chosen :is(strong,small){color:#2a1607!important}
 
 /* ── Portada y pausa ── */
 .main-menu .menu-content{background:var(--chapa) 0 0/192px border-box!important;border:32px solid transparent!important;border-image:var(--marco) 16 / 32px stretch!important;box-shadow:0 0 0 4px #0e0c12a0,0 18px 0 -6px #0006!important;image-rendering:pixelated}
 .main-menu .menu-brand h1{font-size:48px!important;line-height:1.1!important;color:var(--cream)!important;-webkit-text-fill-color:currentColor;background:none!important;letter-spacing:2px;text-shadow:4px 4px 0 #6b2f18,8px 8px 0 var(--ink)!important}
 .main-menu .menu-brand h1 span{color:var(--brass)!important;-webkit-text-fill-color:currentColor;background:none!important}
 .main-menu .menu-brand p{font-size:24px!important;color:var(--sand)!important;letter-spacing:6px}
-.main-menu nav.menu-actions button{min-height:46px;font-size:12px!important;text-align:left}
+.main-menu nav.menu-actions button{min-height:46px;font-size:var(--txt)!important;text-align:left}
 .main-menu nav.menu-actions .primary{font-size:24px!important;min-height:58px}
-:is(.menu-tagline,.menu-tip,.menu-signature){font-size:12px!important;color:var(--sand)!important}
+:is(.menu-tagline,.menu-tip,.menu-signature){font-size:var(--txt)!important;color:var(--sand)!important}
 
 /* ── Partida ── */
 .game-card{border:0!important;border-radius:0!important;box-shadow:0 0 0 4px var(--ink),0 0 0 10px #57503f,0 0 0 14px var(--ink)!important;background:var(--ink)!important}
 .game-toolbar{background:var(--chapa) 0 0/192px!important;border-bottom:4px solid var(--ink)!important;image-rendering:pixelated}
-.game-toolbar,.game-toolbar span{font-size:12px!important}.arcade-lives strong,.score-hud strong{font-size:18px!important}
+.game-toolbar,.game-toolbar span{font-size:var(--txt)!important}.arcade-lives strong,.score-hud strong{font-size:var(--txt-m)!important}
 .game-toolbar #sound-toggle{border-width:6px!important;border-image-width:12px!important;border-image-outset:2px!important;padding:2px 6px!important}
 :is(.health-hud,.ammo-hud,.jump-hud,#challenge-status,.toast,#tutorial-hint,#radio,#secret-tip,.base-toast,.base-talk,.boss-hud,.kit-summary,.shop-summary):not(:empty){border:8px solid transparent!important;border-image:var(--placa) 8 fill / 16px / 8px stretch!important;background:none!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;image-rendering:pixelated;color:var(--cream)}
-:is(.hud-label,.ammo-hud span,.ammo-hud small,.jump-hud span,#challenge-status,.character-wheel>.hud-label){font-size:12px!important;letter-spacing:0!important;color:var(--sand)!important}
-.health-hud strong{font-size:18px!important;color:#ffb48c!important;letter-spacing:1px!important;text-shadow:2px 2px 0 var(--ink)}
+:is(.hud-label,.ammo-hud span,.ammo-hud small,.jump-hud span,#challenge-status,.character-wheel>.hud-label){font-size:var(--txt)!important;letter-spacing:0!important;color:var(--sand)!important}
+.health-hud strong{font-size:var(--txt-m)!important;color:#ffb48c!important;letter-spacing:1px!important;text-shadow:2px 2px 0 var(--ink)}
 .ammo-hud strong{font-size:24px!important;color:var(--brass)!important;text-shadow:2px 2px 0 var(--ink)}
 .life-track{height:12px!important;background:#241715!important;border:0!important;box-shadow:0 0 0 2px var(--ink),0 0 0 4px #7d725a!important}
 .life-track i{background:linear-gradient(#ffd0a0 0 25%,#e2593c 25% 75%,#9c2f22 75%)!important;transition:none!important}
 .health-hud .life-track i{background:linear-gradient(#d8f0a8 0 25%,#86ad4e 25% 75%,#50702e 75%)!important}
-.boss-hud{font-size:12px!important;letter-spacing:1px!important;color:#ffd0ac!important}
+.boss-hud{font-size:var(--txt)!important;letter-spacing:1px!important;color:#ffd0ac!important}
 .weapon-dock{background:var(--tablon) 0 0/192px 96px!important;border-top:4px solid var(--ink)!important;image-rendering:pixelated;padding:10px!important}
 .weapon-dock .weapon-slots button{border:8px solid transparent!important;border-image:var(--placa) 8 fill / 16px / 6px stretch!important;background:none!important;box-shadow:none!important;color:var(--sand)!important;padding:0!important}
 .weapon-dock .weapon-slots button.selected{border-image-source:var(--oro)!important;border-image-slice:9 fill!important;color:#2a1607!important}
 .weapon-dock .weapon-slots button.selected :is(.slot-number,.slot-ammo,.slot-name){color:#2a1607!important}
 .weapon-dock .weapon-slots button.locked{opacity:.55!important}
-.weapon-dock :is(.slot-number,.slot-ammo,.slot-name){font-size:12px!important;letter-spacing:0}.weapon-dock .slot-number{top:-2px!important;left:0!important}.weapon-dock .slot-ammo{color:var(--cream)}
+.weapon-dock :is(.slot-number,.slot-ammo,.slot-name){font-size:var(--txt)!important;letter-spacing:0}.weapon-dock .slot-number{top:-2px!important;left:0!important}.weapon-dock .slot-ammo{color:var(--cream)}
 :is(.character-card,.power-card){border:8px solid transparent!important;border-image:var(--placa) 8 fill / 14px / 6px stretch!important;background:none!important;box-shadow:none!important;color:var(--sand)!important;padding:0!important}
 :is(.character-card,.power-card).front{border-image-source:var(--boton-encima)!important;border-image-slice:9 fill!important;color:#fff0cc!important}
-:is(.character-card,.power-card) :is(span,strong,small){font-size:12px!important;letter-spacing:0!important}
-:is(.character-cycle,.power-cycle){border-width:6px!important;border-image-width:12px!important;border-image-outset:2px!important;font-size:12px!important;padding:2px 4px!important;width:auto!important}
-.toast{font-size:12px!important;text-shadow:1px 1px 0 var(--ink)}
-.game-footer{background:var(--ink)!important;font-size:12px!important;color:var(--sand)!important;border:0!important}
-#radio .radio-text,.base-talk p{font-size:12px!important;line-height:1.5!important;color:var(--cream)}#radio .radio-speaker,.base-talk strong{font-size:12px!important;letter-spacing:1px!important;color:var(--brass)!important}
+:is(.character-card,.power-card) :is(span,strong,small){font-size:var(--txt)!important;letter-spacing:0!important}
+:is(.character-cycle,.power-cycle){border-width:6px!important;border-image-width:12px!important;border-image-outset:2px!important;font-size:var(--txt)!important;padding:2px 4px!important;width:auto!important}
+.toast{font-size:var(--txt)!important;text-shadow:1px 1px 0 var(--ink)}
+.game-footer{background:var(--ink)!important;font-size:var(--txt)!important;color:var(--sand)!important;border:0!important}
+#radio .radio-text,.base-talk p{font-size:var(--txt)!important;line-height:1.5!important;color:var(--cream)}#radio .radio-speaker,.base-talk strong{font-size:var(--txt)!important;letter-spacing:1px!important;color:var(--brass)!important}
 #radio .radio-icon{border:0!important;background:var(--ink)!important}
 
 /* ── Tienda, armería e informes ── */
 :is(#shop-list,.kit-list,.shop-grid) :is(.shop-card,article){border:12px solid transparent!important;border-image:var(--placa) 8 fill / 16px / 4px stretch!important;background:none!important;box-shadow:none!important;color:var(--cream)}
-:is(#shop-list,.kit-list,.shop-grid) :is(.shop-card,article) :is(p,small,span,strong,li){font-size:12px!important;line-height:1.5}
+:is(#shop-list,.kit-list,.shop-grid) :is(.shop-card,article) :is(p,small,span,strong,li){font-size:var(--txt)!important;line-height:1.5}
 :is(#shop-list,.kit-list,.shop-grid) .shop-card:is(.owned,.equipped,.maxed) strong{color:var(--mint)}
 #shop .shop-summary #shop-balance,.shop-balance{font-size:24px!important;color:var(--brass)!important}
 .shop-tab{min-height:52px}.shop-tab.active:not(#_,#__) :is(strong,small){color:#2a1607!important;text-shadow:none!important}
@@ -90,7 +94,7 @@ a{color:var(--brass)}
 #difficulty-choices label:hover span{color:var(--cream)!important}
 #difficulty-choices input{position:absolute;opacity:0}
 #difficulty-choices input:checked+span{border-image-source:var(--oro)!important;color:#2a1607!important;text-shadow:1px 1px 0 #ffd98a}
-body :is(.shop-card,.kit-list article,#shop-list article) button:not(.shop-tab){border:10px solid transparent!important;border-image:var(--boton) 9 fill / 16px / 4px stretch!important;background:none!important;color:var(--cream)!important;border-radius:0!important;box-shadow:none!important;image-rendering:pixelated;font-size:12px!important;padding:2px 6px!important}
+body :is(.shop-card,.kit-list article,#shop-list article) button:not(.shop-tab){border:10px solid transparent!important;border-image:var(--boton) 9 fill / 16px / 4px stretch!important;background:none!important;color:var(--cream)!important;border-radius:0!important;box-shadow:none!important;image-rendering:pixelated;font-size:var(--txt)!important;padding:2px 6px!important}
 body .shop-card.affordable button:not(:disabled,.shop-tab){border-image-source:var(--oro)!important;color:#2a1607!important}
 .shop-card .shop-art{background:var(--ink)!important;box-shadow:inset 0 0 0 2px #57503f}
 
@@ -99,7 +103,7 @@ body .shop-card.affordable button:not(:disabled,.shop-tab){border-image-source:v
 .mission-progress .progress-track{top:262px!important;width:10px!important;border:0!important;background:var(--ink)!important;box-shadow:0 0 0 2px #7d725a,0 0 0 4px var(--ink)}
 .mission-progress.progress-across .progress-track{top:auto!important;height:10px!important}
 .mission-progress .progress-track i{background:linear-gradient(90deg,#ffd98a 0 25%,#e0a040 25% 75%,#96601f 75%)!important}
-.mission-progress :is(.progress-label,.progress-objective),.combat-feed p{font-size:12px!important;font-weight:700}
+.mission-progress :is(.progress-label,.progress-objective),.combat-feed p{font-size:var(--txt)!important;font-weight:700}
 :is(.mission-progress .progress-objective,.combat-feed p,#key-hints p){background:#15130feb!important;border:0!important;box-shadow:0 0 0 2px var(--ink),0 0 0 4px #6d6350,0 0 0 6px var(--ink)!important;color:var(--cream)!important;border-radius:0!important}
 .mission-progress .progress-objective{color:var(--brass)!important;left:22px!important}
 .combat-feed{gap:12px!important}
@@ -111,25 +115,25 @@ body .shop-card.affordable button:not(:disabled,.shop-tab){border-image-source:v
 .game-footer,.game-toolbar{letter-spacing:0}
 .menu-content [data-menu-page=home] .menu-tagline{margin-top:8px}
 .main-menu nav.menu-actions{gap:12px!important}
-.profile-choices{gap:14px!important}.profile-choices button span{color:var(--sand)!important;font-size:12px!important;font-weight:400}
-#shortcuts dt,.menu-help dt{font-size:12px!important;color:var(--sand)!important}.menu-help dd{font-size:12px!important}
+.profile-choices{gap:14px!important}.profile-choices button span{color:var(--sand)!important;font-size:var(--txt)!important;font-weight:400}
+#shortcuts dt,.menu-help dt{font-size:var(--txt)!important;color:var(--sand)!important}.menu-help dd{font-size:var(--txt)!important}
 @media(max-width:720px){#challenge-status{top:150px!important;left:12px!important}.weapon-dock .weapon-slots{gap:6px!important}.weapon-dock .weapon-slots button{min-height:58px!important}}
 :root.mobile-play :is(.health-hud,.ammo-hud,.jump-hud){border-width:4px!important}
-#key-hints{gap:12px!important}#key-hints p{font-size:12px!important;font-weight:700;padding:4px 8px 4px 4px!important}
+#key-hints{gap:12px!important}#key-hints p{font-size:var(--txt)!important;font-weight:700;padding:4px 8px 4px 4px!important}
 #mission-results{background:#0b0910d9!important}
 #mission-results .results-rows div{background:#0e0c1288!important;border:0!important;box-shadow:inset 0 -2px 0 #4d4638}
-#mission-results :is(dt,dd,.results-kicker,.results-epilogue){font-size:12px!important;color:var(--sand)!important}#mission-results dd{color:var(--brass)!important}#mission-results h2{font-size:24px!important;color:var(--cream)!important}
-.controls-panel :is(input,select,button,label,span,small,p){font-size:12px!important}.controls-panel h2{font-size:24px!important;color:var(--cream)}
+#mission-results :is(dt,dd,.results-kicker,.results-epilogue){font-size:var(--txt)!important;color:var(--sand)!important}#mission-results dd{color:var(--brass)!important}#mission-results h2{font-size:24px!important;color:var(--cream)!important}
+.controls-panel :is(input,select,button,label,span,small,p){font-size:var(--txt)!important}.controls-panel h2{font-size:24px!important;color:var(--cream)}
 .control-row{border-color:#4d4638!important}
 @media(min-width:721px){:root:not(.mobile-play) body{--dock:94px}:root:not(.mobile-play) .weapon-dock .weapon-slots button{min-height:0!important}}
 .profile-choices button[aria-pressed=true]:not(#_) span{color:#4d2c0c!important}
 /* Vehículos, rivales y guías de las misiones especiales: la misma chapa. */
 .vehicle-slots button{border:8px solid transparent!important;border-image:var(--placa) 8 fill / 16px / 6px stretch!important;background:none!important;box-shadow:none!important;color:var(--cream)!important;border-radius:0!important}
 .vehicle-slots button.selected{border-image-source:var(--oro)!important;border-image-slice:9 fill!important;color:#2a1607!important}.vehicle-slots button.selected :is(span,small,strong,b){color:#2a1607!important}
-.vehicle-slots :is(.slot-name,.slot-ammo){font-size:12px!important}
+.vehicle-slots :is(.slot-name,.slot-ammo){font-size:var(--txt)!important}
 .vehicle-slots button::after,.vehicle-slots button::before{display:none!important}
 :is(.rival-card,#context-two,.hz-readout,.hz-instruments,#pilot-radio,#power-status,#integrity):not(:empty){background:#15130feb!important;border:0!important;border-radius:0!important;box-shadow:0 0 0 2px var(--ink),0 0 0 4px #6d6350,0 0 0 6px var(--ink)!important;color:var(--cream)!important}
-.rival-card strong{font-size:12px!important}.rival-card canvas{border:0!important;background:var(--ink)!important}
+.rival-card strong{font-size:var(--txt)!important}.rival-card canvas{border:0!important;background:var(--ink)!important}
 /* Botones táctiles y barra de estado del móvil. */
 :is(.touch-controls,.touch-two,.hz-pads,.mobile-controls,.mobile-play .game-toolbar) button{border:8px solid transparent!important;border-image:var(--boton) 9 fill / 14px / 4px stretch!important;background:none!important;box-shadow:none!important;border-radius:0!important;color:var(--cream)!important;padding:0!important;image-rendering:pixelated;font-weight:700}
 :is(.touch-controls,.touch-two) button:is([data-touch=attack],[data-touch=fire],[data-control=fire],.touch-fire){border-image-source:var(--peligro)!important}
@@ -138,4 +142,80 @@ body .mobile-controls .mobile-fire{border-image-source:var(--peligro)!important}
 body .mobile-controls button.held{border-image-source:var(--boton-encima)!important}
 .mobile-hud{background:#15130f!important;border-color:#6d6350!important}.mobile-hud :is(strong,b,span,small){color:var(--cream)}.mobile-hud .mobile-life,.mobile-hud .mobile-life *{color:var(--mint)}
 .mobile-stick{background:#2a2622e0!important;border-color:#8b7e62!important}
-html body :is(.mobile-controls,.touch-controls) button:not(#_){border-width:3px!important;padding:0!important;text-align:center;font-size:12px!important;letter-spacing:0!important;font-weight:400;overflow-wrap:normal!important;word-break:keep-all;line-height:1.15!important}
+html body :is(.mobile-controls,.touch-controls) button:not(#_){border-width:3px!important;padding:0!important;text-align:center;font-size:var(--txt)!important;letter-spacing:0!important;font-weight:400;overflow-wrap:normal!important;word-break:keep-all;line-height:1.15!important}
+
+/* ── Tamaño de lectura ── en pantallas grandes todo lo escrito crece vez y media. */
+@media(min-width:1100px) and (min-height:620px){:root:not(.mobile-play){--txt:18px;--txt-m:24px}}
+/* Munición: una placa baja, sobre las armas. Los saltos ya no se cuentan en pantalla. */
+@media(min-width:721px){
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .jump-hud{display:none!important}
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .combat-hud{right:14px!important;bottom:104px!important;left:auto!important;top:auto!important}
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud{display:grid!important;grid-template-columns:auto auto auto;align-items:center;column-gap:12px;row-gap:2px;min-width:0!important;padding:0 6px!important;max-width:none}
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud :is(#ammo-unit,.ammo-icon,.ammo-bar){display:none!important}
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud #ammo-count{line-height:1}
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud #fuel-value{grid-column:1/3;white-space:nowrap}
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud #fuel-meter{width:70px!important}
+  .weapon-dock .weapon-slots button{min-height:0!important}
+}
+@media(min-width:1100px) and (min-height:620px){
+  :root:not(.mobile-play) body #radio{width:min(480px,34vw)!important;max-width:none!important}
+  :root:not(.mobile-play) body #key-hints{top:20px!important}
+  :root:not(.mobile-play) body .game-card:has(#radio:not([hidden])) #key-hints{top:176px!important}
+  :root:not(.mobile-play) body .game-card:has(.power-card) #key-hints{top:212px!important}
+  :root:not(.mobile-play) body .game-card:has(.power-card) #radio{top:206px!important}
+  :root:not(.mobile-play) body .game-card:has(.power-card):has(#radio:not([hidden])) #key-hints{top:350px!important}
+  :root:not(.mobile-play) body.mission-four .game-card:has(.power-card) #radio{left:250px!important;right:auto!important;top:14px!important;width:min(440px,24vw)!important}
+  :root:not(.mobile-play) body.mission-four .game-card:has(.power-card):has(#radio:not([hidden])) #key-hints{top:212px!important}
+  /* Las misiones de 16:9 encogían sus indicadores: ahora miden lo mismo que en las demás. */
+  :root:not(.mobile-play) body :is(.character-wheel,#power-wheel,.combat-hud,#challenge-status):not(#rig-hud *){transform:none!important}
+  :root:not(.mobile-play) body .hud .health-hud:not(#rig-hud *){transform:translateX(-50%)!important}
+  :root:not(.mobile-play) body #power-wheel{right:14px!important}
+  :root:not(.mobile-play) body .power-card{left:18px!important;width:158px!important}
+  :root:not(.mobile-play) body .power-cycle{white-space:nowrap}
+  :root:not(.mobile-play) body :is(#context-two,#region-two){font-size:var(--txt)!important}
+  :root:not(.mobile-play) body #context-two:not(.mission-fuga *){bottom:52px!important;padding:8px 14px!important}
+  :root:not(.mobile-play) body .combat-feed{top:auto!important;bottom:190px!important}
+  :root:not(.mobile-play) .mission-progress:not(.progress-across) .progress-track{bottom:140px!important}
+  :root:not(.mobile-play) .mission-progress:not(.progress-across) .progress-label{bottom:104px!important;left:22px!important}
+  :root:not(.mobile-play) .mission-progress .progress-objective{max-width:420px!important}
+  :root:not(.mobile-play) body .game-toolbar :is(button,span,strong,kbd,small){font-size:var(--txt)!important}
+  :root:not(.mobile-play) body .character-wheel{width:170px!important}
+  :root:not(.mobile-play) body .character-card{width:92px!important;height:92px!important}
+  :root:not(.mobile-play) body .character-cards{height:98px!important}
+  :root:not(.mobile-play) body .character-card span{font-size:12px!important;font-weight:700;letter-spacing:0!important}
+  :root:not(.mobile-play) body #challenge-status{top:228px!important}
+  :root:not(.mobile-play) .mission-progress:not(.progress-across) .progress-track{top:290px!important}
+  .ammo-hud .fuel-icon{display:none!important}
+}
+/* Al volante y en los niveles de golpes: munición, avance y avisos van por encima de la fila de mandos. */
+@media(min-width:721px){
+  :root:not(.mobile-play) body .game-card.in-vehicle .combat-hud{right:14px!important;bottom:96px!important;left:auto!important;top:auto!important}
+  :root:not(.mobile-play) body .game-card.in-vehicle .mission-progress.progress-across .progress-track{bottom:98px!important}
+  :root:not(.mobile-play) body .game-card.in-vehicle .mission-progress.progress-across .progress-mark{bottom:97px!important}
+  :root:not(.mobile-play) body .game-card.in-vehicle .mission-progress.progress-across .progress-label{bottom:95px!important}
+  :root:not(.mobile-play) body .game-card.in-vehicle #context-two:not(.mission-fuga *){bottom:138px!important}
+  :root:not(.mobile-play) body .game-card.in-vehicle .vehicle-slots button{padding-left:34px!important}
+}
+/* Menús y tiendas: más ancho, tarjetas que respiran y nada escrito en pequeño. */
+@media(min-width:1100px) and (min-height:620px){
+  :root:not(.mobile-play) body :is(#panel-shop,#panel-kit){place-items:center!important;grid-template-columns:minmax(0,1fr)!important}
+  :root:not(.mobile-play) body .base-card:not(.kit-card){width:min(1500px,94vw)!important;max-width:none!important}
+  :root:not(.mobile-play) body .main-menu .menu-content{max-width:min(1500px,94vw)!important;width:min(1240px,94vw)!important}
+  :root:not(.mobile-play) body .main-menu .menu-content:has([data-menu-page=shop]:not([hidden])){width:min(1500px,94vw)!important}
+  :root:not(.mobile-play) body :is(#shop-list,.shop-grid,.kit-list):not(:has(.shop-grid)){grid-template-columns:repeat(auto-fill,minmax(380px,1fr))!important}
+  :root:not(.mobile-play) body .shop-stat{grid-template-columns:104px 1fr!important;display:grid!important;gap:10px!important}
+  :root:not(.mobile-play) body .shop-stat .shop-stat-label{width:auto!important;font-size:var(--txt)!important}
+  :root:not(.mobile-play) body :is(.menu-content,.overlay-panel,.base-card,.controls-panel,.loading-card,#mission-results) :is(p,small,label,label span,dt,dd,dd span,li,legend,input,select,output,button,summary,td,th,strong,h3,h4):not(h1 *,#difficulty-choices *,.shop-balance,#shop-balance){font-size:var(--txt)!important}
+  :root:not(.mobile-play) body :is(#tutorial-hint,#secret-tip) :is(p,span,strong,small,button,kbd),:root:not(.mobile-play) body :is(.base-toast,.toast){font-size:var(--txt)!important}
+  :root:not(.mobile-play) body .menu-content .primary:not(#difficulty-choices *),:root:not(.mobile-play) body #kit-go{font-size:24px!important}
+  :root:not(.mobile-play) body #shop .shop-summary #shop-balance{font-size:var(--txt-m)!important}
+  :root:not(.mobile-play) body .profile-choices{grid-template-columns:1fr!important}
+  :root:not(.mobile-play) body .profile-choices button{display:flex;justify-content:space-between;gap:14px;text-align:left}
+  :root:not(.mobile-play) body :is(#briefing,.story-cinema) :is(p,small,button,span){font-size:max(var(--txt),1em)}
+}
+@media(min-width:1100px) and (min-height:620px){
+  :root:not(.mobile-play) body.mission-fuga .game-card #context-two{top:226px!important;bottom:auto!important}
+  :root:not(.mobile-play) body .game-card.in-vehicle .ammo-hud :is(#ammo-unit,.ammo-bar){display:none!important}
+}
+@media(min-width:1100px) and (max-width:1640px) and (min-height:620px){:root:not(.mobile-play) body .game-card:not(.in-vehicle) #context-two:not(.mission-fuga *){bottom:112px!important}:root:not(.mobile-play) .mission-progress .progress-objective{max-width:300px!important}}
+:root:not(.mobile-play) body #tutorial-hint{max-width:min(760px,60vw)!important}

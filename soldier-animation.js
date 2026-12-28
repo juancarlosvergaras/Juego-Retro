@@ -214,8 +214,8 @@
     if(p.rope?.mantle)return{sheet:'mobility',row:0,frame:Math.floor(p.rope.mantle.age*8)%2,armed:false};
     if(p.rope)return{sheet:'mobility',row:1,frame:p.rope.surface?Math.floor(p.hangCycle||0)%4:Math.floor((p.anim||0)*4)%4,armed:false};
     const slot=encounter.inventory?.selected,action=encounter.weaponAction;
-    const melee=slot===1||slot===2,attacking=!!action&&action.slot===slot&&action.age<action.duration;
-    if(melee&&!mode.sliding&&!mode.crouching&&!p.crouching&&!landingPose(p)&&(p.grounded||p.jetpack||attacking))return{sheet:'melee',row:slot-1,frame:meleeFrame(action,slot),armed:false};
+    const melee=slot===1||slot===2||slot===10,attacking=!!action&&action.slot===slot&&action.age<action.duration;
+    if(melee&&!mode.sliding&&!mode.crouching&&!p.crouching&&!landingPose(p)&&(p.grounded||p.jetpack||attacking))return{sheet:'melee',row:slot===10?2:slot-1,frame:meleeFrame(action,slot),armed:false};
     if(p.jetpack){const a=p.aim||{x:p.facing,y:0};return{row:tilted(a)?(a.y<0?6:7):5,frame:tilted(a)?(Math.abs(a.x)>.2?3:0):attacking&&action.age<.1?1:0,armed:true};}
     const moving=Math.abs(p.vx)>15,cycle=cycleFrame(p.walkCycle||0)>>1;
     if(mode.sliding&&p.grounded)return{sheet:'slide',row:0,frame:Math.min(5,Math.floor((1-p.slide/.44)*6)),armed:false};
@@ -241,7 +241,7 @@
     return{row:5,frame:age<.1?1:age<.2?2:0,armed:true};
   }
   // Colgado con una mano, el arma asoma en la otra mientras se apunta o acaba de disparar.
-  function hangingShot(p,encounter={}){const a=encounter.weaponAction,slot=encounter.inventory?.selected;return !!p.rope&&!p.rope.mantle&&(p.form||'soldier')==='soldier'&&slot>=3&&!!a&&a.slot===slot&&a.age<Math.max(.55,Math.min(1,(a.duration||0)+.2));}
+  function hangingShot(p,encounter={}){const a=encounter.weaponAction,slot=encounter.inventory?.selected;return !!p.rope&&!p.rope.mantle&&(p.form||'soldier')==='soldier'&&(slot>=3&&slot<10)&&!!a&&a.slot===slot&&a.age<Math.max(.55,Math.min(1,(a.duration||0)+.2));}
   function grip(p,mode={},encounter={}){
     if(p.rope)return{x:9,y:-27};
     const f=pose(p,mode,encounter);
@@ -255,7 +255,7 @@
     if(encounter.inventory?.selected===7){const aim=p.aim||{x:p.facing||1,y:0},angle=Math.atan2(aim.y,aim.x*(p.facing||1));return{x:x+Math.cos(angle)*9,y:y+Math.sin(angle)*9};}
     return{x,y};
   }
-  function weaponGrip(slot){return slot<=2?{x:13,y:0}:slot===3?{x:18,y:3}:slot===7?{x:25,y:0}:slot===8?{x:12,y:3}:slot===9?{x:16,y:0}:{x:12,y:3};}
+  function weaponGrip(slot){return slot<=2||slot===10?{x:13,y:0}:slot===3?{x:18,y:3}:slot===7?{x:25,y:0}:slot===8?{x:12,y:3}:slot===9?{x:16,y:0}:{x:12,y:3};}
   // The running row is a complete stride: drawing it whole gives a real run
   // instead of walking legs under a running torso. Its frames are cropped to
   // their own height, so each one is lifted to keep the helmet on one line and
@@ -306,7 +306,7 @@
       const knife=[[-10,-22],[-9,-14],[-2,-14],[0,-16],[10,-18],[12,-22]];
       const axe=[[-2,-23],[0,-16],[8,-15],[13,-17],[17,-14],[25,-14],[25,-25]];
       const chop=[[2,-23],[4,-16],[20,-7],[29,-1],[49,-1],[52,-30],[25,-30]];
-      const blade=melee.row===0?(melee.frame===5?[[1,-23],[12,-16],[15,-18],[9,-23]]:knife):([3,4].includes(melee.frame)?chop:axe);
+      const blade=melee.row===2?root.SWORD_CLIP[melee.frame]:melee.row===0?(melee.frame===5?[[1,-23],[12,-16],[15,-18],[9,-23]]:knife):([3,4].includes(melee.frame)?chop:axe);
       const contour=blade.map(([x,y])=>[p.x+x*(p.facing||1),p.y+y+steps.bob]);
       if(contour.reduce((sum,[x,y],i)=>{const next=contour[(i+1)%contour.length];return sum+x*next[1]-next[0]*y;},0)<0)contour.reverse();
       contour.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](x,y));ctx.closePath();

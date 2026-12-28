@@ -17,8 +17,8 @@
   const table=[
     // id, etiqueta, original, mínimo, máximo, paso, unidad
     ['player.life','Vida inicial',100,10,500,5,'puntos'],
-    ['player.walk','Velocidad al caminar',145,60,320,5,'px/s'],
-    ['player.run','Velocidad al correr',220,100,460,5,'px/s'],
+    ['player.walk','Velocidad al caminar',185,60,320,5,'px/s'],
+    ['player.run','Velocidad al correr',245,100,460,5,'px/s'],
     ['player.crouch','Velocidad agachado',65,20,160,5,'px/s'],
     ['player.accel','Aceleración en el suelo',1700,400,4000,100,'px/s²'],
     ['player.air','Control en el aire',950,200,3000,50,'px/s²'],

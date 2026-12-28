@@ -225,7 +225,7 @@
     const {e,powers,profile}=equip(s);
     forms.tick(p,dt);
     for(const key of ['transform','claw','kick','healGlow'])p[key]=Math.max(0,(p[key]||0)-dt);
-    const move={left:i.x<-.2,right:i.x>.2,up:i.y<-.3,down:i.y>.3,run:!!i.run,jumpPressed:!!i.jump&&!r.trigger,jumpHeld:!!i.jump,
+    const move={left:i.x<-.2,right:i.x>.2,up:i.y<-.3,down:i.y>.3,run:!!i.run,stroll:!!i.stroll,jumpPressed:!!i.jump&&!r.trigger,jumpHeld:!!i.jump,
       diagonalUp:i.diagonalUp,diagonalDown:i.diagonalDown,
       fire:!!i.fire,kick:!!i.kick,power:!!i.power,jetpackPressed:!!i.jet,
       // Con las órdenes completas de los mandos comunes (mouse, stick derecho, diagonales) mandan ellas.

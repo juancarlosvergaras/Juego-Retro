@@ -3,7 +3,7 @@
 function updateLoadout(ui,player,inv,locked){
  const arsenal=ArcadeArsenal.weapons,weapon=arsenal[inv.selected];
  const form=player.form||'soldier',usesInventory=form==='soldier'||form==='robot';
- let name=inv.selected+' · '+weapon.name,unit='BALAS';
+ let name=weapon.name,unit='BALAS';
  if(weapon.ammo===null)unit='CUERPO A CUERPO';
  else unit=({6:'MISILES',7:'FLECHAS',8:'VIROTES',9:'GRANADAS'})[inv.selected]||unit;
  switch(form){
@@ -23,6 +23,7 @@ function updateLoadout(ui,player,inv,locked){
  }
  ui['weapon-name'].textContent=name;ui['ammo-unit'].textContent=unit;
  ui['ammo-count'].textContent=usesInventory&&weapon.ammo!==null?String(inv.ammo[inv.selected]||0):'∞';
+ root.ArcadeWeaponOrder?.carry(inv.owned);
  for(const button of ui['weapon-slots'].children){
    const slot=Number(button.dataset.slot),owned=inv.owned.includes(slot),available=ArcadeArsenal.canEquip(form,slot);
    const ammo=owned?(arsenal[slot].ammo===null?'∞':String(inv.ammo[slot]||0)):'—';
@@ -30,7 +31,7 @@ function updateLoadout(ui,player,inv,locked){
    button.disabled=locked||!available||!owned;
    button.classList.toggle('locked',!owned);button.classList.toggle('selected',selected);
    button.setAttribute('aria-pressed',String(selected));button.querySelector('.slot-ammo').textContent=ammo;
-   button.setAttribute('aria-label',slot+' · '+arsenal[slot].name+(owned?' · '+ammo+' disponibles':' · Sin recoger'));
+   button.setAttribute('aria-label',(root.ArcadeWeaponOrder?.keyOf(slot)||slot)+' · '+arsenal[slot].name+(owned?' · '+ammo+' disponibles':' · Sin recoger'));
    button.title=!owned?'Sin recoger':!available?'Esta forma usa otro ataque':arsenal[slot].ammo===null?'No necesita munición':ammo+' restantes';
  }
 }
@@ -44,9 +45,9 @@ function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onP
  volume.oninput=()=>{audio.unlock();audio.setVolume(Number(volume.value)/100);audio.setMuted(false);soundUI();};
  for(const event of ['pointerdown','keydown'])document.addEventListener(event,e=>{if(e.target!==sound)audio.unlock();},{once:true,capture:true});soundUI();
  const persist=()=>onPersist(),powerList=()=>[...profile.owned,...(player.shield>0?['shield']:[])],useFront=()=>onPower(),cyclePower=()=>onCycle();
- for(let slot=1;slot<=9;slot++){
+ for(let slot=1;slot<ArcadeArsenal.weapons.length;slot++){
   const button=document.createElement('button');button.type='button';button.dataset.slot=slot;
-  button.innerHTML='<b class="slot-number">'+slot+'</b><canvas class="weapon-icon" width="44" height="34" aria-hidden="true"></canvas><span class="slot-name">'+ArcadeArsenal.weapons[slot].name+'</span><small class="slot-ammo"></small>';
+  button.innerHTML='<b class="slot-number">'+slot+'</b><canvas class="weapon-icon" width="44" height="34" aria-hidden="true"></canvas><span class="slot-name">'+(ArcadeArsenal.weapons[slot].short||ArcadeArsenal.weapons[slot].name)+'</span><small class="slot-ammo"></small>';
   ArcadeWeaponRenderer.icon(button.querySelector('canvas'),slot);
   button.onclick=()=>{if(!blocked)onSelect(slot);canvas.focus({preventScroll:true});};ui['weapon-slots'].append(button);
  }
@@ -71,10 +72,10 @@ function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onP
     document.getElementById('score-value').textContent=profile.wallet.toLocaleString('es-CO');
     // Missions that load the illustrated shop share mission one's tabs, cards and armoury.
     if(root.ArcadeShopUI&&root.ArcadeArmory){const say=text=>{document.getElementById('shop-message').textContent=text;};
-      root.ArcadeShopUI.render(document.getElementById('shop-list'),{profile,inventory:encounter.inventory,catalog:ArcadeProgression.catalog,flash:shopFlash,
+      root.ArcadeShopUI.render(document.getElementById('shop-list'),{profile,inventory:encounter.inventory,field:true,catalog:ArcadeProgression.catalog,flash:shopFlash,
         onEquip(id){profile.equipped=id;persist();shopFlash=null;drawShop();},
         onBuy(id){const result=ArcadeProgression.buy(profile,id);say(result.message);if(result.ok){ArcadeProgression.apply(profile,player,encounter);persist();root.ArcadeInterfaceSound?.play('uiBuy',{gain:.6});shopFlash=id;}else root.ArcadeInterfaceSound?.play('uiDeny');drawShop();},
-        onBuyWeapon(slot){const result=root.ArcadeArmory.buy(profile,encounter.inventory,slot);say(result.message);if(result.ok){persist();root.ArcadeInterfaceSound?.play('uiBuy',{gain:.6});shopFlash='w'+slot;}else root.ArcadeInterfaceSound?.play('uiDeny');drawShop();}});
+        onBuyWeapon(slot){const result=root.ArcadeArmory.buy(profile,encounter.inventory,slot,undefined,true);say(result.message);if(result.ok){persist();root.ArcadeInterfaceSound?.play('uiBuy',{gain:.6});shopFlash='w'+slot;}else root.ArcadeInterfaceSound?.play('uiDeny');drawShop();}});
       shopFlash=null;return;}
     const list=document.getElementById('shop-list');list.replaceChildren();
     for(const c of ArcadeProgression.catalog){

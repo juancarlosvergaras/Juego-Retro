@@ -354,7 +354,12 @@ def armory_words(im, ox, oy):
     w = width_of(s, 3)
     text(im, ox + 8 - w // 2, oy - 191, s, (222, 206, 170, 255), 3, (44, 34, 30, 255))
     s = 'COMPRO · VENDO · ARREGLO'
-    text(im, ox + 6 - width_of(s) // 2, oy - 166, s, (196, 84, 58, 255))
+    # Sobre una franja casi negra, para que la luz del farol no se lo coma.
+    w = width_of(s)
+    d = ImageDraw.Draw(im)
+    d.rectangle([ox - w // 2 - 3, oy - 169, ox + w // 2 + 15, oy - 156], fill=(26, 18, 18, 255))
+    d.rectangle([ox - w // 2 - 3, oy - 169, ox + w // 2 + 15, oy - 169], fill=(112, 82, 48, 255))
+    text(im, ox + 6 - w // 2, oy - 166, s, (255, 232, 168, 255))
 
 
 def chalk(sc):
@@ -367,8 +372,8 @@ def chalk(sc):
 
 
 def chalk_words(im, ox, oy):
-    for k, (s, t) in enumerate((('BALAS', (214, 208, 190, 255)), ('ARMAS', (232, 190, 110, 255)), ('OJO', (206, 96, 72, 255)))):
-        text(im, ox - width_of(s) // 2, oy - 56 + k * 12, s, t)
+    for k, (s, t) in enumerate((('BALAS', (214, 208, 190, 255)), ('ARMAS', (232, 190, 110, 255)))):
+        text(im, ox - width_of(s) // 2, oy - 51 + k * 15, s, t)
 
 
 def tower(sc):
@@ -491,6 +496,35 @@ def soil(im, x0, x1, seed=3):
     return out
 
 
+def shore(im, x1):
+    """Orilla del puerto: la roca baja en escalones irregulares y se mete en el agua; nada acaba en línea recta."""
+    a = np.array(im)
+    yy = np.arange(H)
+    cut = QUAY + 2 - np.clip(yy - 331, 0, 80) * .52 + 9 * (noise(yy / 11, yy * 0, 5) - .5) + 5 * (noise(yy / 4, yy * 0, 9) - .5)
+    cut = np.where(yy < 331, QUAY - 4, cut).astype(int)
+    for y in range(H):
+        c = cut[y]
+        a[y, :c, 3] = 0
+        if y > 333:
+            a[y, c:c + 2, :3] = INK
+            a[y, c + 2:c + 4, :3] = np.minimum(255, a[y, c + 2:c + 4, :3] * 1.5)
+            wet = np.clip(1 - np.arange(26) / 26, 0, 1)[:, None] * .45
+            a[y, c + 4:c + 30, :3] = a[y, c + 4:c + 30, :3] * (1 - wet) + np.array((34, 40, 58)) * wet
+    out = Image.fromarray(a)
+    rng = np.random.default_rng(4)
+    d = ImageDraw.Draw(out)
+    # Peñas sueltas al pie, con su canto iluminado y su verdín.
+    for x, y, r in ((612, 372, 11), (590, 388, 15), (626, 350, 8), (560, 398, 10), (604, 398, 9)):
+        pts = [(x + r * (1 + .22 * rng.uniform(-1, 1)) * math.cos(t), y + r * .72 * (1 + .2 * rng.uniform(-1, 1)) * math.sin(t)) for t in np.linspace(0, math.tau, 11)[:-1]]
+        d.polygon(pts, fill=(92, 86, 94, 255), outline=INK)
+        d.polygon([(x + (p[0] - x) * .72 - 1, y + (p[1] - y) * .62 - 2) for p in pts], fill=(126, 116, 118, 255))
+        d.polygon([(x + (p[0] - x) * .42 - 2, y + (p[1] - y) * .3 - 4) for p in pts], fill=(164, 146, 138, 255))
+        for k in range(5):
+            px = x + int(rng.integers(-r, r) * .7)
+            d.rectangle([px, y - int(r * .3), px + 2, y - int(r * .3) + 1], fill=(92, 104, 62, 255))
+    return out
+
+
 def lights(im, points, base):
     """Luz horneada: oscurece todo al atardecer y calienta lo que hay cerca de cada farol."""
     a = np.array(im).astype(float)
@@ -513,7 +547,7 @@ LAMPS = [(HQ - 56, 212, 120), (HQ + 56, 212, 120), (ARM + 30, 186, 190), (560, 1
 
 def exterior():
     pg = Page(W)
-    pg.im = soil(pg.im, QUAY - 6, W)
+    pg.im = shore(soil(pg.im, QUAY - 56, W), W)
     # Puerto.
     pg.put(330, FLOOR + 2, 322, 24, lambda sc: pier(sc, 318), pitch=12)
     pg.put(604, 306, 230, 280, crane)

@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261228T165205Z
+
+El sargento de la armería se dibuja una sola vez y su cabeza no salta entre gestos. Pasaron las 1569 pruebas y se verificaron los 813 archivos públicos. [Cambios y verificación](releases/20261228T165205Z.md).
+
 ## Publicado en Mac mini · 20261228T164733Z
 
 Centella con el estilo del reparto y la cabeza siguiendo sus rayos, base a escala, lancha nueva y ventajas secretas que se aplican en todos los mundos. Pasaron las 1568 pruebas y se verificaron los 813 archivos públicos. [Cambios y verificación](releases/20261228T164733Z.md).

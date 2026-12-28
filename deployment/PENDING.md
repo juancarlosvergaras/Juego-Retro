@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261228T020609Z
+
+Shift apunta quieto, carrera automática y gancho ganado en el nivel secreto Pasaron las 1551 pruebas y se verificaron los 808 archivos públicos. [Cambios y verificación](releases/20261228T020609Z.md).
+
 ## Publicado en Mac mini · 20261228T014031Z
 
 Segunda ronda de evaluación: base con puerto y cuartel, interfaces de píxel, nivel secreto, munición, cadenas, caída y helicóptero. Pasaron las 1.546 pruebas y se verificaron los 808 archivos públicos. [Cambios y verificación](releases/20261228T014031Z.md).

@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261228T161122Z
+
+Tablero estándar con teclas, carga sin tirones y misiones que no pierden su X Pasaron las 1566 pruebas y se verificaron los 812 archivos públicos. [Cambios y verificación](releases/20261228T161122Z.md).
+
 ## Publicado en Mac mini · 20261228T154432Z
 
 Armas que no tapan, aviso de rocas, arañas al alcance del tiro recto y especiales bien contados Pasaron las 1563 pruebas y se verificaron los 812 archivos públicos. [Cambios y verificación](releases/20261228T154432Z.md).

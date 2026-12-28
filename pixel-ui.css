@@ -138,4 +138,4 @@ body .mobile-controls .mobile-fire{border-image-source:var(--peligro)!important}
 body .mobile-controls button.held{border-image-source:var(--boton-encima)!important}
 .mobile-hud{background:#15130f!important;border-color:#6d6350!important}.mobile-hud :is(strong,b,span,small){color:var(--cream)}.mobile-hud .mobile-life,.mobile-hud .mobile-life *{color:var(--mint)}
 .mobile-stick{background:#2a2622e0!important;border-color:#8b7e62!important}
-body :is(.mobile-controls,.touch-controls) button{border-width:3px!important;font-size:12px!important;letter-spacing:0!important;font-weight:400;overflow-wrap:normal!important;word-break:keep-all;line-height:1.15!important}
+html body :is(.mobile-controls,.touch-controls) button:not(#_){border-width:3px!important;padding:0!important;text-align:center;font-size:12px!important;letter-spacing:0!important;font-weight:400;overflow-wrap:normal!important;word-break:keep-all;line-height:1.15!important}

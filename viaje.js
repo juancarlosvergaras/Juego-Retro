@@ -27,9 +27,16 @@
   const VIEW={m1:['assets/worlds/ciudad-fondo-v2.png',0,.95],m2:['assets/thumbs/mision-02.webp',0,.88],m3:['assets/thumbs/mision-03.webp',0,1],m4:['assets/thumbs/mision-04.webp',0,.54],m5:['assets/worlds/puerto-cielo.webp',0,1],m6:['assets/worlds/mission-06/ciudad.webp',0,1],
     m7:['assets/sprites/planeta-orbita.webp',0,1],m8:['assets/thumbs/mision-08.webp',0,.8],m9:['assets/worlds/delta-de-hierro.webp',0,.66],m10:['assets/worlds/cielo-cenit.webp',0,1],quimera:['assets/worlds/quimera-vista-del-muelle.webp',.12,.66],
     fuga:['assets/worlds/fuga-costa.webp',0,.93],tren:['assets/worlds/tren-paisaje.webp',0,.325],puerto:['assets/worlds/fuga-costa.webp',0,.93]};
-  const thumbs={};
-  function preview(id){const src=VIEW[id][0];if(!thumbs[src]){const img=thumbs[src]=new root.Image();img.src=src;}return thumbs[src];}
-function load(by){for(const kind of ['sky',...NEEDS[by]])if(!art[kind]){const img=new root.Image();img.onload=()=>{art[kind]=img;};img.src=FILES[kind];}}
+  // Las imágenes se piden igual en la página que en el hilo del viaje, donde no existe Image.
+  function fetchArt(src,done){
+    if(root.document){const img=new root.Image();img.decoding='async';img.onload=()=>done(img);img.src=src;return;}
+    root.fetch(src).then(r=>r.blob()).then(b=>root.createImageBitmap(b)).then(done).catch(()=>{});
+  }
+  const sheet=(w,h)=>{if(!root.document)return new root.OffscreenCanvas(w,h);const o=root.document.createElement('canvas');o.width=w;o.height=h;return o;};
+  const thumbs={},NONE={width:0,height:0};
+  function preview(id){const src=VIEW[id][0];if(!thumbs[src]){thumbs[src]=NONE;fetchArt(src,img=>{thumbs[src]=img;});}return thumbs[src];}
+  const asked={};
+  function load(by){for(const kind of ['sky',...NEEDS[by]])if(!asked[kind]){asked[kind]=true;fetchArt(FILES[kind],img=>{art[kind]=img;});}}
   function halo(c,x,y,r,color,a){const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,'rgba('+color+','+a+')');g.addColorStop(.35,'rgba('+color+','+a*.34+')');g.addColorStop(1,'rgba('+color+',0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
   // Quien va a bordo: la misma viñeta de reposo que en las misiones, con los pies en (x, y).
   function cap(c,x,y){const f=root.SOLDIER_V2_FRAMES?.[0]?.[0];if(!art.soldier||!f)return;const k=46/f[3];c.drawImage(art.soldier,f[0],f[1],f[2],f[3],x-f[2]*k/2,y-46,f[2]*k,46);}
@@ -59,7 +66,7 @@ function load(by){for(const kind of ['sky',...NEEDS[by]])if(!art[kind]){const im
   // Una nube se pinta una sola vez, maciza y con su panza en sombra; luego solo se mueve.
   const puffs=[];
   function puff(k){
-    if(puffs[k])return puffs[k];const o=root.document.createElement('canvas');o.width=150;o.height=64;const q=o.getContext('2d'),lobes=[[34,42,17],[56,30,22],[84,26,24],[108,36,19],[124,44,13],[70,44,18]];
+    if(puffs[k])return puffs[k];const o=sheet(150,64),q=o.getContext('2d'),lobes=[[34,42,17],[56,30,22],[84,26,24],[108,36,19],[124,44,13],[70,44,18]];
     for(const [tone,dx,dy,cut] of [['#8a5f7e',0,3,0],['#c08a9a',0,0,1],['#eab7a8',-2,-4,4],['#ffdcc0',-4,-8,9]]){q.fillStyle=tone;for(const [x,y,r] of lobes){if(r-cut<4)continue;q.beginPath();q.arc(x+dx+k*2*((x%3)-1),y+dy,r-cut,0,7);q.fill();}}
     q.clearRect(0,54,150,10);return puffs[k]=o;
   }
@@ -75,8 +82,10 @@ function load(by){for(const kind of ['sky',...NEEDS[by]])if(!art[kind]){const im
     else if(img.width){const sy=img.height*a,sh=img.height*(b-a),k=Math.max((horizon+4)/sh,(w+130)/img.width);c.drawImage(img,0,sy,img.width,sh,Math.round(-drift),Math.round(horizon+4-sh*k),img.width*k,sh*k);}
     const g=c.createLinearGradient(0,horizon*.55,0,horizon+4);g.addColorStop(0,'rgba(18,14,30,0)');g.addColorStop(1,'rgba(18,14,30,.4)');c.fillStyle=g;c.fillRect(0,0,w,horizon+6);c.restore();
   }
-  function draw(c,t,w,h){
-    const time=t.age,air=t.by==='heli'||t.by==='jet',horizon=air?h:h-92,run=time*(t.by==='jet'?520:t.by==='heli'?210:330);c.imageSmoothingEnabled=false;c.fillStyle='#15121f';c.fillRect(0,0,w,h);
+  // Alto de la franja de abajo, con la frase y la barra. La escena termina donde empieza ella: nada se apoya detrás.
+  const strip=h=>Math.round(Math.max(70,h*.19));
+  function draw(c,t,w,full){
+    const h=full-strip(full),time=t.age,air=t.by==='heli'||t.by==='jet',horizon=air?h:h-64,run=time*(t.by==='jet'?520:t.by==='heli'?210:330);c.imageSmoothingEnabled=false;c.fillStyle='#15121f';c.fillRect(0,0,w,full);
     backdrop(c,t,w,h,horizon);
     const enter=smooth(time/ENTER),leave=smooth((time-t.end+LEAVE)/LEAVE),x=-200+(w*.44+200)*enter+leave*(w*.8),bump=Math.sin(time*19)*.8+Math.sin(time*31)*.5;
     if(t.by==='jeep'||t.by==='moto'){
@@ -95,7 +104,7 @@ function load(by){for(const kind of ['sky',...NEEDS[by]])if(!art[kind]){const im
       for(let i=0;i<26;i++){const k=wrap(time*1.6+i/26,1);speck(c,x-128-k*150,y-2-Math.sin(k*3.1)*(16+i%4*5),2+k*7,'226,238,255',.6*(1-k));}
       for(let i=0;i<10;i++){const k=wrap(time*2.4+i/10,1);speck(c,x+92+k*46,y+2-Math.sin(k*3.1)*22,2+k*4,'240,246,255',.7*(1-k));}
     }else if(t.by==='heli'){
-      clouds(c,w,h,run,false);if(art.heli)root.ArcadeHelicopter?.draw(c,art.heli,x,h*.5+root.ArcadeHelicopter.sway(time)*3,.86,time,{anchor:[252,105],tilt:.05,door:0,passenger(k){k.save();k.translate(294,176);k.scale(1.12,1.12);cap(k,0,0);k.restore();}});
+      clouds(c,w,h,run,false);if(art.heli)root.ArcadeHelicopter?.draw(c,art.heli,x,h*.62+root.ArcadeHelicopter.sway(time)*3,.86,time,{anchor:[252,105],tilt:.05,door:0,passenger(k){k.save();k.translate(294,176);k.scale(1.12,1.12);cap(k,0,0);k.restore();}});
       // Sobre una ciudad, el banco de nubes se abre antes de llegar.
       const veil=t.id==='m3'?1:1-smooth(time-ARRIVE);if(veil>0){c.save();c.translate(0,(1-veil)*150);clouds(c,w,h,run,true);c.restore();}
     }else{
@@ -104,12 +113,12 @@ function load(by){for(const kind of ['sky',...NEEDS[by]])if(!art[kind]){const im
         for(let i=0;i<12;i++)speck(c,-92-i*9,6,11-i*.8,i<4?'255,240,200':'120,200,255',.5-i*.04);c.drawImage(art.jet,6*208,0,208,204,-156,-153,312,306);c.restore();}
       if(!up)clouds(c,w,h,run,true);
     }
-    titles(c,t,w,h);
-    const black=Math.max(1-time/.4,(time-t.end+.45)/.4);if(black>0){c.fillStyle='rgba(6,5,10,'+Math.min(1,black).toFixed(3)+')';c.fillRect(0,0,w,h);}
+    titles(c,t,w,full);
+    const black=Math.max(1-time/.4,(time-t.end+.45)/.4);if(black>0){c.fillStyle='rgba(6,5,10,'+Math.min(1,black).toFixed(3)+')';c.fillRect(0,0,w,full);}
   }
   const LETTER='"Cap Dollar",monospace';
   function titles(c,t,w,h){
-    const top=Math.round(Math.max(34,h*.08)),low=Math.round(Math.max(70,h*.19)),y=h-low;c.fillStyle='#06050a';c.fillRect(0,0,w,top);c.fillRect(0,y,w,low);c.fillStyle='#57503f';c.fillRect(0,y,w,2);
+    const top=Math.round(Math.max(34,h*.08)),low=strip(h),y=h-low;c.fillStyle='#06050a';c.fillRect(0,0,w,top);c.fillRect(0,y,w,low);c.fillStyle='#57503f';c.fillRect(0,y,w,2);
     c.save();c.textAlign='center';c.textBaseline='alphabetic';
     const write=(text,x,yy,size,tone,bold)=>{c.font=(bold?'bold ':'')+size+'px '+LETTER;c.fillStyle='#0b0912';c.fillText(text,x+Math.max(1,size/12),yy+Math.max(1,size/12));c.fillStyle=tone;c.fillText(text,x,yy);};
     const u=smooth((t.age-.35)/.4);if(u>0){c.globalAlpha=u;write(t.kicker,w/2,top+26,12,'#ffd27a',true);write(t.title.toUpperCase(),w/2,top+54,24,'#fff6e2',true);c.globalAlpha=1;}
@@ -123,18 +132,64 @@ function load(by){for(const kind of ['sky',...NEEDS[by]])if(!art[kind]){const im
     if(t.shown<1){const px=bx+3+(t.age*150%Math.max(1,fill+1));c.fillStyle='rgba(255,246,220,.55)';c.fillRect(px,by+3,3,8);}
     c.textAlign='left';write(Math.round(t.shown*100)+'%',bx+bw+10,by+12,12,'#f0bd5e',true);c.restore();
   }
+  const fit=(w,h)=>{const high=w>h?400:560;return[Math.round(high*Math.max(.4,w/Math.max(1,h))),high];};
+  /** Bucle del viaje sobre un lienzo cualquiera, de la página o del hilo aparte. `size()` da su tamaño en pantalla. */
+  function run(canvas,t,size){
+    // En el hilo aparte se pinta sin la tarjeta gráfica, que durante la carga está ocupada con los dibujos de la misión.
+    const c=canvas.getContext('2d',root.document?undefined:{willReadFrequently:true}),clock=()=>root.performance.now();let last=0,frame=0;load(t.by);preview(t.id);
+    const next=f=>root.requestAnimationFrame?root.requestAnimationFrame(f):root.setTimeout(()=>f(clock()),16),drop=id=>root.cancelAnimationFrame?root.cancelAnimationFrame(id):root.clearTimeout(id);
+    function loop(){const now=clock(),[w,h]=fit(...size());if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}if(last){t.frames=(t.frames||0)+1;t.worst=Math.max(t.worst||0,now-last);}advance(t,last?Math.min(1,(now-last)/1000):0);if(!last)t.onfirst?.();last=now;draw(c,t,w,h);if(!t.done)frame=next(loop);}
+    frame=next(loop);return()=>{t.done=true;drop(frame);};
+  }
+  // El hilo aparte: mientras la misión descifra y recorta sus dibujos, el viaje sigue rodando sin un solo tirón.
+  function attend(){
+    let t=null,box=[1,1],ready=Promise.resolve(),canvas=null;const had=new Set(),bring=list=>{for(const url of list)if(!had.has(url))try{root.importScripts(url);had.add(url);}catch{}};
+    root.onmessage=({data:m})=>{
+      if(m.type==='warm'){
+        // Reservar el lienzo ahora: con la tarjeta gráfica ocupada en la misión, el primer cuadro tardaría casi un segundo.
+        canvas=m.canvas;[canvas.width,canvas.height]=fit(...m.box);const c=canvas.getContext('2d',{willReadFrequently:true});c.fillStyle='#06050a';c.fillRect(0,0,canvas.width,canvas.height);
+        bring(m.scripts);
+        if(m.font&&root.FontFace)ready=Promise.race([Promise.all(m.font.map(f=>new root.FontFace('Cap Dollar',f.src,{weight:f.weight}).load().then(face=>root.fonts.add(face)))).catch(()=>{}),new Promise(done=>root.setTimeout(done,150))]);
+        if(m.id){load(ROUTES[m.id][0]);preview(m.id);}
+      }else if(m.type==='go'){
+        // El reloj cuenta desde que se pidió, aunque el hilo haya tardado en despertar.
+        // Al despertar, la página aún no había llegado a todos los guiones de dibujo: aquí entran los que falten.
+        bring(m.scripts);box=m.box;t=create(m.id,m.card);t.onfirst=()=>root.postMessage({first:Date.now()-m.born});t.age=Math.max(0,Math.min(1.2,(Date.now()-m.born)/1000));ready.then(()=>run(canvas,t,()=>box));
+      }else if(m.type==='box')box=m.box;else if(t&&m.type==='progress')t.real=Math.max(t.real,m.value);else if(t&&m.type==='finish'){t.real=1;t.end=Math.max(t.age+.5,t.age+m.left);root.postMessage({frames:t.frames,worst:Math.round(t.worst)});}
+    };
+  }
+  // Direcciones reales de los guiones que el hilo necesita: al publicar, los nombres llevan una huella.
+  const scriptOf=name=>[...root.document.scripts].map(q=>q.src).find(src=>new RegExp('/'+name+'(\\.[0-9a-f]+)?\\.js').test(src));
+  const atlases=()=>['jeep-atlas','helicopter-atlas','soldier-v2-atlas'].map(scriptOf).filter(Boolean);
+  function letter(){const out=[];for(const sheet of root.document.styleSheets){let rules=[];try{rules=sheet.cssRules;}catch{}for(const q of rules)if(q.type===5&&/Cap Dollar/.test(q.style.fontFamily||q.cssText)){const src=/url\([^)]+\)/.exec(q.cssText)?.[0];if(src)out.push({src,weight:q.style.fontWeight||'400'});}}return out;}
+  // El hilo se despierta al abrir la página, con la letra y los dibujos del viaje ya pedidos: cuando empieza la carga ya está listo.
+  let helper=null;
+  function slate(){const canvas=root.document.createElement('canvas');canvas.className='viaje';canvas.setAttribute('aria-hidden','true');return canvas;}
+  function warm(){
+    if(helper)return helper;if(!root.Worker||!root.OffscreenCanvas)return null;
+    const canvas=slate();if(!canvas.transferControlToOffscreen)return null;
+    try{
+      helper=new root.Worker(scriptOf('viaje'));helper.canvas=canvas;const off=canvas.transferControlToOffscreen();
+      helper.postMessage({type:'warm',canvas:off,box:[root.innerWidth,root.innerHeight],id:here(),font:letter(),scripts:atlases()},[off]);
+    }catch{helper=null;}
+    return helper;
+  }
   /** Lo pone en un lienzo a pantalla completa. Devuelve qué hacer con él. */
   function play(host,id,card){
-    const doc=root.document,canvas=doc.createElement('canvas');canvas.className='viaje';canvas.setAttribute('aria-hidden','true');host.prepend(canvas);
-    const c=canvas.getContext('2d'),t=create(id,card);let last=0,frame=0;load(t.by);preview(id);
-    function loop(now){
-      const box=host.getBoundingClientRect(),h=box.width>box.height?400:560,w=Math.round(h*Math.max(.4,box.width/Math.max(1,box.height)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-      advance(t,last?Math.min(1,(now-last)/1000):0);last=now;draw(c,t,w,h);if(!t.done)frame=root.requestAnimationFrame(loop);
-    }
-    frame=root.requestAnimationFrame(loop);
-    return{state:t,progress(v){t.real=Math.max(t.real,v);},finish:()=>finish(t),stop(){t.done=true;root.cancelAnimationFrame(frame);canvas.remove();}};
+    const worker=warm(),canvas=worker?.canvas||slate();host.prepend(canvas);helper=null;
+    const t=create(id,card),size=()=>{const q=host.getBoundingClientRect();return[q.width,q.height];},born=root.performance.now();
+    if(worker)try{
+      const measure=()=>worker.postMessage({type:'box',box:size()});
+      worker.postMessage({type:'go',id,card:card&&{title:card.title,n:card.n},scripts:atlases(),box:size(),born:Date.now()});
+      worker.onmessage=e=>{api.pace={...api.pace,...e.data};};root.addEventListener('resize',measure);
+      return{state:t,progress(value){worker.postMessage({type:'progress',value});},
+        finish(){t.age=(root.performance.now()-born)/1000;const left=finish(t);worker.postMessage({type:'finish',left});return left;},
+        stop(){root.removeEventListener('resize',measure);worker.terminate();canvas.remove();}};
+    }catch{/* sin hilo aparte, el viaje se dibuja en la página */}
+    const plain=canvas.cloneNode();canvas.replaceWith(plain);const halt=run(plain,t,size);
+    return{state:t,progress(v){t.real=Math.max(t.real,v);},finish:()=>finish(t),stop(){halt();plain.remove();}};
   }
   const here=()=>PAGES[String(root.location?.pathname||'').split('/').pop()||'index.html']||null;
   const api={ROUTES,VIEW,PAGES,NEEDS,FILES,MIN,create,advance,finish,draw,play,here};
-  if(common)module.exports=api;else root.ArcadeTravel=api;
+  if(common)module.exports=api;else if(!root.document&&root.importScripts){root.window=root;attend();}else{root.ArcadeTravel=api;if(here()&&root.document.getElementById('level-loading'))warm();}
 })(typeof window!=='undefined'?window:globalThis);

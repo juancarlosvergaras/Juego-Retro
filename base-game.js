@@ -54,8 +54,8 @@
       const b=el('button','poster'+(m.done?' done':'')+(m.special?' special':'')+(m===board.next&&!m.done?' next':''));b.type='button';b.dataset.mission=m.id;b.style.setProperty('--tilt',(((i*37)%7-3)*.7)+'deg');
       const pic=el('span','poster-art');pic.style.backgroundImage='url("'+m.card.art+'")';b.append(pic,el('small','',(m.special?'ESPECIAL ':'MISIÓN ')+String(m.card.n).padStart(2,'0')),el('strong','',m.card.title));
       b.setAttribute('aria-label',(m.special?'Especial ':'Misión ')+m.card.n+' · '+m.card.title+(m.done?' · completada':m===board.next?' · siguiente':''));
-      b.onclick=()=>pick(m);b.onfocus=()=>pick(m);b.ondblclick=()=>$('board-go').click();host.append(b);});
-    host.classList.toggle('many',board.open.length>8);requestAnimationFrame(string);const wait=board.coming;$('board-coming').textContent=wait?'Llegarán más encargos. '+wait.need:'Ya no queda nada por clavar en este tablero.';
+      b.onclick=e=>{pick(m);if(e.detail===0&&e.isTrusted!==false)$('board-go').click();};b.onfocus=()=>pick(m);b.ondblclick=()=>$('board-go').click();host.append(b);});
+    requestAnimationFrame(string);const wait=board.coming;$('board-coming').textContent=wait?'Llegarán más encargos. '+wait.need:'Ya no queda nada por clavar en este tablero.';
     pick(first);if(focus)host.querySelector('[data-mission="'+first.id+'"]')?.focus({preventScroll:true});
   }
   // Hilo rojo de chincheta a chincheta, en el orden de la historia.
@@ -64,7 +64,8 @@
     svg.setAttribute('width',cork.clientWidth);svg.setAttribute('height',cork.scrollHeight);svg.replaceChildren();if(!box.width)return;
     for(let i=1;i<pins.length;i++){const a=pins[i-1],b=pins[i];/* De una fila a la siguiente el hilo taparía los títulos: ahí se corta. */if(Math.abs(a.y-b.y)>60)continue;const line=document.createElementNS('http://www.w3.org/2000/svg','path');line.setAttribute('d','M'+a.x+' '+a.y+' Q'+(a.x+b.x)/2+' '+((a.y+b.y)/2+22)+' '+b.x+' '+b.y);svg.append(line);}
   }
-  addEventListener('resize',()=>{if(panel?.id==='panel-board')string();});
+  // El hilo se vuelve a tender cuando cambia el tamaño de las fotos o llega la letra: nunca queda descolocado.
+  new ResizeObserver(()=>{if(panel?.id==='panel-board')string();}).observe($('board-posters'));document.fonts?.ready?.then(()=>{if(panel?.id==='panel-board')string();});
   function pick(m){
     chosen=m.id;for(const b of $('board-posters').children)b.setAttribute('aria-pressed',String(b.dataset.mission===m.id));
     $('detail-art').style.backgroundImage='url("'+m.card.art+'")';$('detail-kind').textContent=(m.special?'ESPECIAL ':'MISIÓN ')+String(m.card.n).padStart(2,'0')+' · '+m.card.kind;$('detail-title').textContent=m.card.title;$('detail-text').textContent=m.card.text;
@@ -117,7 +118,16 @@
   const DIRS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
   window.addEventListener('keydown',e=>{
     if(going)return;
-    if(panel){if(e.key==='Escape'){e.preventDefault();if(panel.id==='panel-kit')$('kit-back').click();else close();}else if(panel.id==='panel-kit'&&/^Arrow/.test(e.key)){e.preventDefault();step2d(e.key);}else if(e.key==='Tab'){const list=[...panel.querySelectorAll('button')].filter(b=>!b.disabled&&b.getClientRects().length),i=list.indexOf(document.activeElement);if(list.length){e.preventDefault();list[(i+(e.shiftKey?-1:1)+list.length)%list.length].focus();}}return;}
+    if(panel){
+      const dir={ArrowLeft:'ArrowLeft',KeyA:'ArrowLeft',ArrowRight:'ArrowRight',KeyD:'ArrowRight',ArrowUp:'ArrowUp',KeyW:'ArrowUp',ArrowDown:'ArrowDown',KeyS:'ArrowDown'}[e.code],on=document.activeElement;
+      if(e.key==='Escape'||e.code==='Escape'){e.preventDefault();if(panel.id==='panel-kit')$('kit-back').click();else close();}
+      else if(dir){e.preventDefault();step2d(dir);}
+      else if(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space'){
+        // En el tablero, Entrar sale a la misión marcada; en el equipo y en las tiendas pulsa lo que está elegido.
+        if(e.repeat)return;e.preventDefault();if(on?.classList?.contains('poster'))$('board-go').click();else if(on?.tagName==='BUTTON'&&panel.contains(on))on.click();}
+      else if(panel.id==='panel-board'&&/^(Digit|Numpad)\d$/.test(e.code)){e.preventDefault();const n=Number(e.code.slice(-1))||10;panel.querySelector('[data-mission="m'+n+'"]')?.focus({preventScroll:true});}
+      else if(e.key==='Tab'){const list=[...panel.querySelectorAll('button')].filter(b=>!b.disabled&&b.getClientRects().length),i=list.indexOf(on);if(list.length){e.preventDefault();list[(i+(e.shiftKey?-1:1)+list.length)%list.length].focus();}}
+      return;}
     if(e.ctrlKey||e.metaKey||e.altKey||scene.pass)return;
     if(DIRS[e.code]){e.preventDefault();keys.add(DIRS[e.code]);walkTo=null;return;}
     if(e.target?.tagName==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return;
@@ -127,11 +137,15 @@
     else if(e.code==='Escape'){e.preventDefault();if(speech)hush();else use('menu');}
     else if(e.code==='KeyM'){e.preventDefault();use('shop');}
   });
-  // En el equipo las flechas van al botón más cercano: arriba y abajo por el hueco, a los lados de hueco en hueco.
+  // Los números eligen misión en el tablero: aquí no son armas.
+  ArcadeControls.reserveKeys?.(Array.from({length:10},(_,i)=>['Digit'+i,'Numpad'+i]).flat());
+  // Las flechas (o WASD) van al botón más cercano en esa dirección, prefiriendo la misma fila o columna.
   function step2d(key){
-    const list=[...panel.querySelectorAll('button')].filter(b=>!b.disabled),now=document.activeElement.getBoundingClientRect?.(),dx={ArrowLeft:-1,ArrowRight:1}[key]||0,dy={ArrowUp:-1,ArrowDown:1}[key]||0;if(!now)return;let best=null,score=1e9;
-    for(const b of list){if(b===document.activeElement)continue;const q=b.getBoundingClientRect(),x=(q.left+q.width/2)-(now.left+now.width/2),y=(q.top+q.height/2)-(now.top+now.height/2),main=dx?x*dx:y*dy;if(main<8)continue;const v=main+3*Math.abs(dx?y:x);if(v<score){score=v;best=b;}}
-    best?.focus();
+    const list=[...panel.querySelectorAll('button')].filter(b=>!b.disabled&&b.getClientRects().length),from=list.includes(document.activeElement)?document.activeElement:null;if(!from){list[0]?.focus();return;}
+    const a=from.getBoundingClientRect(),dx={ArrowLeft:-1,ArrowRight:1}[key]||0,dy={ArrowUp:-1,ArrowDown:1}[key]||0;let best=null,score=1e9;
+    for(const b of list){if(b===from)continue;const q=b.getBoundingClientRect(),x=(q.left+q.width/2)-(a.left+a.width/2),y=(q.top+q.height/2)-(a.top+a.height/2),main=dx?x*dx:y*dy,size=dx?(a.width+q.width)/2:(a.height+q.height)/2;if(main<size*.45)continue;
+      const off=dx?Math.max(0,Math.abs(y)-(a.height+q.height)/2):Math.max(0,Math.abs(x)-(a.width+q.width)/2),v=main+off*6+(dx?Math.abs(y):Math.abs(x))*.6;if(v<score){score=v;best=b;}}
+    if(best){best.focus({preventScroll:true});best.scrollIntoView?.({block:'nearest',inline:'nearest'});sfx('uiMove',.35);}
   }
   window.addEventListener('keyup',e=>{if(DIRS[e.code])keys.delete(DIRS[e.code]);});window.addEventListener('blur',()=>keys.clear());
   // Pulsar en el suelo lleva hasta allí; sobre un puesto o una persona, además, se usa.

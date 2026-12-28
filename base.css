@@ -3,7 +3,7 @@
 #base{display:block;position:fixed;left:0;top:0;width:100vw;height:100dvh;image-rendering:pixelated;outline:none;touch-action:manipulation}
 .base-bar{position:fixed;inset:0 0 auto;display:flex;gap:10px;align-items:center;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));background:linear-gradient(#0c0a12d9,#0c0a1200);z-index:3;font-size:var(--txt);letter-spacing:.04em}
 .base-bar strong{color:#ffd27a}.base-bar .base-name{font-weight:700;letter-spacing:.12em}.base-bar span+span{opacity:.9}.base-page button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
-.base-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#151220f2;border-left:4px solid #ffd27a;padding:12px 18px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:4;max-width:min(560px,90vw)}.base-toast.on{opacity:1}
+.base-toast{position:fixed;left:50%;top:clamp(46px,9vh,84px);transform:translateX(-50%);background:#151220f2;border-left:4px solid #ffd27a;padding:12px 18px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:4;max-width:min(560px,90vw)}.base-toast.on{opacity:1}
 .base-talk{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(680px,calc(100vw - 32px));box-sizing:border-box;background:#14121df5;border:1px solid #5b6748;border-left:5px solid #ffd27a;padding:14px 18px;z-index:4;cursor:pointer;min-height:84px;text-align:left}
 .base-talk strong{display:block;color:#ffd27a;font-size:var(--txt);letter-spacing:.12em;margin-bottom:6px}.base-talk p{margin:0;font-size:var(--txt);line-height:1.45}.base-talk[hidden]{display:none}
 .base-panel{position:fixed;inset:0;display:grid;place-items:center;background:#07060cc7;z-index:6;padding:16px;box-sizing:border-box}.base-panel[hidden]{display:none}
@@ -28,7 +28,7 @@
 .poster-art{height:168px;background:#2a2530 center 62%/cover;image-rendering:pixelated;box-shadow:inset 0 0 0 2px #2a2018,inset 6px 6px 0 #ffffff14;filter:sepia(.28) contrast(1.04)}.poster small{font-size:var(--txt);color:#8a5a34}.poster strong{font-size:var(--txt);line-height:1.35;color:#5a1f18}
 .poster:is(:hover,:focus-visible,[aria-pressed=true]){transform:rotate(0) translateY(-5px);z-index:3;outline:0!important;background:#fff6dd;box-shadow:9px 14px 0 #2a120c60,inset 0 0 0 1px #c9b78f}
 .poster[aria-pressed=true]::after{content:'';position:absolute;inset:-11px -12px;border:4px solid #b0302a;border-radius:46% 54% 50% 50%/52% 48% 54% 46%!important;transform:rotate(-2deg);pointer-events:none;opacity:.9}
-.poster.next small::after{content:' ← siguiente';color:#b0302a;font-weight:700}
+
 .poster.done .poster-art{filter:none}.poster.done{background:#ddd0b0}
 .poster.done .poster-art::after{content:'';display:block;height:100%;background:linear-gradient(to bottom right,#0000 calc(50% - 4px),#c02d25 calc(50% - 4px) calc(50% + 4px),#0000 calc(50% + 4px)),linear-gradient(to top right,#0000 calc(50% - 4px),#c02d25 calc(50% - 4px) calc(50% + 4px),#0000 calc(50% + 4px))}
 .board-note{grid-column:1;justify-self:start;margin:6px 0 0 8px;max-width:440px;padding:10px 14px 12px;background:#f0d98a;color:#4a3520;font-size:var(--txt);line-height:1.5;transform:rotate(-1.4deg);box-shadow:4px 5px 0 #2a120c70}
@@ -54,7 +54,6 @@
  .board-frame{padding:10px}.board-cork{padding:12px 14px 40px;grid-template-columns:minmax(0,1fr) minmax(0,46%);gap:4px 18px}.board-heading{font-size:24px!important;margin:0}.board-leave{bottom:6px;left:18px}.board-detail{padding:20px 14px 12px;gap:6px;margin-top:8px}.board-detail .detail-art{height:70px}.board-detail p{line-height:1.35}#detail-stamp{top:44px}#board-posters{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 10px}.poster{width:140px;padding:6px 6px 8px}.poster-art{height:78px}.board-note{padding:6px 10px}}
 @media(prefers-reduced-motion:reduce){.base-toast{transition:none}}
 
-@media(min-width:1100px){#board-posters.many{grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:26px 14px}.many .poster{width:210px}.many .poster-art{height:122px}}
 
 /* Equipo: cuatro huecos en columnas, con las armas que hay en el armario. */
 .kit-card{width:min(1240px,100%)!important}
@@ -71,3 +70,27 @@
 @media(max-width:900px){#kit-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:460px){#kit-groups{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.kit-group{padding:6px;gap:5px}.kit-weapon{min-height:44px;column-gap:4px}.kit-weapon canvas{width:40px;height:31px}.kit-missing{display:none}#kit-go{min-height:40px;font-size:18px!important}.kit-card header p,#kit-line{display:none}.kit-card{padding:4px 10px!important}.kit-card>header{margin-bottom:4px!important}#kit-groups{margin:0 0 6px}.kit-card footer{position:sticky;bottom:0;justify-content:flex-end}}
 @media(max-width:480px){#kit-groups{grid-template-columns:1fr}.kit-card footer{flex-direction:column;align-items:stretch}}
+
+/* Tablero: siempre la misma rejilla, cinco columnas por tres filas, y todas las fotos del mismo tamaño. Los catorce encargos
+   caben a la vez en cualquier ventana de computador; con pocos, los huecos se quedan en corcho. */
+.poster.next .poster-art::before{content:'siguiente';position:absolute;left:5px;bottom:5px;z-index:1;padding:2px 7px 3px;background:#fbf4e0;color:#b0302a;font-weight:700;font-size:var(--txt);line-height:1.1;box-shadow:2px 2px 0 #0007}
+.poster-art{position:relative}
+.board-foot{grid-column:1/-1;display:flex;align-items:center;gap:26px;min-width:0}
+.board-foot .board-note{margin:0;flex:0 1 auto;max-width:none;transform:rotate(-.5deg);padding:7px 12px 8px}
+.board-foot .board-leave{position:relative!important;left:auto;bottom:auto;flex:none}
+.board-keys{margin:0 0 0 auto;display:flex;align-items:center;gap:5px;font-size:var(--txt);color:#f6e6c0;text-shadow:1px 1px 0 #2a120c;font-weight:700;white-space:nowrap}.board-keys kbd:not(:first-child){margin-left:2px}
+@media(min-width:701px) and (min-height:461px){
+  .board-cork{overflow:hidden;padding:18px 30px 14px;grid-template-rows:auto minmax(0,1fr) auto;gap:6px 30px;grid-template-columns:minmax(0,1fr) clamp(290px,25vw,460px)}
+  #board-posters{height:100%;box-sizing:border-box;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:22px 16px;padding:12px 6px 8px;align-content:stretch;justify-items:stretch}
+  .poster{width:100%;height:100%;min-height:0;box-sizing:border-box;gap:4px;padding:9px 9px 8px}
+  .poster-art{flex:1 1 0;height:auto;min-height:0}
+  .poster small,.poster strong{flex:none;overflow:hidden}
+  .poster strong{height:2.7em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  .poster[aria-pressed=true]::after{inset:-8px -9px}
+  /* La hoja ocupa siempre el mismo alto y no empuja el pie: si hay mucho texto, se encoge la foto. */
+  .board-detail{height:0;min-height:calc(100% - 14px);max-height:none;box-sizing:border-box;overflow:visible}
+  .board-detail .detail-art{flex:0 1 clamp(90px,21vh,210px);height:auto;min-height:48px}
+}
+@media(max-width:1280px),(max-height:680px){.board-keys{display:none}.board-detail{padding:20px 18px 14px;gap:7px}.board-detail p{line-height:1.4}}
+@media(max-width:700px),(max-height:460px){.board-keys{display:none}.board-foot{flex-wrap:wrap;gap:10px}}
+@media(min-width:701px) and (min-height:461px) and (max-height:780px){.poster small,.poster strong,.poster.next .poster-art::before{font-size:12px}#board-posters{gap:18px 14px;padding:10px 4px 4px}.board-cork{padding:12px 26px 10px;gap:2px 26px}.board-heading{font-size:24px!important;margin:0}}

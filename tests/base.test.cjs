@@ -126,3 +126,32 @@ test('tener los premios de un especial no lo marca como completado: hay que term
 test('el botón de tienda de la ventana pequeña abre la tienda y devuelve a esa ventana',()=>{
  const menu=read('main-menu.js');assert.match(menu,/shop\.id='overlay-shop'[\s\S]{0,140}show\('shop'\);direct=true/);assert.match(menu,/back\.onclick=\(\)=>direct\?leaveShop\(\):show\('home'\)/);assert.doesNotMatch(menu,/Menú · Tienda · Ajustes/);
 });
+
+test('el viaje rueda en un hilo aparte y en la página solo si el navegador no lo permite',()=>{
+ const v=read('viaje.js');assert.match(v,/transferControlToOffscreen/);assert.match(v,/new root\.Worker\(scriptOf\('viaje'\)\)/);assert.match(v,/createImageBitmap/);assert.match(v,/run\(plain,t,size\)/);
+ // El lienzo se reserva al abrir la página, y la escena acaba donde empieza la franja de la frase: ni ruedas ni cascos cortados.
+ assert.match(v,/type:'warm',canvas:off/);assert.match(v,/scripts:atlases\(\),box:size\(\)/,'el helicóptero y Cap también llegan al hilo');assert.match(v,/const h=full-strip\(full\)/);assert.match(v,/low=strip\(h\)/);
+ // Un mundo sin documento: el guion se queda atendiendo mensajes y no toca la página.
+ const vm=require('node:vm'),sent=[],w={importScripts(){},postMessage:m=>sent.push(m),performance,fetch:()=>new Promise(()=>{}),setTimeout,clearTimeout};w.globalThis=w;vm.runInNewContext(v,w);assert.equal(typeof w.onmessage,'function');assert.equal(w.ArcadeTravel,undefined);
+ for(const f of fs.readdirSync('.').filter(f=>f.endsWith('.html')&&read(f).includes('src="viaje.js"')))for(const need of ['jeep-atlas.js','helicopter-atlas.js','soldier-v2-atlas.js'])assert.ok(read(f).includes('src="'+need+'"'),f+' '+need);
+});
+test('el tablero es siempre la misma rejilla de cinco por tres y se maneja con teclas',()=>{
+ const css=read('base.css'),game=read('base-game.js'),html=read('base.html');assert.match(css,/repeat\(5,minmax\(0,1fr\)\);grid-template-rows:repeat\(3,minmax\(0,1fr\)\)/);assert.ok(B.board({developer:true}).open.length<=15,'caben todas');assert.doesNotMatch(css,/#board-posters\.many/);
+ for(const code of ['ArrowLeft','KeyA','ArrowUp','KeyW','Enter','NumpadEnter','Space'])assert.ok(game.includes(code),code);assert.match(game,/data-mission="m'\+n/);assert.match(html,/class="board-keys"/);
+});
+test('una misión tachada no pierde su X al pasar las siguientes, ni en partida normal ni en modo desarrollador',()=>{
+ const D=require('../developer-mode'),ids=[1,2,3,4,5,6,7,8,9,10,'quimera','fuga','tren','puerto'],crossed=store=>[...C.completedMissions(store),...C.specialsDone(store)];
+ globalThis.ArcadeProgression=U;try{
+  const normal=memory();normal.setItem('cap-dollar.specials-sorted.v1','1');
+  ids.forEach((id,i)=>{C.markCompleted(normal,id);assert.deepEqual(crossed(normal),ids.slice(0,i+1),'normal '+id);});
+  // En modo desarrollador la media hora caduca entre una misión y otra y hay que activarlo de nuevo.
+  let time=1000;const own=memory(),session=memory(),now=()=>time;own.setItem('cap-dollar.specials-sorted.v1','1');
+  ids.forEach((id,i)=>{
+   assert.equal(D.create(own,session,now).start(),true);const page=D.create(own,session,now);assert.deepEqual(crossed(page.storage()),ids.slice(0,i),'antes de '+id);
+   C.markCompleted(page.storage(),id);assert.deepEqual(crossed(D.create(own,session,now).storage()),ids.slice(0,i+1),'desarrollador '+id);
+   if(i%2)page.stop();else time+=31*60*1000;
+  });
+  // La partida normal sigue sin nada completado: solo se guarda el apunte aparte.
+  assert.deepEqual(crossed(own),[]);assert.equal(JSON.parse(own.getItem(D.MARKS)).length,14);
+ }finally{delete globalThis.ArcadeProgression;}
+});

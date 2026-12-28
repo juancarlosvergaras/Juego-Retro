@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261228T154432Z
+
+Armas que no tapan, aviso de rocas, arañas al alcance del tiro recto y especiales bien contados Pasaron las 1563 pruebas y se verificaron los 812 archivos públicos. [Cambios y verificación](releases/20261228T154432Z.md).
+
 ## Publicado en Mac mini · 20261228T033634Z
 
 Pantalla completa, equipo de cuatro armas, espada larga, viaje como pantalla de carga y arreglos de La obra y la base Pasaron las 1559 pruebas y se verificaron los 811 archivos públicos. [Cambios y verificación](releases/20261228T033634Z.md).

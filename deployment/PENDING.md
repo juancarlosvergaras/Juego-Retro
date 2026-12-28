@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261228T014031Z
+
+Segunda ronda de evaluación: base con puerto y cuartel, interfaces de píxel, nivel secreto, munición, cadenas, caída y helicóptero. Pasaron las 1.546 pruebas y se verificaron los 808 archivos públicos. [Cambios y verificación](releases/20261228T014031Z.md).
+
 ## Publicado en Mac mini · 20261228T003900Z
 
 Nivel secreto de La obra rehecho: túnel que baja, arañas colgadas, bola de seda, obreros por rescatar y huida por la chimenea. Pasaron las 1.537 pruebas y se verificaron los 787 archivos públicos. [Cambios y verificación](releases/20261228T003900Z.md).

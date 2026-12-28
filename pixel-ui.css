@@ -219,3 +219,12 @@ html body :is(.mobile-controls,.touch-controls) button:not(#_){border-width:3px!
 }
 @media(min-width:1100px) and (max-width:1640px) and (min-height:620px){:root:not(.mobile-play) body .game-card:not(.in-vehicle) #context-two:not(.mission-fuga *){bottom:112px!important}:root:not(.mobile-play) .mission-progress .progress-objective{max-width:300px!important}}
 :root:not(.mobile-play) body #tutorial-hint{max-width:min(760px,60vw)!important}
+/* Lo que cae encima del jugador deja ver a través. */
+body .see-through:not(#_){opacity:.2!important}
+/* Con todo el arsenal (modo de prueba) las casillas se encogen y se quedan con el dibujo y la munición. */
+@media(min-width:721px){
+  :root:not(.mobile-play) body .weapon-dock .weapon-slots.crowded{gap:5px!important}
+  :root:not(.mobile-play) body:not(.base-page) .weapon-dock .weapon-slots.crowded button{width:62px;height:66px!important}
+  .weapon-slots.crowded .slot-name{display:none!important}
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .game-card:has(.weapon-slots.crowded) .combat-hud{bottom:86px!important}
+}

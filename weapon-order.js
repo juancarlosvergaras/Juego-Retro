@@ -15,7 +15,7 @@
     const doc=root.document;let store=null;try{store=root.localStorage;}catch{}
     let order=read(store),drag=null,quiet=0,owned=[1,3];
     const bar=()=>doc.getElementById('weapon-slots'),slots=()=>[...(bar()?.querySelectorAll('[data-slot]')||[])];
-    function paint(){const now=arrange(order,owned);for(const b of slots()){const at=now.indexOf(Number(b.dataset.slot));b.hidden=at<0;b.style.order=String(at+1);const n=b.querySelector('.slot-number');if(n&&at>=0&&n.textContent!==String(at+1))n.textContent=String(at+1);}bar()?.style.setProperty('--slots',String(Math.max(1,now.length)));}
+    function paint(){const now=arrange(order,owned);for(const b of slots()){const at=now.indexOf(Number(b.dataset.slot));b.hidden=at<0;b.style.order=String(at+1);const n=b.querySelector('.slot-number');if(n&&at>=0&&n.textContent!==String(at+1))n.textContent=String(at+1);}bar()?.style.setProperty('--slots',String(Math.max(1,now.length)));bar()?.classList.toggle('crowded',now.length>5);}
     function save(){try{store?.setItem(STORE,JSON.stringify(order));}catch{}paint();}
     const under=e=>{const el=doc.elementFromPoint(e.clientX,e.clientY)?.closest?.('#weapon-slots [data-slot]');return el?Number(el.dataset.slot):null;};
     function finish(e){

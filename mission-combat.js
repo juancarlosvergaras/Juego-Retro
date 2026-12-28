@@ -135,7 +135,7 @@
           if(b.enemy&&box.vehicle&&(t===0||Math.abs(p.x-box.x-box.w/2)<box.w/2+(p.w||24)/2))continue;
           if(t!==null&&(contact===null||t<contact)){contact=t;target=null;contactPlatform=box;}
         }
-        for(const n of b.enemy?(p.cloak>0?[]:[p]):[...e.enemies,...(e.tank?[e.tank]:[]),...(K.targetable(e.king)?[e.king]:[])]){if(n!==p&&n.hp<=0||untouchable(n))continue;const boxes=n===e.tank?[T.box(n),T.crewBox(n)].filter(Boolean):[E.bodyBox(n)];for(const box of boxes){const t=hit(b.x,b.y,dx,dy,box,3);if(t!==null&&(contact===null||t<contact)){contact=t;target=n;contactPlatform=null;}}}
+        for(const n of b.enemy?(p.cloak>0?[]:[p]):[...e.enemies,...(e.tank?[e.tank]:[]),...(K.targetable(e.king)?[e.king]:[])]){if(n!==p&&n.hp<=0||untouchable(n))continue;const boxes=n===e.tank?[T.box(n),T.crewBox(n)].filter(Boolean):[n===p?E.bodyBox(n):E.shotBox(n)];for(const box of boxes){const t=hit(b.x,b.y,dx,dy,box,3);if(t!==null&&(contact===null||t<contact)){contact=t;target=n;contactPlatform=null;}}}
         b.x+=dx*(contact??1);b.y+=dy*(contact??1);b.life=contact===null?b.life-travel:0;
         contactPlatform?.impact?.(b.carShot??b,b.enemy?Cars.ENEMY:1,b);
         if(contactPlatform?.kind==='wreck')e.damageCar?.(contactPlatform.car,b.carShot??b,b.enemy?Cars.ENEMY:1,b);

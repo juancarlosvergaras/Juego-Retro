@@ -65,8 +65,8 @@ test('la historia avisa en orden y no repite identificadores',()=>{
  assert.equal(new Set(Story.beats.map(b=>b.id)).size,Story.beats.length);for(const b of Story.beats){assert.ok(b.who&&b.text.length<150,b.id);if(b.after)assert.ok(Story.beats.some(x=>x.id===b.after));for(const s of [R.create(),R.create({stop:14})])assert.doesNotThrow(()=>b.when(s));}
 });
 test('el puerto solo se abre con las diez misiones y los otros tres especiales',()=>{
- const all=[1,2,3,4,5,6,7,8,9,10],done={heroUnlocked:true,arsenalUnlocked:true,owned:['cloak']};
- assert.ok(Campaign.everything(all,done));assert.ok(!Campaign.everything(all.slice(1),done));for(const k of ['heroUnlocked','arsenalUnlocked'])assert.ok(!Campaign.everything(all,{...done,[k]:false}));assert.ok(!Campaign.everything(all,{...done,owned:[]}));
+ const all=[1,2,3,4,5,6,7,8,9,10],done=['quimera','fuga','tren'];
+ assert.ok(Campaign.everything(all,done));assert.ok(!Campaign.everything(all.slice(1),done));for(const id of done)assert.ok(!Campaign.everything(all,done.filter(x=>x!==id)));
  assert.ok(Map.graph().nodes.some(n=>n.id==='puerto'&&n.special));
 });
 test('la página guarda aparte, entrega la llave y dispara con el mouse o tocando',()=>{

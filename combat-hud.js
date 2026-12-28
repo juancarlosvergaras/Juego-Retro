@@ -77,7 +77,7 @@
   // scale: a cuánto equivale en pantalla una herida del enemigo (dano.js); 1 si la misión ya cuenta en puntos.
   function create({canvas,host=canvas?.parentElement,scale=10}={}){
     const doc=root.document,K=kit(),tracker=createTracker(),feel=root.ArcadeCombatFeel?.create()||null;
-    let numbers=[],mark=null,wounds=[],streak={count:0,age:0},recoil=0,clock=0,vignette=null,feedAge=0,ghost=false,radioCheck=0,shownAmmo='',shownProgress='',kills=0;
+    let numbers=[],mark=null,wounds=[],streak={count:0,age:0},recoil=0,clock=0,vignette=null,feedAge=0,radioCheck=0,shownAmmo='',shownProgress='',kills=0;
     // ── Interfaz: iconos en los paneles que ya existen ──
     const el=(tag,cls,text)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(text!=null)node.textContent=text;return node;};
     const add=(parent,node,first=true)=>{if(parent&&node)first?parent.prepend(node):parent.append(node);};
@@ -150,13 +150,20 @@
     }
 
     // Se dibuja en píxeles del lienzo, con la escena ya terminada.
+    // Ningún indicador tapa a quien juega: la placa que le cae encima se vuelve casi transparente hasta que se aparta.
+    const PLATES='.weapon-dock,.combat-hud,#power-wheel,.health-hud,#character-selector,#challenge-status,.route,.progress-objective,#key-hints,#context-two,.toast';let peek=0;
+    function clearView(state){
+      const now=Date.now();if(now<peek||!canvas.getBoundingClientRect||!doc.querySelectorAll)return;peek=now+110;
+      const {player:p,camera}=state,box=canvas.getBoundingClientRect(),k=box.width/(canvas.width||1)*1,z=(state.zoom||1)*k;if(!p||!camera||!(box.width>0))return;
+      const x=box.left+(p.x-camera.x)*z,y=box.top+(p.y-camera.y)*z,half=(p.w||24)*z*.6+6,tall=(p.h||46)*z+8;
+      for(const plate of doc.querySelectorAll(PLATES)){const q=plate.getBoundingClientRect(),over=q.width>0&&x+half>q.left&&x-half<q.right&&y>q.top&&y-tall<q.bottom;plate.classList.toggle('see-through',over);}
+    }
     function draw(c,state){
+      clearView(state);
       if(!K)return;
       const {player,encounter,camera={x:0,y:0},zoom=1,enemies=[],bosses=[],pointer=null}=state,width=canvas.width,height=canvas.height;
       // `zoom` es el del encuadre cercano (frame-budget.js); la cámara ya incluye su esquina.
       const sx=x=>(x-camera.x)*zoom,sy=y=>(y-camera.y)*zoom,px=sx(player.x),py=sy(player.y);
-      // El cazador nunca queda tapado por los paneles de la esquina.
-      const covered=px>width*.8&&py>height*.7;if(covered!==ghost){ghost=covered;doc.querySelector('.combat-hud')?.classList.toggle('see-through',covered);}
       // La radio se aclara si el cazador pasa por detrás.
       if(--radioCheck<=0){
         radioCheck=8;const radio=doc.getElementById?.('radio');

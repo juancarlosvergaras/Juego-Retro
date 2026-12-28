@@ -334,6 +334,9 @@
     Object.assign(WORLD,Nest.WORLD);sound.music?.setTheme?.('cimientos');
     Object.assign(powers,{beams:[],drones:[],turrets:[],marks:[],flame:0});
   }
+  // Cuánto tapan las armas por abajo, en puntos del lienzo: la cámara deja al cazador por encima.
+  let footAge=0;
+  function footRoom(){const dock=document.querySelector('.weapon-dock')?.getBoundingClientRect?.(),box=canvas.getBoundingClientRect();return dock?.height>0&&box.height>0?Math.max(0,Math.min(120,(box.bottom-dock.top)/box.height*canvas.height)):0;}
   function placeInNest(){const at=Nest.spawn(nest);stand(at.x,at.y,at.ground);player.facing=1;Nest.camera(nest,camera,player,canvas,9);}
   function enterNest(stage){
     rememberLoadout();const {hp,maxHp}=encounter;outer={encounter};buildNest(stage,encounter.inventory);Object.assign(encounter,{hp,maxHp});placeInNest();
@@ -374,7 +377,7 @@
     const message=ArcadeMissionCombat.update(encounter,player,{...controls,power:powerQueued||controls.power||keys.has('KeyG')||touch.has('power')},dt,nest.plats,powers,profile,view);powerQueued=false;if(message)notify(message);
     if(profile.shield!==player.shield){profile.shield=player.shield;persist();}
     indicators?.update(dt,combatView());updateIdle(player,controls,dt);fireQueued=fireBuffer.tick(dt,player,encounter,previousAction);if(!fireQueued)queuedAim=null;kickQueued=false;
-    Nest.camera(nest,camera,player,canvas,dt);firingPose=controls.fire?.15:Math.max(0,firingPose-dt);tickNarration(dt);
+    if((footAge-=dt)<=0){footAge=.5;nest.foot=footRoom();}Nest.camera(nest,camera,player,canvas,dt);firingPose=controls.fire?.15:Math.max(0,firingPose-dt);tickNarration(dt);
     if(encounter.dead){showFall();return;}
     if(controls.left&&Nest.atExit(nest,player))passage(()=>leaveNest('door'));
   }

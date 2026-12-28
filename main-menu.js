@@ -52,7 +52,11 @@
       if(shop.hidden)toggle.click();
     }
     function resetRestart(){confirmRestart=false;if(restartButton)restartButton.textContent='Reiniciar misión';}
+    // Desde el botón de tienda de la ventana pequeña se vuelve a esa misma ventana, sin pasar por la portada del menú.
+    let direct=false;
+    function leaveShop(){direct=false;close();if(overlay){overlay.hidden=false;(byId('overlay-shop')||overlay.querySelector('button:not([hidden])'))?.focus({preventScroll:true});}}
     function show(next='home'){
+      if(next!=='shop')direct=false;
       if(layer.hidden)fromOverlay=started&&!!overlay&&!overlay.hidden&&!plainPause();
       page=next;layer.hidden=false;surfaces.forEach(el=>el.inert=true);onPause();root.ArcadeProfiles?.refresh();
       menuPages.forEach(el=>el.hidden=el.dataset.menuPage!==next);
@@ -83,7 +87,7 @@
       fromOverlay=false;started=true;close();onPlay();
     };
     layer.querySelectorAll('[data-open-menu]').forEach(button=>button.onclick=()=>show(button.dataset.openMenu));
-    back.onclick=()=>show('home');
+    back.onclick=()=>direct?leaveShop():show('home');
     byId('menu-exit').onclick=()=>{onSound();show('exit');};
     byId('menu-return').onclick=()=>show('home');
     byId('menu-fullscreen').onclick=async()=>{
@@ -103,7 +107,7 @@
     };
     function onKey(e){
       e.stopPropagation();
-      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(page!=='home')show('home');else if(started&&!e.repeat)play.onclick();return;}
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(direct)leaveShop();else if(page!=='home')show('home');else if(started&&!e.repeat)play.onclick();return;}
       if(e.key!=='Tab')return;
       // Solo cuentan los controles que se ven: en partida el selector de perfil está oculto por CSS.
       const buttons=Array.from(layer.querySelectorAll('button,input,a[href]')).filter(b=>!b.disabled&&!b.closest('[hidden]')&&(typeof b.getClientRects!=='function'||b.getClientRects().length>0));
@@ -122,8 +126,13 @@
       overlay.classList.add('menu-unified');
       const open=byId('open-main-menu'),toggle=byId('show-shop');
       if(developerButton&&!layer.querySelector('.developer-settings'))developerButton.hidden=true;
-      // En el panel de estado queda un único acceso al menú.
-      if(open&&toggle){open.textContent='Menú · Tienda · Ajustes';toggle.after(open);toggle.hidden=true;}
+      // En el panel de estado hay dos accesos: la tienda, que abre la tienda, y el menú.
+      if(open&&toggle){
+        const shop=document.createElement('button');shop.type='button';shop.id='overlay-shop';shop.className='secondary';shop.textContent='Tienda y armería';
+        shop.onclick=()=>{show('shop');direct=true;back.focus({preventScroll:true});};
+        open.textContent='Menú y ajustes';toggle.after(shop,open);toggle.hidden=true;
+        const offer=()=>{const wanted=!started||!(typeof hasShop==='function'?hasShop():hasShop);if(shop.hidden!==wanted)shop.hidden=wanted;};offer();new root.MutationObserver(offer).observe(overlay,{attributes:true,attributeFilter:['hidden']});
+      }
       // Cualquier pausa (ESC, botón Menú, mando o pérdida de foco) abre este menú.
       new root.MutationObserver(()=>{if(layer.hidden&&plainPause())show();})
         .observe(overlay,{attributes:true,attributeFilter:['hidden'],subtree:true,childList:true,characterData:true});

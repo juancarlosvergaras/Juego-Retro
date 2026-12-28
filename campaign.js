@@ -29,12 +29,12 @@
     return inv;
   }
   const missionsDone=(store=root.ArcadeDeveloperMode?.storage(root.localStorage)||root.localStorage)=>{
-    const p=root.ArcadeProgression?.load(store);return completedMissions(store).length+[p?.heroUnlocked,p?.owned?.includes('cloak'),p?.arsenalUnlocked,p?.goldenKey].filter(Boolean).length;};
+    const p=root.ArcadeProgression?.load(store);return completedMissions(store).length+specialsDone(store).length;};
   const missionKeys=['one','two','three','four','five','six','seven','eight','nine','ten'];
   // Los especiales son desvíos opcionales y nunca abren una misión principal.
   const previous={m1:[],m2:[1],m3:[2],m4:[2],m5:[3,4],m6:[5],m7:[5],m8:[6,7],m9:[8],m10:[9],fuga:[4],quimera:[5],tren:[8],puerto:[]};
   // Puerto Cobalto cierra el juego: pide las diez misiones y los premios de los otros tres especiales.
-  const everything=(completed,profile)=>missionKeys.every((_,i)=>completed.includes(i+1))&&!!profile?.heroUnlocked&&!!profile.arsenalUnlocked&&!!profile.owned?.includes('cloak');
+  const everything=(completed,specials)=>missionKeys.every((_,i)=>completed.includes(i+1))&&['quimera','fuga','tren'].every(id=>specials.includes(id));
   function available(id,current,completed,fighterUnlocked,developer=false,all=false){
     if(developer)return true;
     if(id==='quimera')return !!fighterUnlocked;
@@ -46,7 +46,7 @@
   }
   function profileAccess(store){
     const profile=root.ArcadeProgression?.load(store),completed=completedMissions(store);
-    return {current:read(store)?.level||1,completed,fighter:!!profile?.fighterUnlocked,all:everything(completed,profile),
+    return {current:read(store)?.level||1,completed,fighter:!!profile?.fighterUnlocked,specials:specialsDone(store),all:everything(completed,specialsDone(store)),
       developer:!!root.ArcadeDeveloperMode?.active?.()||!!root.ArcadeEvaluation?.active};
   }
   function guardEntry(id){
@@ -70,6 +70,19 @@
   const completionKey=level=>'cap-dollar.completed.v1:'+level;
   function markCompleted(store,level){
     try{store.setItem(completionKey(level),'1');}catch{}
+  }
+  // Los especiales se dan por hechos cuando se terminan. El modo desarrollador regala sus premios, y eso no los completa.
+  // Las partidas de antes de guardar esta marca se reconocen una sola vez por el premio que ya tenían.
+  const SPECIALS=['quimera','fuga','tren','puerto'],sortedKey='cap-dollar.specials-sorted.v1';
+  function specialsDone(store){
+    const marked=id=>store?.getItem(completionKey(id))==='1';
+    try{
+      if(store&&!store.getItem(sortedKey)&&!root.ArcadeDeveloperMode?.active?.()){
+        const p=root.ArcadeProgression?.load(store),won={quimera:p?.heroUnlocked,fuga:p?.owned?.includes('cloak'),tren:p?.arsenalUnlocked,puerto:p?.goldenKey};
+        for(const id of SPECIALS)if(won[id])markCompleted(store,id);store.setItem(sortedKey,'1');
+      }
+      return SPECIALS.filter(marked);
+    }catch{return[];}
   }
   function completedMissions(store){
     return missionKeys.flatMap((name,index)=>{
@@ -117,5 +130,5 @@
   function transferSix(store,p,e,score,powers){return write(store,{level:6,arrival:true,...snapshot(p,e,score,powers)});}
   function transferSeven(store,p,e,score,powers){return write(store,{level:7,arrival:true,...snapshot(p,e,score,powers)});}
   function transferEight(store,p,e,score,powers){return write(store,{level:8,arrival:true,...snapshot(p,e,score,powers)});}
-  const api={next,locker,stow,rearm,missionsDone,previous,everything,available,profileAccess,guardEntry,completedMissions,markCompleted,enterRoute,transferEight,transferSeven,transferSix,snapshot,read,write,transferFive,transferFour,transferThree,transfer,remember,first,inventory,loadout};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeCampaign=api;
+  const api={specialsDone,next,locker,stow,rearm,missionsDone,previous,everything,available,profileAccess,guardEntry,completedMissions,markCompleted,enterRoute,transferEight,transferSeven,transferSix,snapshot,read,write,transferFive,transferFour,transferThree,transfer,remember,first,inventory,loadout};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeCampaign=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -2,7 +2,7 @@
   'use strict';
   // Dibujo del nivel secreto de «La obra» (nido.js): puerta, pasillo, guarida, arañas y la Viuda.
   const Nest=typeof module!=='undefined'&&module.exports?require('./nido.js'):root.ArcadeNest;
-  const FILES={sack:'assets/sprites/saco-municion-8.webp',door:'assets/sprites/guarida-puerta-8.webp',tunnel:'assets/worlds/guarida-tunel.webp',cave:'assets/worlds/guarida-cueva.webp',den:'assets/worlds/guarida-reina.webp',
+  const FILES={rock:'assets/sprites/guarida-roca-8.webp',sack:'assets/sprites/saco-municion-8.webp',door:'assets/sprites/guarida-puerta-8.webp',tunnel:'assets/worlds/guarida-tunel.webp',cave:'assets/worlds/guarida-cueva.webp',den:'assets/worlds/guarida-reina.webp',
     arana:'assets/sprites/arana-obra-16.webp',tejedora:'assets/sprites/arana-tejedora-16.webp',colgada:'assets/sprites/arana-colgada-20.webp',reina:'assets/sprites/arana-reina-44.webp',
     grate:'assets/sprites/guarida-rejilla-7.webp',veil:'assets/sprites/guarida-velo-6.webp',silk:'assets/sprites/viuda-seda-8.webp',venom:'assets/sprites/viuda-veneno-8.webp',pools:'assets/sprites/viuda-charco-8.webp',crest:'assets/sprites/viuda-onda-8.webp',burst:'assets/sprites/viuda-golpe-6.webp',prize:'assets/sprites/lanzador-telarana-8.webp',leg:'assets/sprites/guarida-pata.webp',cocoon:'assets/sprites/guarida-capullo-3.webp',
     eggs:'assets/sprites/guarida-nidada-6.webp',ball:'assets/sprites/guarida-bola.webp',shelf:'assets/sprites/guarida-repisa-2.webp',worker:'assets/sprites/trabajadores-descanso-huida-v3.png'};
@@ -120,8 +120,18 @@
     }
   }
   function rocks(c,s){for(const o of s.falls||[]){
-    if(o.age<.75){for(let i=0;i<8;i++){const t=(o.age*1.8+i*.27)%1;c.fillStyle=i%2?'#c8b49c':'#85705f';c.fillRect(Math.round(o.x-14+(i*17)%28),Math.round(o.y+t*t*150),2,2+i%2);}continue;}
-    c.save();c.translate(Math.round(o.x),Math.round(o.y));c.rotate(o.turn);c.fillStyle='#120f16';c.beginPath();c.moveTo(-16,-8);c.lineTo(-3,-15);c.lineTo(14,-9);c.lineTo(16,6);c.lineTo(3,14);c.lineTo(-13,9);c.fill();c.fillStyle='#85736f';c.beginPath();c.moveTo(-14,-7);c.lineTo(-3,-13);c.lineTo(12,-8);c.lineTo(14,5);c.lineTo(3,12);c.lineTo(-11,8);c.fill();c.fillStyle='#b19d92';c.beginPath();c.moveTo(-14,-7);c.lineTo(-3,-13);c.lineTo(12,-8);c.lineTo(1,-3);c.fill();c.fillStyle='#5d4f52';c.beginPath();c.moveTo(1,-3);c.lineTo(12,-8);c.lineTo(14,5);c.lineTo(3,12);c.fill();c.restore();
+    const W=Nest.ROCK_WARN,u=Math.min(1,o.age/W),wait=o.age<W;
+    // Sombra en la viga: se oscurece y se cierra según se acerca el golpe. Es el sitio exacto.
+    const near=wait?u*.7:.7+.3*Math.min(1,Math.max(0,1-(o.land-o.y)/190));c.fillStyle='rgba(6,4,10,'+(.25+.5*near).toFixed(2)+')';c.beginPath();c.ellipse(Math.round(o.x),o.land-1,30-10*near,5-1.5*near,0,0,7);c.fill();
+    // Polvo y chinas que caen por la vertical, rebotan en la viga y se abren.
+    for(let i=0;i<(wait?22:10);i++){const t=(s.time*1.5+i*.137)%1,y=o.y+8+t*t*(o.land-o.y-8),x=o.x-11+(i*13)%22+Math.sin(i*4+t*5)*2;if(i/22>u*1.3)continue;c.fillStyle=i%3?'rgba(206,184,154,'+(.85-.4*t).toFixed(2)+')':'#8a7462';c.fillRect(Math.round(x),Math.round(y),3+i%2,3+i%3);}
+    // Velo de tierra que baja por toda la caída.
+    if(wait&&u>.15){const g=c.createLinearGradient(0,o.y,0,o.land);g.addColorStop(0,'rgba(214,190,158,'+(.42*u).toFixed(2)+')');g.addColorStop(1,'rgba(214,190,158,'+(.14*u).toFixed(2)+')');c.fillStyle=g;c.beginPath();c.moveTo(o.x-9,o.y+10);c.lineTo(o.x+9,o.y+10);c.lineTo(o.x+17,o.land);c.lineTo(o.x-17,o.land);c.fill();}
+    for(let i=0;i<7&&wait;i++){const t=(s.time*1.9+i*.21)%1;c.fillStyle='rgba(206,186,160,'+(.5*(1-t)*u).toFixed(2)+')';c.fillRect(Math.round(o.x+(i%2?1:-1)*(6+t*22)),Math.round(o.land-3-t*9),4,2);}
+    // La roca: primero asoma del muro y se mueve en su hueco; luego gira al caer.
+    const shake=wait?Math.sin(o.age*52)*(1+2.2*u):0,f=wait?Math.floor(o.turn)%8:Math.floor(o.turn/(Math.PI/4))%8;
+    if(wait){c.fillStyle='rgba(6,4,10,.62)';c.beginPath();c.ellipse(Math.round(o.x),Math.round(o.y)+2,23,19,0,0,7);c.fill();}
+    if(ok(art.rock))c.drawImage(art.rock,f*48,0,48,48,Math.round(o.x+shake)-24,Math.round(o.y+(wait?u*4:0))-24,48,48);
   }}
   const flicker=(s,x)=>{const t=s.time*1.7+x*.013,n=Math.sin(t*3.1)+Math.sin(t*7.7)*.6;return n>1.25?.25:.85+.1*Math.sin(t*11);};
   function pool(c,o){

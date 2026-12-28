@@ -41,6 +41,7 @@
   const HANGERS=[[1130,0,104],[1530,0,92],[2110,0,92],[2790,0,150],[3060,1382,92],[3110,1702,92],[3400,0,170],[3800,0,150]].map(([x,top,len])=>[x,top||Math.round(ceilAt(x)),len]);
   // Obreros envueltos en seda que se pueden liberar, y nidadas que se abren si alguien se acerca.
   const COCOONS=[3270,3510,3730,4140],EGGS=[3340,3640,3890];
+  const ROCK_WARN=1.15; // lo que avisa una roca antes de caer
   const BALL={x:1120,r:44,trigger:1400,speed:204};
   const KINDS={arana:{w:32,h:28,hp:5,speed:128,lift:29},tejedora:{w:42,h:31,hp:9,speed:82,lift:36},colgada:{w:34,h:44,hp:4,speed:0,lift:58}};
   const QUEEN={hp:210,w:196,h:150,lift:190};
@@ -419,10 +420,11 @@
     if(climb)x=(SHAFT.x0+SHAFT.x1)/2-view.width/2;if(well)x=(WELL.x0+WELL.x1)/2-view.width/2+(p.x-(WELL.x0+WELL.x1)/2)*.35;
     // Bajo el túnel, a la izquierda del pozo, solo hay roca: no se enseña.
     if(p.x>=WELL.x0&&p.y>WELL.mouth+40&&!s.hatch)x=Math.max(x,WELL.x0-4);
-    x=clamp(x,0,WORLD.width-view.width);
+    // En la chimenea manda ella: queda en el centro aunque se vea más allá del mundo.
+    if(!climb)x=clamp(x,0,WORLD.width-view.width);
     // Al fondo del pozo solo cuenta el suelo de la cueva: el túnel que queda encima tiraba de la cámara hacia arriba.
     const side=d=>floorAt(clamp(p.x+d,p.x<WELL.x0?20:WELL.x0,p.x<WELL.x0?WELL.x0-4:RIGHT)),ahead=(side(-110)+side(110))/2;
-    let y=climb?p.y-h*.62:well?p.y-h*.42:s.sealed||p.x>LEFT-60?FLOOR+38-h:Math.min(ahead+Math.min(92,h*.24),p.y+h*.62)-h;
+    let y=climb?p.y-h*.62:well?p.y-h*.42:s.sealed||p.x>LEFT-60?FLOOR+Math.max(38,(s.foot||0)+12)-h:Math.min(ahead+Math.min(92,h*.24),p.y+h*.62)-h;
     if(!s.sealed&&!well)y=Math.min(y,p.y-h*.2);
     y=clamp(y,WORLD.top,Math.max(WORLD.top,WORLD.height-h));const k=1-Math.exp(-(s.sealed?5:7)*dt);
     c.x+=(x-c.x)*k;c.y+=(y-c.y)*k;return c;
@@ -451,10 +453,19 @@
       s.swarm.age+=dt;const gap=s.swarm.y-p.y;s.swarm.y=Math.max(SHAFT.exit+40,s.swarm.y-(gap>420?78:gap>200?50:34)*dt);
       if(p.y>s.swarm.y-8)E.hurtPlayer(e,p,p.x-p.facing*10,false,Dano.foe.spider);
     }
-    // Cascotes: primero cae el polvo por donde van a pasar.
-    s.rocks-=dt;if(s.rocks<=0&&p.y>SHAFT.exit+150&&p.y<FLOOR-60){s.rocks=1.5+s.random()*.8;s.falls=s.falls||[];s.falls.push({x:clamp(p.x+(s.random()-.5)*60,SHAFT.x0+24,SHAFT.x1-24),y:Math.max(SHAFT.top+20,p.y-330),age:0,vy:0,turn:0});sound(s,'coverHit',p.x,.25);}
-    for(const o of s.falls||[]){o.age+=dt;if(o.age<.75)continue;o.vy+=900*dt;o.y+=o.vy*dt;o.turn+=dt*4;if(!o.hit&&Math.abs(o.x-p.x)<22&&o.y>p.y-54&&o.y-10<p.y){o.hit=true;E.hurtPlayer(e,p,o.x,false,Dano.foe.touch);}}
-    s.falls=(s.falls||[]).filter(o=>o.y<FLOOR&&o.age<4);
+    // Cascotes: la roca se suelta de la pared a la vista, tiembla y deja caer polvo por donde va a pasar, y su sombra
+    // crece en la viga donde se va a estrellar. Entonces cae.
+    s.rocks-=dt;if(s.rocks<=0&&p.y>SHAFT.exit+190&&p.y<FLOOR-60){
+      s.rocks=2+s.random()*.9;s.falls=s.falls||[];const x=clamp(p.x+(s.random()-.5)*50,SHAFT.x0+26,SHAFT.x1-26),land=under(s,x,p.y-6);
+      s.falls.push({x,y:Math.max(SHAFT.top+24,p.y-190),land:surface(land,x),age:0,vy:0,turn:s.random()*6});sound(s,'coverHit',x,.4);}
+    for(const o of s.falls||[]){
+      o.age+=dt;if(o.broken)continue;
+      if(o.age<ROCK_WARN){if(!o.crack&&o.age>ROCK_WARN*.6){o.crack=true;sound(s,'steelTear',o.x,.18);}continue;}
+      o.vy+=900*dt;o.y+=o.vy*dt;o.turn+=dt*5;
+      if(!o.hit&&Math.abs(o.x-p.x)<24&&o.y+14>p.y-(p.h||46)&&o.y-14<p.y){o.hit=true;E.hurtPlayer(e,p,o.x,false,Dano.foe.touch);}
+      if(o.y+13>=o.land){o.broken=true;o.age=ROCK_WARN;s.quake=Math.max(s.quake,.16);sound(s,'coverHit',o.x,.5);for(let k=0;k<9;k++)s.parts.push({kind:k<4?'brick':'dust',x:o.x+(s.random()-.5)*20,y:o.land-6,vx:(s.random()-.5)*230,vy:-70-s.random()*150,turn:s.random()*6,spin:(s.random()-.5)*10,life:.5+s.random()*.6});}
+    }
+    s.falls=(s.falls||[]).filter(o=>!o.broken&&o.y<FLOOR&&o.age<6);
     if(out()){s.done=true;s.sealed=false;say(s,'leave',{});}
   }
   /** Quien cae durante la huida la empieza de nuevo, con la camada otra vez abajo. */
@@ -483,6 +494,6 @@
     return clamp(p.x<WELL.x0?p.x/WELL.x0*.45:.45+well*.2+Math.max(0,p.x-2900)/(LEFT+200-2900)*.35,0,1);
   }
   const bossView=s=>({unit:s.queen,name:'La Viuda'});
-  const api={WORLD,DOOR,STARS,ENTRY,FLOOR,CEIL,HIGH,LEFT,RIGHT,WAKE,MIDDLE,TUNNEL,CAVE,VAULT,DOME,WELL,SHAFT,WALLS,SPAWN,LEDGES,RUNGS,LADDER,BRINK,BEAMS,VENTS,HANGERS,COCOONS,EGGS,BALL,KINDS,QUEEN,ATTACKS,floorAt,ceilAt,platforms,open,atDoor,atExit,spawn,create,start,restock,retry,update,confine,camera,level,slope,slow,progress,alive,bossView};
+  const api={WORLD,DOOR,STARS,ENTRY,FLOOR,CEIL,HIGH,LEFT,RIGHT,WAKE,MIDDLE,TUNNEL,CAVE,VAULT,DOME,WELL,SHAFT,WALLS,SPAWN,LEDGES,RUNGS,LADDER,BRINK,ROCK_WARN,BEAMS,VENTS,HANGERS,COCOONS,EGGS,BALL,KINDS,QUEEN,ATTACKS,floorAt,ceilAt,platforms,open,atDoor,atExit,spawn,create,start,restock,retry,update,confine,camera,level,slope,slow,progress,alive,bossView};
   if(common)module.exports=api;else root.ArcadeNest=api;
 })(typeof window!=='undefined'?window:globalThis);

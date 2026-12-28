@@ -68,8 +68,8 @@
   const here=(done,p)=>PEOPLE.filter(n=>!n.when||n.when(done));
 
   /** Misiones del tablero: solo las que ya se pueden jugar. `next` es la que toca. */
-  function board({level=1,completed=[],fighter=false,developer=false,all=false,profile=null}={}){
-    const {nodes}=Map.graph(),state=Map.states(level,nodes,!!profile?.heroUnlocked,!!profile?.owned?.includes('cloak'),completed,!!profile?.arsenalUnlocked,!!profile?.goldenKey),locked=Map.locks(level,nodes,completed,fighter,developer,all);
+  function board({level=1,completed=[],fighter=false,developer=false,all=false,specials=[],profile=null}={}){
+    const {nodes}=Map.graph(),state=Map.states(level,nodes,specials.includes('quimera'),specials.includes('fuga'),completed,specials.includes('tren'),specials.includes('puerto')),locked=Map.locks(level,nodes,completed,fighter,developer,all);
     const list=nodes.map((node,i)=>{const card=node.special?Shell.specials.find(m=>m.id===node.id):Shell.missions[node.mission-1];
       return{id:node.id,mission:node.mission||0,special:!!node.special,card,done:state[i]==='done',open:!locked[i],need:locked[i]?Map.requirement(node.id):'',secrets:card.secrets??1};});
     const open=list.filter(m=>m.open),next=open.find(m=>!m.special&&!m.done)||open.find(m=>!m.done)||open.at(-1);

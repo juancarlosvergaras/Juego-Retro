@@ -254,3 +254,21 @@ test('los obreros envueltos se agitan, más si alguien se acerca, y antes de la 
   const M=require('../medkits'),e={hp:3,maxHp:140,medkits:[kit]};M.collect(e,{x:kit.x,y:kit.y,h:46});assert.equal(e.hp,140);
  }finally{l.end();}
 });
+
+test('a la araña pequeña se le da disparando recto, sin apuntar abajo',()=>{
+ for(const kind of ['arana','tejedora'])for(const slot of [3,4,5,7,8]){const l=lab({owned:[1,slot]});try{
+  l.p.x=200;l.p.y=Nest.ENTRY;l.e.inventory.selected=slot;l.e.inventory.ammo={[slot]:50};l.e.developerInvulnerable=true;l.e.enemies=[l.s.queen];
+  const E=require('../encounter'),n=require('../enemies').createSoldier({x:330,y:Nest.ENTRY,facing:-1,kind,scriptedAI:true,active:true,w:Nest.KINDS[kind].w,h:Nest.KINDS[kind].h},'blanco');n.hp=n.maxHp=90;n.grounded=true;n.scriptedAI=true;l.e.enemies.push(n);
+  assert.ok(E.bodyBox(n).h<35&&E.shotBox(n).h>=44);
+  for(let i=0;i<90;i++){n.x=330;n.y=Nest.ENTRY;Combat.update(l.e,l.p,{fire:i<4,right:false},dt,l.s.plats,Powers.create(),Progression.fresh(),{left:0,right:900,top:0,bottom:900});A.playerAim(l.p,{},{turn:'always'});}
+  assert.ok(n.hp<90,kind+' con '+A.weapons[slot].name);
+ }finally{l.end();}}
+});
+test('cada roca de la huida avisa más de un segundo, a la vista y sobre el sitio exacto donde se estrella',()=>{
+ const l=lab({stage:'lair'});try{
+  l.s.prize={x:4900,y:0,age:9,taken:true};l.s.queen.state='dead';l.s.queen.hp=0;l.s.queen.age=9;l.e.developerInvulnerable=true;Nest.update(l.s,l.e,l.p,dt);const beam=Nest.BEAMS[2];let seen=0;
+  for(let i=0;i<120*20&&seen<4;i++){Object.assign(l.p,{x:beam[0]+70,y:beam[1],vx:0,vy:0,grounded:true});l.s.swarm=null;Nest.update(l.s,l.e,l.p,dt);
+   for(const o of l.s.falls||[]){o.t0??=(seen++,{y:o.y,land:o.land,x:o.x});if(o.age<Nest.ROCK_WARN)assert.equal(o.y,o.t0.y,'quieta mientras avisa');assert.equal(o.x,o.t0.x);assert.ok(o.t0.y<l.p.y-60&&o.t0.y>l.p.y-300,'se ve antes de caer');assert.ok(o.y<o.land,'no atraviesa la viga');}}
+  assert.ok(seen>=4&&Nest.ROCK_WARN>1);
+ }finally{l.end();}
+});

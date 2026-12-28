@@ -5,7 +5,7 @@ test('el tablero empieza con una sola misión y enseña más según se completan
  const first=B.board({level:1});assert.deepEqual(first.open.map(m=>m.id),['m1']);assert.equal(first.next.id,'m1');assert.deepEqual(first.done,[]);assert.match(first.coming.need,/misión 1/);
  const second=B.board({level:1,completed:[1]});assert.deepEqual(second.open.map(m=>m.id),['m1','m2']);assert.deepEqual(second.done,['m1'],'la cumplida queda tachada');assert.equal(second.next.id,'m2');
  const fork=B.board({level:2,completed:[1,2]});assert.deepEqual(fork.open.map(m=>m.id).sort(),['m1','m2','m3','m4']);
- const all=B.board({level:10,completed:[1,2,3,4,5,6,7,8,9,10],fighter:true,all:true,profile:{heroUnlocked:true,arsenalUnlocked:true,goldenKey:false,owned:['cloak']}});assert.equal(all.open.length,14);assert.equal(all.next.id,'puerto');assert.equal(all.coming,null);
+ const all=B.board({level:10,completed:[1,2,3,4,5,6,7,8,9,10],fighter:true,all:true,specials:['quimera','fuga','tren']});assert.equal(all.open.length,14);assert.equal(all.next.id,'puerto');assert.equal(all.coming,null);
 });
 test('cada misión tiene viaje, vehículo dibujado, fondo y enlace',()=>{
  const T=require('../viaje'),viaje=read('viaje.js').split('const VIEW=')[1],kinds=new Set(['jeep','moto','car','boat','heli','jet']);
@@ -110,4 +110,19 @@ test('la base sigue siendo compacta: Cap del tamaño de las puertas, cuartel y a
  for(const n of B.PEOPLE)for(const at of n.walk||[n.x,n.pair||n.x])assert.ok(at>30&&at<B.PLACES[n.place].width-30,n.id);
  const py=read('assets/worlds/build-base.py'),[w,h,floor,,pad,room]=py.match(/W, H, FLOOR, BACK, PAD, ROOM = (\d+), (\d+), (\d+), (\d+), (\d+), (\d+)/).slice(1).map(Number);assert.deepEqual([w,h,floor,pad,room],[B.WIDTH,B.HEIGHT,B.FLOOR,B.PAD,B.ROOM],'la imagen y las reglas usan las mismas medidas');
  const [quay,hq,arm]=py.match(/QUAY, HQ, ARM, TOWER = (\d+), (\d+), (\d+)/).slice(1).map(Number);assert.deepEqual([quay,hq,arm],[B.QUAY,B.HQ,B.ARM]);
+});
+
+test('tener los premios de un especial no lo marca como completado: hay que terminarlo',()=>{
+ // El modo desarrollador da todas las formas y poderes; al pasar la misión 1 solo debe tacharse la 1.
+ const all={heroUnlocked:true,arsenalUnlocked:true,goldenKey:true,owned:['cloak']};
+ assert.deepEqual(B.board({level:1,completed:[1],developer:true,profile:all}).done,['m1']);assert.deepEqual(B.board({level:1,completed:[1],developer:true,specials:['tren'],profile:all}).done.sort(),['m1','tren']);
+ globalThis.ArcadeProgression=U;try{
+  const dev=memory();const p=U.fresh();Object.assign(p,all);U.save(p,dev);globalThis.ArcadeDeveloperMode={active:()=>true};assert.deepEqual(C.specialsDone(dev),[]);assert.equal(C.missionsDone(dev),0);
+  // Una partida antigua, sin esa marca, conserva lo que terminó; y a partir de ahí los premios ya no cuentan.
+  delete globalThis.ArcadeDeveloperMode;const old=memory(),q=U.fresh();q.heroUnlocked=true;U.save(q,old);assert.deepEqual(C.specialsDone(old),['quimera']);q.arsenalUnlocked=true;U.save(q,old);assert.deepEqual(C.specialsDone(old),['quimera']);C.markCompleted(old,'tren');assert.deepEqual(C.specialsDone(old),['quimera','tren']);
+ }finally{delete globalThis.ArcadeProgression;delete globalThis.ArcadeDeveloperMode;}
+ const D=require('../developer-mode');for(const id of ['quimera','fuga','tren','puerto'])assert.ok(D.SAVE_KEYS.includes('cap-dollar.completed.v1:'+id),id);
+});
+test('el botón de tienda de la ventana pequeña abre la tienda y devuelve a esa ventana',()=>{
+ const menu=read('main-menu.js');assert.match(menu,/shop\.id='overlay-shop'[\s\S]{0,140}show\('shop'\);direct=true/);assert.match(menu,/back\.onclick=\(\)=>direct\?leaveShop\(\):show\('home'\)/);assert.doesNotMatch(menu,/Menú · Tienda · Ajustes/);
 });

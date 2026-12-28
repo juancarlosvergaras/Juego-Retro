@@ -66,6 +66,10 @@
     const h=!actor.kind&&actor.form==='soldier'&&actor.grounded&&actor.crouching?Math.min(standing,35):standing;
     return{x:actor.x-w/2,y:actor.y-h,w,h,thickness:h};
   }
+  // Lo que se arrastra por el suelo mide menos que la altura del cañón: para los tiros cuenta hasta ahí, y un disparo
+  // recto le da sin tener que apuntar abajo.
+  const LOW=44;
+  function shotBox(n){const b=bodyBox(n);if(n.grounded===false||b.h>=LOW)return b;return{...b,y:n.y-LOW,h:LOW,thickness:LOW};}
   function hurtPlayer(e,p,sourceX,projectile=false,amount=Dano.foe.touch,scaled=true){
     if(p.respawnProtection>0||e.developerInvulnerable||e.invincible||e.dead||p.burrow||(projectile&&p.cloak>0))return false;
     if(projectile&&p.shield>0){p.shield--;p.shieldFlash=.2;return false;}
@@ -343,7 +347,7 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
       for(const pl of platforms)if(Enemies.blocksShot(bullet,pl))consider({...pl,h:pl.thickness||12},null,pl);
       if(bullet.enemy){if(!(p.cloak>0))consider(bodyBox(p),p,null);}
       else{
-        for(const n of e.enemies)if(n.hp>0)consider(bodyBox(n),n,null);
+        for(const n of e.enemies)if(n.hp>0)consider(shotBox(n),n,null);
         if(e.finalBoss.active&&e.finalBoss.hp>0)consider(Final.box(e.finalBoss),e.finalBoss,null);
         if(b.hp>0&&(b.active||b.reached))consider({x:b.x-30,y:b.y-75,w:60,h:75},b,null);
       }
@@ -380,5 +384,5 @@ p.transformFrom=p.form||'soldier';(typeof module!=='undefined'&&module.exports?r
     }
     return{lost,update};
   }
-  const api={bodyBox,fighterContact,enemyBlast,START_HP,createHitFeedback,drawEnvironment,chip,updateDebris,createEncounter,updateEncounter,transformWolf,toggleForm,stepGrenade,transformationFrame,hurtPlayer,applyFallDamage,segmentHit,stepMissile};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeEncounter=api;
+  const api={bodyBox,shotBox,fighterContact,enemyBlast,START_HP,createHitFeedback,drawEnvironment,chip,updateDebris,createEncounter,updateEncounter,transformWolf,toggleForm,stepGrenade,transformationFrame,hurtPlayer,applyFallDamage,segmentHit,stepMissile};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeEncounter=api;
 })(typeof window!=='undefined'?window:globalThis);

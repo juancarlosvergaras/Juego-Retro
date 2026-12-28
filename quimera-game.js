@@ -18,7 +18,7 @@
  const art={},keys=new Set(),queue=new Set(),firePointers=new Set(),staged={},shown=new WeakMap(),health=new WeakMap(),attacks={KeyT:'uppercut',KeyQ:'uppercut',KeyO:'uppercut',KeyL:'kick',KeyI:'sweep',KeyH:'sweep',KeyC:'sweep',KeyM:'sweep'};
  const opening=()=>scene==='intro',ending=()=>scene==='ending',locked=()=>paused||!!scene||state.mode!=='play',boss=()=>state.enemies.find(n=>Q.foes[n.kind].boss&&(n.hp>0||n.morph>0));
  // Dificultad, balance y mejoras permanentes llegan juntas a las reglas, también a media pelea.
- const kit=()=>{const gift=window.ArcadeSecrets?.total(profile)||{};return{life:4*((profile.levels.life||0)+(gift.life||0)),speed:1+.08*(profile.levels.speed||0),damage:1+.1*((profile.levels.damage||0)+(gift.damage||0))};};
+ const kit=()=>{const gift=window.ArcadeSecrets?.total(profile)||{};return{life:ArcadeDamage.HEART*((profile.levels.life||0)+(gift.life||0)),speed:1+.08*(profile.levels.speed||0),damage:1+.1*((profile.levels.damage||0)+(gift.damage||0))};};
  function tuneUp(id=difficulty.id){difficulty=ArcadeDifficulty.get(id);Q.rescale(state,{health:difficulty.health,bossHealth:difficulty.bossHealth??difficulty.health,damage:difficulty.damage,grace:difficulty.grace/1.2},kit());}
  tuneUp();window.ArcadeBalance?.subscribe(()=>tuneUp(ArcadeDifficulty.load(store)));window.__arcadeSlot=()=>null;
  function save(){if(leaving||!started)return;try{ArcadeProgression.save(profile,store);const done=state.mode==='won';store.setItem(key,JSON.stringify({...Q.checkpoint(state),lifeScore,dead:state.mode==='down',respawnProtection:state.player.respawnProtection,...(done?{ending:true,finalScore:state.score}:{})}));}catch{notify('El navegador no ha podido guardar este puesto.');}}

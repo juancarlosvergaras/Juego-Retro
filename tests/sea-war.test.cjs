@@ -36,7 +36,7 @@ test('submerged shots leave the pictured barrel, palm or eyes in both directions
    if(form==='robot'){
     const arm=b.robotArm,wrist=arm?[32,8]:[40,13],tip=arm?[43,14]:[40,12];
     expected=project(wrist[0]+tip[0]-15,wrist[1]+tip[1]-20);
-   }else if(form==='hero')expected=project(8.6*geometry.HERO,(21-(Math.floor(p.anim*12)%12>=3&&Math.floor(p.anim*12)%12<=8?19.8:19.1))*geometry.HERO);
+   }else if(form==='hero'){const eyes=require('../advanced-forms').heroEyes({...p,x:p.x,y:p.y});expected={x:eyes.x,y:eyes.y};}
    else {const cel={soldier:[174,69],zombie:[164,78],tank:[173,42]}[form];expected=project((cel[0]-96)*width/192,(cel[1]-64)*width/192);}
    near(born,expected);
    assert.ok(b.vx*facing>0&&b.vy*(down?1:-1)>0,form);

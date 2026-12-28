@@ -254,7 +254,7 @@
   else if(item.type==='fuel')p.fuel=p.fuelMax;
   else{
    if(!e.inventory.owned.includes(item.slot))e.inventory.owned.push(item.slot);
-   e.inventory.ammo[item.slot]=(e.inventory.ammo[item.slot]||0)+(item.slot===6?5:40);
+   e.inventory.ammo[item.slot]=(e.inventory.ammo[item.slot]||0)+((common?require('./secrets'):root.ArcadeSecrets)?.ammo(item.slot===6?5:40)??(item.slot===6?5:40));
   }
   const message={health:'Botiquín · +'+Dano.heal.big+' de vida',fuel:'Gasolina recuperada',ammo:'Munición recogida',star:'Estrella recogida'};
   emit(s,'pickup',{text:message[item.type]});

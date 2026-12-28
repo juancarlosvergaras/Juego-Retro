@@ -76,7 +76,7 @@ test('on the bike the shield covers rider and machine',()=>{
 });
 test('mission 4 rides, falls and shows its cards with the unified skins',()=>{
  const game=read('level-four-game.js'),renderer=read('road-renderer.js');
- assert.ok(game.includes("actions:'assets/sprites/motos-personajes-acciones-v2.png'"));assert.ok(game.includes("stunts:'assets/sprites/caidas-moto-v4.webp'"));
+ assert.ok(game.includes("actions:'assets/sprites/motos-personajes-acciones-v2.png'"));assert.ok(game.includes("stunts:'assets/sprites/caidas-moto-v5.webp'"));
  assert.ok(!game.includes('acciones-v1')&&!game.includes('caidas-carretera-v2'));
  // The character cards use the same art the player rides, not the old green zombie or the bare chrome robot.
  assert.ok(game.includes("zombie:own('actions',renderer.actions,1)"));assert.ok(game.includes("robot:own('mounted',renderer.mounted,0)"));assert.ok(game.includes("fighter=own('mounted',renderer.mounted,4)"));

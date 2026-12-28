@@ -8,6 +8,8 @@
   const Stage=node?require('./delta-stage'):root.ArcadeDeltaStage,Sky=node?require('./cenit-stage'):root.ArcadeCenitStage;
   // Ajustes de balance (balance.js): sin esa tabla se usa el valor escrito aquí.
   const tune=(id,fallback=1)=>root.ArcadeBalance?.get?.(id)??fallback;
+  // El escudo del revisor (ventaja secreta) también protege a la lancha y al avión.
+  const guard=()=>(node?require('./secrets'):root.ArcadeSecrets)?.guard?.()??1;
   const TAU=2*Math.PI,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
   const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
   const approach=(a,b,rate,dt)=>mix(a,b,1-Math.exp(-rate*dt));
@@ -46,7 +48,7 @@
   function hurt(s,dmg,source='Impacto',side=0){
     if(s.grace>0||s.god||s.phase!=='play')return;
     const before=s.hp;
-    s.hp=Math.max(0,s.hp-dmg*(s.harm??s.difficulty)/(s.kit?.armor||1)/tune('vehicles.armor'));s.grace=1.35*tune('player.grace');s.shieldFlash=.35;
+    s.hp=Math.max(0,s.hp-dmg*(s.harm??s.difficulty)/(s.kit?.armor||1)/tune('vehicles.armor'));s.grace=1.35*tune('player.grace')*guard();s.shieldFlash=.35;
     s.impact={source,side:Math.sign(side),loss:before-s.hp,until:s.t+1.2};
     if(s.level===9&&!s.rig){
       // Chispas del casco y agua levantada, del lado del golpe y por delante de la lancha.

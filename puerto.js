@@ -7,6 +7,8 @@
   const need=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
   const E=need('PuertoMotor','./puerto-motor'),W=need('PuertoMundo','./puerto-mundo'),J=need('PuertoJefe','./puerto-jefe');
   const {sin,cos,PI,hypot,max,min,abs,floor}=Math,clamp=(v,a=0,b=1)=>max(a,min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t);};
+  // Las cartucheras secretas (secrets.js) agrandan cada recogida, también aquí.
+  const pouch=n=>need('ArcadeSecrets','./secrets')?.ammo(n)??n;
   const dist=(a,b)=>hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
   const SCENES=['Oficinas del puerto','Patio de contenedores','Muelle de las grúas','Reina de Hierro','La proa'];
   const SPOTS=['Plaza de la aduana','Recepción','Muelle de carga','Calle de contenedores','Cruce del patio','Línea policial','Grúa uno','Bajo la carga','La pasarela','Cubierta de popa','Boca de la bodega','El castillo','Proa · estribor','Proa · centro','Proa · babor'];
@@ -238,8 +240,8 @@
   function smash(s,i,dmg){if(i.hp<=0)return;s.known[i.kind]=true;i.hp-=dmg;i.hurt=.12;emit(s,'chip',{x:i.x,y:i.y+.5,z:i.z,kind:i.kind});if(i.hp>0)return;s.score+=25;emit(s,'break',{kind:i.kind,x:i.x,y:i.y+.4,z:i.z});if(i.kind==='barril')boom(s,[i.x,i.y+.5,i.z],5,8);else if(i.loot)drop_(s,i.x,i.y+.6,i.z,i.loot);}
   function shatter(s,g){g.broken=true;s.score+=10;emit(s,'glass',{...g});}
   function collect(s,l){
-    if(l.kind==='balas'){for(const i of [1,2])s.reserve[i]=min(999,s.reserve[i]+s.guns[i].pack*(i===1?1:.5));}else if(l.kind==='vida')s.hp=min(100,s.hp+30);else if(l.kind==='granada')s.grenades=min(9,s.grenades+2);else if(l.kind==='moneda'){s.coins+=PURSE;emit(s,'coins',{amount:PURSE});}
-    else{const i=l.kind==='escopeta'?2:3;s.reserve[i]=min(99,s.reserve[i]+s.guns[i].pack);}
+    if(l.kind==='balas'){for(const i of [1,2])s.reserve[i]=min(999,s.reserve[i]+pouch(s.guns[i].pack*(i===1?1:.5)));}else if(l.kind==='vida')s.hp=min(100,s.hp+30);else if(l.kind==='granada')s.grenades=min(9,s.grenades+2);else if(l.kind==='moneda'){s.coins+=PURSE;emit(s,'coins',{amount:PURSE});}
+    else{const i=l.kind==='escopeta'?2:3;s.reserve[i]=min(99,s.reserve[i]+pouch(s.guns[i].pack));}
     emit(s,'loot',{kind:l.kind,name:LOOT[l.kind]});
   }
 

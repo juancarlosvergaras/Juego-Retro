@@ -8,6 +8,7 @@ ya usa el juego. El juego los vuelve a montar girando el brazo (o el cañón) ha
 Escribe piloto-tirador.webp y piloto-tirador.js, con el sitio de cada pieza.
 """
 import json
+import importlib.util
 from pathlib import Path
 
 import numpy as np
@@ -151,7 +152,14 @@ def hero():
     full = cell('caidas-moto-v4.webp', (0, 784, 192, 896))
     head = mask(full.size, [(78, 13), (103, 13), (102, 30), (97, 38), (91, 37), (87, 33), (85, 29), (79, 28)])
     add('hero', 'base', erase(full, head))
-    add('hero', 'torso', keep(full, head), axis=89, pivot=(89, 36), eyes=(94, 30))
+    # La cabeza es la del reparto con su antifaz (build-centella.py), del tamaño que llevan los demás en la moto.
+    spec = importlib.util.spec_from_file_location('centella', HERE / 'build-centella.py')
+    centella = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(centella)
+    face = centella.ink(centella.FACE.resize((38, round(38 * centella.FACE.height / centella.FACE.width)), Image.Resampling.LANCZOS), 0)
+    top = Image.new('RGBA', full.size)
+    top.alpha_composite(face, (72, 40 - face.height))
+    add('hero', 'torso', top, axis=89, pivot=(89, 36), eyes=(98, 30))
     return dict(center=96, floor=104, scale=1)
 
 

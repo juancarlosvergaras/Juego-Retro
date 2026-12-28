@@ -5,19 +5,19 @@ const hero=o=>Object.assign(P.createPlayer(),{form:'hero',x:200,y:3400,ground:fl
 const settle=(p,n=60)=>{for(let i=0;i<n;i++){p.anim+=1/60;A.tick(p,1/60);}return p;};
 test('Centella flota: nunca apoya los pies y se inclina según lo que hace',()=>{
  const still=settle(hero());
- for(let i=0;i<120;i++){still.anim=i/20;const q=A.heroPose(still);assert.ok(still.y-(q.y+26)>=3.9&&still.y-(q.y+26)<=8.1,'suspendido sobre el suelo');}
- const deg=p=>{const q=A.heroPose(p);return Math.round(q.angle*180/Math.PI)+(q.art.row===16?90:0);};
+ for(let i=0;i<120;i++){still.anim=i/20;const q=A.heroPose(still);assert.ok(still.y-(q.y+31)>=3.9&&still.y-(q.y+31)<=8.1,'suspendido sobre el suelo');}
+ const deg=p=>{const q=A.heroPose(p);return Math.round(q.angle*180/Math.PI)+(q.art.row===1?90:0);};
  assert.equal(deg(still),0);
  const walk=deg(settle(hero({vx:145}))),run=deg(settle(hero({vx:220,sprinting:true}))),duck=deg(settle(hero({crouching:true})));
  assert.ok(walk>=15&&walk<40);assert.ok(run>=75);assert.ok(duck>=85);
- const up=settle(hero({grounded:false,ladder,vy:-95,y:3200}));assert.equal(A.heroPose(up).art.row,16,'sube con el puño por delante');assert.ok(Math.abs(deg(up))<=10);
- const hang=settle(hero({grounded:false,ladder,vy:0,y:3200}));assert.equal(A.heroPose(hang).art.row,18);
+ const up=settle(hero({grounded:false,ladder,vy:-95,y:3200}));assert.equal(A.heroPose(up).art.row,1,'sube con el puño por delante');assert.ok(Math.abs(deg(up))<=10);
+ const hang=settle(hero({grounded:false,ladder,vy:0,y:3200}));assert.equal(A.heroPose(hang).art.row,0);
  for(const [vx,vy,low,high] of [[320,0,85,95],[226,-226,40,50],[0,-320,5,10],[226,226,130,140]]){const d=deg(settle(hero({grounded:false,heroFlight:true,vx,vy})));assert.ok(d>=low&&d<=high,[vx,vy,d].join());}
 });
 test('el rayo sale siempre de los ojos dibujados, en cualquier postura y mirando a ambos lados',()=>{
  for(const facing of [1,-1])for(const o of [{},{vx:220*facing,sprinting:true},{grounded:false,heroFlight:true,vx:200*facing,vy:-200},{grounded:false,ladder,vy:-95}]){
-  const p=settle(hero({facing,aim:{x:facing,y:0},...o})),eyes=A.heroEyes(p),[b]=A.shot(p).bullets;
-  assert.ok(Math.hypot(b.x-eyes.x,b.y-eyes.y)<=2.1);assert.ok(Math.abs(eyes.x-p.x)<30&&eyes.y<p.y&&eyes.y>p.y-70);
+  const p=settle(hero({facing,aim:{x:facing,y:0},...o})),[b]=A.shot(p).bullets,eyes=A.heroEyes(p);
+  assert.ok(Math.hypot(b.x-eyes.x,b.y-eyes.y)<=2.1);assert.ok(Math.abs(eyes.x-p.x)<30&&eyes.y<p.y&&eyes.y>p.y-80);
  }
 });
 test('Centella cae flotando, sin daño, y puede bajar deprisa si se lo piden',()=>{

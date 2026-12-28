@@ -15,7 +15,7 @@
  const spin=(at,by,a)=>({x:at.x+by.x*cos(a)-by.y*sin(a),y:at.y+by.x*sin(a)+by.y*cos(a)});
  const axis=d=>(d.torso.axis-d.center)*d.scale;
  // El héroe no gira un brazo sino la cabeza, y solo una parte del ángulo.
- const nod=angle=>clamp(angle*.45,-.5,.4);
+ const nod=angle=>clamp(angle*.8,-.9,.55);
  const has=form=>!!parts[form];
  function shoulder(form,arm=0){const d=parts[form],part=form==='hero'?d.torso:arm&&d.far||d.arm;return unit(d,part.pivot);}
  // Mano del piloto en su propio marco, mirando siempre a la derecha.

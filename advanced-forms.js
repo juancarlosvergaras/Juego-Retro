@@ -1,6 +1,6 @@
 (function(root){
  'use strict';
- const paths={hero:'assets/sprites/quimera-hero.png',transitionFx:'assets/sprites/transformacion-energia-v1.png',enemyStyle:'assets/sprites/enemigos-estilo-soldado-v2.png',tankJump:'assets/sprites/mini-tanque-salto-v1.png',alienPower:'assets/sprites/poder-alien-v1.png',tank:'assets/sprites/mini-tanque-submarino-v1.png',fighter:'assets/sprites/luchador-soldado-v3.png'};
+ const paths={hero:'assets/sprites/centella-3.webp',transitionFx:'assets/sprites/transformacion-energia-v1.png',enemyStyle:'assets/sprites/enemigos-estilo-soldado-v2.png',tankJump:'assets/sprites/mini-tanque-salto-v1.png',alienPower:'assets/sprites/poder-alien-v1.png',tank:'assets/sprites/mini-tanque-submarino-v1.png',fighter:'assets/sprites/luchador-soldado-v3.png'};
  paths.pilot='assets/sprites/piloto-tirador.webp';
  paths.fighterCombat='assets/sprites/luchador-golpes-quimera.webp';
  const sheets={},frames={};
@@ -20,7 +20,7 @@
    }).then(image=>{
      const sheet=id==='hero'||id==='fighterCombat'||id==='pilot'?image:(root.prepareWhiteDeath?.(image)||image);
      sheets[id]=sheet;
-     if(id==='hero')frames.hero=[[11,1779,69,77]];
+     if(id==='hero')frames.hero=[[284,476,272,232]];
      if(id==='pilot')root.ArcadeGunner?.setSheet(sheet);
      if(id==='tank')frames.tank=atlas(sheet);
      if(id==='tankJump')frames.tankJump=atlas(sheet,4,3,{y:[0,400/1086,770/1086,1]});
@@ -29,7 +29,7 @@
      if(id==='enemyStyle')root.ArcadeExpansionEnemies?.setStyleSheet(sheet);
      if(id==='alienPower')root.ArcadePowerSprites?.setAlienSheet(sheet);
      if(['hero','tank','fighter'].includes(id)){
-       const f=frames[id][0],height=id==='hero'?51:id==='tank'?f[3]*105/f[2]:57;
+       const f=frames[id][0],height=id==='hero'?60:id==='tank'?f[3]*105/f[2]:57;
        root.ArcadeFormTransition?.setEndpoint(id,sheet,f,height);
      }
    }).catch(error=>{pending.delete(id);throw error;});
@@ -46,24 +46,26 @@
  function special(p){return p.form==='tank'||p.form==='fighter'||p.form==='hero';}
  // Centella siempre flota. Un solo dato, el eje del cuerpo en grados (0 = de pie,
  // 90 = tendido hacia delante), decide dibujo, giro y ojos: así nunca pisa ni patina.
- const HERO={cell:[120,98],scale:.66,anchor:[53,91],upright:{row:18,center:[60,52],eye:[62,27]},prone:{row:16,center:[56,71],eye:[71,61]}};
+ const HERO={cell:[280,236],scale:.262,anchor:[150,214],upright:{row:0,center:[170,130],neck:[184,97],rest:0},prone:{row:1,center:[150,142],neck:[188,128],rest:-8},
+  // La cabeza va suelta sobre el cuello: mira al frente y, al disparar, se vuelve hacia donde salen los rayos.
+  head:{at:[0,472],size:[124,112],neck:[62,98],eye:[80,75]}};
  function heroTarget(p){
   const vx=p.vx||0,vy=p.vy||0,forward=vx*(p.facing||1);
-  if(p.hurt>0)return {axis:-16,lift:4,center:26};
-  if(p.ladder)return {axis:vy<-8?8:0,lift:0,center:26,fist:vy<-8};
+  if(p.hurt>0)return {axis:-16,lift:4,center:31};
+  if(p.ladder)return {axis:vy<-8?8:0,lift:0,center:31,fist:vy<-8};
   if(p.heroFlight){
-   if(Math.hypot(vx,vy)<=8)return {axis:0,lift:0,center:26};
+   if(Math.hypot(vx,vy)<=8)return {axis:0,lift:0,center:31};
    // Hacia abajo en vertical baja de pie; en diagonal se lanza de cabeza.
-   if(Math.abs(vx)<=8)return {axis:vy<0?8:0,lift:0,center:26,fist:vy<0};
+   if(Math.abs(vx)<=8)return {axis:vy<0?8:0,lift:0,center:31,fist:vy<0};
    const axis=Math.atan2(Math.abs(vx),-vy)*180/Math.PI;
-   return {axis:forward<0?-20:axis,lift:0,center:24,fist:forward>=0};
+   return {axis:forward<0?-20:axis,lift:0,center:28,fist:forward>=0};
   }
   if(p.grounded!==false){
-   if(p.crouching)return {axis:88,lift:0,center:14,fist:true};
-   if(p.sprinting&&forward>60)return {axis:80,lift:5,center:24,fist:true};
-   return {axis:Math.max(-14,Math.min(24,forward*.15)),lift:6,center:26};
+   if(p.crouching)return {axis:88,lift:0,center:18,fist:true};
+   if(p.sprinting&&forward>60)return {axis:80,lift:5,center:28,fist:true};
+   return {axis:Math.max(-14,Math.min(24,forward*.15)),lift:6,center:31};
   }
-  return {axis:Math.max(-14,Math.min(30,forward*.13)),lift:0,center:26,fist:vy<-230};
+  return {axis:Math.max(-14,Math.min(30,forward*.13)),lift:0,center:31,fist:vy<-230};
  }
  // `steady` quita el vaivén: el rayo nace siempre a la misma altura, sea cual sea el reloj.
  function heroPose(p,steady=false){
@@ -74,41 +76,52 @@
   const bob=steady||p.crouching&&p.grounded!==false?0:wave*(p.grounded!==false?2:1.4);
   return {art,angle,lift:now.lift,x:p.x,y:p.y-now.center-now.lift+bob,facing:p.facing||1};
  }
+ // Giro de la cabeza respecto al cuerpo. `body` es lo inclinado que va el cuerpo, en radianes.
+ function heroNod(p,art,body){
+  const rest=art.rest*Math.PI/180-(art===HERO.prone?body*.45:body*.3),aim=p.aim;if(!(p.heroLook>0)||!aim)return rest;
+  const pitch=p.swimming?p.swimPitch||0:0,want=Math.atan2(aim.y,aim.x*(p.facing||1))-pitch-body;
+  return Math.max(art===HERO.prone?-1.1:-.85,Math.min(art===HERO.prone?1.45:.8,Math.atan2(Math.sin(want),Math.cos(want))));
+ }
+ // Los ojos, en la hoja del cuerpo, con la cabeza ya girada.
+ function heroEye(art,nod){const h=HERO.head,dx=h.eye[0]-h.neck[0],dy=h.eye[1]-h.neck[1],a=Math.cos(nod),b=Math.sin(nod);return[art.neck[0]+dx*a-dy*b,art.neck[1]+dx*b+dy*a];}
+ function drawHeroHead(c,art,nod,ox,oy){const h=HERO.head;c.save();c.translate(art.neck[0]-ox,art.neck[1]-oy);c.rotate(nod);c.drawImage(sheets.hero,...h.at,...h.size,-h.neck[0],-h.neck[1],...h.size);c.restore();}
  function heroPoint(q,[x,y]){
   const dx=(x-q.art.center[0])*HERO.scale,dy=(y-q.art.center[1])*HERO.scale,a=Math.cos(q.angle),b=Math.sin(q.angle);
   return {x:q.x+q.facing*(dx*a-dy*b),y:q.y+dx*b+dy*a};
  }
  function tickHero(p,dt){
-  if(p.form!=='hero'){p.heroPose=null;return;}
+  if(p.form!=='hero'){p.heroPose=null;p.heroNod=undefined;p.heroLook=0;return;}
+  p.heroLook=Math.max(0,(p.heroLook||0)-dt);
+  {const q=heroPose(p,true),art=heroRides(p)?HERO.prone:q.art,want=heroNod(p,art,heroRides(p)?0:q.angle);p.heroNod=(p.heroNod??want)+(want-(p.heroNod??want))*(1-Math.exp(-20*dt));}
   const goal=heroTarget(p),now=p.heroPose||(p.heroPose={axis:goal.axis,lift:goal.lift,center:goal.center}),blend=1-Math.exp(-14*dt);
   for(const key of ['axis','lift','center'])now[key]+=(goal[key]-now[key])*blend;
  }
  function heroRides(p){return !!(p.swimming||p.onMotorcycle);}
  function heroEyes(p,steady=false){
   if(p.swimming){
-   const cel=Math.floor((p.anim||0)*12)%12;
    const swim=typeof module!=='undefined'&&module.exports?require('./sea-sprites'):root.ArcadeSeaSprites;
-   const k=p.swimUnit||swim.HERO;return swim.point(p,8.6*k,(cel>=3&&cel<=8?1.2:1.9)*k);
+   const k=p.swimUnit||swim.HERO,[ex,ey]=heroEye(HERO.prone,p.heroNod??heroNod(p,HERO.prone,0));
+   return swim.point(p,(ex-HERO.anchor[0])*HERO.scale*k,((ey-HERO.anchor[1])*HERO.scale+21)*k);
   }
   if(p.onMotorcycle)return {x:p.x+(p.facing||1)*12,y:p.y-20};
-  const q=heroPose(p,steady);return heroPoint(q,q.art.eye);
+  const q=heroPose(p,steady);return heroPoint(q,heroEye(q.art,p.heroNod??heroNod(p,q.art,q.angle)));
  }
  function drawHero(c,p){
   const frame=Math.floor((p.anim||0)*12)%12,[w,h]=HERO.cell,k=HERO.scale,[ax,ay]=HERO.anchor;
   c.save();c.imageSmoothingEnabled=false;
   if(heroRides(p)){
    c.translate(Math.round(p.x),Math.round(p.y));c.scale((p.facing||1)*k,k);
-   c.drawImage(sheets.hero,frame*w,16*h,w,h,-ax,-ay,w,h);
+   c.drawImage(sheets.hero,frame*w,h,w,h,-ax,-ay,w,h);drawHeroHead(c,HERO.prone,p.heroNod??heroNod(p,HERO.prone,0),ax,ay);
   }else{
    const q=heroPose(p),[cx,cy]=q.art.center;
    if(p.grounded!==false&&!p.ladder&&!p.heroFlight){
     // La sombra se queda en el suelo y se encoge al subir: es lo que hace leer el vuelo.
-    const r=Math.round(15-(p.y-q.y-26)*.5);c.fillStyle='#10161a5c';
+    const r=Math.round(15-(p.y-q.y-31)*.5);c.fillStyle='#10161a5c';
     c.fillRect(Math.round(p.x)-r,Math.round(p.y),r*2,2);c.fillRect(Math.round(p.x)-r+5,Math.round(p.y)+2,r*2-10,1);
    }
    if(p.hurt>0)c.filter='brightness(1.35)';
    c.translate(Math.round(q.x),Math.round(q.y));c.scale(q.facing,1);c.rotate(q.angle);c.scale(k,k);
-   c.drawImage(sheets.hero,frame*w,q.art.row*h,w,h,-cx,-cy,w,h);
+   c.drawImage(sheets.hero,frame*w,q.art.row*h,w,h,-cx,-cy,w,h);drawHeroHead(c,q.art,p.heroNod??heroNod(p,q.art,q.angle),cx,cy);
   }
   c.restore();
  }
@@ -204,7 +217,7 @@
  function tankMouth(p){const m=(typeof module!=='undefined'&&module.exports?require('./gunner'):root.ArcadeGunner).cannonMouth({...p,x:0,y:0,grounded:p.ladder?true:p.grounded});return p.ladder?tankPoint(p,m.x,m.y):{x:p.x+m.x,y:p.y+m.y};}
  function shot(p){if(!special(p))return null;const turn=(typeof module!=='undefined'&&module.exports?require('./physics'):root.ArcadePhysics).jumpTurn,a=p.aim||{x:p.facing||1,y:0},bonus=p.damageBonus||1;
   if(p.form==='hero'){
-    p.eyeFlash=.2;const {x,y}=turn.point(p,heroEyes(p,true));
+    p.eyeFlash=.2;p.heroLook=.55;{const q=heroPose(p,true),rides=heroRides(p);p.heroNod=heroNod(p,rides?HERO.prone:q.art,rides?0:q.angle);}const {x,y}=turn.point(p,heroEyes(p,true));
     return {weapon:{rate:.24,damage:4,ammo:null},bullets:[{x,y,vx:a.x*880,vy:a.y*880,life:1.15,damage:4*bonus,eyeRay:true,enemy:false,slot:3}]};
   }
   if(p.form==='fighter'){const move=startFighterStrike(p,p.fighterKickInput,p.rateBonus||1);return{weapon:{rate:move.duration,contact:move.contact/move.duration,range:move.deck[0]+17,damage:move.damage,ammo:null},bullets:[]};}

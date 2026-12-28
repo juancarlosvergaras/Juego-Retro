@@ -13,7 +13,7 @@
   const PLACES={
     base:{width:WIDTH,min:40,platforms:ground(WIDTH),stations:[
       {id:'cuartel',x:HQ,half:42,label:'Entrar al cuartel'},
-      {id:'armory',x:ARM+30,half:112,label:'Armería'},
+      {id:'armory',x:ARM+22,half:92,label:'Armería'},
       {id:'vega',x:PAD,half:176,label:'Hablar con Vega'}]},
     cuartel:{width:ROOM,min:44,platforms:ground(ROOM),stations:[
       {id:'salir',x:74,half:36,label:'Salir a la base'},
@@ -24,10 +24,11 @@
   const DOORS={cuartel:112,base:HQ};
   // Hueco del corcho en la sala: siete columnas por dos filas. Panel de la armería: dónde cuelga cada arma.
   const CORK={x:BOARD-119,y:131,cols:7,w:34,h:56};
-  const RACK=[[2,-60,171],[4,-27,171],[10,4,171],[5,64,171],[6,100,171],[7,-60,209],[8,-27,211],[9,5,211],[3,38,212]].map(([slot,x,y])=>({slot,x:ARM+x,y}));
+  // La armería se dibuja al 74 %: así el mostrador le llega al pecho a la gente. BAR es el canto de atrás del mostrador.
+  const ARMORY=.74,BAR=271,RACK=[[2,-54,176],[4,-24,176],[10,4,176],[5,60,176],[6,104,176],[7,-54,216],[8,-24,217],[9,4,217],[3,46,212]].map(([slot,x,y])=>({slot,x:Math.round(ARM+x*ARMORY),y:Math.round(306-(306-y)*ARMORY)}));
   // La gente de la base sale del reparto del juego. `when` mira qué misiones están completadas.
   const PEOPLE=[
-    {id:'mora',place:'base',name:'SARGENTO MORA · ARMERÍA',art:'mora',row:0,x:ARM+98,behind:246,foot:263,facing:-1,reach:0,lines:()=>['Lo que compras te lo llevas puesto. Lo que no, te espera en la pared.']},
+    {id:'mora',place:'base',name:'SARGENTO MORA · ARMERÍA',art:'mora',row:0,x:ARM+66,behind:BAR,foot:300,facing:-1,reach:0,lines:()=>['Lo que compras te lo llevas puesto. Lo que no, te espera en la pared.']},
     {id:'guardia',place:'base',name:'GUARDIA DEL CUARTEL',art:'march',row:1,x:HQ+128,facing:-1,reach:26,lines:done=>[
       'El tablero está dentro, en la sala. Ya se cansaron de que lloviera sobre los encargos.',
       done.length?'Volviste entero, cazador. Aposté una lata de café a que sí.':'¿Primera salida? Entra y mira el corcho. Hay un solo papel clavado.',
@@ -107,6 +108,6 @@
   function camera(s,c,p,w,dt){const width=PLACES[s.place].width,x=width<=w?(width-w)/2:Math.max(0,Math.min(width-w,p.x-w/2)),k=s.pass?.done||dt>1?1:1-Math.exp(-9*dt);c.x+=(x-c.x)*k;return c;}
   // Armas que han llegado desde la última visita: la armería lo avisa una vez.
   const arrivals=(before,now)=>Object.keys(Armory.UNLOCK).map(Number).filter(slot=>Armory.UNLOCK[slot]>before&&Armory.UNLOCK[slot]<=now);
-  const api={BODY,HQ,ARM,PAD,QUAY,ROOM,BOARD,PLACES,DOORS,WIDTH,HEIGHT,FLOOR,START,PLATFORMS,STATIONS,CORK,RACK,PEOPLE,board,halfway,link,create,go,veil,target,talk,radio,update,camera,arrivals};
+  const api={ARMORY,BAR,BODY,HQ,ARM,PAD,QUAY,ROOM,BOARD,PLACES,DOORS,WIDTH,HEIGHT,FLOOR,START,PLATFORMS,STATIONS,CORK,RACK,PEOPLE,board,halfway,link,create,go,veil,target,talk,radio,update,camera,arrivals};
   if(common)module.exports=api;else root.ArcadeBase=api;
 })(typeof window!=='undefined'?window:globalThis);

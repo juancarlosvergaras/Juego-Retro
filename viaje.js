@@ -4,7 +4,7 @@
   // El viaje a cada misión es su pantalla de carga: Cap sale de la base en jeep, moto, coche, lancha, helicóptero o
   // avión hacia el fondo de la propia misión, con la barra de carga debajo. Sigue rodando lo que tarde la carga y
   // nunca dura menos de MIN segundos. level-loading.js lo pone en marcha.
-  const FILES={sky:'assets/worlds/base-cielo.webp',jeep:'assets/sprites/jeep-llegada-v1.png',heli:'assets/sprites/helicoptero-piezas-v1.webp',soldier:'assets/sprites/soldado-v2.png',moto:'assets/sprites/motos-carretera-v3.webp',boat:'assets/sprites/lancha-base-2.webp',jet:'assets/sprites/interceptor-giro.webp',car:'assets/sprites/fuga-coches.png'},art={};
+  const FILES={sky:'assets/worlds/base-cielo.webp',jeep:'assets/sprites/jeep-llegada-v1.png',heli:'assets/sprites/helicoptero-piezas-v1.webp',soldier:'assets/sprites/soldado-v2.png',moto:'assets/sprites/motos-carretera-v3.webp',boat:'assets/sprites/lancha-base-3.webp',jet:'assets/sprites/interceptor-giro.webp',car:'assets/sprites/fuga-coches.png'},art={};
   const NEEDS={jeep:['jeep'],moto:['moto'],car:['car'],boat:['boat','soldier'],heli:['heli','soldier'],jet:['jet']};
   const MIN=3.4,ENTER=1.1,ARRIVE=1,LEAVE=.9;
   // Cómo se va a cada sitio. El fondo de llegada es la imagen de la propia misión.
@@ -41,7 +41,12 @@
   // Quien va a bordo: la misma viñeta de reposo que en las misiones, con los pies en (x, y).
   function cap(c,x,y){const f=root.SOLDIER_V2_FRAMES?.[0]?.[0];if(!art.soldier||!f)return;const k=46/f[3];c.drawImage(art.soldier,f[0],f[1],f[2],f[3],x-f[2]*k/2,y-46,f[2]*k,46);}
   const smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);},wrap=(v,n)=>((v%n)+n)%n;
-  function speck(c,x,y,r,tone,a){c.fillStyle='rgba('+tone+','+Math.max(0,a).toFixed(3)+')';c.beginPath();c.arc(x,y,r,0,7);c.fill();}
+  // Una mota de polvo, humo o espuma: racimo de píxeles enteros con su luz arriba, no una bola.
+  function speck(c,x,y,r,tone,a){
+    if(a<=0)return;const s=Math.max(1,Math.round(r)),X=Math.round(x),Y=Math.round(y),k=Math.abs(Math.round(x*.7+r*5))%3;c.fillStyle='rgba('+tone+','+a.toFixed(3)+')';
+    if(s<3){c.fillRect(X,Y,s,s);return;}
+    c.fillRect(X-s,Y-Math.round(s*.4),s*2,Math.round(s*.9));c.fillRect(X-Math.round(s*(.7-k*.2)),Y-Math.round(s*.85),Math.round(s*1.1),Math.round(s*.5));c.fillRect(X-Math.round(s*.6),Y+Math.round(s*.5),Math.round(s*(1+k*.25)),Math.round(s*.4));
+  }
   // Suelo o mar por debajo del horizonte, corriendo hacia la izquierda.
   function road(c,w,h,y,run){
     c.fillStyle='#2c2833';c.fillRect(0,y,w,h-y);c.fillStyle='#46404a';c.fillRect(0,y,w,3);c.fillStyle='#1d1a24';c.fillRect(0,y+3,w,5);
@@ -61,14 +66,19 @@
   }
   function sea(c,w,h,y,run,time){
     const g=c.createLinearGradient(0,y,0,h);g.addColorStop(0,'#33406a');g.addColorStop(1,'#131a34');c.fillStyle=g;c.fillRect(0,y,w,h-y);
-    for(let r=0;r<9;r++){const yy=y+6+r*r*1.5,k=.5+r*.16;for(let i=0;i<Math.ceil(w/70)+2;i++){const x=wrap(i*70+r*31-run*k,w+90)-45;c.fillStyle=r%2?'rgba(255,190,140,.32)':'rgba(150,180,230,.34)';c.fillRect(Math.round(x),Math.round(yy+Math.sin(time*2+i+r)*1.6),18+r*4,2);}}
+    for(let r=0;r<9;r++){const yy=y+6+r*r*1.5,k=.5+r*.16;for(let i=0;i<Math.ceil(w/70)+2;i++){const x=wrap(i*70+r*31+(i*53+r*97)%61-run*k,w+90)-45;c.fillStyle=r%2?'rgba(255,190,140,.32)':'rgba(150,180,230,.34)';c.fillRect(Math.round(x),Math.round(yy+Math.sin(time*2+i+r)*1.6),10+r*4+(i*29+r*17)%19,2);}}
   }
   // Una nube se pinta una sola vez, maciza y con su panza en sombra; luego solo se mueve.
   const puffs=[];
   function puff(k){
-    if(puffs[k])return puffs[k];const o=sheet(150,64),q=o.getContext('2d'),lobes=[[34,42,17],[56,30,22],[84,26,24],[108,36,19],[124,44,13],[70,44,18]];
-    for(const [tone,dx,dy,cut] of [['#8a5f7e',0,3,0],['#c08a9a',0,0,1],['#eab7a8',-2,-4,4],['#ffdcc0',-4,-8,9]]){q.fillStyle=tone;for(const [x,y,r] of lobes){if(r-cut<4)continue;q.beginPath();q.arc(x+dx+k*2*((x%3)-1),y+dy,r-cut,0,7);q.fill();}}
-    q.clearRect(0,54,150,10);return puffs[k]=o;
+    if(puffs[k])return puffs[k];const W=150,H=64,o=sheet(W,H),q=o.getContext('2d'),px=q.createImageData(W,H),lobes=[],rnd=n=>{const v=Math.sin(n*127.1+k*311.7)*43758.5453;return v-Math.floor(v);};
+    // Cúmulo: una base ancha, torres en medio y borlas pequeñas en el borde; cada píxel toma su luz del relieve.
+    for(let i=0;i<30;i++){const u=rnd(i),big=i<9,arch=Math.sin(Math.PI*Math.min(1,Math.max(0,u*1.06-.03)));lobes.push([12+u*126,50-arch*(big?18:30)*(.45+rnd(i+50)*.6),(big?12:5)+rnd(i+90)*(big?9:6)]);}
+    const high=new Float32Array(W*H);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(const [a,b,r] of lobes){const d=r*r-(x-a)**2-(y-b)**2;if(d>0)v=Math.max(v,Math.sqrt(d)+r*.35);}const flatEnd=y>50?Math.max(0,1-(y-50)/(5+4*rnd(Math.floor(x/7)))):1;high[y*W+x]=v*flatEnd;}
+    const tones=[[122,84,122],[164,112,138],[206,146,148],[236,184,164],[250,214,184],[255,236,208]];
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,v=high[i];if(v<1.5)continue;const gx=high[i+1]-high[i-1],gy=high[i+W]-high[i-W],up=(gx*.35+gy)*.2,lift=1-y/H,n=(rnd(x*3+y*157)-.5)*.32,l=Math.max(0,Math.min(5,Math.floor(1.1+lift*2.7+Math.max(-1.6,Math.min(1.8,up))+n)));const t=tones[l],at=i*4;px.data[at]=t[0];px.data[at+1]=t[1];px.data[at+2]=t[2];px.data[at+3]=255;}
+    q.putImageData(px,0,0);return puffs[k]=o;
   }
   function clouds(c,w,h,run,front){
     c.save();for(let i=0;i<(front?4:8);i++){const k=front?1.9:.4+i%4*.18,s=front?2.6:1+i%3*.5,x=wrap(i*271-run*k,w+460)-230,y=front?h-70-(i*31)%36:h*.3+(i*67)%(h*.5);c.globalAlpha=front?.92:.55+i%3*.12;c.drawImage(puff(i%3),Math.round(x-75*s),Math.round(y-32*s),150*s,64*s);}c.restore();
@@ -100,9 +110,17 @@
       if(art.car)c.drawImage(art.car,0,0,256,176,Math.round(cx-120+Math.sin(time*1.3)*26),Math.round(h-172+bump-leave*90),240*(1-leave*.4),165*(1-leave*.4));
     }else if(t.by==='boat'){
       sea(c,w,h,horizon,run,time);const y=horizon+48+Math.sin(time*3.1)*4,tilt=-.05+Math.sin(time*3.1+1)*.022;c.save();c.translate(Math.round(x),Math.round(y));c.rotate(tilt);
-      if(art.boat){c.drawImage(art.boat,0,0,300,130,-150,-116,300,130);cap(c,-22,-32);c.drawImage(art.boat,300,0,300,130,-150,-116,300,130);}c.restore();
-      for(let i=0;i<26;i++){const k=wrap(time*1.6+i/26,1);speck(c,x-128-k*150,y-2-Math.sin(k*3.1)*(16+i%4*5),2+k*7,'226,238,255',.6*(1-k));}
-      for(let i=0;i<10;i++){const k=wrap(time*2.4+i/10,1);speck(c,x+92+k*46,y+2-Math.sin(k*3.1)*22,2+k*4,'240,246,255',.7*(1-k));}
+      if(art.boat){
+        // La hoja viene al doble; suavizar aquí evita que el cabeceo deje escalones en la borda. Cap pisa la cubierta y la borda le tapa las botas.
+        c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(art.boat,0,0,640,340,-160,-148,320,170);
+        c.imageSmoothingEnabled=false;cap(c,-39,-14);
+        c.imageSmoothingEnabled=true;c.drawImage(art.boat,640,0,640,340,-160,-148,320,170);c.imageSmoothingEnabled=false;
+      }
+      c.restore();
+      // Espuma: el bigote de proa se abre hacia atrás, la estela queda a popa y una franja blanca lame la línea de flotación.
+      for(let i=0;i<30;i++){const k=wrap(time*1.5+i/30,1),q=(i*7%5)/5;speck(c,x-152-k*(110+q*70),y+3-Math.sin(k*3.1)*(5+q*13),2+(1-k)*3.4,i%3?'214,228,248':'246,250,255',.62*(1-k));}
+      for(let i=0;i<16;i++){const k=wrap(time*2.1+i/16,1),q=(i*5%4)/4;speck(c,x+118-k*(64+q*40),y+4-Math.sin(k*3.1)*(4+q*10),1.6+(1-k)*3,'240,246,255',.75*(1-k));}
+      for(let q=-148;q<146;q+=2){const n=Math.sin(q*.21+time*6)*.6+Math.sin(q*.083-time*4.3)*.8+Math.sin(q*.6+time*11)*.4,hgt=Math.max(1,Math.round(2.2+n)),cy=y+5-(q>92?(q-92)*.05:0);c.fillStyle='rgba(228,237,250,'+(.62+n*.14).toFixed(2)+')';c.fillRect(Math.round(x+q),Math.round(cy-hgt/2),2,hgt);}
     }else if(t.by==='heli'){
       clouds(c,w,h,run,false);if(art.heli)root.ArcadeHelicopter?.draw(c,art.heli,x,h*.62+root.ArcadeHelicopter.sway(time)*3,.86,time,{anchor:[252,105],tilt:.05,door:0,passenger(k){k.save();k.translate(294,176);k.scale(1.12,1.12);cap(k,0,0);k.restore();}});
       // Sobre una ciudad, el banco de nubes se abre antes de llegar.

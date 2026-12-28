@@ -3,12 +3,12 @@
   // Dibujo de la base militar (base.js): cielo, construcciones, tablero, panoplia, vehículos y gente.
   const B=root.ArcadeBase,{FLOOR,CORK,RACK,BODY,PAD,HQ,ARM,QUAY,ROOM}=B;
   const FILES={base:'assets/worlds/base-militar.webp',room:'assets/worlds/base-cuartel.webp',sky:'assets/worlds/base-cielo.webp',far:'assets/worlds/base-lejos.webp',boats:'assets/sprites/base-barcos.webp',soldier:'assets/sprites/soldado-v2.png',walk:'assets/sprites/soldado-pasos-v3.png',slide:'assets/sprites/soldado-deslizamiento-v1.png',climb:'assets/sprites/soldado-escalada-v2.png',
-    crouch:'assets/sprites/soldado-agachado-pasos-v1.png',melee:'assets/sprites/soldado-cuerpo-a-cuerpo-v2.webp',worker:'assets/sprites/trabajadores-descanso-huida-v3.png',mora:'assets/sprites/armero-base-4.webp',police:'assets/sprites/nueva-york-policias-soldados-v1.png',march:'assets/sprites/tropa-marcha-nueva-york.webp',
+    crouch:'assets/sprites/soldado-agachado-pasos-v1.png',melee:'assets/sprites/soldado-cuerpo-a-cuerpo-v2.webp',worker:'assets/sprites/trabajadores-descanso-huida-v3.png',mora:'assets/sprites/armero-base-5.webp',police:'assets/sprites/nueva-york-policias-soldados-v1.png',march:'assets/sprites/tropa-marcha-nueva-york.webp',
     heli:'assets/sprites/helicoptero-piezas-v1.webp',jeep:'assets/sprites/jeep-llegada-v1.png',powers:'assets/sprites/poderes-v1.png'};
   const images={};
   const ok=img=>img&&(img.naturalWidth>0||img.width>0);
   // Cuadrícula de cada hoja y tamaño en pantalla: columnas, filas y alto de la figura.
-  const CAST={mora:[4,1,82],worker:[4,4,74],police:[4,4,78],march:[8,4,78]};
+  const CAST={mora:[4,1,69],worker:[4,4,69],police:[4,4,70],march:[8,4,70]};
   let trimmed=null;
   function load(){
     return Promise.all(Object.entries(FILES).map(([k,src])=>new Promise((done,fail)=>{const img=new root.Image();img.onload=()=>{images[k]=img;done();};img.onerror=()=>fail(Error(src));img.src=src;}))).then(()=>{
@@ -62,9 +62,9 @@
   }
   function rack(c,inventory,open){
     RACK.forEach(({slot,x,y})=>{const mine=inventory.owned.includes(slot);
-      c.save();for(const dx of [-7,7]){c.fillStyle='#1a1418';c.fillRect(x+dx,y+3,3,5);c.fillStyle='#b59a6a';c.fillRect(x+dx,y+3,1,4);}
+      c.save();for(const dx of [-5,5]){c.fillStyle='#1a1418';c.fillRect(x+dx,y+2,2,4);c.fillStyle='#b59a6a';c.fillRect(x+dx,y+2,1,3);}
       if(!mine&&!open(slot)){c.globalAlpha=.42;c.filter='brightness(0)';}else if(!mine)c.globalAlpha=.7;
-      c.translate(x,y);c.scale(.8,.8);root.ArcadeWeaponRenderer?.pickup(c,slot,0,0);c.restore();});
+      c.translate(x,y);c.scale(.62,.62);root.ArcadeWeaponRenderer?.pickup(c,slot,0,0);c.restore();});
   }
   // El armero atiende: espera, enseña el género, cuenta con las dos manos y señala la pared.
   const ACT=[[3.2,0],[1.1,1],[.7,2],[1,1],[2.6,0],[1.5,3],[.6,1]],ACTS=ACT.reduce((n,a)=>n+a[0],0);
@@ -119,7 +119,7 @@
     gulls(c,x,w,s.time);crowd(c,s,true);
     // Encima de quien atiende van el mostrador y lo que hay sobre él; las armas cuelgan detrás.
     rack(c,v.inventory,v.unlocked);{const m=s.people.find(n=>n.id==='mora');if(m){c.save();c.beginPath();c.rect(m.x-60,0,120,m.behind);c.clip();person(c,m.art,m.row,gesture(s.time),m.x,m.foot+Math.sin(s.time*1.9)*.6,m.face);c.restore();}}
-    c.drawImage(images.base,ARM-80,232,220,74,ARM-80,232,220,74);
+    {const y=B.BAR,h=306-y;c.drawImage(images.base,ARM-60,y,166,h,ARM-60,y,166,h);}
     shadow(c,PAD,FLOOR+4,186);root.ArcadeHelicopter.draw(c,images.heli,PAD,FLOOR+8,.95,s.time*.34,{anchor:[252,211],door:1});
     fire(c,1134,312,s.time);crowd(c,s,false);
   }
@@ -143,7 +143,7 @@
     c.save();c.globalCompositeOperation='screen';const f=.88+.12*Math.sin(s.time*7.3)*Math.sin(s.time*2.1);
     if(room){for(const lx of [B.BOARD-86,B.BOARD+86])halo(c,lx,108,110,'255,206,130',.34*f);leaving(c,s.time);halo(c,132,276,74,'255,132,58',.4+.16*Math.sin(s.time*11)*Math.sin(s.time*3.7));halo(c,617,226,56,'255,214,140',.34);
       for(let i=0;i<16;i++){const t=(s.time*.03+i*.173)%1;c.fillStyle='rgba(255,226,170,'+(.34*Math.sin(t*Math.PI)).toFixed(2)+')';c.fillRect(Math.round(B.BOARD-150+(i*61)%300+Math.sin(s.time*.5+i)*8),Math.round(120+t*170),1,1);}}
-    else{for(const [lx,ly,r] of [[HQ-56,212,66],[HQ+56,212,66],[210,178,72],[574,178,72]])halo(c,lx,ly,r,'255,190,110',.42*f);halo(c,ARM+30,196,92,'255,190,110',.3*f);halo(c,1134,282,92,'255,140,60',.4+.14*Math.sin(s.time*9)*Math.sin(s.time*3.1));
+    else{for(const [lx,ly,r] of [[HQ-56,212,66],[HQ+56,212,66],[210,178,72],[456,178,72]])halo(c,lx,ly,r,'255,190,110',.42*f);halo(c,ARM+22,218,72,'255,190,110',.3*f);halo(c,1134,282,92,'255,140,60',.4+.14*Math.sin(s.time*9)*Math.sin(s.time*3.1));
       for(const lx of [-168,-108,110])halo(c,HQ+lx,226,44,'255,176,88',.18);
       const lx=1806,ly=66,sweep=Math.sin(s.time*.35)*90,g=c.createLinearGradient(lx,ly,lx-150+sweep,FLOOR);g.addColorStop(0,'rgba(255,238,196,.26)');g.addColorStop(1,'rgba(255,238,196,0)');halo(c,lx,ly,60,'255,236,190',.5);c.fillStyle=g;c.beginPath();c.moveTo(lx-3,ly-4);c.lineTo(lx-220+sweep,FLOOR);c.lineTo(lx-70+sweep,FLOOR);c.lineTo(lx+3,ly+4);c.fill();}
     c.restore();

@@ -35,3 +35,16 @@ test('los catorce mundos esconden la suya en su propio código y cuentan la enco
  const profile=Progression.fresh();assert.equal(Map.secretsFound(profile,'m7'),0);Secrets.grant(profile,'m7');assert.equal(Map.secretsFound(profile,'m7'),1);assert.equal(Map.secretsFound({...profile,jetpackMk2:true},'m2'),1);reset();
  for(const file of ['secretos','secretos-escondites'])assert.ok(fs.existsSync('assets/sprites/'+file+'.webp'),file);
 });
+test('las ventajas llegan también a los mundos con reglas propias',()=>{
+ // Corazones de Quimera y del Expreso 13: los diez puntos que anuncian, no cuatro.
+ assert.match(fs.readFileSync('quimera-game.js','utf8'),/life:ArcadeDamage\.HEART\*/);
+ assert.match(fs.readFileSync('horizon-world.js','utf8'),/s\.grace=1\.35\*tune\('player\.grace'\)\*guard\(\)/);
+ for(const [file,mark] of [['new-york-world.js',/ArcadeSecrets\)\?\.ammo\(/],['level-two-game.js',/ArcadeSecrets\?\.ammo\(d\.amount\)/],['puerto.js',/pouch\(s\.guns/]])assert.match(fs.readFileSync(file,'utf8'),mark,file);
+ for(const page of fs.readdirSync('.').filter(f=>f.endsWith('.html')&&/src="(horizon-world|new-york-world|puerto|quimera-game)\.js"/.test(fs.readFileSync(f,'utf8'))))assert.ok(fs.readFileSync(page,'utf8').includes('src="secrets.js"'),page);reset();
+});
+test('la cabeza de Centella se vuelve hacia donde disparan sus ojos',()=>{
+ const A=require('../advanced-forms'),shoot=aim=>{const p={x:200,y:300,form:'hero',facing:aim.x<0?-1:1,vx:0,vy:0,grounded:true,anim:0,aim};for(let i=0;i<40;i++)A.tick(p,1/60);const calm=p.heroNod;A.shot(p);return{calm,nod:p.heroNod,p};};
+ const flat=shoot({x:1,y:0}),up=shoot({x:.7,y:-.7}),down=shoot({x:.7,y:.7}),left=shoot({x:-.7,y:-.7});
+ assert.ok(Math.abs(flat.nod)<.05);assert.ok(up.nod<-.6&&down.nod>.6);assert.ok(Math.abs(left.nod-up.nod)<1e-9,'igual hacia los dos lados');assert.ok(Math.abs(up.calm)<.05,'sin disparar mira al frente');
+ for(let i=0;i<120;i++)A.tick(up.p,1/60);assert.ok(Math.abs(up.p.heroNod)<.05,'y vuelve al frente');
+});

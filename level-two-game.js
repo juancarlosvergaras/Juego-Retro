@@ -160,7 +160,7 @@
     const events=ArcadeCemeteryEvents.update(cemetery,{player,stats,enemies:cityEnemies,platforms:state.geometry.platforms,dt,inside:state.inside,hurt:ArcadeEncounter.hurtPlayer,damage:ArcadeEnemies.damage});
     for(const ev of events){
       if(ev.type==='stone'){audio.play('debris',{gain:.7});const d=ev.drop;
-        if(d.kind==='ammo'){stats.inventory.ammo[3]=(stats.inventory.ammo[3]||0)+d.amount;notify('Lápida rota · +'+d.amount+' balas de pistola');}
+        if(d.kind==='ammo'){const n=window.ArcadeSecrets?.ammo(d.amount)??d.amount;stats.inventory.ammo[3]=(stats.inventory.ammo[3]||0)+n;notify('Lápida rota · +'+n+' balas de pistola');}
         else if(d.kind==='health'){stats.hp=Math.min(stats.maxHp,stats.hp+d.amount);player.healGlow=.7;notify('Lápida rota · +'+d.amount+' de vida');}
         else{ArcadeScore.bonus(score,{id:'stone:'+ev.stone.id,points:d.amount,label:'Reliquia',x:ev.stone.x,y:ev.stone.y-30});notify('Lápida rota · Reliquia +'+d.amount);}}
       else if(ev.type==='warn')audio.play('shield',{gain:.25,pan:Math.max(-.8,Math.min(.8,(ev.x-player.x)/300))});

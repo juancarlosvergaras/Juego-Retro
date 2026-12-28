@@ -36,28 +36,53 @@ def head():
     out = dye(out, cap, (104, 112, 66), 130)
     d = ImageDraw.Draw(out)
     for r, t in ((8, (24, 22, 20)), (6, (176, 130, 52)), (3, (240, 210, 126))): d.ellipse((104 - r, 40 - r, 104 + r, 40 + r), fill=t + (255,))
-    out = out.crop(out.getbbox()).transpose(Image.FLIP_LEFT_RIGHT); k = 1.34
+    out = out.crop(out.getbbox()).transpose(Image.FLIP_LEFT_RIGHT); k = 1.18
     return out.resize((round(out.width * k), round(out.height * k)), Image.LANCZOS)
 
 
+def alone(im):
+    """Solo la figura: fuera las motas que deja el recorte del casco."""
+    a = np.array(im); todo = a[..., 3] > 0; best = []
+    H, W = todo.shape
+    for y0, x0 in zip(*np.nonzero(todo)):
+        if not todo[y0, x0]: continue
+        todo[y0, x0] = False; group = [(y0, x0)]
+        for y, x in group:
+            for v, u in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= v < H and 0 <= u < W and todo[v, u]: todo[v, u] = False; group.append((v, u))
+        if len(group) > len(best): best = group
+    keep = np.zeros((H, W), bool); keep[tuple(np.array(best).T)] = True; a[~keep] = 0
+    return Image.fromarray(a)
+
+
+SHIFT = [0, -18, -27, -44]   # cuánto se corre la cabeza en cada postura
+
+
 def body(i):
-    im = crew.crop((i * CW, CH, (i + 1) * CW, CH * 2)); a = np.array(im); yy, xx = np.indices(a.shape[:2])
-    cx = [178, 170, 160, 160][i]   # eje del cuello en cada postura
-    keep = ~((yy < 104) | ((yy < 134) & (np.abs(xx - cx - 22) < 44) & (yy < 104 + np.clip((xx - cx + 24) * .9, 0, 30))))
-    a[..., 3] = np.where(keep, a[..., 3], 0); im = Image.fromarray(a)
-    vest = lambda a: ((lambda h, s, v: (h > 5) & (h < 26) & (s > .78) & (v > 120))(*hsv(a))) & (np.indices(a.shape[:2])[0] < 212)
-    band = lambda a: ((lambda h, s, v: (s < .3) & (v > 150))(*hsv(a))) & (np.indices(a.shape[:2])[0] > 108) & (np.indices(a.shape[:2])[0] < 212)
-    im = dye(im, band, (176, 128, 58), 200); im = dye(im, vest, (124, 78, 48), 130)
-    im = dye(im, lambda a: (lambda h, s, v: (h > 38) & (h < 75) & (s < .5) & (s > .12) & (v < 150))(*hsv(a)) & (np.indices(a.shape[:2])[0] < 205), (150, 134, 92), 92)
-    return im
+    im = crew.crop((i * CW, CH, (i + 1) * CW, CH * 2)); q = SHIFT[i]
+    # Se quita el casco con la cara; el cuello de la camisa y los hombros se quedan como estaban.
+    hole = [(112, 0), (262, 0), (256, 82), (236, 86), (236, 112), (226, 122), (206, 127), (188, 123), (172, 116), (150, 108), (112, 100)]
+    ImageDraw.Draw(im).polygon([(x + q, y) for x, y in hole], fill=(0, 0, 0, 0))
+    a = np.array(im).astype(float); yy = np.indices(a.shape[:2])[0]; h, s, v = hsv(a); on = (a[..., 3] > 0) & (yy < 212)
+    vest, band = on & (h > 4) & (h < 34) & (s > .7) & (v > 60), on & (s < .32) & (v > 120)
+    grow = lambda m: m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+    # Los bordes mezclados entre el naranja y la banda clara siguen a su pieza, para que no quede ni una mota naranja.
+    mixed = on & grow(vest) & grow(band) & ~vest & ~band & (v > 90)
+    band |= mixed
+    lum = a[..., :3] @ np.array([.3, .59, .11])
+    paint = lambda m, base, ref: np.where(m[..., None], np.array(base, float) * (lum / ref)[..., None], a[..., :3])
+    a[..., :3] = paint(vest, (112, 72, 46), 128); a[..., :3] = paint(band, (78, 50, 34), 190)
+    shirt = on & (h > 38) & (h < 75) & (s < .5) & (s > .12) & (v < 150)
+    a[..., :3] = paint(shirt, (150, 134, 92), 92)
+    return Image.fromarray(a.clip(0, 255).astype('uint8'))
 
 
 top, frames = head(), []
 for i in range(4):
-    cell = Image.new('RGBA', SIZE); b = body(i); x = [112, 104, 96, 96][i]
-    # Cuello de la camisa, entre la nuca y el delantal.
-    d = ImageDraw.Draw(cell); d.polygon([(x + 16, 106), (x + 78, 106), (x + 92, 172), (x + 6, 150)], fill=(14, 12, 12, 255)); d.polygon([(x + 21, 112), (x + 72, 112), (x + 84, 166), (x + 14, 146)], fill=(120, 106, 72, 255)); d.polygon([(x + 21, 112), (x + 46, 112), (x + 34, 150), (x + 14, 146)], fill=(150, 134, 92, 255))
-    cell.alpha_composite(b, (0, 25)); cell.alpha_composite(top, (x, [33, 31, 35, 31][i])); cell.putalpha(cell.getchannel('A').point(lambda v: 0 if v < 90 else v)); frames.append(cell)
+    cell = Image.new('RGBA', SIZE); b = body(i); q = SHIFT[i]; d = ImageDraw.Draw(cell)
+    # Cuello, detrás del cuerpo y de la cabeza: solo asoma donde se juntan.
+    d.polygon([(158 + q, 118), (226 + q, 118), (230 + q, 166), (152 + q, 160)], fill=(14, 12, 12, 255)); d.polygon([(163 + q, 120), (221 + q, 120), (224 + q, 162), (158 + q, 156)], fill=(176, 104, 66, 255))
+    cell.alpha_composite(b, (0, 25)); cell.alpha_composite(top, (121 + q, [50, 48, 52, 48][i])); cell.putalpha(cell.getchannel('A').point(lambda v: 0 if v < 90 else 255)); frames.append(alone(cell))
 out = Image.new('RGBA', (SIZE[0] * 4, SIZE[1]))
 for i, f in enumerate(frames): out.alpha_composite(f, (i * SIZE[0], 0))
-out.save(os.path.join(HERE, 'armero-base-4.webp'), quality=92, method=6, exact=True); print(out.size)
+out.save(os.path.join(HERE, 'armero-base-5.webp'), quality=92, method=6, exact=True); print(out.size)

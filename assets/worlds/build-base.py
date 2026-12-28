@@ -66,8 +66,8 @@ class Page:
     def __init__(self, w, h=H):
         self.im = Image.new('RGBA', (w, h))
 
-    def put(self, cx, cy, w, h, draw, yaw=0, pitch=7, after=None, colors=96):
-        sc = Scene(2 * w, h + 40, (w, h), yaw=yaw, pitch=pitch, **LOOK)
+    def put(self, cx, cy, w, h, draw, yaw=0, pitch=7, after=None, colors=96, scale=1):
+        sc = Scene(2 * w, h + 40, (w, h), yaw=yaw, pitch=pitch, scale=scale, **LOOK)
         draw(sc)
         art = sc.finish(colors, ink=INK)
         if after:
@@ -100,6 +100,11 @@ def bags(sc, x0, x1, rows, z=8, y=0, seed=0, step=20):
 def coil(sc, x, y, z, r, t):
     rows = [[(x + (r + t * math.cos(v)) * math.cos(u), y + t * math.sin(v), z + (r + t * math.cos(v)) * math.sin(u)) for v in np.linspace(0, math.tau, 8)] for u in np.linspace(0, math.tau, 23)]
     sc.grid(rows, flat(rgb(188, 164, 116), rough=.4))
+
+
+def coil_tyre(sc, x, y, z, r=11, t=3.8):
+    rows = [[(x + (r + t * math.cos(v)) * math.cos(u), y + t * math.sin(v), z + (r + t * math.cos(v)) * math.sin(u)) for v in np.linspace(0, math.tau, 9)] for u in np.linspace(0, math.tau, 25)]
+    sc.grid(rows, flat(rgb(50, 48, 54), rough=.5))
 
 
 def crate(sc, x, y, z, w, h, d, tone=None, band=True):
@@ -271,8 +276,8 @@ def armory(sc):
         c = rgb(112, 84, 60) * (.8 + .34 * grain(p[:, 0] / 8, p[:, 1] / 6, 6))[:, None]
         hole = (np.mod(p[:, 0], 6) < 1.3) & (np.mod(p[:, 1], 6) < 1.3)
         return np.where(hole[:, None], c * .45, c)
-    sc.box((-70, 134), (60, 146), (-50, -46), peg)
-    sc.box((-74, 138), (56, 61), (-50, -43), WOOD)
+    sc.box((-70, 134), (44, 146), (-50, -46), peg)
+    sc.box((-74, 138), (40, 45), (-50, -43), WOOD)
     sc.box((-74, 138), (145, 150), (-50, -43), WOOD)
     for y in (62, 94, 124):
         sc.box((-190, -80), (y, y + 4), (-48, -22), WOOD)
@@ -291,16 +296,16 @@ def armory(sc):
     ammo_box(sc, -184, 35, -14, 48, 20, 22, 6)
     ammo_box(sc, -124, 11, -14, 44, 21, 24, 8)
     # Mostrador.
-    sc.box((-72, 132), (11, 54), (-8, 14), planks((98, 72, 52), 11, axis=1, length=74, seed=21))
+    sc.box((-72, 132), (11, 41), (-8, 14), planks((98, 72, 52), 11, axis=1, length=74, seed=21))
     for x in (-72, -6, 60, 126):
-        sc.box((x, x + 7), (11, 54), (14, 17), OLD)
-    sc.box((-78, 138), (54, 60), (-12, 21), WOOD)
-    sc.box((-62, -34), (60, 74), (-4, 12), paint((112, 104, 92), 0, rust=.5, seed=6))
-    sc.box((-58, -40), (64, 71), (12, 12.6), glow(rgb(190, 206, 160)))
-    for k, (x, t) in enumerate(((-24, (160, 60, 44)), (96, (164, 60, 44)), (106, (94, 104, 72)), (116, (132, 124, 100)))):
-        sc.tube((x, 60, 4), (x, 72 + k % 2 * 3, 4), 4, paint(t, 0, rust=.3, seed=k), sides=14)
+        sc.box((x, x + 7), (11, 41), (14, 17), OLD)
+    sc.box((-78, 138), (41, 46), (-12, 21), WOOD)
+    sc.box((-62, -34), (46, 60), (-4, 12), paint((112, 104, 92), 0, rust=.5, seed=6))
+    sc.box((-58, -40), (50, 57), (12, 12.6), glow(rgb(190, 206, 160)))
+    for k, (x, t) in enumerate(((-24, (160, 60, 44)), (118, (164, 60, 44)), (127, (94, 104, 72)), (-14, (132, 124, 100)))):
+        sc.tube((x, 46, 4), (x, 58 + k % 2 * 3, 4), 4, paint(t, 0, rust=.3, seed=k), sides=14)
     for i in range(6):
-        sc.tube((60 + i * 4, 60, 9), (60 + i * 4, 68, 9), 1.4, flat(rgb(214, 170, 84)), .4, sides=8)
+        sc.tube((4 + i * 4, 46, 9), (4 + i * 4, 54, 9), 1.4, flat(rgb(214, 170, 84)), .4, sides=8)
     # Armario verde blindado.
     sc.box((144, 188), (11, 96), (-34, 0), paint((78, 98, 70), 0, rust=.6, seed=14))
     sc.box((148, 184), (15, 92), (0, 2), paint((92, 112, 80), 0, rust=.5, seed=4))
@@ -351,15 +356,15 @@ def armory(sc):
 
 def armory_words(im, ox, oy):
     s = 'ARMERÍA'
-    w = width_of(s, 3)
-    text(im, ox + 8 - w // 2, oy - 191, s, (222, 206, 170, 255), 3, (44, 34, 30, 255))
+    w = width_of(s, 2)
+    text(im, ox + 4 - w // 2, oy - 145, s, (232, 216, 180, 255), 2, (44, 34, 30, 255))
     s = 'COMPRO · VENDO · ARREGLO'
     # Sobre una franja casi negra, para que la luz del farol no se lo coma.
     w = width_of(s)
     d = ImageDraw.Draw(im)
-    d.rectangle([ox - w // 2 - 3, oy - 169, ox + w // 2 + 15, oy - 156], fill=(26, 18, 18, 255))
-    d.rectangle([ox - w // 2 - 3, oy - 169, ox + w // 2 + 15, oy - 169], fill=(112, 82, 48, 255))
-    text(im, ox + 6 - w // 2, oy - 166, s, (255, 232, 168, 255))
+    d.rectangle([ox - w // 2 + 1, oy - 128, ox + w // 2 + 7, oy - 116], fill=(26, 18, 18, 255))
+    d.rectangle([ox - w // 2 + 1, oy - 128, ox + w // 2 + 7, oy - 128], fill=(112, 82, 48, 255))
+    text(im, ox + 4 - w // 2, oy - 125, s, (255, 232, 168, 255))
 
 
 def chalk(sc):
@@ -373,7 +378,7 @@ def chalk(sc):
 
 def chalk_words(im, ox, oy):
     for k, (s, t) in enumerate((('BALAS', (214, 208, 190, 255)), ('ARMAS', (232, 190, 110, 255)))):
-        text(im, ox - width_of(s) // 2, oy - 51 + k * 15, s, t)
+        text(im, ox - width_of(s) // 2, oy - 45 + k * 13, s, t)
 
 
 def tower(sc):
@@ -400,28 +405,85 @@ def tower(sc):
         sc.box((x, x + 2.6), (0, 200), (13, 17), OLD)
 
 
+def truss(sc, a, b, wide, deep, bays, chord=1.7, web=.9, mat=None):
+    """Celosía de cuatro largueros entre dos puntos, más estrecha en la punta: `wide` y `deep` son sus medios cantos al inicio y al final."""
+    a, b, mat = np.array(a, float), np.array(b, float), mat or RUST
+    d = (b - a) / np.linalg.norm(b - a)
+    up = np.array((-d[1], d[0], 0)) if abs(d[2]) < .5 else np.array((0, 1, 0))
+    side = np.array((0, 0, 1.0))
+    at = lambda t, u, v: a + (b - a) * t + up * u * (wide[0] + (wide[1] - wide[0]) * t) + side * v * (deep[0] + (deep[1] - deep[0]) * t)
+    for v in (-1, 1):
+        for u in (-1, 1):
+            sc.line([at(0, u, v), at(1, u, v)], chord, mat)
+    for k in range(bays):
+        t0, t1 = k / bays, (k + 1) / bays
+        for v in (-1, 1):
+            s0 = 1 if k % 2 else -1
+            sc.line([at(t0, s0, v), at(t1, -s0, v)], web, IRON)
+            sc.line([at(t1, -1, v), at(t1, 1, v)], web, mat)
+        sc.line([at(t1, 1, -1), at(t1, 1, 1)], web, mat)
+        sc.line([at(t0, 1, -1), at(t1, 1, 1)], web * .8, IRON)
+
+
 def crane(sc):
-    """Grúa del muelle: torre de celosía, brazo y contrapeso."""
-    for x in (-15, 15):
-        sc.box((x - 2.4, x + 2.4), (0, 196), (-3, 3), RUST)
-    for k in range(10):
-        y = 6 + k * 19
-        sc.line([(-14, y, 3), (14, y + 19, 3)], 1.5, IRON)
-        sc.line([(14, y, 3), (-14, y + 19, 3)], 1.5, IRON)
-    sc.box((-24, 24), (0, 9), (-14, 16), CONCRETE)
-    sc.box((-22, 20), (186, 218), (-12, 12), paint((156, 108, 54), 14, rust=.8, seed=4))
-    sc.box((-8, 14), (194, 211), (12, 13), glow(rgb(214, 168, 96)))
-    for y0, y1 in ((222, 246), (232, 250)):
-        sc.line([(16, y0, 0), (-196, y1, 0)], 2.4, RUST)
-    for k in range(12):
-        a, b = k / 12, (k + 1) / 12
-        p = lambda t, up: (16 - 212 * t, (232 + 18 * t) if up else (222 + 24 * t), 0)
-        sc.line([p(a, k % 2), p(b, not k % 2)], 1.2, IRON)
-    sc.line([(16, 230, 0), (54, 232, 0)], 3, RUST)
-    sc.box((40, 62), (216, 234), (-9, 9), CONCRETE)
-    sc.line([(2, 218, 0), (2, 262, 0)], 2.6, RUST)
-    sc.line([(2, 262, 0), (-150, 246, 0)], .8, IRON)
-    sc.line([(2, 262, 0), (50, 233, 0)], .8, IRON)
+    """Grúa de puerto: pórtico sobre raíles, corona giratoria, casa de máquinas, cabina, pluma de celosía y gancho con su carga."""
+    yellow, dark = paint((170, 120, 56), 18, rust=.85, seed=4), paint((74, 70, 78), 0, rust=.4, seed=6)
+    # Raíles clavados a la cubierta y cuatro patas sobre bogies de ruedas.
+    for z in (-34, 14):
+        sc.box((-58, 58), (0, 2.6), (z - 3, z + 3), IRON)
+    for x in (-34, 34):
+        for z in (-34, 14):
+            sc.box((x - 13, x + 13), (5, 13), (z - 5, z + 5), dark)
+            for w in (-8, 0, 8):
+                sc.tube((x + w, 5.4, z - 5.6), (x + w, 5.4, z + 5.6), 3.4, IRON, sides=12)
+            q = .56
+            sc.quad((x - 6, 12, z + 4), (x + 6, 12, z + 4), (x * q + 6, 84, z * .62 + 5), (x * q - 6, 84, z * .62 + 5), yellow)
+            sc.quad((x + 6, 12, z + 4), (x + 6, 12, z - 4), (x * q + 6, 84, z * .62 - 5), (x * q + 6, 84, z * .62 + 5), yellow)
+            sc.quad((x - 6, 12, z - 4), (x - 6, 12, z + 4), (x * q - 6, 84, z * .62 + 5), (x * q - 6, 84, z * .62 - 5), yellow)
+    for z in (-28, 13):
+        sc.box((-27, 27), (42, 48), (z - 2, z + 2), yellow)
+        sc.line([(-29, 14, z), (22, 44, z)], 1.6, RUST)
+        sc.line([(29, 14, z), (-22, 44, z)], 1.6, RUST)
+    # Plataforma con barandilla, corona y escalera de gato.
+    sc.box((-36, 36), (82, 88), (-30, 18), dark)
+    for x in np.linspace(-35, 35, 8):
+        sc.line([(x, 88, 17), (x, 98, 17)], .7, IRON)
+    sc.line([(-35, 98, 17), (35, 98, 17)], .8, IRON)
+    sc.line([(-35, 93, 17), (35, 93, 17)], .6, IRON)
+    for y in range(10, 84, 6):
+        sc.box((24, 31), (y, y + 1.4), (18, 19.4), IRON)
+    for x in (24, 30):
+        sc.box((x, x + 1.4), (4, 88), (18, 20), IRON)
+    sc.tube((0, 88, -6), (0, 95, -6), 19, IRON, sides=26)
+    # Casa de máquinas con su techo, rejillas y ventana, y la cabina de cristal delante.
+    sc.box((-16, 44), (95, 126), (-24, 10), yellow)
+    sc.box((-19, 47), (126, 130), (-27, 13), dark)
+    for y in (102, 106, 110, 114):
+        sc.box((20, 38), (y, y + 1.8), (10, 11.2), IRON)
+    sc.box((0, 13), (104, 118), (10, 11), glow(rgb(226, 178, 102)))
+    sc.box((5.6, 7), (104, 118), (11, 11.8), IRON)
+    sc.box((-36, -16), (92, 118), (-12, 12), yellow)
+    sc.box((-34, -19), (101, 115), (12, 13), glow(rgb(240, 196, 118)))
+    sc.quad((-36.6, 100, -10), (-36.6, 100, 10), (-36.6, 115, 10), (-36.6, 115, -10), glow(rgb(214, 170, 104)))
+    sc.box((-27.4, -26), (100, 116), (12.6, 13.6), IRON)
+    sc.box((-39, -14), (118, 121), (-14, 14), dark)
+    # Contrapeso, bastidor en A y pluma.
+    sc.box((44, 60), (92, 120), (-20, 8), CONCRETE)
+    for z in (-18, 4):
+        sc.line([(34, 128, z), (14, 186, -7)], 2.6, RUST)
+        sc.line([(-8, 128, z), (14, 186, -7)], 2.2, RUST)
+    sc.tube((14, 186, -13), (14, 186, -1), 4.6, IRON, sides=14)
+    tip = (-164, 218, -7)
+    truss(sc, (-10, 124, -7), tip, (8, 3.4), (8, 3.4), 11)
+    sc.tube((tip[0], tip[1], -12), (tip[0], tip[1], -2), 5, IRON, sides=14)
+    for z in (-10, -4):
+        sc.line([(14, 190, z), (-152, 217, z)], .7, IRON)
+        sc.line([(14, 188, z), (52, 120, z)], .8, IRON)
+        sc.line([(tip[0] - 3 + (z + 7), 214, z), (tip[0] - 3 + (z + 7) * .5, 132, z)], .55, IRON)
+    # Motón y gancho, con una red de carga vacía recogida.
+    sc.box((-173, -161), (120, 133), (-11, -3), yellow)
+    sc.tube((-167, 126, -12), (-167, 126, -2), 4, IRON, sides=12)
+    sc.line([(-167, 120, -7), (-167, 114, -7), (-162, 110, -7), (-163, 105, -7), (-168, 104, -7), (-171, 108, -7)], 1.5, IRON)
 
 
 def container(sc, x, y, w, h, tone, seed):
@@ -450,7 +512,7 @@ def pier(sc, w):
         sc.tube((x, -80, 6), (x, 2, 6), 6.4, LOG, sides=14)
         sc.tube((x, -40, 6), (x, -36, 6), 7.2, IRON, sides=14)
         sc.line([(x, -50, 8), (x + 34, -8, 8)], 2.4, OLD)
-    sc.box((-w, w), (-8, 0), (-26, 18), planks((128, 98, 70), 9, axis=0, length=300, seed=8))
+    sc.box((-w, w), (-8, 0), (-92, 18), planks((128, 98, 70), 9, axis=0, length=300, seed=8))
     sc.box((-w, w), (-12, -7), (16, 20), WOOD)
     for x in np.arange(-w + 42, w - 20, 116):
         rows = [[(x + (8.4 + 3 * math.cos(v)) * math.cos(u), -22 + (8.4 + 3 * math.cos(v)) * math.sin(u), 20 + 3 * math.sin(v)) for v in np.linspace(0, math.tau, 9)] for u in np.linspace(0, math.tau, 21)]
@@ -542,7 +604,7 @@ def lights(im, points, base):
 
 
 WARM = (255, 178, 96)
-LAMPS = [(HQ - 56, 212, 120), (HQ + 56, 212, 120), (ARM + 30, 186, 190), (560, 178, 130), (196, 178, 130), (1236, 160, 120), (TOWER, 60, 90)]
+LAMPS = [(HQ - 56, 212, 120), (HQ + 56, 212, 120), (ARM + 22, 218, 150), (456, 178, 130), (210, 178, 130), (1236, 160, 120), (TOWER, 60, 90)]
 
 
 def exterior():
@@ -550,7 +612,13 @@ def exterior():
     pg.im = shore(soil(pg.im, QUAY - 56, W), W)
     # Puerto.
     pg.put(330, FLOOR + 2, 322, 24, lambda sc: pier(sc, 318), pitch=12)
-    pg.put(604, 306, 230, 280, crane)
+    # Sombras de apoyo sobre los tablones: nada parece suspendido.
+    feet = Image.new('RGBA', pg.im.size)
+    fd = ImageDraw.Draw(feet)
+    for x, y, rx in ((538, 316, 24), (606, 316, 24), (538, 307, 22), (606, 307, 22), (196, 312, 13), (560 - 118, 312, 13), (210, 311, 18), (246, 311, 18), (290, 311, 16), (376, 311, 22), (440, 313, 11), (160, 313, 11)):
+        fd.ellipse([x - rx, y - 3, x + rx, y + 3], fill=(14, 10, 18, 130))
+    pg.im.alpha_composite(feet)
+    pg.put(572, 311, 230, 262, crane, yaw=9, pitch=11, colors=140)
 
     def cargo(sc):
         container(sc, -62, 0, 108, 44, (128, 66, 48), 3)
@@ -573,11 +641,20 @@ def exterior():
             sc.tube((x, 0, 4), (x, 13, 4), 5, IRON, sides=14)
             sc.tube((x, 13, 4), (x, 16, 4), 7.4, IRON, sides=14)
     pg.put(330, 312, 220, 60, dock)
-    for x in (196, 560):
+    for x in (196, 442):
         def post(sc):
-            sc.tube((0, 0, -10), (0, 136, -10), 3, IRON, 2.4, sides=10)
-            sc.line([(0, 134, -10), (12, 141, -8)], 1.6, IRON)
-            lamp(sc, 14, 132, -8, 6)
+            # Zapata atornillada, fuste con anillos y brazo en curva con su tirante.
+            sc.box((-9, 9), (0, 4), (-9, 9), CONCRETE)
+            sc.tube((0, 4, 0), (0, 9, 0), 6.4, IRON, 5, sides=14)
+            for a in (-6, 6):
+                sc.tube((a, 4, 6), (a, 6, 6), 1.3, RUST, sides=6)
+            sc.tube((0, 9, 0), (0, 40, 0), 4.2, IRON, 3.6, sides=14)
+            sc.tube((0, 40, 0), (0, 134, 0), 3.1, IRON, 2.4, sides=14)
+            for y in (22, 40, 88, 130):
+                sc.tube((0, y, 0), (0, y + 2.4, 0), 4.6 if y < 50 else 3.6, RUST, sides=14)
+            sc.line([(0, 134, 0), (2, 140, 0), (7, 144, 0), (14, 143, 0)], 1.7, IRON)
+            sc.line([(0, 124, 0), (12, 142, 0)], .8, IRON)
+            lamp(sc, 14, 132, 0, 7)
         pg.put(x, 310, 40, 170, post)
     # Valla y postes al fondo, entre edificios.
     def fence(sc, w=70):
@@ -607,8 +684,21 @@ def exterior():
     pg.put(HQ, BACK, 240, 306, hq, pitch=8, colors=140)
     d = ImageDraw.Draw(pg.im)
     text(pg.im, HQ - width_of('CUARTEL', 2) // 2, BACK - 131, 'CUARTEL', (232, 212, 166, 255), 2, (34, 26, 24, 255))
-    pg.put(ARM, BACK, 250, 250, armory, pitch=8, after=armory_words, colors=140)
-    pg.put(ARM + 240, 312, 40, 90, chalk, pitch=9, after=chalk_words)
+    pg.put(1290, 306, 90, 90, lambda sc: fence(sc, 60))
+    pg.put(1664, 306, 90, 90, lambda sc: fence(sc, 80))
+
+    def yard(sc):
+        # Entre la armería y la torre: cajas, bidones y neumáticos del taller.
+        crate(sc, -52, 0, -14, 34, 26, 22)
+        crate(sc, -46, 26, -12, 25, 17, 18)
+        for k in range(4):
+            coil_tyre(sc, 4, 4 + k * 7.4, -4)
+        drum(sc, 34, 0, -2, (126, 60, 44), seed=6)
+        drum(sc, 52, 0, 6, (92, 96, 66), seed=8)
+    pg.put(1690, 309, 80, 80, yard)
+    # La armería, a la medida de la gente: el mostrador le llega al pecho a Cap (ARMORY en base.js).
+    pg.put(ARM, BACK, 200, 200, armory, pitch=8, after=armory_words, colors=140, scale=.74)
+    pg.put(ARM + 186, 312, 40, 90, chalk, pitch=9, after=chalk_words, scale=.86)
     pg.put(TOWER + 44, 306, 80, 304, tower, pitch=6)
 
     # Pista: losas de hormigón con la H, bidones, cajas, manga y luces.
@@ -645,11 +735,11 @@ def exterior():
     pg.put(1756, 311, 70, 50, camp)
     # Cables de la luz, entre postes y edificios.
     d = ImageDraw.Draw(pg.im)
-    for (ax, ay), (bx, by) in (((HQ + 214, 92), (1210, 124)), ((1262, 124), (ARM - 160, 84)), ((ARM + 150, 84), (TOWER, 100)), ((TOWER + 90, 90), (1860, 124)), ((1912, 124), (2440, 150))):
+    for (ax, ay), (bx, by) in (((HQ + 214, 92), (1210, 124)), ((1262, 124), (ARM - 118, 142)), ((ARM + 111, 142), (TOWER, 100)), ((TOWER + 90, 90), (1860, 124)), ((1912, 124), (2440, 150))):
         for off in (0, 8):
             pts = [(ax + (bx - ax) * u, ay + off + (by - ay) * u + min(26, (bx - ax) * .13) * math.sin(math.pi * u)) for u in np.linspace(0, 1, 34)]
             d.line(pts, fill=(22, 18, 24, 255), width=1)
-    pts = [(x, y, r, WARM, .8) for x, y, r in LAMPS] + [(HQ - 150, 226, 80, WARM, .5), (HQ - 108, 226, 80, WARM, .5), (HQ + 110, 226, 80, WARM, .5), (HQ - 48, 118, 60, WARM, .4), (HQ + 88, 118, 60, WARM, .4), (ARM + 30, 250, 170, WARM, .5), (PAD, 200, 340, (255, 190, 150), .3)]
+    pts = [(x, y, r, WARM, .8) for x, y, r in LAMPS] + [(HQ - 150, 226, 80, WARM, .5), (HQ - 108, 226, 80, WARM, .5), (HQ + 110, 226, 80, WARM, .5), (HQ - 48, 118, 60, WARM, .4), (HQ + 88, 118, 60, WARM, .4), (ARM + 22, 262, 130, WARM, .5), (PAD, 200, 340, (255, 190, 150), .3)]
     out = lights(pg.im, pts, (.74, .69, .76))
     out.save(HERE / 'base-militar.webp', quality=90, method=5, exact=True)
     return 'exterior', out.size, (HERE / 'base-militar.webp').stat().st_size

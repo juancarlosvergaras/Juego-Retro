@@ -169,13 +169,62 @@ def props(img, box):
                 sc.box((x - 5, x + 35), (0, 14), (0, 21), IRON)
                 sc.box((x - 5, x + 35), (186, 200), (0, 21), IRON)
         place(300, 620, 320, 230, pipes)
+        # Trastero de la obra: caldera, cuadro eléctrico, bidones, palés, sacos y herramientas.
+        def boiler(sc):
+            sc.tube((0, 12, 0), (0, 92, 0), 25, paint((122, 96, 84), 0, rust=.8, seed=5), sides=28)
+            sc.ball((0, 92, 0), 25, paint((122, 96, 84), 0, rust=.7, seed=6))
+            for y in (20, 54, 88):
+                sc.tube((0, y, 0), (0, y + 4, 0), 26.4, IRON, sides=28)
+            sc.tube((0, 112, 0), (0, 160, 0), 6, RUST, sides=14)
+            sc.box((-13, 13), (26, 48), (22, 28), IRON)
+            for k in range(4):
+                sc.box((-10, 10), (29 + k * 4.4, 31 + k * 4.4), (28, 29), glow(rgb(236, 136, 58)))
+            sc.tube((14, 70, 20), (14, 70, 27), 5.5, flat(rgb(222, 214, 196)), sides=16)
+            for x in (-16, 16):
+                sc.box((x - 3, x + 3), (0, 14), (-6, 10), IRON)
+        place(232, 620, 50, 180, boiler, yaw=14, pitch=9)
+
+        def panel(sc):
+            sc.box((-20, 20), (60, 112), (0, 9), paint((112, 122, 112), 0, rust=.5, seed=12))
+            sc.box((-17, 17), (63, 109), (9, 11), paint((92, 104, 96), 0, rust=.4, seed=3))
+            for k in range(6):
+                sc.box((-12 + k % 3 * 9, -7 + k % 3 * 9), (90 - k // 3 * 15, 99 - k // 3 * 15), (11, 13), flat(rgb(34, 34, 40)))
+            for x, tone in ((-11, (240, 92, 62)), (0, (248, 200, 92)), (11, (120, 220, 120))):
+                sc.ball((x, 69, 12), 2, glow(rgb(*tone)))
+            for x in (-12, 0, 12):
+                sc.tube((x, 112, 4), (x, 146, 4), 2, IRON, sides=8)
+        place(420, 620, 40, 160, panel)
+
+        def junk(sc):
+            for k, (x, y) in enumerate(((-52, 0), (-30, 0), (-41, 30))):
+                tone = ((74, 104, 124), (150, 72, 56), (128, 118, 66))[k]
+                sc.tube((x, y, 0), (x, y + 29, 0), 10.5, paint(tone, 0, rust=.75, seed=k), sides=20)
+                for q in (1, 14, 26):
+                    sc.tube((x, y + q, 0), (x, y + q + 2, 0), 11.4, IRON, sides=20)
+            for k in range(3):
+                sc.box((-6, 52), (k * 8, k * 8 + 3), (-10, 14), OLD)
+                for x in (-4, 20, 45):
+                    sc.box((x, x + 6), (k * 8 + 3, k * 8 + 8), (-10, 14), WOOD)
+            for k, (x, y) in enumerate(((2, 24), (24, 24), (13, 33))):
+                sc.box((x, x + 23), (y, y + 10), (-7, 12), flat(rgb(188, 176, 156), seed=k, rough=.5), taper=2)
+        place(505, 620, 70, 90, junk, yaw=10, pitch=10)
         # Entibado del túnel: dos pies derechos, tabla de techo y cuñas, cada uno con su inclinación.
         for i, x in enumerate(list(range(700, 2600, 158))):
             lo, hi = int(floor_at(x)), int(ceil_at(x))
             tall, lean = lo - hi, float(floor_at(x + 40) - floor_at(x - 40)) / 80
 
             def frame(sc, tall=tall, lean=lean, i=i):
-                for dx in (-34, 24):
+                kind = (0, 1, 2, 0, 3, 1)[i % 6]
+                if kind == 2:
+                    # Costilla de hierro: arco atornillado en vez de madera.
+                    pts = [(math.cos(a) * 60, tall - 46 + math.sin(a) * 44) for a in np.linspace(0, math.pi, 15)]
+                    for a, b in zip([(60, -60 * lean), *pts], [*pts, (-60, 60 * lean)]):
+                        sc.quad((a[0] * .92, a[1], 14), (b[0] * .92, b[1], 14), (b[0], b[1] + 2, 14), (a[0], a[1] + 2, 14), IRON)
+                        sc.quad((a[0] * .92, a[1], 14), (b[0] * .92, b[1], 14), (b[0] * .92, b[1], 4), (a[0] * .92, a[1], 4), RUST)
+                    for a in np.linspace(.2, math.pi - .2, 7):
+                        sc.ball((math.cos(a) * 57, tall - 46 + math.sin(a) * 43, 15), 2, flat(rgb(70, 62, 66)))
+                    return
+                for dx in ((-34, 24) if kind != 3 else (-34,)):
                     foot, top = -dx * lean, tall - dx * float(lean)
                     sc.box((dx, dx + 12), (foot - 8, top), (0, 13), WOOD)
                     sc.box((dx - 3, dx + 15), (foot - 8, foot + 7), (-1, 17), OLD)
@@ -185,9 +234,13 @@ def props(img, box):
                     y = tall - 12 - n * 11
                     sc.quad((a, y - a * lean, 18 - n * 3), (b, y - b * lean, 18 - n * 3), (b, y + 12 - b * lean, 18 - n * 3), (a, y + 12 - a * lean, 18 - n * 3), OLD)
                     sc.quad((a, y + 12 - a * lean, 18 - n * 3), (b, y + 12 - b * lean, 18 - n * 3), (b, y + 14 - b * lean, 4), (a, y + 14 - a * lean, 4), OLD)
-                if i % 3 == 1:
+                if kind == 3:
+                    # Pie partido: el tocón, el trozo caído y la tabla vencida.
+                    sc.box((24, 36), (-24 * lean - 8, 34), (0, 13), WOOD, taper=3)
+                    sc.quad((40, 6 - 40 * lean, 16), (92, 20 - 92 * lean, 16), (90, 32 - 90 * lean, 16), (38, 18 - 38 * lean, 16), WOOD)
+                if kind == 1:
                     sc.tube((-28, tall * .42, 10), (30, tall * .72, 10), 3.6, WOOD, sides=8)
-            place(x, lo, 70, tall + 26, frame)
+            place(x, lo, 100, tall + 60, frame)
         # Raíles viejos con sus traviesas, pegados a la pendiente.
         d = ImageDraw.Draw(img)
         for x in range(640, 2636, 26):
@@ -499,18 +552,42 @@ def ball(_=0):
 
 
 def grate(i):
-    """Rejilla del sótano: cerrada, temblando y caída."""
-    pale = paint((156, 148, 154), 28, rust=.35, seed=6)
-    sc = Scene(88, 40, (44, 14), yaw=0, pitch=-24, **LOOK)
-    sc.box((-36, 36), (-3, 5), (-14, 14), flat(rgb(20, 18, 28)))
-    for z in (-14, 12):
-        sc.box((-38, 38), (-5, 5), (z, z + 4), pale)
-    for x in (-38, 34):
-        sc.box((x, x + 4), (-5, 5), (-14, 16), pale)
-    if i < 2:
-        for x in range(-28, 32, 10):
-            sc.box((x, x + 4), (-6 - i * 2 * (x > 0), -2 - i * 2 * (x > 0)), (-11, 12), IRON)
-    return sc.finish(40, ink=(12, 10, 16))
+    """Boca de ventilación del sótano: marco atornillado, lamas inclinadas, óxido y seda vieja.
+    0 cerrada; 1-3 forcejeo desde dentro; 4 arrancada, colgando de una bisagra; 5 hueco abierto; 6 la rejilla suelta."""
+    pale, dark = paint((158, 150, 146), 0, rust=.65, seed=6), paint((112, 106, 108), 0, rust=.7, seed=9)
+    sc = Scene(104, 64, (52, 22), yaw=0, pitch=-26, **LOOK)
+    if i != 6:
+        sc.box((-41, 41), (-1, 20), (-17, 17), flat(rgb(17, 15, 23)))
+        sc.quad((-36, -1.4, -13), (36, -1.4, -13), (36, -1.4, 13), (-36, -1.4, 13), glow(rgb(9, 8, 13)))
+        for z0, z1 in ((-19, -13), (13, 19)):
+            sc.box((-44, 44), (-5, 3), (z0, z1), pale)
+        for x0, x1 in ((-44, -36), (36, 44)):
+            sc.box((x0, x1), (-5, 3), (-19, 19), pale)
+        for x in (-40, 0, 40):
+            for z in (-16, 16):
+                if x or i < 9:
+                    sc.ball((x, -5.4, z), 1.7, flat(rgb(74, 66, 66)))
+        for x in range(-34, 36, 9):
+            sc.tube((x, 1, -13), (x + 2, 3, -13), 1.2, dark, sides=6)
+    if i in (0, 1, 2, 3, 6):
+        jolt = {0: 0, 1: 1.6, 2: 4.2, 3: 7.5, 6: 2}[i]
+        for k, z in enumerate(np.linspace(-11, 11, 6)):
+            bow = jolt * math.sin(math.pi * (k + 1) / 7)
+            pts = np.linspace(-36, 36, 9)
+            for a, b in zip(pts, pts[1:]):
+                ya, yb = (-3.4 - bow * math.cos(v / 36 * math.pi / 2) ** 2 * (1 if (k + i) % 3 else .4) for v in (a, b))
+                sc.quad((a, ya, z - 1.9), (b, yb, z - 1.9), (b, yb - 2.6, z + 1.9), (a, ya - 2.6, z + 1.9), dark)
+        for x in (-13, 13):
+            sc.box((x - 1.6, x + 1.6), (-6.4 - jolt * .7, -4.4 - jolt * .5), (-13, 13), pale)
+    if i == 4:
+        for k in range(6):
+            sc.box((30, 35), (-10 - k * 9, -5 - k * 9), (-12, 12), dark)
+        for z in (-12, 10):
+            sc.box((31, 34), (-62, -4), (z, z + 3), pale)
+    if i < 5:
+        for x, y in ((-30, 9), (22, 13), (33, 7)):
+            sc.line([(x, -5, 15), (x + 1.6, -5 - y, 15)], .5, glow(rgb(196, 198, 210)))
+    return sc.finish(64, ink=(12, 10, 16))
 
 
 def rung(i):
@@ -528,16 +605,7 @@ def rung(i):
     return sc.finish(48, ink=(14, 11, 18))
 
 
-def slab(_=0):
-    """Losa que tapa la chimenea hasta que se viene abajo."""
-    w = SHAFT[1] - SHAFT[0]
-    sc = Scene(w, 74, (w / 2, 52), yaw=0, pitch=6, **LOOK)
-    sc.box((-w / 2 - 8, w / 2 + 8), (-4, 60), (0, 26), masonry((120, 108, 114), (140, 108, 100), (52, 24), seed=9))
-    sc.box((-w / 2 - 8, w / 2 + 8), (-18, 4), (0, 30), paint((132, 122, 128), 60, rust=.35, seed=11))
-    return sc.finish(60, ink=(14, 11, 18))
-
-
-SHEETS = {'guarida-capullo-3': (cocoon, 3), 'guarida-nidada-6': (clutch, 6), 'guarida-bola': (ball, 1), 'guarida-rejilla-3': (grate, 3), 'guarida-repisa-2': (rung, 2), 'guarida-losa': (slab, 1)}
+SHEETS = {'guarida-capullo-3': (cocoon, 3), 'guarida-nidada-6': (clutch, 6), 'guarida-bola': (ball, 1), 'guarida-rejilla-7': (grate, 7), 'guarida-repisa-2': (rung, 2)}
 
 
 def sheet(name):

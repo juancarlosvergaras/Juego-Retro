@@ -7,12 +7,6 @@ test('rescue camera interpolates from the current view instead of cutting to its
  for(let i=0;i<600;i++)X.updateCamera(camera,s,p,view,1/120);
  assert.ok(Math.abs(camera.x-66)<.001);assert.ok(Math.abs(camera.y-(-418))<.001);
 });
-test('camera remains continuous when rescue switches from climbing back to boarding',()=>{
- const view={width:430,height:400},p={x:160,y:-140},s={returning:true,pickX:366,ground:-140},camera={x:0,y:-350};
- for(let i=0;i<200;i++)X.updateCamera(camera,s,p,view,1/120);
- const before={...camera};s.returning=false;X.updateCamera(camera,s,p,view,1/120);
- assert.ok(Math.abs(camera.x-before.x)<4);assert.ok(Math.abs(camera.y-before.y)<3);
-});
 test('final boss corpse falls onto real support and remains there during death',()=>{
  const e=E.createEncounter(),p=P.createPlayer(),platforms=[{x:0,y:100,w:729}];
  Object.assign(e.finalBoss,{stage:2,hp:0,phase:'dead',death:2.4,x:350,y:20});

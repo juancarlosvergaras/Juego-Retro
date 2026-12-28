@@ -7,7 +7,7 @@ test('el casco es siempre el mismo: subir a bordo solo añade al pasajero dentro
  const sheet={},art={soldier:{},wolf:{},zombie:{}};X.setSpriteSheet(sheet);
  X.setPassengerSprites(art.soldier,[62,29,83,145],art.wolf,[10,20,100,140]);X.setPassengerSprite('zombie',{image:art.zombie,frame:[10,20,80,100]},68);
  for(const form of ['soldier','wolf','zombie'])for(const t of [0,.31,.77]){
-  const state={x:366,y:-265,t,boardAt:0,form,door:0,boarded:false},empty=recorder();X.draw(empty,state);
+  const state={x:366,y:-465,ground:-140,t,age:t,boardAt:0,form,door:0,boarded:false},empty=recorder();X.draw(empty,state);
   assert.equal(empty.calls.filter(a=>a[0]===art[form]).length,0);
   for(const door of [.01,.35,.7,.99]){
    const c=recorder();X.draw(c,{...state,boarded:true,door});
@@ -28,11 +28,11 @@ test('los rotores giran sin saltos ni marcha atrás y el casco no se mueve',()=>
  for(let i=1;i<main.length;i++){const step=(main[i]-main[i-1]+24)%24;assert.ok(step>0&&step<12,'avanza menos de media pala por cuadro: '+step);}
 });
 test('el rescate llega frenando, no vibra y se va con el morro abajo',()=>{
- const p={x:366,y:-140,anim:0,form:'soldier'},s=X.create(p),xs=[];
- for(let i=0;i<60*2.6;i++){X.update(s,p,1/60);xs.push([s.x,s.y,s.tilt]);}
+ const p={x:366,y:-140,anim:0,form:'soldier'},h=X.hover(),xs=[];let s=h;
+ for(let i=0;i<60*2.6;i++){X.settleDown(s,1/60);xs.push([s.x,s.y,s.tilt]);}
  for(let i=2;i<xs.length;i++){assert.ok(xs[i][0]>=xs[i-1][0]&&xs[i][0]-xs[i-1][0]<=xs[i-1][0]-xs[i-2][0]+1e-6);assert.ok(xs[i][1]>=xs[i-1][1]-1e-9);assert.ok(xs[i][2]<=1e-9);}
- assert.ok(Math.abs(s.x-366)<1);for(let t=0;t<12;t+=1/60)assert.ok(Math.abs(H.sway(t+1/60)-H.sway(t))<.12,'vaivén suave');
- while(s.phase!=='depart')X.update(s,p,1/60);X.update(s,p,.8);assert.ok(s.tilt>.03);
+ assert.ok(Math.abs(s.x-s.pickX)<1);s=X.create(p,h);for(let t=0;t<12;t+=1/60)assert.ok(Math.abs(H.sway(t+1/60)-H.sway(t))<.12,'vaivén suave');
+ while(s.phase!=='depart')X.update(s,p,1/60);X.update(s,p,1.6);assert.ok(s.tilt>.03);
 });
 test('ninguna misión vuelve a las hojas de poses sueltas',()=>{
  const fs=require('node:fs'),path=require('node:path'),dir=path.join(__dirname,'..');

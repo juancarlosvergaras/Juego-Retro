@@ -69,7 +69,7 @@
     if(briefed){run();return;}
     showStory('intro',()=>{briefed=true;run();});
   }
-  function pause(){if(mode==='play'){mode='paused';clear();save();audio.setRunning(false);}}
+  function pause(){if(mode==='play'){mode='paused';clear();save();audio.rest();}}
   const events={cenitCharge:['orbital',.31],cenitVolley:['rocket',.40],cenitDown:['titanBlast',.82],hullBreak:['steelTear',.7],ram:['coverHit',.8],gun:['rifle',.22],missile:['rocket',.60],hurt:['coverHit',.64],jump:['jump',.42],splash:['splash',.66],gate:['pickup',.34],blast:['explosion',.65],boss:['orbital',.62]};
   function update(input,dt){
     const options=ArcadeDeveloperMode.options();
@@ -130,7 +130,7 @@
   menu=ArcadeMainMenu.create({mission:level,onShop(host){
       ArcadeShopUI.permanent(host,profile,store,null,()=>{save();});return true;
     },soundControls:document.querySelector('.sound-controls'),tutorial,
-    difficulty:ArcadeDifficulty.load(store),resumeAvailable:!!saved.horizon,onPlay:play,onPause:pause,onSound:()=>audio.setRunning(false),
+    difficulty:ArcadeDifficulty.load(store),resumeAvailable:!!saved.horizon,onPlay:play,onPause:pause,onSound:()=>audio.rest(),
     onSelectMission(){save();leaving=true;},onDifficulty(id){const next=ArcadeDifficulty.get(id).health,boss=state.enemies.find(n=>n.kind==='carrier');
       if(boss){const ratio=boss.hp/boss.maxHp;boss.maxHp=ArcadeCenit.armor(next);boss.hp=Math.ceil(boss.maxHp*ratio);}
       state.difficulty=next;return ArcadeDifficulty.save(id,store);}});

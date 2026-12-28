@@ -2,8 +2,8 @@
 
     python assets/sprites/build-aranas.py [arana] [tejedora] [colgada] [reina]
 
-  arana-obra-16.webp       16 celdas de 64 × 44  · 0-7 marcha · 8-9 agazapada · 10-12 salto · 13-15 muerte
-  arana-tejedora-16.webp   igual, en 92 × 62
+  arana-obra-16.webp       16 celdas de 52 × 36  · 0-7 marcha · 8-9 agazapada · 10-12 salto · 13-15 muerte
+  arana-tejedora-16.webp   igual, en 76 × 52
   arana-colgada-20.webp    20 celdas de 78 × 86 · 0-7 balanceo cabeza abajo · 8-11 abre las patas · 12-14 dispara ·
                            15-16 trepa · 17-19 muerte. Cuelga del punto (39, 8), donde nace su hilo.
   arana-reina-44.webp      44 celdas de 400 × 250 en 11 columnas; las 22 primeras, fase 1; las otras, fase 2 (sin dos patas y
@@ -159,8 +159,8 @@ HANG = [dict(hang=i / 8, tilt=DOWN + .07 * math.sin(i / 8 * math.tau)) for i in 
     dict(hang=.3, open=-.25, tilt=DOWN - .05), dict(hang=.8, open=-.3, tilt=DOWN + .05)] + [
     dict(height=16, stride=0, curl=.35, tilt=-.9), dict(height=11, stride=0, curl=.75, tilt=-.3), dict(height=9, stride=0, curl=1.05)]
 KINDS = {
-    'arana': (SMALL, 64, 44, .46, dict(skin=(112, 76, 66), mark=(214, 150, 88), joint=(66, 44, 46), hour=(214, 62, 46), eyes=(255, 74, 52)), 8),
-    'tejedora': (SMALL, 92, 62, .72, dict(skin=(122, 116, 118), mark=(226, 216, 196), joint=(78, 70, 80), hour=(232, 178, 76), eyes=(255, 196, 82)), 8),
+    'arana': (SMALL, 52, 36, .37, dict(skin=(112, 76, 66), mark=(214, 150, 88), joint=(66, 44, 46), hour=(214, 62, 46), eyes=(255, 74, 52)), 8),
+    'tejedora': (SMALL, 76, 52, .58, dict(skin=(122, 116, 118), mark=(226, 216, 196), joint=(78, 70, 80), hour=(232, 178, 76), eyes=(255, 196, 82)), 8),
     'colgada': (HANG, 78, 86, .66, dict(skin=(116, 94, 122), mark=(228, 198, 140), joint=(58, 44, 66), hour=(244, 178, 62), eyes=(255, 190, 84)), 10),
     'reina': (QUEEN, 420, 280, 2.9, dict(skin=(58, 40, 54), mark=(168, 58, 52), joint=(30, 20, 32), hour=(236, 58, 44), eyes=(255, 62, 46)), 11),
 }

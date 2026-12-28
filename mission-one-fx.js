@@ -90,7 +90,7 @@
     for(const blast of e.explosions||[]){const k=clamp(blast.life*2.2),r=(blast.radius||80)*2.4;lights.push({x:blast.x,y:blast.y,r,a:k,glow:'255,170,90',ga:.34*k});}
     let shots=0;for(const s of e.bullets||[]){if(shots++>=28)break;lights.push({x:s.x,y:s.y,r:s.zombiePlasma?44:s.slot===6?46:26,a:.55,glow:s.zombiePlasma?'150,255,120':s.enemy?'255,120,90':'255,236,170',ga:s.zombiePlasma?.28:.16});}
     if(inCombat&&state.powers&&root.ArcadePowerFx)lights.push(...root.ArcadePowerFx.lights(state.powers,p));
-    if(e.extraction){const x=e.extraction.x??p.x,y=e.extraction.y??p.y-120;lights.push({x,y:y+70,r:230,a:.9,glow:'220,236,255',ga:.1});}
+    const heli=e.extraction||e.pickup;if(heli){const x=heli.x??p.x,y=heli.y??p.y-120;lights.push({x,y:y+70,r:230,a:.9,glow:'220,236,255',ga:.1});}
     return lights;
   }
 

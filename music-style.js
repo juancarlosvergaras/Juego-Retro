@@ -14,6 +14,14 @@
   const HATS='x.o.x.o.x.o.x.or',ROLL='x.oxr.oxx.oxr.ot',DRIVE='xoxoxoxoxoxoxoxo',BACK='....X.......X...',HALF='........X.......',FOUR='X...X...X...X...',OFF='..x...x...x...x.';
   const FILL='....X..o..X.xrxt';
   const S={
+    // Lo que respira debajo de la obra: latido, coro grave, piano desafinado por el eco y metal que cruje.
+    cimientos:{pump:.15,cut:[1300,2600,5200],echo:[3,.5,.5],kit:[
+      ['e','bat','kickDeep',.8,'x..o............'],['cb','bat','kickDeep',.9,'x..o....x..o....'],['ecb','bat','metal',.24,'..............x.',{bar:'0100'}],['ecb','bat','rim',.3,'......o.........',{bar:'0001'}],['cb','bat','shaker',.45,'..o...o...o...o.'],['b','bat','taiko',.6,'X.....x.X.....x.']],
+      layers:[['ecb','bajo','sub808',.62,'X...............'],['ecb','acorde','choir',.42,0,{o:-1}],['ecb','acorde','pad',.4,0,{o:-1}],['e','linea','lead',.5,0,{i:'piano',e:.6}],['cb','linea','lead',.5,0,{i:'strings',e:.4}],['ecb','linea','arp',.4,0,{i:'bell',e:.65,p:'0111'}],['cb','osti','staccato',.34,'0.....1.....0...'],['b','riff','power',.35,'X...............']]},
+    // La pelea de la Viuda: cuerdas a la carrera, tambores de guerra y metales que cierran.
+    viuda:{pump:.3,cut:[4200,10000,16000],kit:[
+      ['ecb','bat','taiko',.9,['X..x..x.X..x..x.','X..x..x.X..x..x.','X..x..x.X..x..x.','X..x..x.X.xxXrXt']],['ecb','bat','kickDeep',.7,'X.....x.X.....x.'],['ecb','bat','snareBig',.7,BACK],['ecb','bat','hatTight',.8,DRIVE],['b','bat','tom',.7,'..x..x..x.x.x.xr'],['b','bat','kickHard',.5,'X..xX..xX..xX.xx'],['b','bat','metal',.4,'......x.......x.']],
+      layers:[['ecb','linea','bass',.62,0,{i:'synthBass'}],['ecb','bajo','sub808',.45,'X.......X.......'],['ecb','linea','arp',.62,0,{i:'staccato'}],['ecb','acorde','choir',.46,0],['ecb','linea','lead',.6,0,{i:'strings',p:'0111'}],['b','linea','lead',.62,0,{i:'brass',p:'11'}],['b','riff','chug',.5,'x.xxx.xxx.xxx.xx'],['b','golpe','brass',.45,'X.....X.........',{p:'01'}]]},
     // Trap oscuro de cine negro: 808, piano y cuerdas que muerden.
     obra:{pump:.4,cut:[2600,9000,16000],kit:[
       ['e','bat','kickDeep',.75,'X.....x...o.....'],['e','bat','rim',.7,HALF],['ecb','bat','hatTight',.8,HATS],
@@ -76,7 +84,8 @@
       layers:[['ec','bajo','synthBass',.66,'x.xxx.xxx.xxx.xx'],['cb','bajo','reese',.45,'X.xxx.xxX.xxx.xx'],['b','bajo','sub808',.45,'X.......X.......'],['ecb','linea','arp',.36,0,{i:'pluck',e:.25}],['ecb','acorde','strings',.46,0,{o:1}],['e','linea','lead',.5,0,{i:'supersaw',p:'0101'}],['cb','linea','lead',.64,0,{i:'supersaw',o:-1}],['cb','golpe','brass',.5,'X..x..x.........',{p:'0101'}],['b','linea','lead',.42,0,{i:'leadGuitar'}],['cb','osti','staccato',.5,'0232023202320232',{p:'0111'}],['b','riff','power',.48,'X.....X...X.....']]}
   };
   // Ajuste de nivel medido por tema y modo [e, c, b, victoria], para que ninguna misión suene más fuerte que otra.
-  const LEVEL={obra:[0.66,0.74,0.7,0.96],
+  const LEVEL={cimientos:[.86,.84,.8,.96],viuda:[.56,.56,.55,.96],
+    obra:[0.66,0.74,0.7,0.96],
     umbral:[0.65,0.52,0.57,0.96],
     aire:[0.55,0.63,0.72,0.96],
     carretera:[0.48,0.49,0.56,0.96],

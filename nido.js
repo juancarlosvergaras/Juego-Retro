@@ -39,7 +39,7 @@
   // Obreros envueltos en seda que se pueden liberar, y nidadas que se abren si alguien se acerca.
   const COCOONS=[3270,3510,3730,4140],EGGS=[3340,3640,3890];
   const BALL={x:1120,r:44,trigger:1400,speed:204};
-  const KINDS={arana:{w:36,h:30,hp:3,speed:128,lift:34},tejedora:{w:48,h:34,hp:6,speed:82,lift:42},colgada:{w:34,h:44,hp:3,speed:0,lift:58}};
+  const KINDS={arana:{w:32,h:28,hp:5,speed:128,lift:29},tejedora:{w:42,h:31,hp:9,speed:82,lift:36},colgada:{w:34,h:44,hp:4,speed:0,lift:58}};
   const QUEEN={hp:210,w:196,h:150,lift:190};
   // Fase 1 y fase 2: tres ataques cada una, siempre distintos.
   const ATTACKS={1:['stab','web','leap'],2:['plunge','venom','charge']};
@@ -60,8 +60,10 @@
   const atExit=(s,p)=>p.x<98&&p.grounded&&!s.sealed&&!p.burrow;
   const spawn=s=>{const [x,y]=SPAWN[s.stage];return{x,y,ground:s.plats.find(q=>q.kind==='ground'&&!q.roof&&x>=q.x&&x<=q.x+q.w)};};
 
-  function create({health=1,boss=health,stage='door',random=Math.random,saved=[]}={}){
-    const depth=stage==='lair'?LEFT:stage==='cave'?WELL.x1-20:0,past=x=>x<depth;
+  // `cleared`: la Viuda ya cayó en esta partida. Todo queda abierto y vacío, y se puede subir por la chimenea.
+  function create({health=1,boss=health,stage='door',random=Math.random,saved=[],cleared=false}={}){
+    if(cleared)saved=COCOONS.map((_,i)=>i);
+    const depth=cleared?WORLD.width:stage==='lair'?LEFT:stage==='cave'?WELL.x1-20:0,past=x=>x<depth;
     const s={health,random,time:0,stage,sealed:false,all:platforms(),plats:[],serial:0,globs:[],pools:[],waves:[],parts:[],events:[],workers:[],saved:[...saved],prize:null,done:false,quake:0,veil:0,stuck:0,hatch:null,swarm:null,
       vents:VENTS.map(([x,crew,y],i)=>({id:i,x,y,crew,grate:i<GRATES,state:past(x)?'open':'shut',age:0,next:past(x)?crew.length:0})),queen:null,supply:[]};
     if(depth)s.all.find(q=>q.cover).torn=Infinity;
@@ -72,10 +74,12 @@
     s.queen=makeQueen(boss);
     s.supply=[{id:'nido-1',slot:0,x:1160,y:790},{id:'nido-2',slot:0,x:3090,y:1690},{id:'nido-3',slot:0,x:MIDDLE,y:2000},{id:'nido-4',slot:0,x:4060}].map(i=>({y:floorAt(i.x),...i,taken:past(i.x)}));
     s.kits=[[1900],[3110,1370],[3460],[4230],[4434,2080],[5204,2080]].map(([x,y],i)=>({id:'nido-k'+(i+1),type:'red',x,y:y??floorAt(x),taken:past(x)&&x<4200}));
-    s.hangers=HANGERS.filter(([x])=>!past(x));
+    s.hangers=HANGERS.filter(([x])=>!past(x));s.cleared=cleared;
+    if(cleared){Object.assign(s.queen,{hp:0,state:'dead',age:99,gone:true,y:FLOOR});for(const k of s.kits)k.taken=true;s.hatch={age:99};s.all.push(...beams());refresh(s);}
     return s;
   }
   // Las redes rotas dejan de sostener hasta que la seda se vuelve a tejer; la losa de la chimenea, para siempre.
+  const beams=()=>BEAMS.map(([x,y,w],i)=>({id:40+i,x,y,w,kind:'ledge',floor:0,thickness:12,beam:true}));
   function refresh(s){s.plats=s.all.filter(q=>!(q.torn>0)&&!(q.cap&&s.hatch));return s.plats;}
   function makeQueen(health){
     const q=N.createSoldier({x:MIDDLE,y:1942,facing:-1,kind:'reina',scriptedAI:true,wide:true,w:QUEEN.w,h:QUEEN.h},'nido-reina');
@@ -124,7 +128,7 @@
       else if(v.state==='rattle'&&v.age>.75){v.state='open';v.age=0;v.next=0;v.gap=.12;if(v.grate)s.parts.push({kind:'grate',x:v.x,y:v.y,vx:(s.random()-.5)*60,vy:0,turn:0,spin:(s.random()-.5)*7,life:9});}
       else if(v.state==='open'&&v.next<v.crew.length&&v.age>v.gap){
         const kind=v.crew[v.next]==='t'?'tejedora':'arana',x=lane(s,e,v.x,KINDS[kind].w);if(x===undefined)continue;
-        const top=Math.round(ceilAt(x));spider(s,e,kind,x,top+6,'thread',{top:top-4,facing:p.x<x?-1:1});v.next++;v.gap=v.age+.6;sound(s,'bat',x,.3);
+        const top=Math.round(ceilAt(x));spider(s,e,kind,x,top+2,'emerge',{top:top-4,facing:p.x<x?-1:1});v.next++;v.gap=v.age+.6;sound(s,'bat',x,.3);
       }
     }
   }
@@ -166,6 +170,8 @@
     const go=state=>{n.state=state;n.age=0;};
     // Con la tela echada, las que quedaron fuera ya no la cruzan ni escupen a través.
     if(hidden&&(n.state==='aim'||n.state==='crouch'))go('run');
+    // Asoma por el hueco boca abajo, se coge al borde, se da la vuelta y baja por su hilo.
+    if(n.state==='emerge'){n.facing=dir;n.y=n.top-26+28*smooth(n.age/.42)+(n.age>.42?22*smooth((n.age-.42)/.18):0);if(n.age>.6)go('thread');return;}
     if(n.state==='thread'){const y=surface(under(s,n.x,n.y),n.x);n.y=Math.min(y,n.y+(150+n.age*120)*dt);n.facing=dir;if(n.y>=y){n.grounded=true;go('run');}return;}
     if(n.state==='jump'||n.state==='thrown'){
       const oldY=n.y;n.vy+=900*dt;n.x+=n.vx*dt;n.y+=n.vy*dt;
@@ -325,7 +331,7 @@
       case 'stab':
         if(q.age<.1)steer(q.facing*420);
         if(q.age>.05&&q.age<.24&&!q.struck&&area(p,q.x+q.facing*30,q.x+q.facing*200,FLOOR-78)&&p.y<=FLOOR+4){q.struck=true;hurt(s,e,p,q.x,Dano.foe.widowStab);}
-        if(q.age>.12&&!q.fired){q.fired=1;s.quake=Math.max(s.quake,.16);}
+        if(q.age>.12&&!q.fired){q.fired=1;for(const d of [96,150])s.parts.push({kind:'burst',x:q.x+q.facing*d,y:FLOOR,vx:0,vy:0,turn:0,spin:0,life:.5,rest:true});s.quake=Math.max(s.quake,.16);}
         if(q.age>.4){q.fired=0;if(!q.count){q.count=1;go('stabTell');}else go('stabRest');}break;
       case 'stabRest':if(q.age>.75)rest(q,.3);break;
       // 2 · Red: alza el abdomen y lanza tres madejas, cada una donde está el cazador en ese instante.
@@ -397,9 +403,9 @@
     if(p.x<34){p.x=34;p.vx=Math.max(0,p.vx);}
     const top=ceilAt(p.x,!!s.hatch);if(p.y-h<top&&!p.rope){p.y=top+h;p.vy=Math.max(0,p.vy||0);}
   }
-  /** Sigue la pendiente, se centra en los tramos verticales y en la guarida reparte el ancho entre los dos. */
+  /** Sigue solo al cazador, nunca hacia dónde mira o apunta; en la rampa acompaña la pendiente, se centra en los tramos verticales y en la guarida reparte el ancho entre los dos. */
   function camera(s,c,p,view,dt){
-    const q=s.queen,h=view.height;let x=p.x+p.facing*view.width*.1-view.width/2;
+    const q=s.queen,h=view.height;let x=p.x-view.width/2;
     const well=p.x>WELL.x0-10&&p.x<WELL.x1&&p.y<WELL.bottom-60&&p.y>WELL.mouth-1,climb=!!s.hatch&&p.y<FLOOR-150;
     if(s.sealed&&!climb){
       const away=q.state==='above'||q.state==='dead'?p.x:q.x,half=view.width/2;
@@ -407,7 +413,7 @@
     }
     if(climb)x=(SHAFT.x0+SHAFT.x1)/2-view.width/2;if(well)x=(WELL.x0+WELL.x1)/2-view.width/2+(p.x-(WELL.x0+WELL.x1)/2)*.35;
     x=clamp(x,0,WORLD.width-view.width);
-    const ahead=(floorAt(clamp(p.x+p.facing*110,20,p.x<WELL.x0?WELL.x0-4:RIGHT))+floorAt(p.x))/2;
+    const side=d=>floorAt(clamp(p.x+d,20,p.x<WELL.x0?WELL.x0-4:RIGHT)),ahead=(side(-110)+side(110))/2;
     let y=climb?p.y-h*.62:well?p.y-h*.42:s.sealed||p.x>LEFT-60?FLOOR+38-h:Math.min(ahead+Math.min(92,h*.24),p.y+h*.62)-h;
     if(!s.sealed&&!well)y=Math.min(y,p.y-h*.2);
     y=clamp(y,WORLD.top,Math.max(WORLD.top,WORLD.height-h));const k=1-Math.exp(-(s.sealed?5:7)*dt);
@@ -422,9 +428,11 @@
   // ── La huida ──
   // Con el lanzador en la mano se viene abajo el techo: hay que subir por la chimenea antes de que llegue la camada.
   function escape(s,e,p,dt){
+    const out=()=>p.grounded&&p.y<=SHAFT.exit+1&&p.x>SHAFT.x0&&p.x<SHAFT.x1;
+    if(s.cleared){if(!s.done&&out()){s.done=true;say(s,'leave',{});}return;}
     if(!s.prize?.taken||s.done)return;const t=s.prize.age;
     if(!s.hatch&&t>1.5){
-      s.hatch={age:0};s.all.push(...BEAMS.map(([x,y,w],i)=>({id:40+i,x,y,w,kind:'ledge',floor:0,thickness:12,beam:true})));refresh(s);s.quake=.9;sound(s,'titanBlast',5125,.8);sound(s,'steelTear',5125,.5);
+      s.hatch={age:0};s.all.push(...beams());refresh(s);s.quake=.9;sound(s,'titanBlast',5125,.8);sound(s,'steelTear',5125,.5);
       for(let i=0;i<30;i++)s.parts.push({kind:'brick',x:SHAFT.x0+20+s.random()*290,y:HIGH-s.random()*60,vx:(s.random()-.5)*80,vy:s.random()*90,turn:s.random()*6,spin:(s.random()-.5)*9,life:3+s.random()*2});
       say(s,'escape',{});s.rocks=1.4;
     }
@@ -439,7 +447,7 @@
     s.rocks-=dt;if(s.rocks<=0&&p.y>SHAFT.exit+150&&p.y<FLOOR-60){s.rocks=1.5+s.random()*.8;s.falls=s.falls||[];s.falls.push({x:clamp(p.x+(s.random()-.5)*60,SHAFT.x0+24,SHAFT.x1-24),y:Math.max(SHAFT.top+20,p.y-330),age:0,vy:0,turn:0});sound(s,'coverHit',p.x,.25);}
     for(const o of s.falls||[]){o.age+=dt;if(o.age<.75)continue;o.vy+=900*dt;o.y+=o.vy*dt;o.turn+=dt*4;if(!o.hit&&Math.abs(o.x-p.x)<22&&o.y>p.y-54&&o.y-10<p.y){o.hit=true;E.hurtPlayer(e,p,o.x,false,Dano.foe.touch);}}
     s.falls=(s.falls||[]).filter(o=>o.y<FLOOR&&o.age<4);
-    if(p.grounded&&p.y<=SHAFT.exit+1&&p.x>SHAFT.x0&&p.x<SHAFT.x1){s.done=true;s.sealed=false;say(s,'leave',{});}
+    if(out()){s.done=true;s.sealed=false;say(s,'leave',{});}
   }
   /** Quien cae durante la huida la empieza de nuevo, con la camada otra vez abajo. */
   function retry(s){s.swarm=null;s.falls=[];if(s.hatch)s.hatch.age=2;return s;}
@@ -454,7 +462,7 @@
     const q=s.queen;
     if(q.state==='dead'){
       if(q.y<FLOOR){q.vy=(q.vy||0)+900*dt;q.y=Math.min(FLOOR,q.y+q.vy*dt);}
-      if(!s.prize&&q.age>1.9){s.prize={x:q.x+(q.x>MIDDLE?-175:175),y:FLOOR-30,age:0,taken:false};sound(s,'heal',q.x,.4);}
+      if(!s.prize&&!s.cleared&&q.age>1.9){s.prize={x:q.x+(q.x>MIDDLE?-175:175),y:FLOOR-30,age:0,taken:false};sound(s,'heal',q.x,.4);}
     }
     if(s.prize){s.prize.age+=dt;if(!s.prize.taken&&s.prize.age>.7&&Math.abs(p.x-s.prize.x)<34&&p.y>FLOOR-90){s.prize.taken=true;s.prize.age=0;say(s,'prize',{});}}
     escape(s,e,p,dt);

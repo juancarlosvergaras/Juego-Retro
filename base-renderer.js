@@ -1,8 +1,8 @@
 (function(root){
   'use strict';
   // Dibujo de la base militar (base.js): cielo, construcciones, tablero, panoplia, vehículos y gente.
-  const B=root.ArcadeBase,{FLOOR,CORK,RACK,S,BODY,PAD,at,up}=B;
-  const FILES={base:'assets/worlds/base-militar.webp',sky:'assets/worlds/base-cielo.webp',soldier:'assets/sprites/soldado-v2.png',walk:'assets/sprites/soldado-pasos-v3.png',slide:'assets/sprites/soldado-deslizamiento-v1.png',climb:'assets/sprites/soldado-escalada-v2.png',
+  const B=root.ArcadeBase,{FLOOR,CORK,RACK,BODY,PAD,HQ,ARM,QUAY,ROOM}=B;
+  const FILES={base:'assets/worlds/base-militar.webp',room:'assets/worlds/base-cuartel.webp',sky:'assets/worlds/base-cielo.webp',far:'assets/worlds/base-lejos.webp',boats:'assets/sprites/base-barcos.webp',soldier:'assets/sprites/soldado-v2.png',walk:'assets/sprites/soldado-pasos-v3.png',slide:'assets/sprites/soldado-deslizamiento-v1.png',climb:'assets/sprites/soldado-escalada-v2.png',
     crouch:'assets/sprites/soldado-agachado-pasos-v1.png',melee:'assets/sprites/soldado-cuchillo-hacha-v1.png',worker:'assets/sprites/trabajadores-descanso-huida-v3.png',police:'assets/sprites/nueva-york-policias-soldados-v1.png',march:'assets/sprites/tropa-marcha-nueva-york.webp',
     heli:'assets/sprites/helicoptero-piezas-v1.webp',jeep:'assets/sprites/jeep-llegada-v1.png',powers:'assets/sprites/poderes-v1.png'};
   const images={};
@@ -23,12 +23,6 @@
   }
   function shadow(c,x,y,w){c.fillStyle='rgba(12,9,20,.45)';c.beginPath();c.ellipse(x,y+1,w,3.4,0,0,7);c.fill();}
   function halo(c,x,y,r,color,a){const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,'rgba('+color+','+a+')');g.addColorStop(.35,'rgba('+color+','+a*.34+')');g.addColorStop(1,'rgba('+color+',0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
-  function sign(c,x,y,text,tone='#ffe3a0'){
-    c.font='bold 13px monospace';c.textAlign='center';c.textBaseline='middle';const w=Math.round(c.measureText(text).width/2)+12;
-    c.fillStyle='#15131c';c.fillRect(x-w-2,y-12,w*2+4,24);c.fillStyle='#3a4330';c.fillRect(x-w,y-10,w*2,20);c.fillStyle='#5b6748';c.fillRect(x-w,y-10,w*2,2);c.fillStyle='#262c20';c.fillRect(x-w,y+8,w*2,2);
-    for(const s of [-1,1]){c.fillStyle='#c9b98a';c.fillRect(x+s*(w-4)-1,y-1,2,2);}
-    c.fillStyle='#14160f';c.fillText(text,x+1,y+2);c.fillStyle=tone;c.fillText(text,x,y+1);c.textAlign='start';c.textBaseline='alphabetic';
-  }
   // Las fichas de verdad, en pequeño: las completadas, tachadas.
   const thumbs={};
   function thumb(src){if(!thumbs[src]){const img=thumbs[src]=new root.Image();img.src=src;}return thumbs[src];}
@@ -48,66 +42,100 @@
     for(let u=0;u<58;u++){const d=drop(u),slope=drop(u+2)-drop(u-1),px=x+u*.86,h=36-u*.03;
       c.drawImage(cloth,u,0,1,36,px,y+d,1.4,h);c.fillStyle=slope>0?'rgba(12,10,24,'+Math.min(.5,slope*1.1).toFixed(2)+')':'rgba(255,226,170,'+Math.min(.36,-slope*1).toFixed(2)+')';if(u<52)c.fillRect(px,y+d,1.4,h);}
   }
-  // Humo del barracón: una sola columna de volutas que se abre y se deshace al subir.
+  // Humo de la chimenea del cuartel: una sola columna de volutas que se abre y se deshace al subir.
   function smoke(c,x,y,time){
     const g=c.createLinearGradient(0,y,0,y-54);g.addColorStop(0,'rgba(226,208,206,0)');g.addColorStop(.14,'rgba(226,208,206,.42)');g.addColorStop(1,'rgba(226,208,206,0)');c.fillStyle=g;c.beginPath();
     for(let i=0;i<11;i++){const k=(time*.13+i/11)%1,r=2.4+k*8,px=x+Math.sin(time*.8+k*5)*k*6+k*k*24,py=y-k*50;c.moveTo(px+r,py);c.arc(px,py,r,0,7);}c.fill('nonzero');
   }
-  function posters(c,board,time){
+  function posters(c,board){
     board.list.forEach((m,i)=>{
-      const x=CORK.x+(i%CORK.cols)*CORK.w,y=CORK.y+Math.floor(i/CORK.cols)*CORK.h,tilt=((i*37)%7-3)*.012;
-      if(!m.open){c.fillStyle='rgba(54,34,24,.55)';c.fillRect(Math.round(x+17*S),Math.round(y+6*S),2,2);return;}
-      c.save();c.translate(x+18*S,y+28*S);c.scale(S,S);c.rotate(tilt);c.fillStyle='rgba(30,18,14,.45)';c.fillRect(-16,-23,35,50);c.fillStyle='#e6dabd';c.fillRect(-18,-25,35,50);c.fillStyle='#f6eed6';c.fillRect(-18,-25,35,1);
-      c.fillStyle='#4a4036';c.fillRect(-15,-19,29,22);cover(c,thumb(m.card.art),-15,-19,29,22);
-      c.fillStyle='#5b4b3c';c.fillRect(-14,7,27,2);c.fillRect(-14,11,22,2);c.fillRect(-14,15,25,2);c.fillRect(-14,19,13,2);
-      if(m.done){for(const [w,tone] of [[5,'rgba(70,14,12,.55)'],[3,'#c8322a']]){c.strokeStyle=tone;c.lineWidth=w;c.beginPath();c.moveTo(-15,-21);c.lineTo(14,21);c.moveTo(14,-20);c.lineTo(-15,20);c.stroke();}}
-      c.fillStyle=m.special?'#e3b545':m.done?'#8a8f98':'#d2453a';c.beginPath();c.arc(0,-23,3,0,7);c.fill();c.fillStyle='rgba(255,255,255,.7)';c.fillRect(-1,-25,1,1);
+      const x=CORK.x+(i%CORK.cols)*CORK.w+CORK.w/2,y=CORK.y+Math.floor(i/CORK.cols)*CORK.h+CORK.h/2-2,tilt=((i*37)%7-3)*.014;
+      if(!m.open){c.fillStyle='rgba(54,34,24,.6)';c.fillRect(Math.round(x),Math.round(y-18),2,2);return;}
+      c.save();c.translate(Math.round(x),Math.round(y));c.rotate(tilt);c.fillStyle='rgba(30,18,14,.5)';c.fillRect(-13,-20,29,45);c.fillStyle='#e2d6b8';c.fillRect(-15,-22,29,45);c.fillStyle='#f6eed6';c.fillRect(-15,-22,29,1);
+      c.fillStyle='#4a4036';c.fillRect(-13,-20,25,28);cover(c,thumb(m.card.art),-13,-20,25,28);
+      c.fillStyle='#6b3a30';c.fillRect(-11,12,20,2);c.fillStyle='#5b4b3c';c.fillRect(-11,16,14,2);
+      if(m.done){for(const [w,tone] of [[4,'rgba(70,14,12,.55)'],[2,'#c8322a']]){c.strokeStyle=tone;c.lineWidth=w;c.beginPath();c.moveTo(-12,-18);c.lineTo(11,19);c.moveTo(11,-17);c.lineTo(-12,18);c.stroke();}}
+      c.fillStyle='#1a1216';c.fillRect(-2,-24,5,5);c.fillStyle=m.special?'#e3b545':m.done?'#8a8f98':'#d2453a';c.fillRect(-1,-24,3,3);c.fillStyle='#fff2dc';c.fillRect(-1,-24,1,1);
       c.restore();
     });
   }
   function rack(c,inventory,open){
-    RACK.slots.forEach((slot,i)=>{const x=RACK.x+i*RACK.step,y=RACK.y;
-      c.save();if(!inventory.owned.includes(slot)&&!open(slot)){c.globalAlpha=.3;c.filter='brightness(0)';}else if(!inventory.owned.includes(slot))c.globalAlpha=.62;
-      c.translate(x,y);c.scale(S,S);root.ArcadeWeaponRenderer?.pickup(c,slot,0,0);c.restore();});
+    RACK.forEach(({slot,x,y})=>{const mine=inventory.owned.includes(slot);
+      c.save();for(const dx of [-9,9]){c.fillStyle='#1a1418';c.fillRect(x+dx,y+3,3,5);c.fillStyle='#b59a6a';c.fillRect(x+dx,y+3,1,4);}
+      if(!mine&&!open(slot)){c.globalAlpha=.42;c.filter='brightness(0)';}else if(!mine)c.globalAlpha=.7;
+      root.ArcadeWeaponRenderer?.pickup(c,slot,x,y);c.restore();});
   }
   function crowd(c,s,behind){
     for(const n of s.people){
-      if(!!n.behind!==behind)continue;
+      if(!!n.behind!==behind||n.place!==s.place)continue;
       const slow=Math.floor(s.time*1.4+n.x*.01)%4,frame=n.art==='march'?n.walk?Math.floor(n.step/7)%8:[3,3,3,4][slow]:n.art==='police'?0:slow;
       const bob=n.walk?0:Math.sin(s.time*1.9+n.x)*.6;
-      if(n.behind){c.save();c.beginPath();c.rect(n.x-70,0,140,n.behind);c.clip();person(c,n.art,n.row,frame,n.x,FLOOR-4+bob,n.face);c.restore();continue;}
+      if(n.behind){c.save();c.beginPath();c.rect(n.x-70,0,140,n.behind);c.clip();person(c,n.art,n.row,frame,n.x,n.foot+bob,n.face);c.restore();continue;}
       shadow(c,n.x,FLOOR,21);person(c,n.art,n.row,frame,n.x,FLOOR+1,n.face);
       if(n.pair){shadow(c,n.pair,FLOOR,21);person(c,n.art,n.row,(frame+2)%4,n.pair,FLOOR+1,-1);}
     }
   }
+  // Mar del puerto: franjas que se desplazan, reflejos del atardecer y de los faroles, y espuma en los pilotes.
+  const SEA=262;
+  function sea(c,x,w,time,near){
+    const y0=near?334:SEA,y1=near?B.HEIGHT:334,g=c.createLinearGradient(0,y0,0,y1);
+    if(near){g.addColorStop(0,'#3a3a52');g.addColorStop(1,'#1c1b2a');}else{g.addColorStop(0,'#b98672');g.addColorStop(.35,'#7c6270');g.addColorStop(1,'#46435c');}
+    const a=Math.max(0,x),b=Math.min(QUAY,x+w);if(b<=a)return;c.fillStyle=g;c.fillRect(a,y0,b-a,y1-y0);
+    for(let i=0;i<(near?70:110);i++){const v=(i*.618)%1,y=y0+Math.pow(v,near?1:1.6)*(y1-y0),size=near?26:4+v*20,px=((i*137.5+time*(near?14:5+v*7)*(i%2?1:-.6))%(QUAY+80)+QUAY+80)%(QUAY+80)-40,wob=.5+.5*Math.sin(time*1.7+i*2.1);if(px>b||px+size<a)continue;
+      c.fillStyle=(i%3?'rgba(236,176,134,':'rgba(24,22,40,')+((near?.16:.3)*wob).toFixed(2)+')';const q=Math.max(a,px);c.fillRect(Math.round(q),Math.round(y),Math.min(Math.round(size),b-Math.round(q)),1+(v>.6||near?1:0));}
+    if(near)for(let i=0;i<11;i++){const px=26+i*58,r=8+2*Math.sin(time*2+i);if(px<a-20||px>b+20)continue;c.fillStyle='rgba(222,206,196,.42)';c.fillRect(Math.round(px-r),352+Math.round(Math.sin(time*2.2+i)),Math.round(r*2),1);c.fillStyle='rgba(222,206,196,.2)';c.fillRect(Math.round(px-r*1.5),355+Math.round(Math.sin(time*1.8+i)),Math.round(r*3),1);}
+  }
+  // Recortes de base-barcos.webp y su línea de flotación.
+  const BOATS={patrullera:[0,0,300,160],remolcador:[300,10,220,150],neumatica:[520,100,150,60]};
+  function boat(c,name,x,y,time,flip=1){
+    const [sx,sy,w,h]=BOATS[name],roll=Math.sin(time*.9+x)*.012,up=Math.sin(time*1.25+x*.3)*1.8;c.save();c.translate(Math.round(x),y+up);c.rotate(roll);c.scale(flip,1);c.drawImage(images.boats,sx,sy,w,h,-w/2,-h+12,w,h);c.restore();
+    c.fillStyle='rgba(20,18,34,.42)';c.fillRect(Math.round(x-w*.42),y-3,Math.round(w*.84),3);for(let i=0;i<7;i++){const t=(time*.5+i*.3)%1;c.fillStyle='rgba(232,212,200,'+(.4*(1-t)).toFixed(2)+')';c.fillRect(Math.round(x-w*.42+i*w*.13-t*8),y-1+(i%2),Math.round(9+t*9),1);}
+  }
+  function gulls(c,x,w,time){for(let i=0;i<6;i++){const px=((i*211+time*(15+i*2))%1100)-120,y=66+i*17+Math.sin(time*.8+i)*12,f=Math.sin(time*(5+i%3)+i*2);if(px<x-10||px>x+w+10)continue;c.fillStyle='#2a2433';const q=Math.round(f*3);c.fillRect(Math.round(px)-1,Math.round(y),3,2);for(const d of [-1,1]){c.fillRect(Math.round(px+d*3)-1,Math.round(y)-Math.max(0,q),3,1);c.fillRect(Math.round(px+d*6)-1,Math.round(y)-q,3,1);}}}
+  // Lumbre en un bidón: lenguas que suben por píxeles, brasas y humo.
+  function fire(c,x,y,time){
+    c.fillStyle='#17131a';c.fillRect(x-10,y-25,20,26);c.fillStyle='#54433b';c.fillRect(x-9,y-24,18,24);c.fillStyle='#7c5a46';c.fillRect(x-9,y-24,4,24);c.fillStyle='#2d2527';for(const q of [-17,-8])c.fillRect(x-9,y+q,18,1);for(let i=0;i<5;i++){c.fillStyle=i%2?'#ffb04a':'#e8622c';c.fillRect(x-6+i*3,y-6-(i%2)*7,2,3);}
+    for(let i=0;i<26;i++){const t=(time*1.5+i*.379)%1,px=x-7+((i*53)%14)+Math.sin(time*6+i)*2*t,py=y-24-t*t*22*(.6+((i*31)%10)/16),r=t<.3?3:t<.65?2:1;c.fillStyle=t<.3?'#ffe08a':t<.6?'#f79a3c':'#c8452c';c.fillRect(Math.round(px*(1-t)+x*t),Math.round(py),r,r+1);}
+    for(let i=0;i<6;i++){const t=(time*.45+i*.17)%1;c.fillStyle='rgba(255,170,90,'+(1-t).toFixed(2)+')';c.fillRect(Math.round(x+Math.sin(time*2+i*2)*8*t),Math.round(y-34-t*46),1,1);}
+  }
+  // Columna de humo lejana sobre la ciudad: volutas grandes que ruedan y se inclinan con el viento.
+  function plume(c,x,y,time){for(let i=26;i>=0;i--){const t=((time*.012+i/27)%1),r=9+t*46,px=x+t*t*150+Math.sin(i*2.4+time*.1)*10*t,py=y-t*205;c.fillStyle='rgba('+[58+t*34,50+t*30,68+t*24].map(Math.round).join()+','+(.62*(1-t)*Math.min(1,t*9)).toFixed(3)+')';c.beginPath();c.arc(px,py,r,0,7);c.fill();c.fillStyle='rgba(176,122,110,'+(.13*(1-t)*Math.min(1,t*9)).toFixed(3)+')';c.beginPath();c.arc(px-r*.2,py+r*.25,r*.72,0,7);c.fill();}}
+  function outside(c,s,v,x,w,top){
+    c.drawImage(images.sky,-Math.round((x*.14)%700),-0,1400,400);if(w>700)c.drawImage(images.sky,1400-Math.round((x*.14)%700),0,1400,400);
+    plume(c,900-x*.3,250,s.time);c.drawImage(images.far,-Math.round(x*.42)-40,0);
+    c.save();c.translate(-x,0);
+    if(x<QUAY){sea(c,x,w,s.time,false);boat(c,'patrullera',160,309,s.time);boat(c,'remolcador',432,310,s.time+3);sea(c,x,w,s.time,true);}
+    c.drawImage(images.base,Math.max(0,x),0,w,B.HEIGHT,Math.max(0,x),0,w,B.HEIGHT);
+    if(x<QUAY)boat(c,'neumatica',318,392,s.time+1);
+    smoke(c,HQ-104,42,s.time);c.fillStyle='#15121a';c.fillRect(HQ+22,20,4,54);c.fillStyle='#9a948c';c.fillRect(HQ+23,20,1,54);c.fillStyle='#e0b85a';c.fillRect(HQ+22,17,4,4);flag(c,HQ+26,23,s.time);
+    gulls(c,x,w,s.time);crowd(c,s,true);
+    // Encima de quien atiende van el mostrador y lo que hay sobre él; las armas cuelgan detrás.
+    rack(c,v.inventory,v.unlocked);{const m=s.people.find(n=>n.id==='mora');if(m){c.save();c.beginPath();c.rect(m.x-40,0,80,m.behind);c.clip();person(c,m.art,m.row,0,m.x,m.foot+Math.sin(s.time*1.9)*.6,m.face);c.restore();}}
+    c.drawImage(images.base,ARM-80,232,220,74,ARM-80,232,220,74);
+    shadow(c,PAD,FLOOR+4,186);root.ArcadeHelicopter.draw(c,images.heli,PAD,FLOOR+8,.95,s.time*.34,{anchor:[252,211],door:1});
+    fire(c,1134,312,s.time);crowd(c,s,false);
+  }
+  function inside(c,s,v,x){
+    c.fillStyle='#100c12';c.fillRect(0,0,v.w,B.HEIGHT);c.save();c.translate(-x,0);c.drawImage(images.room,0,0);posters(c,v.board);crowd(c,s,false);
+  }
   /** Una escena entera. `v`: {camera,w,h,player,mode,stats,powers,board,inventory,unlocked,target,busy} */
   function draw(c,s,v){
-    const {camera,w,h}=v,x=Math.round(camera.x);c.imageSmoothingEnabled=false;c.fillStyle='#241f38';c.fillRect(0,0,w,h);
-    const top=h-B.HEIGHT;
-    // El cielo se mueve despacio y cubre el alto que haga falta.
-    const low=top+FLOOR+18,tall=Math.max(1,low/400);c.drawImage(images.sky,-Math.round(x*.36),low-Math.round(400*tall),Math.round(1500*Math.max(1,tall*.8)),Math.round(400*tall));
-    c.save();c.translate(-x,top);
-    c.drawImage(images.base,x,0,w,B.HEIGHT,x,0,w,B.HEIGHT);
-    smoke(c,at('barracks',74),up(200),s.time);flag(c,at('barracks',299),up(224),s.time);
-    crowd(c,s,true);
-    // Encima de quien atiende van el mostrador y lo que hay sobre él.
-    for(const [piece,x0,x1,y] of [['workshop',218,366,54],['armory',30,390,56]]){const bx=Math.round(at(piece,x0)),bw=Math.round((x1-x0)*S),by=Math.round(up(y));c.drawImage(images.base,bx,by,bw,FLOOR-by,bx,by,bw,FLOOR-by);}
-    posters(c,v.board,s.time);rack(c,v.inventory,v.unlocked);
-    sign(c,at('barracks',162),up(112),'BARRACÓN');sign(c,at('workshop',200),up(166),'TIENDA DE MEJORAS');sign(c,at('board',196),up(214),'MISIONES');sign(c,at('armory',209),up(163),'ARMERÍA','#ffcf7a');
-    // El helicóptero, siempre listo en la pista.
-    shadow(c,PAD,FLOOR+5,186);root.ArcadeHelicopter.draw(c,images.heli,PAD,FLOOR+10,.95,s.time*.34,{anchor:[252,211],door:1});
-    crowd(c,s,false);
+    const {camera,w,h}=v,x=Math.round(camera.x),top=h-B.HEIGHT,room=s.place==='cuartel';c.imageSmoothingEnabled=false;c.fillStyle=room?'#100c12':'#34324a';c.fillRect(0,0,w,h);
+    c.save();c.translate(0,top);(room?inside:outside)(c,s,v,x,w,top);
     // Cap se pinta a la misma escala que la gente, creciendo desde los pies.
-    c.save();c.translate(v.player.x,FLOOR);c.scale(BODY,BODY);c.translate(-v.player.x,-FLOOR);root.ArcadeMissionKit.drawShooter(c,v.player,v.mode,v.stats,images,v.powers,B.PLATFORMS);c.restore();
-    // Luz de las lámparas, las ventanas y el foco de la torre.
-    c.save();c.globalCompositeOperation='screen';const f=.9+.1*Math.sin(s.time*7.3)*Math.sin(s.time*2.1);
-    for(const lx of [124,268])halo(c,at('board',lx),up(186),96,'255,206,130',.42*f);for(const lx of [82,256])halo(c,at('barracks',lx),up(54),56,'255,176,88',.3);
-    halo(c,at('workshop',280),up(96),104,'255,190,120',.24);halo(c,at('armory',209),up(92),136,'255,196,120',.3*f);
-    const lx=at('tower',121),ly=up(238),sweep=Math.sin(s.time*.35)*70;halo(c,lx,ly,72,'255,236,190',.5);const g=c.createLinearGradient(lx,ly,lx+120+sweep,FLOOR);g.addColorStop(0,'rgba(255,238,196,.3)');g.addColorStop(1,'rgba(255,238,196,0)');c.fillStyle=g;c.beginPath();c.moveTo(lx-2,ly-5);c.lineTo(lx+60+sweep,FLOOR);c.lineTo(lx+196+sweep,FLOOR);c.lineTo(lx+2,ly+5);c.fill();c.restore();
-    if(v.target&&!v.busy){
-      // Bajo los pies: así no tapa las fichas ni las armas.
-      c.save();c.translate(v.player.x,FLOOR+34);c.scale(.8,.8);root.ArcadeKeyPrompt?.draw(c,{x:0,y:80,h:46},s.time,v.target.label);c.restore();}
+    c.save();c.translate(v.player.x,FLOOR);c.scale(BODY,BODY);c.translate(-v.player.x,-FLOOR);root.ArcadeMissionKit.drawShooter(c,v.player,v.mode,v.stats,images,v.powers,B.PLACES[s.place].platforms);c.restore();
+    c.save();c.globalCompositeOperation='screen';const f=.88+.12*Math.sin(s.time*7.3)*Math.sin(s.time*2.1);
+    if(room){for(const lx of [B.BOARD-86,B.BOARD+86])halo(c,lx,108,110,'255,206,130',.34*f);halo(c,132,276,74,'255,132,58',.4+.16*Math.sin(s.time*11)*Math.sin(s.time*3.7));halo(c,617,226,56,'255,214,140',.34);
+      for(let i=0;i<16;i++){const t=(s.time*.03+i*.173)%1;c.fillStyle='rgba(255,226,170,'+(.34*Math.sin(t*Math.PI)).toFixed(2)+')';c.fillRect(Math.round(B.BOARD-150+(i*61)%300+Math.sin(s.time*.5+i)*8),Math.round(120+t*170),1,1);}}
+    else{for(const [lx,ly,r] of [[HQ-56,212,66],[HQ+56,212,66],[210,178,72],[574,178,72]])halo(c,lx,ly,r,'255,190,110',.42*f);halo(c,ARM+30,184,120,'255,190,110',.36*f);halo(c,1134,282,92,'255,140,60',.4+.14*Math.sin(s.time*9)*Math.sin(s.time*3.1));
+      for(const lx of [-168,-108,110])halo(c,HQ+lx,226,44,'255,176,88',.18);
+      const lx=1806,ly=66,sweep=Math.sin(s.time*.35)*90,g=c.createLinearGradient(lx,ly,lx-150+sweep,FLOOR);g.addColorStop(0,'rgba(255,238,196,.26)');g.addColorStop(1,'rgba(255,238,196,0)');halo(c,lx,ly,60,'255,236,190',.5);c.fillStyle=g;c.beginPath();c.moveTo(lx-3,ly-4);c.lineTo(lx-220+sweep,FLOOR);c.lineTo(lx-70+sweep,FLOOR);c.lineTo(lx+3,ly+4);c.fill();}
     c.restore();
+    if(v.target&&!v.busy&&!s.pass){
+      // Bajo los pies: así no tapa las fichas ni las armas.
+      c.save();c.translate(v.player.x,FLOOR+38);c.scale(.86,.86);root.ArcadeKeyPrompt?.draw(c,{x:0,y:80,h:46},s.time,v.target.label);c.restore();}
+    c.restore();c.restore();
+    const dark=B.veil(s);if(dark>0){c.fillStyle='rgba(10,8,14,'+dark.toFixed(3)+')';c.fillRect(0,0,w,h);}
   }
   root.ArcadeBaseRenderer={FILES,images,load,draw,cover,thumb,halo,person};
 })(typeof window!=='undefined'?window:globalThis);

@@ -50,6 +50,7 @@
       if((sky||cloud)&&!(y<345&&Math.abs(x-402)<5&&r+g+b<190))data[i+3]=0;
     }
     loose(data,W,Math.ceil(205*S),Math.floor(1668*S),Math.floor(250*S),Math.ceil(462*S));
+    tidy(data,W,Math.ceil(362*S),Math.floor(1668*S),Math.floor(262*S),Math.ceil(452*S));
     ctx.putImageData(openings,0,0);
     return canvas;
   }
@@ -69,6 +70,22 @@
       if(!held[y*w+x]||orphan)data[((y+top)*W+x+left)*4+3]=0;
     }
   }
+  // Lo que la limpieza dejó mordido: cielo pintado pegado a las losas, escombro calado y ganchos cortados.
+  function tidy(data,W,top,bottom,left,right){
+    const P=root.ArcadePhysics,w=right-left+1,h=bottom-top+1,at=(x,y)=>((y+top)*W+x+left)*4,on=(x,y)=>data[at(x,y)+3]>60;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=at(x,y),r=data[i],g=data[i+1],b=data[i+2];if(b>r+11&&b>g+3)data[i+3]=0;}
+    const slab=new Uint8Array(w*h);
+    for(const p of P.createPlatforms())if(!p.custom){const y=(p.y>=P.EXTENSION.cut+P.EXTENSION.height?p.y-P.EXTENSION.height:p.y)-top;for(let yy=Math.max(0,y);yy<Math.min(h,y+(p.kind==='deck'?34:p.thickness+10));yy++)for(let x=Math.max(0,p.x-left-3);x<Math.min(w,p.x+p.w-left+3);x++)slab[yy*w+x]=1;}
+    const seen=new Uint8Array(w*h);
+    for(let sy=0;sy<h;sy++)for(let sx=0;sx<w;sx++){
+      if(seen[sy*w+sx]||slab[sy*w+sx]||!on(sx,sy))continue;
+      const cells=[],stack=[sx,sy];seen[sy*w+sx]=1;let x0=sx,x1=sx,y0=sy,y1=sy,edge=false;
+      while(stack.length){const y=stack.pop(),x=stack.pop();cells.push(x,y);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);if(x<=1||x>=w-2)edge=true;
+        for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]])if(nx>=0&&ny>=0&&nx<w&&ny<h&&!seen[ny*w+nx]&&!slab[ny*w+nx]&&on(nx,ny)){seen[ny*w+nx]=1;stack.push(nx,ny);}}
+      const area=cells.length/2,full=area/((x1-x0+1)*(y1-y0+1));
+      if(!edge&&(area<340||full<.42))for(let i=0;i<cells.length;i+=2)data[at(cells[i],cells[i+1])+3]=0;
+    }
+  }
   // Vigas traseras a la altura de cada losa: de ellas cuelgan los tablones.
   const deckLevels=platforms=>[...new Set(platforms.filter(p=>p.kind==='deck'&&!p.arena).map(p=>p.y))].sort((a,b)=>a-b);
   function frame(ctx,img,platforms){
@@ -77,29 +94,26 @@
       ctx.fillStyle='rgba(12,18,32,.42)';ctx.fillRect(108,y+19,512,13);ctx.fillStyle='rgba(6,9,18,.5)';ctx.fillRect(108,y+32,512,2);
     }
   }
-  // Eslabón de frente y de canto, alternados, con borde de tinta y brillo: se leen sobre el cielo y sobre el muro.
+  // Cadena de acero y sus grilletes (build-municion.py): el mismo eslabón de arriba abajo, sin cortes.
+  let links=null;
   function chain(ctx,x,top,bottom){
-    ctx.fillStyle='#0d0f17';ctx.fillRect(x-3,top,7,bottom-top);
-    for(let y=top,i=0;y<bottom;y+=6,i++){
-      const h=Math.min(6,bottom-y);
-      if(i%2){ctx.fillStyle='#8f7a4e';ctx.fillRect(x-1,y,3,h);ctx.fillStyle='#d8bf83';ctx.fillRect(x-1,y,1,h);}
-      else{ctx.fillStyle='#b79a5e';ctx.fillRect(x-2,y,5,h);ctx.fillStyle='#f2dfa8';ctx.fillRect(x-2,y,2,Math.max(1,h-1));ctx.fillStyle='#0d0f17';if(h>4)ctx.fillRect(x,y+2,1,2);}
-    }
+    if(!links&&root.Image){links=new root.Image();links.src='assets/sprites/cadena-obra.webp';}
+    if(!links?.complete||!links.naturalWidth)return;
+    // Se cuelga desde abajo: el último eslabón siempre entra en el grillete de la tabla.
+    for(let y=bottom;y>top;y-=72){const h=Math.min(72,y-top);ctx.drawImage(links,0,96-h,14,h,x-7,y-h,14,h);}
+    ctx.drawImage(links,14,0,22,20,x-11,top-8,22,20);ctx.drawImage(links,36,0,22,20,x-11,bottom-13,22,20);
   }
-  // Cadenas de los tablones, por delante de muros y pilares: siempre se ven las dos.
-  function chains(ctx,platforms,top=-Infinity,bottom=Infinity){
-    const levels=deckLevels(platforms);
+  // Cadenas de los tablones, por delante de muros y pilares: siempre se ven las dos y siempre salen de una viga entera.
+  function chains(ctx,platforms,top=-Infinity,bottom=Infinity,img=null){
+    const levels=deckLevels(platforms),hung=[];
     for(const p of platforms){
       if(p.kind!=='ledge'||p.crane||p.floor<0||p.y<top-10||p.y>bottom+180)continue;const middle=p.x+p.w/2;
-      // La carga de la azotea ya trae su cadena pintada; la cesta grande, solo la horquilla de abajo.
+      // La carga de la azotea ya trae su cadena pintada.
       if(!p.custom&&(middle<262||middle>470||p.y<420))continue;const basket=!p.custom&&p.w===Math.round(112*S);
-      const above=levels.filter(y=>y<p.y-12).pop();if(above===undefined)continue;
-      for(const x of basket?[342,418]:[p.x+9,p.x+p.w-10]){
-        const from=above+32,to=p.y-(basket?24:1);chain(ctx,x,from,to);
-        ctx.fillStyle='#0d0f17';ctx.fillRect(x-6,from-4,13,7);ctx.fillStyle='#a9863f';ctx.fillRect(x-5,from-3,11,4);ctx.fillStyle='#f0d38c';ctx.fillRect(x-5,from-3,11,1);
-        if(basket)continue;ctx.fillStyle='#0d0f17';ctx.fillRect(x-6,p.y-5,13,6);ctx.fillStyle='#a9863f';ctx.fillRect(x-5,p.y-4,11,4);ctx.fillStyle='#f0d38c';ctx.fillRect(x-5,p.y-4,11,1);
-      }
+      const above=levels.filter(y=>y<p.y-12).pop();if(above===undefined)continue;hung.push({p,above,basket});
     }
+    if(img)for(const y of new Set(hung.filter(h=>!h.p.custom).map(h=>h.above))){tile(ctx,img,111,1370,139,13,250,y+19,246,13);ctx.fillStyle='rgba(6,9,18,.5)';ctx.fillRect(250,y+32,246,2);}
+    for(const {p,above,basket} of hung)for(const x of basket?[342,418]:[p.x+9,p.x+p.w-10])chain(ctx,x,above+30,p.y-1);
   }
   // Interiores de la propia pintura, a su escala: se turnan para que dos pisos seguidos no sean iguales.
   const rooms=[[120,1272,118,146],[120,572,118,130],[120,1622,118,132],[120,745,118,130]];

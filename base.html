@@ -5,24 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0c0a12">
   <title>Base militar · Cap Dollar, The Hunter</title>
-  <meta name="description" content="La base de Cap Dollar: elige misión en el tablero, mejora al cazador y compra armas en la armería.">
-  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="mission-one-polish.css"><link rel="stylesheet" href="mission-map.css"><link rel="stylesheet" href="base.css">
+  <meta name="description" content="La base de Cap Dollar: elige misión en el tablero del cuartel, mejora al cazador y compra armas en la armería.">
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="mission-one-polish.css"><link rel="stylesheet" href="mission-map.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="pixel-ui.css">
   <link rel="manifest" href="game.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
 </head>
 <body class="base-page">
   <main>
-    <canvas id="base" width="586" height="330" tabindex="0" aria-label="Base militar. A y D o las flechas para caminar, W para usar lo que tienes delante. También puedes pulsar en la pantalla."></canvas>
+    <canvas id="base" width="711" height="400" tabindex="0" aria-label="Base militar. A y D o las flechas para caminar, W para usar lo que tienes delante o cruzar una puerta, M para las mejoras. También puedes pulsar en la pantalla."></canvas>
     <div class="base-bar"><span class="base-name">BASE MILITAR</span><span>PUNTOS <strong id="base-wallet">0</strong></span><span class="optional">VIDAS <strong id="base-lives">3</strong></span><span class="optional">COMPLETADAS <strong id="base-done">0</strong></span>
-      <nav aria-label="Puestos de la base"><button type="button" data-go="board">Misiones <kbd>1</kbd></button><button type="button" data-go="shop">Mejoras <kbd>2</kbd></button><button type="button" data-go="armory">Armería <kbd>3</kbd></button><button type="button" data-go="menu">Menú <kbd>ESC</kbd></button></nav></div>
+</div>
+    <nav id="base-keys" aria-label="Teclas de la base"><button type="button" data-go="use"><kbd>W</kbd><span>Usar · Entrar</span></button><button type="button" data-go="shop"><kbd>M</kbd><span>Mejoras</span></button><button type="button" data-go="board"><kbd>1</kbd><span>Tablero</span></button><button type="button" data-go="armory"><kbd>2</kbd><span>Armería</span></button><button type="button" data-go="run" id="key-run"><kbd>Shift</kbd><span>Correr</span></button><button type="button" data-go="menu"><kbd>Esc</kbd><span>Menú</span></button></nav>
     <button type="button" id="base-talk" class="base-talk" hidden><strong id="talk-name"></strong><p id="talk-text" role="status"></p></button>
     <div id="base-toast" class="base-toast" role="status" aria-live="polite"></div>
     <button type="button" id="base-skip" hidden>Saltar viaje</button>
-    <section id="panel-board" class="overlay base-panel" role="dialog" aria-modal="true" aria-labelledby="board-title" hidden><div class="base-card">
-      <header><div><h2 id="board-title">Tablero de misiones</h2><p>Elige un encargo. Los que ya cumpliste quedan tachados y se pueden repetir.</p></div><button type="button" class="base-close" data-close>Volver a la base</button></header>
-      <div class="board-body"><div><div id="board-posters" role="group" aria-label="Encargos del tablero"></div><p id="board-coming"></p></div>
-        <article class="board-detail" aria-live="polite"><div id="detail-art" class="detail-art" aria-hidden="true"></div><span id="detail-stamp" hidden>COMPLETADA</span><small id="detail-kind"></small><h3 id="detail-title"></h3><p id="detail-text"></p><p><b>Ganas</b> <span id="detail-prize"></span></p><p><b>Ventajas secretas</b> <span id="detail-secrets"></span></p><p id="detail-kit" hidden></p>
-          <div class="board-actions"><button type="button" id="board-go">Salir a la misión</button><button type="button" id="board-fresh" hidden>Empezar de nuevo</button></div></article></div>
-    </div></section>
+    <section id="panel-board" class="base-panel board-view" role="dialog" aria-modal="true" aria-labelledby="board-title" hidden>
+      <div class="board-frame"><div class="board-cork">
+        <h2 id="board-title" class="board-heading">ENCARGOS</h2><svg id="board-string" aria-hidden="true"></svg>
+        <div id="board-posters" role="group" aria-label="Fotografías de los encargos"></div><p id="board-coming" class="board-note"></p>
+        <article class="board-detail" aria-live="polite"><i class="clip" aria-hidden="true"></i><div id="detail-art" class="detail-art" aria-hidden="true"></div><span id="detail-stamp" hidden>CUMPLIDA</span><small id="detail-kind"></small><h3 id="detail-title"></h3><p id="detail-text"></p><p><b>Ganas:</b> <span id="detail-prize"></span></p><p><b>Ventajas secretas:</b> <span id="detail-secrets"></span></p><p id="detail-kit" hidden></p>
+          <div class="board-actions"><button type="button" id="board-go" class="ink">Salir a la misión</button><button type="button" id="board-fresh" class="ink small" hidden>empezar de nuevo</button></div></article>
+        <button type="button" class="board-leave ink" data-close>← dejar el tablero</button>
+      </div></div></section>
     <section id="panel-shop" class="overlay base-panel" role="dialog" aria-modal="true" aria-labelledby="shop-title" hidden><div class="base-card">
       <header><div><h2 id="shop-title">Tienda de mejoras</h2><p id="shop-text"></p></div><button type="button" id="shop-close" class="base-close" data-close>Volver a la base</button></header><div id="shop-host"></div>
     </div></section>

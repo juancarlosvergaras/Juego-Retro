@@ -29,7 +29,7 @@
  function mirror(){e.hp=Math.max(0,s.hp);e.maxHp=100;e.dead=over();p.respawnProtection=s.respawnProtection||0;}
  const hud=ArcadeMissionHud.create({player:p,encounter:e,profile,powers,canvas,audio,score:()=>points(s),onSelect(){},onPower(){},onCycle(){},onPersist(){ArcadeProgression.save(profile,store);tuneUp();}});
  function clear(){keys.clear();queue.clear();firePointers.clear();}
- function overlay(title,text,action){pointer?.release();paused=true;clear();audio.setRunning(false);menu.hidden=false;canvas.inert=true;$('pause-options').hidden=false;$('level-two-title').textContent=title;$('level-two-message').textContent=text;play.textContent=action;}
+ function overlay(title,text,action){pointer?.release();paused=true;clear();audio.rest();menu.hidden=false;canvas.inert=true;$('pause-options').hidden=false;$('level-two-title').textContent=title;$('level-two-message').textContent=text;play.textContent=action;}
  function pause(){if(!loaded||$('mission-results')?.hidden===false)return;const down=over();if(!down)save();
   const back=mark.stage?'Vuelves a la meta '+mark.stage+' con el coche reparado.':'Vuelves a la salida con el coche reparado.';
   overlay(!down?'Partida en pausa':s.mode==='escaped'?'El coupé llegó al muelle':'El coche no resistió',!down?'La persecución queda detenida mientras consultas el menú.':(s.mode==='escaped'?'Guarda nitro para las rectas y no pierdas de vista la distancia. ':s.impacts.at(-1)?'Último impacto: '+s.impacts.at(-1).kind.toLowerCase()+'. ':'')+back,down?'Volver al CHECK POINT':'Continuar');
@@ -63,7 +63,7 @@
   else if(!started&&s.stage){ArcadeProgression.protect(s,saved.respawnProtection||0);story.radio.prime(facts());notify('Meta '+s.stage+' · '+Route.sectors[s.stage].name);}
   saved.dead=false;saved.ending=false;started=true;paused=false;clear();menu.hidden=true;canvas.inert=false;audio.setRunning(true);canvas.focus({preventScroll:true});if(!scene)save();if(entry)history.replaceState(null,'',PAGE);};
  $('pause-two').onclick=()=>paused?play.click():pause();$('show-shortcuts').onclick=()=>{const panel=$('shortcuts'),button=$('show-shortcuts');panel.hidden=!panel.hidden;button.textContent=panel.hidden?'Ver controles':'Ocultar controles';button.setAttribute('aria-expanded',String(!panel.hidden));};$('restart').onclick=()=>leave(PAGE+'?entry=select');
- mainMenu=ArcadeMainMenu.create({mission:'fuga',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.setRunning(false);},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
+ mainMenu=ArcadeMainMenu.create({mission:'fuga',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.rest();},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
   onShop(place){ArcadeShopUI.special(place,profile,store,()=>{tuneUp();});return true;}});
  $('open-main-menu').onclick=()=>mainMenu.show();
  // ── Órdenes: el mismo idioma de teclas, mando y pantalla táctil que en las demás misiones ──

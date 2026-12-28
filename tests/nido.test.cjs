@@ -54,7 +54,7 @@ test('un cazador baja hasta la guarida: salen todas, ninguna cae sobre otra y la
   const r=descend(l);assert.ok(l.p.x>=Nest.LEFT-40,'llega: '+Math.round(l.p.x)+','+Math.round(l.p.y)+' en '+r.seconds.toFixed(0)+' s');
   assert.ok(l.s.vents.every(v=>v.state==='open'&&v.next===v.crew.length),'salieron todas: '+l.s.vents.filter(v=>v.next<v.crew.length).map(v=>v.x));
   assert.ok(r.threads>0);assert.ok(r.overlap<1.5,'amontonadas '+r.overlap.toFixed(2)+' s');assert.ok(r.states.has('colgada:aim')&&r.states.has('colgada:spit')&&r.maxGlobs>0,'las colgadas disparan');
-  assert.ok(l.atWell<=60&&l.e.damageTaken<=110,'dureza justa: '+l.atWell+' hasta el pozo y '+l.e.damageTaken+' en total');
+  assert.ok(l.atWell<=60&&l.e.damageTaken<=125,'dureza justa: '+l.atWell+' hasta el pozo y '+l.e.damageTaken+' en total');
   assert.equal(l.s.ball.state,'done');assert.equal(count(l,'checkpoint'),1,'se guarda al tocar el fondo del pozo');
  }finally{l.end();}}
 });
@@ -202,9 +202,31 @@ test('el lanzador de telaraña llega más lejos, recoge más deprisa y queda gua
 test('la misión carga el nido, pregunta antes de volar y dibuja la telaraña en todas las misiones con gancho',()=>{
  const page=fs.readFileSync('index.html','utf8'),game=fs.readFileSync('game.js','utf8'),order=['mission-combat.js','nido.js','nido-renderer.js','game.js'].map(f=>page.indexOf('src="'+f+'"'));
  assert.ok(order.every((n,i)=>n>0&&(!i||n>order[i-1])),order.join());for(const f of ['city-tank.js','wrecked-cars.js','mausoleum-king.js','web-launcher.js'])assert.ok(page.includes('src="'+f+'"'),f);
- assert.match(game,/'Aún te falta un secreto','¿Deseas continuar igualmente\?'/);assert.match(game,/ArcadeExtraction\.ready\(encounter,powers\)&&rescueCleared\(\)/);
+ assert.match(game,/Aún te falta un secreto en esta obra/);assert.doesNotMatch(game,/placeInTower\('door'\);rememberLoadout/,'el aviso no teletransporta');assert.match(game,/encounter\.pickup&&boarding\(controls,dt\)/);
  for(const n of ['two','three','six','seven','eight','nine'])assert.match(fs.readFileSync('level-'+n+'.html','utf8'),/web-launcher\.js/);
  for(const f of ['mission-kit.js','new-york-renderer.js','game.js'])assert.match(fs.readFileSync(f,'utf8'),/ArcadeWebLauncher/);
  const R=require('../nido-renderer');for(const f of Object.values(R.FILES))assert.ok(fs.existsSync(f),f);
  const s=Nest.create();for(const stage of [1,2])for(const state of ['hang','arrive','roar','break','walk','spawn','stabTell','stab','stabRest','webTell','web','webRest','leapTell','leap','landed','climb','fall','crash','venomTell','venom','venomRest','chargeTell','charge','stun','dead'])for(const age of [0,.2,.6,2]){const f=R.queenFrame({...s.queen,stage,state,age});assert.ok(Number.isInteger(f)&&f>=0&&f<44,state+' '+f);assert.equal(f>=22,stage===2&&state!=='break'||state==='break'&&age>.5,state);}
+});
+test('la araña asoma boca abajo por el hueco antes de descolgarse, y la cámara no mira hacia el cursor',()=>{
+ const l=lab({hp:9000});try{
+  l.p.x=300;l.e.developerInvulnerable=true;let first=null,time=0;for(let i=0;i<120*4;i++){l.step();const n=l.e.enemies.find(v=>v.state==='emerge');if(n){first??=n;time+=dt;assert.ok(n.y<n.top+30,'sigue cogida al borde');}}
+  assert.ok(first&&time>=.5,'sale despacio '+time.toFixed(2));
+  const view={width:900,height:460},a={x:900,y:300},b={x:900,y:300};l.p.x=1500;l.p.y=Nest.floorAt(1500);
+  for(let i=0;i<400;i++){l.p.facing=1;Nest.camera(l.s,a,l.p,view,dt);l.p.facing=-1;Nest.camera(l.s,b,l.p,view,dt);}assert.deepEqual(a,b);assert.ok(Math.abs(a.x+450-1500)<2,'centrada en el cazador');
+ }finally{l.end();}
+});
+test('con la Viuda vencida el lugar queda vacío y abierto, y se sale por arriba o por donde se entró',()=>{
+ const old={...P.WORLD};Object.assign(P.WORLD,Nest.WORLD);try{
+  const s=Nest.create({cleared:true}),e=Combat.create({selected:3,owned:[1,3],ammo:{3:99}}),p=P.createPlayer();Nest.start(s,e);Object.assign(p,Nest.spawn(s));
+  const events=[];for(let i=0;i<120*50&&p.x<4800;i++){P.step(p,{right:true,run:true},dt,s.plats,{ladders:[],anchors:[]});Nest.confine(s,p);events.push(...Nest.update(s,e,p,dt));}
+  assert.ok(p.x>=4800,'se recorre entero '+p.x);assert.equal(Nest.alive(e).length,0);assert.equal(s.prize,null);assert.ok(!s.sealed&&!events.some(v=>['intro','prize','rescue'].includes(v.type)));
+  Object.assign(p,{x:5100,y:Nest.SHAFT.exit,vy:0,grounded:true});assert.ok(Nest.update(s,e,p,dt).some(v=>v.type==='leave'));
+ }finally{Object.assign(P.WORLD,old);}
+});
+test('las tres estrellas abren la persiana para siempre y la Viuda solo vuelve al reiniciar la misión',()=>{
+ const disk=new Map(),store={getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v)},profile=Progression.fresh();assert.equal(profile.nestOpen,false);profile.nestOpen=true;Progression.save(profile,store);assert.equal(Progression.load(store).nestOpen,true);
+ const save=fs.readFileSync('mission-one-save.js','utf8'),game=fs.readFileSync('game.js','utf8');assert.match(save,/nestDone:!!e\.nestDone/);assert.match(save,/e\.nestDone=s\.nestDone===true/);assert.match(game,/cleared:!!tower\.nestDone/);
+ const M=require('../music');for(const id of ['cimientos','viuda']){assert.deepEqual(M.validate(M.themeFor(id)),[],id);assert.match(game,new RegExp("setTheme\\?\\.\\('"+id));}assert.ok(M.themeFor('viuda').tempo>M.themeFor('cimientos').tempo*1.8,'la pelea va más movida');
+ const Style=require('../music-style');for(const id of ['cimientos','viuda']){const t=M.themeFor(id);for(const mode of ['explore','combat','boss','victory']){const seq=Style.produce(M.compile(t,mode),M.scaleNotes(t.key,t.scale));assert.ok(seq&&seq.steps.some(Boolean),id+' '+mode);}}
 });

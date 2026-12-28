@@ -16,14 +16,30 @@ test('cada misión tiene viaje, vehículo dibujado, fondo y enlace',()=>{
  for(const id of ['m5','m9','quimera','puerto'])assert.equal(B.ROUTES[id][0],'boat',id+' es de agua');
 });
 test('los puestos no se pisan, se llega andando a todos y la gente responde por turnos',()=>{
- for(const [i,a] of B.STATIONS.entries())for(const b of B.STATIONS.slice(i+1))assert.ok(Math.abs(a.x-b.x)>a.half+b.half,a.id+' y '+b.id);
- const done=['m1','m8'],s=B.create(done),old={...P.WORLD},p=P.createPlayer();Object.assign(P.WORLD,{width:B.WIDTH,height:B.HEIGHT,ground:B.FLOOR,top:0});
- try{Object.assign(p,{x:B.START,y:B.FLOOR});const seen=new Set(),met=new Set();for(let i=0;i<120*16;i++){P.step(p,{right:true},1/120,B.PLATFORMS,{});B.update(s,p,1/120);const t=B.target(s,p);if(t?.kind==='station')seen.add(t.id);if(t?.kind==='person')met.add(t.person.id);}
-  assert.deepEqual([...seen].sort(),['armory','board','menu','shop','vega']);assert.ok(met.has('obreros')&&met.has('guardia')&&met.has('patrullera'),[...met].join());
+ for(const place of Object.values(B.PLACES))for(const [i,a] of place.stations.entries())for(const b of place.stations.slice(i+1))assert.ok(Math.abs(a.x-b.x)>a.half+b.half,a.id+' y '+b.id);
+ const done=['m1','m8'],s=B.create(done),old={...P.WORLD},p=P.createPlayer();
+ try{const seen=new Set(),met=new Set();for(const [place,x] of [['base',45],['cuartel',50]]){s.place=place;s.pass=null;Object.assign(P.WORLD,{width:B.PLACES[place].width,height:B.HEIGHT,ground:B.FLOOR,top:0});Object.assign(p,{x,y:B.FLOOR,vx:0,ground:B.PLACES[place].platforms[0],grounded:true});
+   for(let i=0;i<120*20;i++){P.step(p,{right:true},1/120,B.PLACES[place].platforms,{});B.update(s,p,1/120);const t=B.target(s,p);if(t?.kind==='station')seen.add(t.id);if(t?.kind==='person')met.add(t.person.id);}}
+  assert.deepEqual([...seen].sort(),['armory','board','cuartel','salir','vega']);for(const n of B.PEOPLE)if(n.reach)assert.ok(met.has(n.id),'se puede hablar con '+n.id);
  }finally{Object.assign(P.WORLD,old);}
  assert.ok(!B.create([]).people.some(n=>n.id==='obreros'),'los obreros llegan al terminar la torre');
  const guard=s.people.find(n=>n.id==='guardia'),lines=new Set([0,1,2].map(()=>B.talk(s,guard).text));assert.equal(lines.size,3);assert.notEqual(B.radio(s).text,B.radio(s).text);
  for(const n of B.PEOPLE)for(const line of n.lines(done))assert.ok(line.length<130,line);
+});
+test('al cuartel se entra y se sale por su puerta, y el tablero está dentro',()=>{
+ const s=B.create([]),p={x:B.HQ,facing:1,vx:0};assert.equal(B.target(s,p).id,'cuartel');assert.ok(!B.PLACES.base.stations.some(q=>q.id==='board'||q.id==='shop'),'fuera ya no hay tablero ni tienda de mejoras');
+ assert.ok(B.go(s,'cuartel'));assert.ok(!B.go(s,'cuartel'),'una puerta cada vez');let dark=0;for(let i=0;i<120&&s.pass;i++){B.update(s,p,1/120);dark=Math.max(dark,B.veil(s));}
+ assert.equal(s.place,'cuartel');assert.ok(dark>.9);assert.ok(p.x>60&&p.x<200);p.x=B.BOARD;assert.equal(B.target(s,p).id,'board');assert.ok(B.go(s,'base'));for(let i=0;i<120;i++)B.update(s,p,1/120);assert.equal(p.x,B.HQ);
+ for(let i=0;i<14;i++){const x=B.CORK.x+(i%B.CORK.cols+1)*B.CORK.w,y=B.CORK.y+(Math.floor(i/B.CORK.cols)+1)*B.CORK.h;assert.ok(x<=B.BOARD+128&&y<=246,'la foto '+i+' cabe en el corcho');}
+});
+test('la cámara de la base no se mueve al girarse y la sala no enseña lo que no hay',()=>{
+ const s=B.create([]),a={x:0},b={x:0};for(let i=0;i<600;i++){B.camera(s,a,{x:1200,facing:1},711,1/120);B.camera(s,b,{x:1200,facing:-1},711,1/120);}assert.equal(a.x,b.x);assert.ok(Math.abs(a.x+355.5-1200)<1);
+ s.place='cuartel';const c={x:0};B.camera(s,c,{x:890},711,9);assert.equal(c.x,B.ROOM-711);B.camera(s,c,{x:890},1000,9);assert.equal(c.x,(B.ROOM-1000)/2);
+});
+test('la tecla M abre las mejoras en la base y en las misiones, y la armería solo vende armas',()=>{
+ const game=read('base-game.js'),menu=read('main-menu.js');assert.match(game,/'KeyM'\)\{e\.preventDefault\(\);use\('shop'\)/);assert.match(menu,/KeyM[\s\S]{0,500}show\('shop'\)/);assert.match(game,/\['upgrades','powers'\]:\['armory'\]/);
+ assert.ok(require('../key-hints').hints.some(h=>h.id==='shop'));assert.match(read('controls.js'),/\['shop','Mejoras','KeyM'/);
+ const html=read('base.html');for(const k of ['M','W','1','2','Esc'])assert.ok(html.includes('<kbd>'+k+'</kbd>'),k);assert.ok(html.includes('class="ink"')&&html.includes('id="board-string"'),'se elige sobre el papel');
 });
 test('hay exactamente cuatro mejoras y cada una arrastra lo que promete',()=>{
  const four=U.catalog.filter(c=>c.kind==='upgrade');assert.deepEqual(four.map(c=>c.name),['Fuerza cuerpo a cuerpo','Poder de armas','Potencia de habilidades','Agilidad']);
@@ -64,10 +80,10 @@ test('la página de la base carga sus piezas en orden y se puede usar con teclad
  assert.match(game,/pointerdown/);assert.match(game,/ArcadeControls\.poll/);assert.match(html,/id="base-skip"/);
  for(const f of [...read('base-renderer.js').matchAll(/'(assets\/[^']+)'/g),...read('base-viaje.js').matchAll(/'(assets\/[^']+)'/g)].map(m=>m[1]))assert.ok(fs.existsSync(f),f);
 });
-test('la base es compacta: Cap manda en la escena, las tiendas están juntas y el helicóptero es de su tamaño',()=>{
- const x=id=>B.STATIONS.find(s=>s.id===id).x;assert.ok(x('board')-x('shop')<260&&x('armory')-x('board')<380,'del taller a la armería hay tres pasos');assert.ok(B.WIDTH/(B.HEIGHT*16/9)<3.3,'poco más de tres pantallas');
- assert.ok(46*B.BODY/B.HEIGHT>.18,'Cap ocupa casi un quinto del alto');assert.ok(46*B.BODY>.7*82*B.S,'y llena la puerta del barracón');
+test('la base sigue siendo compacta: Cap del tamaño de las puertas, cuartel y armería juntos y helicóptero a su escala',()=>{
+ const x=id=>B.STATIONS.find(s=>s.id===id).x;assert.ok(x('armory')-x('cuartel')<560,'del cuartel a la armería se tarda poco');assert.ok(46*B.BODY/B.HEIGHT>.16,'Cap no se pierde en la escena');assert.ok(46*B.BODY>.66*94,'y llena la puerta del cuartel');
  const scale=Number(read('base-renderer.js').match(/images\.heli,PAD,FLOOR\+\d+,([\d.]+)/)[1]);assert.ok(70*scale>=46*B.BODY,'cabe por la puerta del helicóptero');
- for(const n of B.PEOPLE)for(const at of n.walk||[n.x,n.pair||n.x])assert.ok(at>30&&at<B.WIDTH-30,n.id);
- const [w,h,floor]=read('assets/worlds/build-base.py').match(/W, H, FLOOR, S, PAD = (\d+), (\d+), (\d+)/).slice(1).map(Number);assert.deepEqual([w,h,floor],[B.WIDTH,B.HEIGHT,B.FLOOR],'la imagen y las reglas usan las mismas medidas');
+ for(const n of B.PEOPLE)for(const at of n.walk||[n.x,n.pair||n.x])assert.ok(at>30&&at<B.PLACES[n.place].width-30,n.id);
+ const py=read('assets/worlds/build-base.py'),[w,h,floor,,pad,room]=py.match(/W, H, FLOOR, BACK, PAD, ROOM = (\d+), (\d+), (\d+), (\d+), (\d+), (\d+)/).slice(1).map(Number);assert.deepEqual([w,h,floor,pad,room],[B.WIDTH,B.HEIGHT,B.FLOOR,B.PAD,B.ROOM],'la imagen y las reglas usan las mismas medidas');
+ const [quay,hq,arm]=py.match(/QUAY, HQ, ARM, TOWER = (\d+), (\d+), (\d+)/).slice(1).map(Number);assert.deepEqual([quay,hq,arm],[B.QUAY,B.HQ,B.ARM]);
 });

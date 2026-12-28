@@ -387,10 +387,41 @@
       drums:{kick:['x..xx..xx..xx.xx'],snare:['....X..o....X.oo'],hat:['x.xox.xox.xox.xX']},
       layer:{voice:'arp',level:1.1,bars:[x4('C#4 G#3 E4 G#3'),x4('C#4 G#3 E4 G#3'),x4('C#4 A3 E4 A3'),x4('C#4 A3 F#4 A3'),x4('C#4 G#3 E4 G#3'),x4('D#4 B3 F#4 B3'),x4('C#4 A3 E4 A3'),x4('D#4 B3 G#4 B3')]}}
   };
+  // Piezas del nivel secreto de «La obra»: no son de una misión, las pide game.js al entrar y al despertar la Viuda.
+  const cimientos={
+    id:'cimientos',title:'Bajo los cimientos',character:'Tenebroso: un latido, una caja de música rota y voces al fondo',
+    key:'D',scale:'octatonic',tempo:58,bars:8, // D D Eb D | F Eb G# D
+    echo:{steps:3,feedback:.5,mix:.55},
+    tracks:{
+      bass:{voice:'subBass',bars:['D2 - - -','D2 - - -','Eb2 - - -','D2 - - .','F2 - - -','Eb2 - - -','G#2 - - -','D2 - - .']},
+      lead:{voice:'flute',level:.8,echo:.6,bars:[
+        '. . D5 - Eb5 - D5 -','A4 - - - - - . .','. . F5 - Eb5 - C5 -','G#4 - - - - - . .',
+        '. . D5 - F5 - Eb5 -','C5 - - - B4 - - -','. . A4 - G#4 - F4 -','D4 - - - - - . .']},
+      pad:{voice:'pad',bars:['D4+F4+A4','D4+F4+G#4','Eb4+F#4+A4','D4+F4+A4','F4+G#4+B4','Eb4+F#4+C5','G#3+B3+D4','D4+F4+A4']},
+      arp:{voice:'pluck',level:.7,echo:.6,bars:['D5 . . A5 . . . Eb5','. . F5 . . D5 . .','Eb5 . . A5 . . . F#5','. . D5 . . . . .','F5 . . B5 . . . G#5','. . Eb5 . . C5 . .','G#5 . . D5 . . . F5','. . D5 . . . . .']}
+    },
+    drums:{kick:['x..o............']},
+    boss:{tempo:1.1,drums:{kick:['x..x....x..x....'],hat:['..o...o...o...o.']},layer:{voice:'stab',level:1.1,bars:['D3 . . . . . Eb3 .','D3 . . . . . F3 .']}}
+  };
+  const VR='D4 Eb4 F4 Eb4 D4 Eb4 F4 G#4 A4 G#4 F4 Eb4 F4 Eb4 D4 C4',VS='D4 Eb4 F4 Eb4 D4 Eb4 F4 G#4 B4 A4 G#4 F4 G#4 F4 Eb4 D4',VT='Eb4 F#4 A4 F#4 Eb4 F#4 A4 C5 A4 F#4 Eb4 F#4 A4 F#4 Eb4 C4';
+  const viuda={
+    id:'viuda',title:'La Viuda',character:'Ocho patas a la carrera: cuerdas que corren y metales que cierran la salida',
+    key:'D',scale:'octatonic',tempo:126,bars:8, // D D Eb D | F Eb G# A
+    tracks:{
+      bass:{voice:'bass',bars:['D2 D2 . D2 Eb2 . D2 .','D2 D2 . D2 F2 . Eb2 .','Eb2 Eb2 . Eb2 F#2 . Eb2 .','D2 D2 . D2 Eb2 . D2 .','F2 F2 . F2 G#2 . F2 .','Eb2 Eb2 . Eb2 C3 . Eb2 .','G#2 G#2 . G#2 B2 . G#2 .','A2 A2 . A2 Eb2 . A2 .']},
+      lead:{voice:'lead',bars:['D5 - - Eb5 D5 - A4 -','F5 - Eb5 - D5 - - .','F#5 - - Eb5 C5 - A4 -','G#4 - A4 - D5 - - .','B4 - D5 - F5 - - Eb5','C5 - Eb5 - F#5 - - .','G#5 - F5 - D5 - B4 -','A4 - G#4 - A4 - - .']},
+      arp:{voice:'arp',level:.9,bars:[VR,VS,VT,VR,VS,VT,VS,VR]}
+    },
+    drums:{kick:['x.....x.x.......'],snare:['....x.......x...'],hat:['x.o.x.o.x.o.x.o.']},
+    boss:{tempo:1.08,drums:{kick:['x..x..x.x..x..x.'],snare:['....x..o....x.xx'],hat:['xoxoxoxoxoxoxoxo']},layer:{voice:'stab',level:1.1,bars:['D3+A3 . . D3+A3 . . D3+G#3 .','D3+A3 . . D3+A3 . . F3+B3 .','Eb3+A3 . . Eb3+A3 . . Eb3+C4 .','D3+A3 . . D3+A3 . . D3+G#3 .']}}
+  };
+  const extras=[cimientos,viuda];
   const themes=[obra,umbral,aire,carretera,abismo,centro,vacio,nuevaYork,quimera,fuga,expreso,cobalto,marea,cenit];
   // Compás de acción, respuesta instrumental y cadencia de llegada escrita para cada misión.
   // Los espacios separan los cuatro tiempos del patrón de bombo.
   const arrangements={
+    cimientos:{voice:'pluck',pulse:'x..o .... .... ....',answer:[5,13],fill:[14],cadence:['A4 - - F4 Eb4 - D4 -','D4 - - - - - - -']},
+    viuda:{voice:'stab',pulse:'X..x ..x. X..x x.x.',answer:[2,6,10,14],fill:[9,11,13,15],cadence:['D5 . F5 - Eb5 C5 A4 G#4','D4 - A4 - D5 - - -']},
     obra:{voice:'stab',pulse:'X... ..x. x..o ..x.',answer:[2,7,10],fill:[10,14,15],cadence:['A4 . D5 - C5 A4 F4 A4','D5 - - - A4 - D5 -']},
     umbral:{voice:'pluck',pulse:'X..o .... x.x. ...o',answer:[0,6,12],fill:[9,11,14,15],cadence:['G3 C4 Eb4 - D4 - Bb3 G3','C4 - G4 - Eb4 - C4 -']},
     aire:{voice:'stab',pulse:'X... x..o x.x. x...',answer:[0,7,12],fill:[10,13,15],cadence:['D5 G5 - F#5 E5 D5 B4 D5','G5 - - - D5 - G5 -']},
@@ -413,7 +444,7 @@
   // Acepta un tema, su id, el número de misión o el nombre de la página.
   function themeFor(value){
     if(value&&typeof value==='object')return value;
-    return themes.find(t=>t.id===value||t.page===value||(typeof value==='number'&&t.mission===value))||null;
+    return extras.find(t=>t.id===value)||themes.find(t=>t.id===value||t.page===value||(typeof value==='number'&&t.mission===value))||null;
   }
 
   // ───────────────────── Compilación de los compases ─────────────────────
@@ -649,7 +680,7 @@
     const Observer=options.MutationObserver===undefined?root.MutationObserver:options.MutationObserver;
     let context=null,destination=null,noise=null,pulse=null,bus=null;
     let theme=options.theme===undefined?detectTheme(doc,options.location||root.location):themeFor(options.theme);
-    let volume=readVolume(storage),muted=false,running=false,hidden=false,mode='explore',previewing=false;
+    let volume=readVolume(storage),muted=false,running=false,hidden=false,mode='explore',previewing=false,soft=false;
     let followsGame=false,scanIn=0,combatHold=0;
     let playing=false,timer=null,teardownTimer=null,previewTimer=null,hits=0;
     const transport=createTransport(),active=new Set();
@@ -800,7 +831,7 @@
       equip();const seq=score();heard=mode;
       if(teardownTimer!==null){timers.clearTimeout(teardownTimer);teardownTimer=null;}
       if(!bus)bus=buildBus(seq);
-      shade(seq);ramp(bus.fade.gain,1,FADE_IN);ramp(bus.level.gain,volume*MIX,.08);
+      shade(seq);ramp(bus.fade.gain,1,FADE_IN);ramp(bus.level.gain,level(),.08);
       transport.start(seq,context.currentTime+START_DELAY);
       playing=true;timer=timers.setInterval(tick,INTERVAL_MS);tick();
     }
@@ -825,10 +856,13 @@
       return sync();
     }
     function setRunning(value){value=!!value;if(running===value)return;running=value;sync();}
+    // Con un menú abierto la música sigue, más baja: la partida está detenida, no la escena.
+    const level=()=>volume*MIX*(soft&&!previewing?.55:1);
+    function setSoft(value){value=!!value;if(soft===value)return;soft=value;if(bus&&playing)try{ramp(bus.level.gain,level(),.5);}catch{}}
     function setMuted(value){value=!!value;if(muted===value)return;muted=value;sync();}
     function setVolume(value){
       volume=clamp(Number(value)||0,0,1);writeVolume(storage,volume);
-      if(bus&&volume>0)try{ramp(bus.level.gain,volume*MIX,.08);}catch{}
+      if(bus&&volume>0)try{ramp(bus.level.gain,level(),.08);}catch{}
       sync();
     }
     function setMode(next){
@@ -877,7 +911,7 @@
     }
     function setHidden(value){value=!!value;if(hidden===value)return;hidden=value;sync();}
     function status(){return{theme:theme?theme.id:null,playing,running,muted,volume,boss:mode==='boss',mode,attached:!!context,voices:active.size,produced:!!theme&&ready===theme.id,tempo:theme?compile(theme,mode).tempo:0};}
-    const player={attach,setRunning,setMuted,setVolume,setBoss,setMode,follow,setTheme,setHidden,preview,duck,status,slider:null};
+    const player={attach,setRunning,setSoft,setMuted,setVolume,setBoss,setMode,follow,setTheme,setHidden,preview,duck,status,slider:null};
 
     if(doc){
       try{
@@ -894,6 +928,6 @@
     return player;
   }
 
-  const api={create,themes,themeFor,detectTheme,mountSlider,noteToMidi,midiToFrequency,noteToFrequency,scaleNotes,SCALES,VOICES,compile,barEvents,peak,validate,createTransport,readVolume,writeVolume,STORAGE_KEY,DEFAULT_VOLUME,LOOKAHEAD,INTERVAL_MS,FADE_IN,FADE_OUT,MIX,current:null};
+  const api={create,themes,extras,themeFor,detectTheme,mountSlider,noteToMidi,midiToFrequency,noteToFrequency,scaleNotes,SCALES,VOICES,compile,barEvents,peak,validate,createTransport,readVolume,writeVolume,STORAGE_KEY,DEFAULT_VOLUME,LOOKAHEAD,INTERVAL_MS,FADE_IN,FADE_OUT,MIX,current:null};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeMusic=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -244,12 +244,14 @@
       if(name==='train')target(item.pulse.frequency,3.1*speed,.2);
       target(item.g.gain,clamp(gain,0,1));target(item.p.pan,clamp(pan,-1,1));target(item.osc.frequency,(name==='jeep'?47:name==='helicopter'?36:65)*speed,.08);
     }
-    function setRunning(value){music?.setRunning(value);if(running===value)return;running=value;if(gate)target(gate.gain,value?1:0,.01);if(!value){for(const name of [...loops.keys()])stopLoop(name);for(const v of [...voices])v.stop();}else bed();}
+    // `score`: si la música sigue aunque los efectos paren (un menú abierto en plena misión).
+    function setRunning(value,{score=value}={}){music?.setRunning(!!score);music?.setSoft?.(!!score&&!value);if(running===value)return;running=value;if(gate)target(gate.gain,value?1:0,.01);if(!value){for(const name of [...loops.keys()])stopLoop(name);for(const v of [...voices])v.stop();}else bed();}
+    function rest(){setRunning(false,{score:!!music?.status().running});}
     function setVolume(value){volume=clamp(Number(value)||0,0,1);if(master)target(master.gain,muted?0:volume);save();}
     function setMuted(value){muted=!!value;music?.setMuted(muted);if(master)target(master.gain,muted?0:volume);if(muted)for(const name of [...loops.keys()])stopLoop(name);save();}
     function status(){return{unlocked,muted,volume,running,voices:voices.size,loops:loops.size,supported:!!(context||root.AudioContext||root.webkitAudioContext)};}
     if(context){setup();music?.attach(context,noiseBuffer);loadBank();}
-    const instance={unlock,play,loop,setSurface(value){surface=value||place?.[0]||'step';},setRunning,setVolume,setMuted,status,music};
+    const instance={unlock,play,loop,setSurface(value){surface=value||place?.[0]||'step';},setRunning,rest,setVolume,setMuted,status,music};
     // Los módulos comunes (impactos, menús, rótulos) hablan con el sonido de la página en curso.
     if(root.ArcadeAudio)root.ArcadeAudio.current=instance;
     return instance;

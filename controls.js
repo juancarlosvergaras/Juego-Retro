@@ -11,6 +11,7 @@
   ['cyclePower','Cambiar poder','KeyH',['KeyH','KeyB'],4],['nextWeapon','Arma siguiente','BracketRight',['BracketRight'],11],
   ['prevWeapon','Arma anterior','BracketLeft',['BracketLeft'],8],['pause','Pausa / continuar','Escape',['Escape','KeyP'],9],
   ['aimHold','Mantener para apuntar quieto (WASD)','KeyK',['KeyK'],null],
+  ['shop','Mejoras','KeyM',['KeyM'],null],
   ['restart','Checkpoint (misión 1)','KeyZ',['KeyZ'],null],
   ...Array.from({length:9},(_,i)=>['weapon'+(i+1),'Arma '+(i+1),'Digit'+(i+1),['Digit'+(i+1),'Numpad'+(i+1)],null])
  ].map(([id,label,code,keys,button])=>({id,label,code,keys,button}));
@@ -64,7 +65,7 @@
   map[id]=value;return{ok:true,message:conflict&&value!==null?(kind==='key'?'Teclas intercambiadas: ':'Botones intercambiados: ')+action.label+' y '+conflict.label+'.':''};
  }
  // Orden de la tabla de asignaciones: cada acción aparece una sola vez.
- const groups=[['Movimiento',['left','right','up','down','jump','run','hook','jet']],['Combate',['fire','kick','aimHold']],['Formas, poderes y armas',['form','power','cyclePower','nextWeapon','prevWeapon',...Array.from({length:9},(_,i)=>'weapon'+(i+1))]],['Partida',['pause','restart']]];
+ const groups=[['Movimiento',['left','right','up','down','jump','run','hook','jet']],['Combate',['fire','kick','aimHold']],['Formas, poderes y armas',['form','shop','power','cyclePower','nextWeapon','prevWeapon',...Array.from({length:9},(_,i)=>'weapon'+(i+1))]],['Partida',['pause','restart']]];
  // A controller has no native browser focus navigation. Keep an explicit selection,
  // including after a purchase replaces its button or a mouse click blurs the menu.
  function createMenuFocus(doc,visible){

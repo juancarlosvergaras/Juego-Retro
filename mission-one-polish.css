@@ -200,4 +200,6 @@ canvas.boss-shake{animation:boss-shake .09s steps(2) infinite}
 .main-menu .kit-summary .primary{flex:0 0 auto;white-space:nowrap}
 
 :root.touch-game body:has(#main-menu:not([hidden])) .game-card::before{display:none}
-#secret-back{width:100%;margin-top:10px}#secret-back[hidden],#open-main-menu[hidden]{display:none}
+#open-main-menu[hidden]{display:none}
+#secret-tip{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:6;display:grid;gap:6px;justify-items:center;padding:9px 14px;font-size:13px;text-align:center}
+#secret-tip[hidden]{display:none}#secret-tip span{display:flex;gap:8px}#secret-tip button{min-height:34px;padding:4px 10px;font:inherit;cursor:pointer}#secret-tip kbd{margin-right:6px}

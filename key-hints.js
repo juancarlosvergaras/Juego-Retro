@@ -10,11 +10,12 @@
     {id:'run',label:'Correr'},
     {id:'aimHold',label:'Mantén para apuntar quieto con WASD',when:s=>s.form!=='wolf'},
     {id:'form',label:'Cambiar de personaje',when:s=>s.forms>1},
+    {id:'shop',label:'Mejoras'},
     {id:'kick',label:'Patada',when:s=>s.form==='wolf'||s.form==='fighter'},
     {id:'power',label:'Usar el poder',when:s=>s.power},
     {id:'restart',label:'Volver al check point',when:s=>s.checkpoint}
   ];
-  const SHOWN=4;
+  const SHOWN=5;
   function create(used=[]){
     const seen=new Set(used.filter(id=>hints.some(h=>h.id===id)));
     return{seen,use(id){if(!hints.some(h=>h.id===id)||seen.has(id))return false;seen.add(id);return true;},list(state={}){return hints.filter(h=>!seen.has(h.id)&&(!h.when||h.when(state))).slice(0,SHOWN);}};

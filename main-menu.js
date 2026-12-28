@@ -116,6 +116,8 @@
     // El foco puede quedar fuera del menú (clic en un hueco, botón de la tienda
     // redibujado tras comprar): Esc y Tab siguen respondiendo mientras esté abierto.
     if(live)document.addEventListener?.('keydown',e=>{if(layer.hidden||e.defaultPrevented||layer.contains(e.target)||e.target?.closest?.('[role="dialog"]'))return;onKey(e);},true);
+    // M abre las mejoras en plena misión, igual que en la base.
+    if(live)document.addEventListener?.('keydown',e=>{if(e.code!=='KeyM'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||!started||!ready||!layer.hidden||overlay&&!overlay.hidden||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName||'')||document.querySelector('#briefing:not([hidden]),#mission-results:not([hidden]),.victory-screen:not([hidden]),[role=dialog]:not([hidden],[hidden] *,#main-menu,#main-menu *)'))return;if(!(typeof hasShop==='function'?hasShop():hasShop))return;e.preventDefault();show('shop');});
     if(overlay&&root.MutationObserver){
       overlay.classList.add('menu-unified');
       const open=byId('open-main-menu'),toggle=byId('show-shop');

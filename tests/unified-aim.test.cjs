@@ -11,8 +11,8 @@ test('con K mantenida los pies no se mueven y las teclas de dirección apuntan e
  // Al soltar la dirección se conserva la última; al soltar K vuelve a andar.
  assert.ok(C.decorateInput({},new Set(['aimHold']),null).aimVector.y>.9);assert.equal(C.decorateInput({},new Set(['right']),null).right,true);assert.equal(C.decorateInput({},new Set(['right']),null).aimVector,undefined);
  // Las teclas sueltas de apuntado ya no existen: quedan libres para lo que se quiera.
- for(const code of ['KeyI','KeyQ','KeyC','KeyO','KeyM'])assert.equal(C.keyboardAction(C.fresh(),code),undefined,code);
- assert.equal(C.keyboardAction(C.fresh(),'KeyZ').id,'restart');assert.equal(C.keyboardAction(C.fresh(),'KeyR'),undefined);
+ for(const code of ['KeyI','KeyQ','KeyC','KeyO'])assert.equal(C.keyboardAction(C.fresh(),code),undefined,code);
+ assert.equal(C.keyboardAction(C.fresh(),'KeyZ').id,'restart');assert.equal(C.keyboardAction(C.fresh(),'KeyM').id,'shop');assert.equal(C.keyboardAction(C.fresh(),'KeyR'),undefined);
 });
 test('up and down aim in every mission and a tap keeps its direction',()=>{
  const p={facing:-1,form:'soldier'};

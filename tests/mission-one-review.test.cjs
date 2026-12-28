@@ -28,19 +28,15 @@ test('recargar tras un intercambio mortal en la azotea mantiene al jefe abatido'
   assert.ok(X.ready(next.encounter,{}));
 });
 
-test('el rescate recoge al jugador en la azotea aunque esté pegado al borde',()=>{
+test('el helicóptero recoge al jugador en la azotea aunque esté pegado al borde',()=>{
   const platforms=P.createPlatforms(),arena=platforms.find(p=>p.arena);
-  for(const x of [20,709]){
-    const onGround=P.createPlayer();Object.assign(onGround,{x,y:arena.y,grounded:true,ground:arena});
-    const overlap=P.createPlayer();Object.assign(overlap,{x,y:arena.y,grounded:true,ground:null});
-    for(const p of [onGround,overlap]){const s=X.create(p,platforms,true);assert.equal(s.ground,arena.y,'x='+x);assert.ok(!s.returning,'no vuelve a subir desde la calle');}
-  }
+  for(const x of [20,709]){const p=P.createPlayer();Object.assign(p,{x,y:arena.y,grounded:true,ground:arena});const s=X.create(p);assert.equal(s.ground,arena.y,'x='+x);for(let i=0;i<120*16&&!s.done;i++)X.update(s,p,1/120);assert.ok(s.done);}
 });
 
 test('el rescate no deja ataques ni poses de combate congelados',()=>{
   const platforms=P.createPlatforms(),arena=platforms.find(p=>p.arena),p=P.createPlayer();
   Object.assign(p,{x:300,y:arena.y,grounded:true,ground:arena,form:'wolf',wolfAttack:{kind:'claw',age:.25,stage:1},ram:{dir:1},sprinting:true,zombiePose:.3,cloak:2,burrow:{age:1}});
-  const s=X.create(p,platforms,true);X.update(s,p,1/120);
+  const s=X.create(p);X.update(s,p,1/120);
   assert.equal(p.wolfAttack,null);assert.equal(p.ram,null);assert.equal(p.sprinting,false);assert.equal(p.zombiePose,0);assert.equal(p.cloak,0);assert.equal(p.burrow,null);
 });
 
@@ -159,7 +155,7 @@ test('game.js: cierre de misión, reaparición y accesos protegidos',()=>{
   // El parte de resultados y la cinemática bloquean las teclas del juego; Tab sin destino no falla.
   assert.equal(source.split('window.ArcadeMissionResults?.isOpen?.()').length-1,2);
   assert.match(source,/e\.preventDefault\(\);if\(!focusable\.length\)return;/);
-  assert.match(source,/if\(!story\?\.briefingOpen\(\)\)sound\.setRunning\(/);
+  assert.match(source,/if\(!story\?\.briefingOpen\(\)\)\{[^\n]*sound\.rest\(\);else sound\.setRunning\(/);
   // Los botones táctiles se bloquean durante el rescate y el lienzo sin tamaño no rompe la cámara.
   assert.match(source,/button\.addEventListener\('pointerdown',e=>\{e\.preventDefault\(\);if\(!loaded\|\|paused\|\|encounter\.dead\|\|encounter\.extraction\|\|arrival\?\.active\)return;/);
   assert.match(source,/const bounds=canvas\.getBoundingClientRect\(\);if\(!\(bounds\.width>0&&bounds\.height>0\)\)return;/);

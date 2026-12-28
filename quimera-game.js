@@ -27,7 +27,7 @@
  function mirror(){const f=state.player;e.hp=Math.max(0,f.hp);e.maxHp=f.maxHp;e.dead=state.mode==='down';p.respawnProtection=f.respawnProtection;}
  const hud=ArcadeMissionHud.create({player:p,encounter:e,profile,powers,canvas,audio,score:()=>state.score,onSelect(){},onPower(){},onCycle(){},onPersist(){ArcadeProgression.save(profile,store);tuneUp();}});
  function clear(){keys.clear();queue.clear();firePointers.clear();brawl=0;}
- function overlay(title,text,action){pointer?.release();paused=true;clear();audio.setRunning(false);menu.hidden=false;canvas.inert=true;$('pause-options').hidden=false;$('level-two-title').textContent=title;$('level-two-message').textContent=text;play.textContent=action;}
+ function overlay(title,text,action){pointer?.release();paused=true;clear();audio.rest();menu.hidden=false;canvas.inert=true;$('pause-options').hidden=false;$('level-two-title').textContent=title;$('level-two-message').textContent=text;play.textContent=action;}
  function pause(){if(!loaded||$('mission-results')?.hidden===false)return;const down=state.mode==='down';if(state.mode==='play')save();
   overlay(down?'Has caído':'Partida en pausa',down?'Vuelve al inicio de la zona con cinco segundos de protección.':L.text?.pause||'El distrito queda detenido mientras consultas el menú.',down?'Volver al CHECK POINT':'Continuar');if(down)ArcadeProgression.showGameOver(document,profile);play.focus();}
  function leave(url){leaving=true;try{store.removeItem(key);}catch{}location.assign(url);}
@@ -56,7 +56,7 @@
   else if(!started&&state.checkpoint){ArcadeProgression.protect(state.player,saved.respawnProtection||0);story.radio.prime(state);notify('Puesto de control · '+Q.zones[Q.zoneOf(state.wave)]);}
   saved.dead=false;started=true;paused=false;clear();menu.hidden=true;canvas.inert=false;audio.setRunning(true);canvas.focus({preventScroll:true});if(!scene)save();if(entry)history.replaceState(null,'',PAGE);};
  $('pause-two').onclick=()=>paused?play.click():pause();$('show-shortcuts').onclick=()=>{const panel=$('shortcuts'),button=$('show-shortcuts');panel.hidden=!panel.hidden;button.textContent=panel.hidden?'Ver controles':'Ocultar controles';button.setAttribute('aria-expanded',String(!panel.hidden));};$('restart').onclick=()=>leave(PAGE+'?entry=select');
- mainMenu=ArcadeMainMenu.create({mission:L.id||'quimera',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.setRunning(false);},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
+ mainMenu=ArcadeMainMenu.create({mission:L.id||'quimera',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.rest();},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
   onShop(place){ArcadeShopUI.special(place,profile,store,()=>{tuneUp();});return true;}});
  $('open-main-menu').onclick=()=>mainMenu.show();
  // ── Órdenes: el mismo idioma de teclas, mando y pantalla táctil que en las demás misiones ──

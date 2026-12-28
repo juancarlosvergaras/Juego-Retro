@@ -36,7 +36,7 @@
  function mirror(){e.hp=Math.max(0,s.hp);e.maxHp=100;e.dead=over();p.respawnProtection=s.respawnProtection||0;}
  const hud=ArcadeMissionHud.create({player:p,encounter:e,profile,powers,canvas,audio,score:()=>profile.wallet,onSelect(){},onPower(){},onCycle(){},onPersist(){ArcadeProgression.save(profile,store);tuneUp();}});
  function clear(){keys.clear();queue.clear();firePointers.clear();}
- function overlay(title,text,action){pointer?.release();paused=true;clear();audio.setRunning(false);menu.hidden=false;canvas.inert=true;$('pause-options').hidden=false;$('level-two-title').textContent=title;$('level-two-message').textContent=text;play.textContent=action;}
+ function overlay(title,text,action){pointer?.release();paused=true;clear();audio.rest();menu.hidden=false;canvas.inert=true;$('pause-options').hidden=false;$('level-two-title').textContent=title;$('level-two-message').textContent=text;play.textContent=action;}
  function pause(){if(!loaded||$('mission-results')?.hidden===false)return;const down=over();if(!down)save();
   const back='Vuelves a «'+Rules.SPOTS[mark.stop||0]+'» con la salud completa.',shame=s.cause==='Inocentes';
   overlay(!down?'Partida en pausa':shame?'Cinco inocentes':'El puerto pudo contigo',!down?'La subasta espera mientras consultas el menú.':(shame?'Mira antes de disparar: los que llevan la marca verde no van armados. ':s.cause?'Último golpe: '+s.cause.toLowerCase()+'. Agáchate cuando el aro se ponga rojo. ':'')+back,down?'Volver al CHECK POINT':'Continuar');
@@ -70,7 +70,7 @@
   else if(!started&&s.stop){ArcadeProgression.protect(s,saved.respawnProtection||0);story.radio.prime(facts());notify(Rules.SCENES[Math.floor(s.stop/3)]+' · '+Rules.SPOTS[s.stop]);}
   saved.dead=false;saved.ending=false;started=true;paused=false;clear();menu.hidden=true;canvas.inert=false;audio.setRunning(true);canvas.focus({preventScroll:true});if(!scene)save();if(entry)history.replaceState(null,'',PAGE);};
  $('pause-two').onclick=()=>paused?play.click():pause();$('show-shortcuts').onclick=()=>{const panel=$('shortcuts'),button=$('show-shortcuts');panel.hidden=!panel.hidden;button.textContent=panel.hidden?'Ver controles':'Ocultar controles';button.setAttribute('aria-expanded',String(!panel.hidden));};$('restart').onclick=()=>leave(PAGE+'?entry=select');
- mainMenu=ArcadeMainMenu.create({mission:'puerto',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.setRunning(false);},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
+ mainMenu=ArcadeMainMenu.create({mission:'puerto',resumeAvailable:resumed,soundControls:document.querySelector('.sound-controls'),tutorial:ArcadeTutorial.create(store),difficulty:ArcadeDifficulty.load(store),onPlay(){play.click();},onPause(){pause();menu.hidden=true;},onSound(){audio.rest();},onSelectMission(){save();leaving=true;},onDifficulty(id){tuneUp(id);return ArcadeDifficulty.save(id,store);},
   onShop(place){ArcadeShopUI.special(place,profile,store,()=>{tuneUp();});return true;}});
  $('open-main-menu').onclick=()=>mainMenu.show();
 

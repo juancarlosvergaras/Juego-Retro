@@ -269,6 +269,8 @@
     if(p.buffer>0&&(p.grounded||p.coyote>0||p.jumps<(p.maxJumps||2))){
       if(!p.grounded&&p.coyote<=0&&p.jumps===0)p.jumps=1;
       const second=p.jumps>=1;registerJump(p);
+      // Un salto en el aire frena la caída: la altura se vuelve a contar desde ahí.
+      if(second)p.fallPeak=p.y;
       p.wolfSprintJump=p.form==='wolf'&&!!input.run&&!!dir&&Math.abs(p.vx)>170;
       const jump=own('player.jump',430)/430,airJump=own('player.airJump',350)/350;
       p.vy=p.form==='wolf'?(second?-460*airJump:-560*jump):(second?-350*airJump:-430*jump);p.jumps++;p.grounded=false;p.coyote=0;p.buffer=0;p.slide=0;p.jumpRising=true;

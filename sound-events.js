@@ -76,7 +76,7 @@
       const rescue=e.extraction;if(rescue){const h=state(rescue);if(rescue.phase==='latch'&&h.phase!=='latch')emit('door',rescue);h.phase=rescue.phase;}
       const vehicle=arrival?.visible?spatial({x:arrival.x,y:arrival.ground},p):{gain:0,pan:0};
       audio.loop('jeep',vehicle.gain,vehicle.pan,arrival?.phase==='depart'?1.5:arrival?.phase==='reverse'?1.1:.7);
-      const helicopter=rescue&&!rescue.returning&&!rescue.done?spatial(rescue,p,1200):{gain:0,pan:0};
+      const flying=rescue||e.pickup,helicopter=flying&&!flying.done?spatial(flying,p,1200):{gain:0,pan:0};
       audio.loop('helicopter',helicopter.gain*.85,helicopter.pan);
       audio.loop('jetpack',p.jetpack?(p.jetBoost?.75:.6):0,0,p.jetBoost?1.45:p.vx||p.vy?1.2:.85);
       audio.loop('flame',s?.flame>0?.65:0);

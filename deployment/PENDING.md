@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261228T170741Z
+
+La obra: un solo tablón colgado por piso en los diez pisos centrales. Pasaron las 1570 pruebas y se verificaron los 813 archivos públicos. [Cambios y verificación](releases/20261228T170741Z.md).
+
 ## Publicado en Mac mini · 20261228T165205Z
 
 El sargento de la armería se dibuja una sola vez y su cabeza no salta entre gestos. Pasaron las 1569 pruebas y se verificaron los 813 archivos públicos. [Cambios y verificación](releases/20261228T165205Z.md).

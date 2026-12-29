@@ -44,6 +44,8 @@
   const secrets={m2:[profile=>profile.jetpackMk2],...Object.fromEntries((gifts?.list||[]).map(({id})=>[id,[profile=>gifts.has(profile,id)]]))};
   // La obra guarda dos: la suya y la que da el nivel escondido (nido.js).
   secrets.m1?.push(profile=>profile.webLauncher);
+  // La Velada: la púa que se gana tocando detrás de la puerta de roble.
+  secrets.m2?.push(profile=>profile.partyPick);
   function secretsFound(profile,id){return profile?(secrets[id]||[]).filter(test=>test(profile)).length:0;}
   // Qué hay que completar para abrir un mundo, en una frase para su tarjeta.
   function requirement(id){

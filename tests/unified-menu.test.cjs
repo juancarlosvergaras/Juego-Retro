@@ -35,7 +35,7 @@ test('las catorce fichas comparten formato: historia, qué se gana y ventajas se
   assert.ok(world.text.length>=120&&world.text.length<=190,world.title+': '+world.text.length+' letras');
   assert.doesNotMatch(world.text+' '+world.kind,/\bjefes?\b|gigantes|minijuegos/i,world.title+' habla del mundo, no de sus jefes');
  }
- for(const world of worlds)assert.equal(world.secrets??1,world.id||world.n!==1?1:2,world.title+' cuenta sus ventajas');
+ for(const world of worlds)assert.equal(world.secrets??1,world.id||world.n>2?1:2,world.title+' cuenta sus ventajas');
  for(const world of worlds)assert.doesNotMatch(world.text+' '+world.prize+' '+(world.help||''),/rejilla|andamio|globo|corazón|medalla|cartuchera|guantelete|telara|arañ|viuda|persiana/i,world.title+' no revela su secreto');
  assert.equal(shell.secretText(0),'ninguna');assert.equal(shell.secretText(1,0),'0 de 1 encontrada');assert.equal(shell.secretText(1,1),'1 de 1 encontrada');
  assert.doesNotMatch(JSON.stringify(shell.missions[1]),/jetpack|mochila|dirigible/i,'la ficha no revela el secreto');

@@ -1,0 +1,35 @@
+/* La Velada: una dimensión de dibujo animado. Sus carteles van con trazo gordo, no con la chapa del resto del juego. */
+.velada{margin:0;background:#07040f;overflow:hidden;height:100dvh;--tinta:#1d1029;--tebeo:"Arial Black","Segoe UI Black",Impact,"Trebuchet MS",sans-serif}
+.velada main{position:fixed;inset:0;display:block;max-width:none;padding:0!important;margin:0!important}
+#velada{position:absolute;inset:0;margin:auto;width:min(100vw,177.78dvh);height:min(100dvh,56.25vw);outline:none;touch-action:none;display:block}
+body.velada :is(button,h2,p,strong,span,label,output,small,dt,dd,kbd,div):not(#_){font-family:var(--tebeo)!important}
+body.velada[data-world=pixel] :is(#v-line,#v-skip) *:not(#_),body.velada[data-world=pixel] #v-skip:not(#_){font-family:'Cap Dollar',Consolas,monospace!important}
+.velada [hidden]{display:none!important}
+#v-line{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-.5deg);width:min(860px,calc(100vw - 32px));box-sizing:border-box;text-align:left;background:#fff8e6;color:var(--tinta);border:6px solid var(--tinta);border-radius:26px!important;padding:18px 26px 20px;box-shadow:0 8px 0 #1d102999;cursor:pointer;z-index:3}
+#v-line strong{display:inline-block;transform:translateY(-34px) rotate(-1.5deg);margin-bottom:-26px;background:#ff4fb0;color:#fff;border:5px solid var(--tinta);border-radius:14px!important;padding:3px 14px;font-size:20px;letter-spacing:.04em}
+#v-line p{margin:0;font-size:24px;line-height:1.35;color:var(--tinta);min-height:32px}
+body.velada[data-world=pixel] #v-line{background:#14121df5;color:#f1ead9;border:4px solid #57503f;border-radius:0!important;transform:translateX(-50%);box-shadow:0 0 0 4px #0e0c12}
+body.velada[data-world=pixel] #v-line strong{background:none;border:0;transform:none;margin:0 0 4px;padding:0;color:#ffd27a}body.velada[data-world=pixel] #v-line p{color:#f1ead9}
+.velada button:not(#v-line){font-weight:900;color:var(--tinta);background:#ffe14d;border:5px solid var(--tinta);border-radius:16px!important;padding:10px 20px;font-size:20px;cursor:pointer;box-shadow:0 5px 0 var(--tinta)}
+.velada button:not(#v-line):is(:hover,:focus-visible){background:#fff08a;translate:0 -2px}
+#v-skip{position:fixed;right:max(18px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:4;opacity:.86}
+body.velada[data-world=pixel] #v-skip{background:#15130feb;color:#f1ead9;border:4px solid #6d6350;border-radius:0!important;box-shadow:0 0 0 3px #0e0c12}
+#v-toast{position:fixed;left:50%;top:24px;transform:translate(-50%,-130px) rotate(-.6deg);background:#7dffb0;color:var(--tinta);border:5px solid var(--tinta);border-radius:18px!important;padding:12px 22px;font-size:20px;max-width:min(720px,84vw);text-align:center;transition:transform .35s cubic-bezier(.3,1.5,.5,1);z-index:3;box-shadow:0 6px 0 #1d102999}#v-toast.on{transform:translate(-50%,0) rotate(-.6deg)}
+#v-panel{position:fixed;inset:0;display:grid;place-items:center;background:#12062acc;z-index:6;padding:16px;box-sizing:border-box;overflow:auto}
+.v-card{width:min(640px,100%);box-sizing:border-box;background:#fff8e6;color:var(--tinta);border:8px solid var(--tinta);border-radius:30px!important;padding:26px 32px 30px;box-shadow:0 12px 0 var(--tinta),inset 0 0 0 6px #ff9bd4;transform:rotate(-.4deg)}
+.v-card h2{margin:0 0 8px;font-size:clamp(28px,5vw,44px);line-height:1.05;color:#ff3f9f;-webkit-text-stroke:9px var(--tinta);paint-order:stroke fill}.v-card p{margin:0 0 16px;font-size:19px;line-height:1.4;color:var(--tinta)}
+#v-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 20px}#v-stats div{background:#e8dcff;border:4px solid var(--tinta);border-radius:14px!important;padding:8px 12px}#v-stats dt{font-size:18px;color:#5a3a8a}#v-stats dd{margin:0;white-space:nowrap;font-size:22px;color:var(--tinta)}
+#v-settings{display:grid;gap:12px;margin:0 0 20px}#v-settings label{display:grid;grid-template-columns:190px auto 1fr;gap:10px;align-items:center;font-size:18px;color:var(--tinta)}#v-settings label input{grid-column:3;width:100%;accent-color:#ff3f9f}#v-settings small{font-size:18px;line-height:1.3;color:#5a3a8a;font-weight:400}
+body.velada #v-settings input[type=range]{background:linear-gradient(var(--tinta) 0 0) 0 50%/100% 8px no-repeat!important}
+.v-actions{display:flex;flex-wrap:wrap;gap:14px}.velada #v-second,.velada #v-third{background:#c9f4ff}
+#v-loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#07060c;color:#f1ead9;z-index:8;font-size:20px;transition:opacity .4s}#v-loading strong{font-size:44px;color:#ffd27a;letter-spacing:.08em}#v-loading.gone{opacity:0;pointer-events:none}body.velada #v-loading *:not(#_){font-family:'Cap Dollar',Consolas,monospace!important}
+.v-touch{display:none!important}
+.velada.touch.town #v-walk{display:flex!important;position:fixed;left:18px;right:18px;bottom:max(18px,env(safe-area-inset-bottom));gap:14px;z-index:3;pointer-events:none}.velada.touch #v-walk button{pointer-events:auto;min-width:78px;min-height:70px;opacity:.88;touch-action:none}#v-walk button:last-child{margin-left:auto}
+.velada.touch.duel #v-lanes{display:grid!important;position:fixed;left:0;right:0;bottom:0;height:30dvh;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;z-index:3}.velada.touch #v-lanes button{font-size:44px;opacity:.55;touch-action:none;background:#ff6fbe}.velada.touch #v-lanes button:nth-child(2){background:#58dcff}.velada.touch #v-lanes button:nth-child(3){background:#7dffa0}.velada.touch #v-lanes button:nth-child(4){background:#ffe14d}.velada.touch #v-lanes button.held{opacity:.95}
+.velada.touch:is(.town,.duel) #v-pause-touch{display:block!important;position:fixed;right:14px;top:14px;z-index:4;padding:8px 14px}
+/* En el pueblo se habla arriba, para no tapar a quien habla. */
+.velada.town #v-line{bottom:auto;top:max(34px,env(safe-area-inset-top))}
+@media(max-width:720px),(max-height:480px){#v-line{padding:12px 16px 14px;border-width:4px}#v-line strong{font-size:18px;transform:translateY(-26px)}#v-line p{font-size:18px}.v-card{padding:16px 18px}.v-card p{font-size:18px}#v-settings label{grid-template-columns:1fr auto}#v-settings label input{grid-column:1/-1}}
+.velada.touch #v-skip kbd{display:none}
+#v-panel{align-items:safe center}
+@media(max-height:480px){.v-card{width:min(780px,100%);border-width:5px;box-shadow:0 6px 0 var(--tinta),inset 0 0 0 4px #ff9bd4}.v-card h2{font-size:26px}.v-card p{margin-bottom:8px}#v-settings{gap:4px;margin-bottom:10px}#v-settings label{grid-template-columns:180px 70px 1fr}#v-settings label input{grid-column:3}#v-settings small{display:none}.velada button:not(#v-line){padding:6px 14px;font-size:18px}#v-stats{grid-template-columns:repeat(3,1fr);margin-bottom:12px}#v-stats dd{font-size:20px}}

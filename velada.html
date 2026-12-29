@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#150f3c">
+  <title>La Velada · Cap Dollar, The Hunter</title>
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="velada.css"><link rel="stylesheet" href="pixel-ui.css">
+  <link rel="manifest" href="game.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+</head>
+<body class="velada" data-world="pixel">
+  <main>
+    <canvas id="velada" width="1280" height="720" tabindex="0" aria-label="La Velada. En el pueblo: A y D o las flechas para caminar, W para hablar o entrar. En el duelo: flechas, o A S W D, para tocar cuando cada púa llegue arriba."></canvas>
+    <button type="button" id="v-line" hidden><strong id="v-who"></strong><p id="v-text" role="status"></p></button>
+    <button type="button" id="v-skip" hidden>Saltar <kbd>Enter</kbd></button>
+    <div id="v-toast" role="status" aria-live="polite"></div>
+    <div id="v-walk" class="v-touch" aria-label="Controles del paseo"><button type="button" data-hold="left" aria-label="Izquierda">◀</button><button type="button" data-hold="right" aria-label="Derecha">▶</button><button type="button" data-tap="use" aria-label="Hablar o entrar">Hablar</button></div>
+    <div id="v-lanes" class="v-touch" aria-label="Cuerdas de la guitarra"><button type="button" data-lane="0" aria-label="Izquierda">←</button><button type="button" data-lane="1" aria-label="Abajo">↓</button><button type="button" data-lane="2" aria-label="Arriba">↑</button><button type="button" data-lane="3" aria-label="Derecha">→</button></div>
+    <button type="button" id="v-pause-touch" class="v-touch" aria-label="Pausa">II</button>
+    <section id="v-panel" role="dialog" aria-modal="true" aria-labelledby="v-title" hidden><div class="v-card">
+      <h2 id="v-title"></h2><p id="v-message"></p><dl id="v-stats" hidden></dl>
+      <div id="v-settings" hidden><label>Música <input id="v-music" type="range" min="0" max="100" step="5"></label><label>Efectos <input id="v-fx" type="range" min="0" max="100" step="5"></label><label>Ajuste del ritmo <output id="v-offset-value"></output><input id="v-offset" type="range" min="-150" max="150" step="10"></label><small>Mueve el ajuste solo si oyes la música antes o después que las púas, como pasa con algunos altavoces inalámbricos.</small></div>
+      <div class="v-actions"><button type="button" id="v-main"></button><button type="button" id="v-second" hidden></button><button type="button" id="v-third" hidden></button></div>
+    </div></section>
+    <div id="v-loading" role="status"><strong>LA VELADA</strong><span id="v-progress">Abriendo la puerta…</span></div>
+  </main>
+  <script src="menu-shell.js"></script><script src="evaluacion-juego.js"></script><script src="balance.js"></script><script src="dano.js"></script><script src="pixel-kit.js"></script><script src="scenery-animation.js"></script><script src="grenades.js"></script><script src="sprite-atlas.js"></script><script src="player-profiles.js"></script><script src="developer-mode.js"></script><script src="form-transition.js"></script><script src="zombie-form.js"></script><script src="physics.js"></script><script src="web-launcher.js"></script><script src="soldier-v2-atlas.js"></script><script src="climb-atlas.js"></script><script src="walk-atlas.js"></script><script src="crouch-atlas.js"></script><script src="slide-atlas.js"></script><script src="pixel-stride.js"></script><script src="soldier-animation.js"></script><script src="jetpack-renderer.js"></script><script src="audio-atlas.js"></script><script src="sound-bank.js"></script><script src="music-style.js"></script><script src="sound-effects.js"></script><script src="music.js"></script><script src="action-atlas.js"></script><script src="wolf-climb-atlas.js"></script><script src="wolf-sprint-atlas.js"></script><script src="wolf-walk-atlas.js"></script><script src="piloto-tirador.js"></script><script src="gunner.js"></script><script src="advanced-forms.js"></script><script src="robot-form.js"></script><script src="secrets.js"></script><script src="progression.js"></script><script src="difficulty.js"></script><script src="equipo.js"></script><script src="campaign.js"></script><script src="arsenal-prize.js"></script><script src="arsenal-key.js"></script><script src="arsenal.js"></script><script src="weapon-renderer.js"></script><script src="power-sprites.js"></script><script src="melee-atlas.js"></script><script src="kick-atlas.js"></script><script src="mission-kit.js"></script><script src="cemetery-zombies.js"></script><script src="velada-dibujo.js"></script><script src="velada-pueblo.js"></script><script src="velada-partitura.js"></script><script src="velada-batalla.js"></script><script src="velada-sonido.js"></script><script src="velada-cine.js"></script><script src="velada-escena.js"></script><script src="velada-game.js"></script>
+</body>
+</html>

@@ -15,7 +15,9 @@ test('todas las páginas cargan la interfaz de píxel al final, con su letra y s
  const css=fs.readFileSync('pixel-ui.css','utf8');assert.equal((css.match(/data:font\/woff2;base64,[A-Za-z0-9+/=]{2000,}/g)||[]).length,2,'la letra va dentro');for(const m of css.matchAll(/url\('(assets[^']+)'\)/g))assert.ok(fs.existsSync(m[1]),m[1]);
 });
 test('con un menú abierto en plena misión la música sigue, más baja, y los efectos paran',()=>{
- for(const f of fs.readdirSync('.').filter(f=>/-game\.js$/.test(f)&&f!=='base-game.js'))assert.match(fs.readFileSync(f,'utf8'),/audio\.rest\(\)/,f);
+ for(const f of fs.readdirSync('.').filter(f=>/-game\.js$/.test(f)&&!['base-game.js','velada-game.js'].includes(f)))assert.match(fs.readFileSync(f,'utf8'),/audio\.rest\(\)/,f);
+ // En La Velada el paseo baja la música; en pleno duelo se detiene, porque la canción es la partida.
+ assert.match(fs.readFileSync('velada-game.js','utf8'),/if\(mode==='town'\)sound\.soft\(true\);else sound\.pause\(\)/);
  assert.match(fs.readFileSync('game.js','utf8'),/sound\.rest\(\)/);assert.match(fs.readFileSync('sound-effects.js','utf8'),/setSoft\?\.\(!!score&&!value\)/);assert.match(fs.readFileSync('music.js','utf8'),/soft&&!previewing\?\.55:1/);
 });
 

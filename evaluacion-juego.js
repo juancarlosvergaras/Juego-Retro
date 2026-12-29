@@ -4,7 +4,7 @@
  // cualquier misión, guarda la partida aparte y, con F8, envía la pantalla, los tres segundos
  // anteriores y los datos exactos de ese instante. Sin ese enlace no hace nada.
  const FLAG='cap-dollar.evaluacion.v1',PREFIX='cap-dollar.evaluacion:';
- const pages={'base.html':'general','index.html':'m1','level-two.html':'m2','level-three.html':'m3','level-four.html':'m4','level-five.html':'m5','level-six.html':'m6','level-seven.html':'m7','level-eight.html':'m8','level-nine.html':'m9','level-ten.html':'m10','quimera.html':'quimera','fuga.html':'fuga','tren.html':'tren','puerto.html':'puerto'};
+ const pages={'base.html':'general','index.html':'m1','level-two.html':'m2','velada.html':'m2','level-three.html':'m3','level-four.html':'m4','level-five.html':'m5','level-six.html':'m6','level-seven.html':'m7','level-eight.html':'m8','level-nine.html':'m9','level-ten.html':'m10','quimera.html':'quimera','fuga.html':'fuga','tren.html':'tren','puerto.html':'puerto'};
  const forms={soldier:'Soldado',wolf:'Lobo',zombie:'Zombi',robot:'Robot',tank:'Mini tanque',fighter:'Luchador',hero:'Centella Azul'};
  const EACH=125,FRAMES=25;
  const isolated=store=>({getItem:k=>store.getItem(PREFIX+k),setItem:(k,v)=>store.setItem(PREFIX+k,String(v)),removeItem:k=>store.removeItem(PREFIX+k)});

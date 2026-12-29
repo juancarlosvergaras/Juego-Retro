@@ -46,7 +46,7 @@ test('la púa queda en el perfil, cuenta como secreto de la misión 2 y se paga 
 });
 test('existen todos los archivos de sonido e imagen, y la página los carga en orden',()=>{
  for(const f of [...Object.values(Sound.FILES),...Object.values(Cine.FILES)])assert.ok(fs.statSync(f).size>500,f);for(const names of Object.values(Sound.GROUPS))for(const n of names)assert.ok(Sound.FILES[n],n);
- const html=fs.readFileSync('velada.html','utf8'),order=['velada-dibujo.js','velada-pueblo.js','velada-partitura.js','velada-batalla.js','velada-sonido.js','velada-cine.js','velada-escena.js','velada-game.js'].map(f=>html.indexOf('"'+f+'"'));for(let i=0;i<order.length;i++)assert.ok(order[i]>(order[i-1]||0));for(const [,f] of html.matchAll(/<script src="([^"]+)"/g))assert.ok(fs.existsSync(f),f);
+ const html=fs.readFileSync('velada.html','utf8'),order=['velada-trazo.js','velada-cap.js','velada-dj.js','velada-vecinos.js','velada-dibujo.js','velada-casas.js','velada-club.js','velada-pueblo.js','velada-partitura.js','velada-batalla.js','velada-sonido.js','velada-cine.js','velada-escena.js','velada-game.js'].map(f=>html.indexOf('"'+f+'"'));for(let i=0;i<order.length;i++)assert.ok(order[i]>(order[i-1]||0));for(const [,f] of html.matchAll(/<script src="([^"]+)"/g))assert.ok(fs.existsSync(f),f);
 });
 test('las cinemáticas tienen muchos planos, tiempo para leer y el silencio en negro',()=>{
  const c=Cine.create({}),all={first:c.shots('first'),second:c.shots('second'),interlude:c.shots('interlude'),third:c.shots('third')};assert.ok(all.first.length>=20&&all.second.length>=13&&all.third.length>=8);
@@ -57,4 +57,14 @@ test('las cinemáticas tienen muchos planos, tiempo para leer y el silencio en n
 test('el pueblo tiene plaza, tiendas, club y vecinos con algo que decir, sin pisarse',()=>{
  assert.ok(Town.FOLK.length>=9);for(const f of Town.FOLK){assert.ok(f.x>70&&f.x<Town.WORLD-70);assert.ok(f.say.length>=2);assert.equal(new Set(f.say).size,f.say.length);}
  const x=Town.FOLK.filter(f=>!f.walk).map(f=>f.x).sort((a,b)=>a-b);for(let i=1;i<x.length;i++)assert.ok(x[i]-x[i-1]>180,x[i]);assert.ok(Town.BLOCK.filter(b=>b.sign).length>=5);assert.ok(Town.CLUB<Town.WORLD-400);
+});
+test('al andar, el pie apoyado retrocede justo lo que avanza el cuerpo: no patina',()=>{
+ const V=require('../velada-dibujo.js');for(const run of [0,1]){const step=.01,ground=V.pace(run)*step;for(let u=.05;u<.45;u+=step){const a=V.capWalk(u,run).footB[0],b=V.capWalk(u+step,run).footB[0];assert.ok(Math.abs(a-b-ground)<ground*.02,'fase '+u);}}
+});
+test('las posturas de Cap y del DJ tienen los mismos campos, así ninguna mezcla deja una parte suelta',()=>{
+ const V=require('../velada-dibujo.js');for(const set of [V.CAPS,V.DJS]){const keys=Object.keys(set.idle).sort().join();for(const [id,p] of Object.entries(set))assert.equal(Object.keys(p).sort().join(),keys,id);}
+ const s={};V.follow(s,V.CAPS.play,0);for(let i=0;i<90;i++)V.follow(s,V.CAPS.left,1/60);for(const [k,v] of Object.entries(V.CAPS.left))if(typeof v==='number')assert.ok(Math.abs(s.pose[k]-v)<.6,k);
+});
+test('cada vecino con nombre tiene su propia ropa, cara y peinado',()=>{
+ const V=require('../velada-dibujo.js'),list=Object.values(V.CAST);assert.equal(list.length,Town.FOLK.length);for(const s of list){assert.ok(V.OUTFITS[s.outfit]&&V.HAIR[s.hair]&&V.SKINS[s.skin]);if(s.hat)assert.ok(V.HATS[s.hat]);if(s.prop)assert.ok(V.PROPS[s.prop]);}assert.equal(new Set(list.map(s=>s.outfit)).size,list.length);for(const f of Town.FOLK)assert.ok(V.BY_SEED[f.seed],f.id);
 });

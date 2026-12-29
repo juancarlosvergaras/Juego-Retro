@@ -8,7 +8,7 @@ body.velada[data-world=pixel] :is(#v-line,#v-skip) *:not(#_),body.velada[data-wo
 #v-line{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-.5deg);width:min(860px,calc(100vw - 32px));box-sizing:border-box;text-align:left;background:#fff8e6;color:var(--tinta);border:6px solid var(--tinta);border-radius:26px!important;padding:18px 26px 20px;box-shadow:0 8px 0 #1d102999;cursor:pointer;z-index:3}
 #v-line strong{display:inline-block;transform:translateY(-34px) rotate(-1.5deg);margin-bottom:-26px;background:#ff4fb0;color:#fff;border:5px solid var(--tinta);border-radius:14px!important;padding:3px 14px;font-size:20px;letter-spacing:.04em}
 #v-line p{margin:0;font-size:24px;line-height:1.35;color:var(--tinta);min-height:32px}
-body.velada[data-world=pixel] #v-line{background:#14121df5;color:#f1ead9;border:4px solid #57503f;border-radius:0!important;transform:translateX(-50%);box-shadow:0 0 0 4px #0e0c12}
+body.velada[data-world=pixel] #v-line{bottom:auto;top:max(26px,env(safe-area-inset-top));background:#14121df5;color:#f1ead9;border:4px solid #57503f;border-radius:0!important;transform:translateX(-50%);box-shadow:0 0 0 4px #0e0c12}
 body.velada[data-world=pixel] #v-line strong{background:none;border:0;transform:none;margin:0 0 4px;padding:0;color:#ffd27a}body.velada[data-world=pixel] #v-line p{color:#f1ead9}
 .velada button:not(#v-line){font-weight:900;color:var(--tinta);background:#ffe14d;border:5px solid var(--tinta);border-radius:16px!important;padding:10px 20px;font-size:20px;cursor:pointer;box-shadow:0 5px 0 var(--tinta)}
 .velada button:not(#v-line):is(:hover,:focus-visible){background:#fff08a;translate:0 -2px}

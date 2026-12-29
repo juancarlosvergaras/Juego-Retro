@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261229T191007Z
+
+Quinta ronda de la evaluación: misión 2 más corta y con jefes más duros, cargadores y recarga en todas las armas y tienda solo de mejoras. Pasaron las 1.609 pruebas y se verificaron los 858 archivos públicos. [Cambios y verificación](releases/20261229T191007Z.md).
+
 ## Publicado en Mac mini · 20261229T043400Z
 
 La Velada: bailes y posturas preparados de antemano, sin tirones Pasaron las 1591 pruebas y se verificaron los 853 archivos públicos. [Cambios y verificación](releases/20261229T043400Z.md).

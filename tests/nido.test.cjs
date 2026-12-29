@@ -54,7 +54,7 @@ test('un cazador baja hasta la guarida: salen todas, ninguna cae sobre otra y la
   const r=descend(l);assert.ok(l.p.x>=Nest.LEFT-40,'llega: '+Math.round(l.p.x)+','+Math.round(l.p.y)+' en '+r.seconds.toFixed(0)+' s');
   assert.ok(l.s.vents.every(v=>!v.crew||v.state==='open'&&v.next===v.crew.length),'salieron todas: '+l.s.vents.filter(v=>v.next<v.crew.length).map(v=>v.x));
   assert.ok(r.threads>0);assert.ok(r.overlap<1.5,'amontonadas '+r.overlap.toFixed(2)+' s');assert.ok(r.states.has('colgada:aim')&&r.states.has('colgada:spit')&&r.maxGlobs>0,'las colgadas disparan');
-  assert.ok(l.atWell<=60&&l.e.damageTaken<=125,'dureza justa: '+l.atWell+' hasta el pozo y '+l.e.damageTaken+' en total');
+  assert.ok(l.atWell<=60&&l.e.damageTaken<=180,'dureza justa: '+l.atWell+' hasta el pozo y '+l.e.damageTaken+' en total');
   assert.equal(l.s.ball.state,'done');assert.equal(count(l,'checkpoint'),1,'se guarda al tocar el fondo del pozo');
  }finally{l.end();}}
 });

@@ -39,19 +39,19 @@ test('la cámara de la base no se mueve al girarse y la sala no enseña lo que n
  s.place='cuartel';const c={x:0};B.camera(s,c,{x:890},711,9);assert.equal(c.x,B.ROOM-711);B.camera(s,c,{x:890},1000,9);assert.equal(c.x,(B.ROOM-1000)/2);
 });
 test('la tecla M abre las mejoras en la base y en las misiones, y la armería solo vende armas',()=>{
- const game=read('base-game.js'),menu=read('main-menu.js');assert.match(game,/'KeyM'\)\{e\.preventDefault\(\);use\('shop'\)/);assert.match(menu,/KeyM[\s\S]{0,500}show\('shop'\)/);assert.match(game,/\['upgrades','powers'\]:\['armory'\]/);
+ const game=read('base-game.js'),menu=read('main-menu.js');assert.match(game,/'KeyM'\)\{e\.preventDefault\(\);use\('shop'\)/);assert.match(menu,/KeyM[\s\S]{0,500}show\('shop'\)/);assert.match(game,/\['upgrades'\]:\['armory'\]/);
  assert.ok(require('../key-hints').hints.some(h=>h.id==='shop'));assert.match(read('controls.js'),/\['shop','Mejoras','KeyM'/);
  const html=read('base.html');for(const k of ['M','W','Esc'])assert.ok(html.includes('<kbd>'+k+'</kbd>'),k);assert.doesNotMatch(html,/data-go="(board|armory)"/,'al tablero y a la armería se va andando');assert.doesNotMatch(game,/Digit1'\|\|/);assert.ok(html.includes('class="ink"')&&html.includes('id="board-string"'),'se elige sobre el papel');
 });
 test('hay exactamente cuatro mejoras y cada una arrastra lo que promete',()=>{
- const four=U.catalog.filter(c=>c.kind==='upgrade');assert.deepEqual(four.map(c=>c.name),['Fuerza cuerpo a cuerpo','Poder de armas','Potencia de habilidades','Agilidad']);
+ const four=U.catalog.filter(c=>c.kind==='upgrade');assert.deepEqual(four.map(c=>c.name),['Fuerza cuerpo a cuerpo','Poder de armas','Agilidad','Vida máxima extra']);
  const profile=U.fresh(),p={},e={hp:100,maxHp:100};profile.wallet=1e6;for(const c of four)assert.ok(U.buy(profile,c.id).ok);U.apply(profile,p,e,true);
- assert.ok(p.meleeBonus>1&&p.damageBonus>1&&p.rateBonus>1&&p.skillBonus>1&&p.regenLevel===1&&p.speedBonus>1&&p.maxJumps===3&&e.maxHp===110);
+ assert.ok(p.meleeBonus>1&&p.damageBonus>1&&p.rateBonus>1&&p.regenLevel===1&&p.speedBonus>1&&p.maxJumps===3&&e.maxHp===160);
  const only=U.fresh(),q={};only.wallet=1e6;U.buy(only,'melee');U.apply(only,q,{hp:100,maxHp:100},true);assert.equal(q.damageBonus,1,'la fuerza no toca las armas');assert.ok(q.meleeBonus>1);
 });
 test('un perfil con las siete mejoras antiguas no pierde nada',()=>{
  const store=memory(),old={version:1,wallet:10,levels:{jump:3,jet:1,life:2,speed:1,damage:4,rate:2,regen:0}};store.setItem('obra10.progress.v1',JSON.stringify(old));
- const l=U.load(store).levels;for(const [id,n] of Object.entries(old.levels))assert.ok(l[id]>=n,id);assert.deepEqual([l.melee,l.damage,l.skill,l.speed],[4,4,4,3]);
+ const l=U.load(store).levels;for(const [id,n] of Object.entries(old.levels))assert.ok(l[id]>=n,id);assert.deepEqual([l.melee,l.damage,l.skill,l.speed],[4,4,0,3]);
  U.save(U.load(store),store);assert.deepEqual(U.load(store).levels,l,'volver a cargar no regala más');
 });
 test('la armería abre las armas según se avanza: en la primera misión, hacha, espada, pistola y AK',()=>{
@@ -73,7 +73,7 @@ test('se sale con cuatro armas como mucho, una por hueco, y lo demás espera en 
  const go=C.loadout(store,'select').inventory;assert.equal(go.owned.length,4);assert.equal(new Set(go.owned.map(n=>L.groupOf(n).id)).size,4);
  assert.ok(L.write(store,{melee:10,main:null,side:7,bomb:null}));const light=C.loadout(store,'select').inventory;assert.deepEqual(light.owned,[10,7]);assert.deepEqual(light.ammo,{7:9});assert.equal(light.selected,7);
  light.ammo[7]=2;C.stow(store,light);const back=C.locker(store);assert.equal(back.owned.length,10,'nada se pierde');assert.equal(back.ammo[7],2);assert.equal(back.ammo[5],90);
- const inv={selected:7,owned:[10,7],ammo:{7:2}};C.rearm(store,inv,3);assert.deepEqual(inv.owned.sort((a,b)=>a-b),[3,10]);assert.equal(inv.ammo[3],50);assert.equal(inv.selected,3);assert.equal(C.locker(store).ammo[7],2);
+ const inv={selected:7,owned:[10,7],ammo:{7:2}};C.rearm(store,inv,3);assert.deepEqual(inv.owned.sort((a,b)=>a-b),[3,10]);assert.equal(inv.ammo[3],60);assert.equal(inv.selected,3);assert.equal(C.locker(store).ammo[7],2);
  for(const g of L.GROUPS)for(const n of g.slots)assert.ok(Arsenal.weapons[n]);assert.equal(L.GROUPS.flatMap(g=>g.slots).length,Arsenal.weapons.length-1,'cada arma tiene su hueco');
 });
 test('la espada larga pega como el cuchillo y llega mucho más lejos',()=>{
@@ -85,7 +85,7 @@ test('la espada larga pega como el cuchillo y llega mucho más lejos',()=>{
 test('lo comprado en la base entra en la misión y lo gastado vuelve a la base',()=>{
  const store=memory(),inv=C.locker(store);assert.deepEqual(inv.owned,[1,3]);inv.owned.push(5);inv.ammo[5]=90;C.stow(store,inv);
  assert.deepEqual(C.loadout(store,'select').inventory.owned,[1,5,3]);
- C.write(store,{level:2,inventory:{selected:5,owned:[1,3,5],ammo:{3:4,5:11}}});assert.equal(C.locker(store).ammo[5],11);assert.equal(C.locker(store).ammo[3],36,'nadie sale sin balas de pistola');
+ C.write(store,{level:2,inventory:{selected:5,owned:[1,3,5],ammo:{3:4,5:11}}});assert.equal(C.locker(store).ammo[5],11);assert.equal(C.locker(store).ammo[3],60,'nadie sale sin balas de pistola');
  const more=C.locker(store);more.owned.push(9);more.ammo[9]=15;C.stow(store,more);const back=C.loadout(store,'resume',{inventory:{selected:5,owned:[1,3,5],ammo:{3:4,5:11}}}).inventory;assert.ok(back.owned.includes(9)&&back.ammo[9]===15&&back.ammo[5]===11);
  const legacy=memory();legacy.setItem('cap-dollar.campaign.v1',JSON.stringify({version:1,level:4,inventory:{selected:4,owned:[1,3,4,6],ammo:{4:9,6:2}}}));assert.deepEqual(C.locker(legacy).owned.sort(),[1,3,4,6],'las armas de antes se conservan');
 });

@@ -30,14 +30,13 @@
  function switchForm(target){if(locked())return;p.previousForm=p.form;if(ArcadeZombieForm.change(e,p,target)){notify(ArcadeZombieForm.label(p.form)+' · Nave alienígena'+' · T en 2 s');save();}else if(p.formCooldown>0)notify('Transformación en '+Math.ceil(p.formCooldown)+' s');}
  const wheel=ArcadeCharacterWheel.create($('characters-two'),switchForm);
  function chooseWeapon(slot){if(locked())return;if(ArcadeArsenal.selectWeapon(e.inventory,slot,p.form))save();}
- function cyclePower(){if(locked())return;const list=profile.owned;profile.equipped=list[(list.indexOf(profile.equipped)+1)%list.length]||null;save();}
- const hud=ArcadeMissionHud.create({hints:true,player:p,encounter:e,profile,powers,canvas,audio,score:()=>score.total,onSelect:chooseWeapon,onPower:()=>{if(!locked())queue.add('power');},onCycle:cyclePower,onPersist:save});
+ const hud=ArcadeMissionHud.create({hints:true,player:p,encounter:e,profile,powers,canvas,audio,score:()=>score.total,onSelect:chooseWeapon,onPersist:save});
  const dock=ArcadeRobotForm.installDock(p,e,save);
  function clear(){keys.clear();queue.clear();firePointers.clear();}
  function pause(){if(!loaded)return;pointer?.release();paused=true;clear();audio.rest();save();menu.hidden=false;canvas.inert=true;$('pause-options').hidden=false;$('level-two-title').textContent=e.dead?'Has caído en la nave':'Partida en pausa';$('level-two-message').textContent=e.dead?'Vuelve al último checkpoint con tus armas y mejoras.':'La misión queda detenida mientras consultas el menú.';play.textContent=e.dead?'Volver al CHECK POINT':'Continuar';if(e.dead)ArcadeProgression.showGameOver(document,profile);play.focus();}
  // La misión cierra con el mismo parte que las misiones 1 a 4; el panel antiguo queda de respaldo.
  function finish(){ArcadeCampaign.markCompleted(store,7);pointer?.release();audio.loop?.('helicopter',0);paused=true;clear();audio.setRunning(false);save();canvas.inert=true;
-  if(window.ArcadeMissionResults?.show){const t=Space.tally(s),debrief=()=>ArcadeMissionResults.show({kicker:'MISIÓN 07 COMPLETADA',title:'EL SOBERANO DEL VACÍO',epilogue:story?.epilogue||'',stats:[['Puntos',(score.total||0).toLocaleString('es-CO')],['Enemigos abatidos',t.fallen+' / '+t.total],['Tiempo',window.ArcadeMissionKit?ArcadeMissionKit.clock(t.seconds):Math.round(t.seconds)+' s'],['Estrellas',t.stars+' / '+t.starTotal],['Pulso del Vacío','Conseguido']],next:{label:'Nueva York · Misión 08',run:()=>$('victory-next').click()},retry:{label:'Repetir misión',run:()=>$('victory-replay').click()}});
+  if(window.ArcadeMissionResults?.show){const t=Space.tally(s),debrief=()=>ArcadeMissionResults.show({kicker:'MISIÓN 07 COMPLETADA',title:'EL SOBERANO DEL VACÍO',epilogue:story?.epilogue||'',stats:[['Puntos',(score.total||0).toLocaleString('es-CO')],['Enemigos abatidos',t.fallen+' / '+t.total],['Tiempo',window.ArcadeMissionKit?ArcadeMissionKit.clock(t.seconds):Math.round(t.seconds)+' s'],['Estrellas',t.stars+' / '+t.starTotal],['Recompensa','5.000 puntos']],next:{label:'Nueva York · Misión 08',run:()=>$('victory-next').click()},retry:{label:'Repetir misión',run:()=>$('victory-replay').click()}});
   // Epílogo a pantalla completa antes del parte.
   if(story?.outro)story.outro(debrief,{form:p.form,inventory:ArcadeCampaign.inventory(e.inventory),actors:images});else debrief();return;}
   $('victory-screen').hidden=false;$('victory-menu').focus();}
@@ -51,7 +50,7 @@
  $('open-main-menu').onclick=()=>mainMenu.show();$('victory-menu').onclick=()=>{save();leaving=true;location.assign('base.html');};$('victory-next').onclick=()=>{save();leaving=true;ArcadeCampaign.transferEight(store,p,e,score,powers);location.assign(ArcadeCampaign.next(8));};$('victory-replay').onclick=()=>{save();leaving=true;location.assign('level-seven.html?entry=select');};
  let queuedAim=null;
  function cycleWeapon(step){const a=e.inventory.owned.filter(s=>ArcadeArsenal.canEquip(p.form,s)).sort((x,y)=>x-y);if(a.length)chooseWeapon(a[(a.indexOf(e.inventory.selected)+step+a.length)%a.length]);}
- function press(code){if(paused||story?.briefingOpen())return;if(code==='Space'||code==='Enter'){if(s.intro<Space.INTRO){Space.skipIntro(s,p);return;}if(s.ending>=0&&!s.complete){s.ending=Math.max(s.ending,Space.ENDING-.05);return;}}keys.add(code);if(locked())return;if(code==='Space')queue.add('jump');if(code==='ArrowUp'||code==='KeyW')queue.add('interact');if(code==='KeyE')queue.add('hook');if(code==='KeyF')queue.add('jet');if(code==='KeyT')switchForm();if(code==='KeyG')queue.add('power');if(code==='KeyH')cyclePower();if(code==='KeyL'&&p.form==='robot'){ArcadeRobotForm.cycle(e.inventory);save();}if(code==='KeyL')queue.add('kick');if(ArcadeArsenal.fireKeys.includes(code)){queue.add('fire');queuedAim=ArcadeArsenal.aimDirection(ArcadeArsenal.aimInput(controls()),p.facing);}if(/^Digit[0-9]$/.test(code))chooseWeapon(Number(code.slice(-1))||10);if(code==='BracketLeft'||code==='BracketRight')cycleWeapon(code==='BracketRight'?1:-1);}
+ function press(code){if(paused||story?.briefingOpen())return;if(code==='Space'||code==='Enter'){if(s.intro<Space.INTRO){Space.skipIntro(s,p);return;}if(s.ending>=0&&!s.complete){s.ending=Math.max(s.ending,Space.ENDING-.05);return;}}keys.add(code);if(locked())return;if(code==='Space')queue.add('jump');if(code==='ArrowUp'||code==='KeyW')queue.add('interact');if(code==='KeyE')queue.add('hook');if(code==='KeyF')queue.add('jet');if(code==='KeyT')switchForm();if(code==='KeyL'&&p.form==='robot'){ArcadeRobotForm.cycle(e.inventory);save();}if(code==='KeyL')queue.add('kick');if(ArcadeArsenal.fireKeys.includes(code)){queue.add('fire');queuedAim=ArcadeArsenal.aimDirection(ArcadeArsenal.aimInput(controls()),p.facing);}if(/^Digit[0-9]$/.test(code))chooseWeapon(Number(code.slice(-1))||10);if(code==='BracketLeft'||code==='BracketRight')cycleWeapon(code==='BracketRight'?1:-1);}
  window.addEventListener('keydown',ev=>{if(mainMenu.isOpen()||!$('victory-screen').hidden||window.ArcadeMissionResults?.isOpen?.()||story?.briefingOpen())return;const code=ArcadeArsenal.controlCode(ev);if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space',...ArcadeArsenal.fireKeys].includes(code))ev.preventDefault();if(code==='Escape'||code==='KeyP'){paused?play.click():pause();return;}if(!ev.repeat)press(code);});
  window.addEventListener('keyup',ev=>{keys.delete(ArcadeArsenal.controlCode(ev));keys.delete(ev.code);});
  for(const b of document.querySelectorAll('[data-key]')){b.addEventListener('pointerdown',ev=>{ev.preventDefault();b.setPointerCapture(ev.pointerId);press(b.dataset.key);});for(const kind of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(kind,()=>keys.delete(b.dataset.key));}
@@ -60,19 +59,19 @@
  const playable=()=>loaded&&!locked()&&!e.dead&&!mainMenu?.isOpen();
  function secondary(down){
   const choice=window.ArcadeControls?.pointer?.().right||'auto',strikes=(p.form||'soldier')!=='soldier';
-  const code=choice==='hook'?'KeyE':choice==='power'?'KeyG':choice==='kick'||strikes?'KeyL':'KeyG';
-  if(down&&playable())press(code);else for(const id of ['KeyE','KeyG','KeyL'])keys.delete(id);
+  const code=choice==='hook'?'KeyE':choice==='kick'||strikes?'KeyL':'KeyR';
+  if(down&&playable()){if(code==='KeyR')ArcadeArsenal.askReload();else press(code);}else for(const id of ['KeyE','KeyL'])keys.delete(id);
  }
  // El encuadre cercano amplía la escena: el cursor se traduce por él antes de llegar al mundo.
  const lens=()=>view.window?.()||{x:0,y:0,zoom:1};
  pointer=window.ArcadeMouseAim?.bind(canvas,{enabled:playable,settings:()=>window.ArcadeControls?.pointer?.()||{aim:'free'},
   toWorld:at=>{const v=lens();return{x:at.x/v.zoom+v.x+s.camera.x,y:at.y/v.zoom+v.y+s.camera.y};},
   onPrimary(ev){ev.preventDefault?.();canvas.focus({preventScroll:true});canvas.setPointerCapture?.(ev.pointerId);firePointers.add('mouse');queue.add('fire');},
-  onRelease:()=>firePointers.clear(),onSecondary:secondary,onWheel:cycleWeapon,onMiddle:cyclePower})||null;
+  onRelease:()=>firePointers.clear(),onSecondary:secondary,onWheel:cycleWeapon,onMiddle:()=>ArcadeArsenal.askReload()})||null;
  window.addEventListener('blur',()=>{if(!paused&&!window.__keepRunning)pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&!window.__keepRunning)pause();});window.addEventListener('pagehide',save);
  function controls(){
   if(locked())firePointers.clear();
-  const input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),run:keys.has('ShiftLeft')||keys.has('ShiftRight'),jumpPressed:queue.has('jump'),hookPressed:queue.has('hook'),hookHeld:keys.has('KeyE'),jetpackPressed:queue.has('jet'),kick:p.form!=='robot'&&(queue.has('kick')||keys.has('KeyL')),power:queue.has('power')||keys.has('KeyG'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))});
+  const input=ArcadeControls.decorate({left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp'),down:keys.has('KeyS')||keys.has('ArrowDown'),run:keys.has('ShiftLeft')||keys.has('ShiftRight'),jumpPressed:queue.has('jump'),hookPressed:queue.has('hook'),hookHeld:keys.has('KeyE'),jetpackPressed:queue.has('jet'),kick:p.form!=='robot'&&(queue.has('kick')||keys.has('KeyL')),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire'))});
   return pointer?pointer.apply(input,p,e.inventory.selected):input;
  }
  function interact(){if(locked())return;if(ArcadeSpaceWorld.interact(s,p)==='airlock'){clear();audio.play('door',{gain:.4});e.bullets=[];p.rope=null;p.jetpack=false;p.burrow=null;save();}}
@@ -81,7 +80,7 @@
  function narrate(dt){
   if(presentation){const once=(id,kind,...text)=>{if(staged[id])return;staged[id]=true;presentation[kind](...text);};
    if(s.intro>=.7&&s.intro<Space.INTRO-1.5)once('title','title','MISIÓN 07','EL SOBERANO DEL VACÍO','El cliente de los lotes · Quiere vivo el 09');
-   if(Stage&&s.ending>=Stage.CUES.take&&s.ending<Stage.CUES.deck)once('pulse','title','PODER PERMANENTE','PULSO DEL VACÍO','Lo que latía dentro del Soberano ahora late contigo');}
+   if(Stage&&s.ending>=Stage.CUES.take&&s.ending<Stage.CUES.deck)once('pulse','title','RECOMPENSA','EL NÚCLEO DEL SOBERANO','5.000 puntos para mejoras');}
   if(!story)return;const b=s.boss,playing=s.intro>=Space.INTRO&&s.ending<0,core=s.floor===2,near=n=>n.hp>0&&Math.abs(n.x-p.x)<520;
   story.update({playing,floor:s.floor,x:p.x,hp:e.hp,
    aliens:playing&&!core?s.enemies.filter(n=>n.kind!=='alienPilot'&&near(n)).length:0,
@@ -128,7 +127,7 @@
   if(ages[0]<Space.INTRO||ages[1]>=0||s.ending>=0){if(s.ending>=0)runEnding();ArcadeSoldierAnimation.advanceWalk(p,dt);sceneSounds(...ages);}
   // Pasos, saltos, caídas, explosiones, recogidas y ataques del jefe.
   if(acting())soundEvents?.update({player:p,encounter:e,powers,dischargesHandled:true},dt);soundEvents?.boss?.(s.boss?.active?s.boss:null,s.hazards,p,['drone',.26]);
-  if(stashHere()&&acting())stash?.update(dt,p,e);indicators?.update(dt,combatView());for(const ev of events){if(ev.type==='unlock'){if(!profile.owned.includes('alien'))profile.owned.push('alien');profile.equipped='alien';save();}if(ev.type==='points'){if(/^Estrella/.test(ev.text||''))audio.play('star',{gain:.7});score.total+=ev.amount;ArcadeProgression.credit(profile,ev.amount);notify(ev.text+' · +'+ev.amount);save();}if(ev.type==='checkpoint'){if(!ev.keepPowers){powers.beams=[];powers.drones=[];powers.turrets=[];powers.effects=[];}notify(ev.text);audio.play('pickup',{gain:.5});save();}if(ev.type==='pickup')notify(ev.text);
+  if(stashHere()&&acting())stash?.update(dt,p,e);indicators?.update(dt,combatView());for(const ev of events){if(ev.type==='unlock'){ArcadeProgression.award(profile,'alien');save();}if(ev.type==='points'){if(/^Estrella/.test(ev.text||''))audio.play('star',{gain:.7});score.total+=ev.amount;ArcadeProgression.credit(profile,ev.amount);notify(ev.text+' · +'+ev.amount);save();}if(ev.type==='checkpoint'){if(!ev.keepPowers){powers.beams=[];powers.drones=[];powers.turrets=[];powers.effects=[];}notify(ev.text);audio.play('pickup',{gain:.5});save();}if(ev.type==='pickup')notify(ev.text);
    if(ev.type==='gun'){audio.play(ev.act==='fire'?'cannon':'laser',{gain:ev.act==='fire'?.4:.22});if(ev.act==='charge'&&!staged.gun){staged.gun=true;notify('Batería del casco · Sal de las marcas y revienta el cañón');}if(ev.act==='fire')shake(.15);}
    if(ev.type==='orb')audio.play('plasma',{gain:.25});
    if(ev.type==='egg'){audio.play(ev.act==='crack'?'steelTear':'glass',{gain:.35});if(ev.act==='crack'&&!staged.egg){staged.egg=true;notify('La incubadora se abre · Rómpela antes de que salga la cría');}}

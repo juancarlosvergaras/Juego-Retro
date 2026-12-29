@@ -38,7 +38,7 @@
   let hitLayer;
   function hitSprite(c,remaining,image,sx,sy,sw,sh,dx,dy,dw,dh){
     if(!(remaining>0)){c.drawImage(image,sx,sy,sw,sh,dx,dy,dw,dh);return;}
-    if(!hitLayer)hitLayer=document.createElement('canvas').getContext('2d');
+    if(!hitLayer){hitLayer=document.createElement('canvas').getContext('2d');hitLayer.canvas.__live=true;}
     const canvas=hitLayer.canvas,w=Math.ceil(sw),h=Math.ceil(sh);
     if(canvas.width<w)canvas.width=w;
     if(canvas.height<h)canvas.height=h;

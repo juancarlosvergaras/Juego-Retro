@@ -63,6 +63,19 @@
     }
     return landed;
   }
+  // En los mapas largos solo piensan los enemigos que pueden llegar a verse, y solo cuentan los apoyos que les
+  // quedan cerca: los demás siguen donde estaban. Sin esto, cuarenta soldados a media ciudad gastan media jugada.
+  const SPAN=1700,CELL=400;let crowd=[],zone=null;
+  function nearby(platforms,x){
+    const cell=Math.floor(x/CELL);
+    if(zone?.from===platforms&&zone.size===platforms.length&&zone.cell===cell&&zone.last===platforms[platforms.length-1])return zone.list;
+    const left=(cell-.5)*CELL-SPAN-500,right=(cell+1.5)*CELL+SPAN+500;
+    zone={from:platforms,size:platforms.length,cell,last:platforms[platforms.length-1],list:platforms.filter(s=>s.x<right&&s.x+s.w>left)};return zone.list;
+  }
+  function awake(enemies,x){
+    crowd.length=0;for(const n of enemies)if(Math.abs(n.x-x)<SPAN||n.hp<=0&&n.death>0)crowd.push(n);
+    return crowd.length===enemies.length?enemies:crowd;
+  }
   function advanceWeapon(e,dt){
     e.flash=Math.max(0,e.flash-dt);
     if(e.weaponAction)e.weaponAction.age+=dt;
@@ -98,7 +111,7 @@
     A.startAttack(e,p,input,onShot);
     const message=V.update(powers,e,p,profile,input.power,dt,platforms,view);
     const noises=e.explosions.filter(b=>b.life>.35).map(b=>({x:b.x,y:b.y,radius:600}));if(e.flash>0)noises.push({x:p.x,y:p.y,radius:A.noiseRadius(e.inventory.selected)});
-    N.update(e.enemies,p,dt,platforms,e.bullets,E.segmentHit,noises,view);
+    const around=nearby(platforms,p.x);N.update(awake(e.enemies,p.x),p,dt,around,e.bullets,E.segmentHit,noises,view);
     // Report each discharge at its muzzle, before the first collision can remove it.
     if(onShot){
       if(p.form==='zombie'&&p.castAim&&p.castAim!==previousCast)onShot(Z.castOrigin(p),'plasma');
@@ -123,7 +136,7 @@
       else if(b.slot===9)E.stepGrenade(b,dt,b.enemy?platforms:[...platforms,...(e.tank?.hp>0?[T.box(e.tank)]:[]),...(K.targetable(e.king)?[K.box(e.king)]:[])]);
       else{
         const travel=Math.min(dt,b.life);b.vy+=(b.gravity||0)*travel;const dx=b.vx*travel,dy=b.vy*travel;let contact=null,target=null,contactPlatform=null;
-        for(const pl of platforms){if(!N.blocksShot(b,pl))continue;const t=hit(b.x,b.y,dx,dy,pl);if(t!==null&&(contact===null||t<contact)){contact=t;target=null;contactPlatform=pl;}}
+        for(const pl of around){if(!N.blocksShot(b,pl))continue;const t=hit(b.x,b.y,dx,dy,pl);if(t!==null&&(contact===null||t<contact)){contact=t;target=null;contactPlatform=pl;}}
         if(!b.fromPolice)for(const box of e.streetTargets||[]){
           if(b.enemy&&!box.police&&!box.vehicle||box.police?.hp===0||box.hp===0)continue;
           // A quien todavía no se ha unido no lo alcanzan los disparos lejanos del cazador.
@@ -158,7 +171,7 @@
       if(b.life<=0&&b.slot===9&&b.enemy&&(b.armed||b.tankGrenade)){E.enemyBlast(e,p,b);scorch(e,b,b.blastRadius||85);}
       if(b.life<=0&&(b.tankShell||b.tankMissile)){const radius=b.tankShell?65:55;e.explosions.push(Impact.create(b.x,b.y,radius,'rocket'));scorch(e,b,radius);const distance=Math.hypot(b.x-Math.max(p.x-12,Math.min(p.x+12,b.x)),b.y-Math.max(p.y-(p.h||46),Math.min(p.y,b.y)));if(distance<radius)E.hurtPlayer(e,p,b.x-b.vx*.05,true,b.damage);}
     }
-    for(const n of e.enemies)if(N.contact(n,p,platforms,E.segmentHit))E.hurtPlayer(e,p,n.x,n.kind==='knife'||n.kind==='bat',Dano.touch(n.kind));
+    for(const n of crowd.length?crowd:e.enemies)if(N.contact(n,p,around,E.segmentHit))E.hurtPlayer(e,p,n.x,n.kind==='knife'||n.kind==='bat',Dano.touch(n.kind));
     if(e.tank?.hp>0&&Math.abs(e.tank.x-p.x)<e.tank.w/2+10&&p.y>e.tank.y-45&&p.y-(p.h||46)<e.tank.y)E.hurtPlayer(e,p,e.tank.x,false,Dano.foe.tankTouch);
     Cars.tick(e.cars||[],dt);Cars.sync(e.cars||[],platforms,e.pickups||[]);e.bullets=e.bullets.filter(b=>b.life>0);advanceImpacts(e,dt,platforms);return message;
   }

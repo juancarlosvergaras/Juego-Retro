@@ -55,7 +55,7 @@ test('both forms of the mausoleum king can reach a stationary flyer; leaving the
  const K=require('../mausoleum-king');
  for(const stage of [1,2])for(const dodge of [false,true]){
   const k=K.create({stage,active:true,x:1750}),p={x:420,y:60,h:46};
-  k.cooldown=0;let hits=0;
+  k.cooldown=0;if(stage===2)k.sequence=4;let hits=0;
   K.update(k,p,dt,()=>hits++);
   assert.equal(k.phase,stage===1?'rock':'vomit');
   if(dodge){p.x=800;p.y=620;}

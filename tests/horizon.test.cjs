@@ -31,8 +31,8 @@ test('las armas permiten atravesar el delta, abordar y ganar solo después de co
     events.push(...notes);
   }
   assert.equal(s.phase,'play');assert.equal(s.checkpoint,3);assert.equal(s.rig.deck,0);
-  // Sube con la pistola: la AK que se entrega en la torre es de apoyo desde que hace la mitad de daño.
-  const arm=q=>Object.assign(Rig.equip(q).e.inventory,{owned:[1,3,5],selected:3,ammo:{3:600,5:300}});arm(s);
+  // Sube con la AK que se entrega en la torre: con cargadores, es la que más rinde.
+  const arm=q=>Object.assign(Rig.equip(q).e.inventory,{owned:[1,3,5],selected:5,ammo:{3:600,5:900}});arm(s);
   const count=type=>events.filter(e=>e.type===type).length;
   assert.ok(count('jump')>=8&&count('gate')===0);assert.equal(count('splash'),count('jump'));
   assert.ok(count('torpedo')>10&&count('stern')>2);assert.ok([...s.awards].some(id=>id.startsWith('patrol-')));
@@ -235,12 +235,13 @@ test('la patrulla de la torre usa la vista y el oído del fusilero y admite guar
 });
 test('los poderes y mejoras comprados funcionan en cubierta y el rayo y el dron conservan sus blancos al reanudar',()=>{
   const Progress=require('../progression'),profile=Progress.fresh();profile.wallet=90000;
-  for(const id of ['melee','damage','skill','speed','shield','flame','orbital','drone','turret','cryo','wave','heal'])
+  for(const id of ['melee','damage','speed','vida'])
     assert.equal(Progress.buy(profile,id).ok,true,id);
   const s=W.retry({...W.create(9),checkpoint:3});s.grace=0;
   const r=s.rig,n=r.guards[0],gear=Rig.equip(s,profile);n.hp=n.maxHp=500;
   n.x=r.p.x+70;n.frozen=20;
-  assert.deepEqual([r.p.maxJumps,r.p.fuelMax,r.p.speedBonus,r.p.damageBonus,r.p.rateBonus,r.p.regenLevel,r.p.shield,gear.e.maxHp],[3,1476,1.08,1.1,1.1,1,10,110]);
+  assert.deepEqual([r.p.maxJumps,r.p.fuelMax,r.p.speedBonus,r.p.damageBonus,r.p.rateBonus,r.p.regenLevel,r.p.shield,gear.e.maxHp],[3,1476,1.08,1.1,1.1,1,0,160]);
+  profile.owned=['cryo','wave','turret','heal','flame','drone','orbital'];
   for(const id of ['cryo','wave','turret','heal','flame','drone','orbital']){
     profile.equipped=id;if(id==='heal')gear.e.hp--;
     W.update(s,{power:true},step);assert.ok(gear.powers.cooldowns[id]>0,id);

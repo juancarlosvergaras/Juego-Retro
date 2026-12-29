@@ -128,7 +128,7 @@
       if(developerButton&&!layer.querySelector('.developer-settings'))developerButton.hidden=true;
       // En el panel de estado hay dos accesos: la tienda, que abre la tienda, y el menú.
       if(open&&toggle){
-        const shop=document.createElement('button');shop.type='button';shop.id='overlay-shop';shop.className='secondary';shop.textContent='Tienda y armería';
+        const shop=document.createElement('button');shop.type='button';shop.id='overlay-shop';shop.className='secondary';shop.textContent='Mejoras';
         shop.onclick=()=>{show('shop');direct=true;back.focus({preventScroll:true});};
         open.textContent='Menú y ajustes';toggle.after(shop,open);toggle.hidden=true;
         const offer=()=>{const wanted=!started||!(typeof hasShop==='function'?hasShop():hasShop);if(shop.hidden!==wanted)shop.hidden=wanted;};offer();new root.MutationObserver(offer).observe(overlay,{attributes:true,attributeFilter:['hidden']});

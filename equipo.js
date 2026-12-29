@@ -34,7 +34,7 @@
   function swap(inv,slot){
     const g=groupOf(slot);if(!g)return[];const out=inv.owned.filter(s=>s!==slot&&g.slots.includes(s));
     inv.owned=[...inv.owned.filter(s=>!out.includes(s)&&s!==slot),slot];
-    for(const s of out)delete inv.ammo[s];
+    for(const s of out){delete inv.ammo[s];if(inv.mag)delete inv.mag[s];}
     if(!inv.owned.includes(inv.selected))inv.selected=slot;if(!inv.owned.includes(inv.secondary))delete inv.secondary;return out;
   }
   /** Orden de la barra: por hueco y, si alguna vez hay más de una por hueco (modo de prueba), una detrás de otra. */

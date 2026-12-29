@@ -122,10 +122,10 @@ test('el blindaje reduce los daños y un disparo deja marca en el lado del impac
 test('los dos caminos de la campaña exigen la misma inversión y respetan compras anteriores',()=>{
  const p=Progress.fresh();p.wallet=25000;const steps=Progress.catalog.find(c=>c.id==='speed').costs;
  assert.deepEqual(Array.from({length:10},(_,i)=>Progress.equipment(p,i+1).required),[0,1,1,1,2,3,3,4,5,6]);
- p.owned=['cloak','alien'];Progress.buy(p,'shield');assert.equal(Progress.equipment(p,2).count,0);
- for(const id of ['damage','speed','speed','flame'])assert.ok(Progress.buy(p,id).ok);
+ p.owned=['cloak','alien'];assert.equal(Progress.buy(p,'shield').ok,false);assert.equal(Progress.equipment(p,2).count,0);
+ for(const id of ['damage','speed','speed','vida'])assert.ok(Progress.buy(p,id).ok);
  assert.equal(Progress.equipment(p,8).missing,0);assert.equal(Progress.equipment(p,9).missing,1);
- p.wallet=200;assert.equal(Progress.equipment(p,10).shortfall,2*steps[0]-200);
+ p.wallet=200;assert.equal(Progress.equipment(p,10).shortfall,steps[0]+Progress.catalog.find(c=>c.id==='vida').costs[1]-200);
  p.levels.speed=5;assert.equal(Progress.equipment(p,10).missing,0);
 });
 test('el freno y el daño cambian la luz reflejada a cada lado y la reparación la restaura',()=>{

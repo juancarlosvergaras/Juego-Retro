@@ -8,7 +8,7 @@
     {id:'m4',kind:'life',name:'Corazón de carretera'},
     {id:'m5',kind:'fuel',name:'Bombona de abismo'},
     {id:'m6',kind:'life',name:'Corazón de escaparate'},
-    {id:'m7',kind:'power',name:'Célula del vacío'},
+    {id:'m7',kind:'damage',name:'Célula del vacío'},
     {id:'m8',kind:'ammo',name:'Cartuchera de Manhattan'},
     {id:'m9',kind:'life',name:'Corazón de marea'},
     {id:'m10',kind:'points',name:'Medalla del último vector'},

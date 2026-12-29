@@ -1,6 +1,7 @@
 (function(root){
 'use strict';
 function updateLoadout(ui,player,inv,locked){
+ // Cargadores que quedan y balas de cada uno, no el total suelto: 6×10 son seis cargadores de diez.
  const arsenal=ArcadeArsenal.weapons,weapon=arsenal[inv.selected];
  const form=player.form||'soldier',usesInventory=form==='soldier'||form==='robot';
  let name=weapon.name,unit='BALAS';
@@ -22,29 +23,31 @@ function updateLoadout(ui,player,inv,locked){
  case 'tank':name=player.submersible?'MINI SUBMARINO · TORPEDO':'MINI TANQUE · SÚPER CAÑÓN';unit='RECARGA AUTOMÁTICA';break;
  }
  ui['weapon-name'].textContent=name;ui['ammo-unit'].textContent=unit;
- ui['ammo-count'].textContent=usesInventory&&weapon.ammo!==null?String(inv.ammo[inv.selected]||0):'∞';
+ const mag=usesInventory?ArcadeArsenal.magazine(inv):null;
+ ui['ammo-count'].textContent=mag?mag.count+'×'+mag.size:usesInventory&&weapon.ammo!==null?String(inv.ammo[inv.selected]||0):'∞';
+ if(mag)ui['ammo-unit'].textContent='EN EL ARMA '+mag.loaded+' / '+mag.size;
  root.ArcadeWeaponOrder?.carry(inv.owned);
  for(const button of ui['weapon-slots'].children){
    const slot=Number(button.dataset.slot),owned=inv.owned.includes(slot),available=ArcadeArsenal.canEquip(form,slot);
-   const ammo=owned?(arsenal[slot].ammo===null?'∞':String(inv.ammo[slot]||0)):'—';
+   const clip=owned&&ArcadeArsenal.magazine(inv,slot),ammo=owned?(arsenal[slot].ammo===null?'∞':clip?clip.count+'×'+clip.size:String(inv.ammo[slot]||0)):'—';
    const selected=available&&slot===inv.selected;
    button.disabled=locked||!available||!owned;
    button.classList.toggle('locked',!owned);button.classList.toggle('selected',selected);
    button.setAttribute('aria-pressed',String(selected));button.querySelector('.slot-ammo').textContent=ammo;
-   button.setAttribute('aria-label',(root.ArcadeWeaponOrder?.keyOf(slot)||slot)+' · '+arsenal[slot].name+(owned?' · '+ammo+' disponibles':' · Sin recoger'));
+   button.setAttribute('aria-label',(root.ArcadeWeaponOrder?.keyOf(slot)||slot)+' · '+arsenal[slot].name+(owned?' · '+ammo+(clip?' (cargadores por balas)':' disponibles'):' · Sin recoger'));
    button.title=!owned?'Sin recoger':!available?'Esta forma usa otro ataque':arsenal[slot].ammo===null?'No necesita munición':ammo+' restantes';
  }
 }
 function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onPower,onCycle,onPersist,hints=false}){
  const ui=Object.fromEntries(['weapon-slots','weapon-name','ammo-count','ammo-unit','jumps','health','health-fill'].map(id=>[id,document.getElementById(id)]));
- const wheel=document.getElementById('power-wheel');let wheelKey='',blocked=true;
+ let blocked=true;
  const hitFeedback=root.ArcadeEncounter?.createHitFeedback?.();
  const sound=document.getElementById('sound-toggle'),volume=document.getElementById('sound-volume');
  function soundUI(){const s=audio.status();sound.disabled=!s.supported;sound.textContent=s.muted||!s.volume?'♫ Silencio':'♫ Sonido';sound.setAttribute('aria-pressed',String(!s.muted&&s.volume>0));volume.value=Math.round(s.volume*100);document.getElementById('sound-level').textContent=volume.value+'%';}
  sound.onclick=async()=>{const was=audio.status();await audio.unlock();audio.setMuted(was.unlocked&&!was.muted&&was.volume>0);if(!was.volume)audio.setVolume(.55);soundUI();};
  volume.oninput=()=>{audio.unlock();audio.setVolume(Number(volume.value)/100);audio.setMuted(false);soundUI();};
  for(const event of ['pointerdown','keydown'])document.addEventListener(event,e=>{if(e.target!==sound)audio.unlock();},{once:true,capture:true});soundUI();
- const persist=()=>onPersist(),powerList=()=>[...profile.owned,...(player.shield>0?['shield']:[])],useFront=()=>onPower(),cyclePower=()=>onCycle();
+ const persist=()=>onPersist();
  for(let slot=1;slot<ArcadeArsenal.weapons.length;slot++){
   const button=document.createElement('button');button.type='button';button.dataset.slot=slot;
   button.innerHTML='<b class="slot-number">'+slot+'</b><canvas class="weapon-icon" width="44" height="34" aria-hidden="true"></canvas><span class="slot-name">'+(ArcadeArsenal.weapons[slot].short||ArcadeArsenal.weapons[slot].name)+'</span><small class="slot-ammo"></small>';
@@ -52,18 +55,6 @@ function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onP
   button.onclick=()=>{if(!blocked)onSelect(slot);canvas.focus({preventScroll:true});};ui['weapon-slots'].append(button);
  }
  const shopButton=document.getElementById('show-shop');if(shopButton)shopButton.onclick=()=>{const shop=document.getElementById('shop');shop.hidden=!shop.hidden;if(!shop.hidden)drawShop();};
-  function drawPowerWheel(){
-    const list=powerList();if(!list.includes(profile.equipped))profile.equipped=list[0]||null;
-    const key=list.join(',')||'empty';
-    if(key!==wheelKey){wheelKey=key;wheel.replaceChildren();const cards=document.createElement('div');cards.className='power-cards';
-      for(const [i,id] of list.entries()){const c=ArcadeProgression.catalog.find(c=>c.id===id),button=document.createElement('button'),art=document.createElement('canvas'),name=document.createElement('strong'),status=document.createElement('span'),meter=document.createElement('i');let offset=(i-list.indexOf(profile.equipped)+list.length)%list.length;if(offset>list.length/2)offset-=list.length;
-        button.className='power-card'+(offset===0?' front':'');button.dataset.power=id;button.style.setProperty('--offset',offset);button.style.zIndex=String(10-Math.abs(offset));button.hidden=Math.abs(offset)>2;button.setAttribute('aria-label',c.name);button.setAttribute('aria-pressed',offset===0?'true':'false');button.tabIndex=offset===0?0:-1;art.width=72;art.height=46;ArcadePowerSprites.draw(art.getContext('2d'),id,id==='flame'?2:1,36,23,65,44);name.textContent=c.name;status.className='power-wait';meter.className='power-ready';button.append(art,name,status,meter);button.onclick=()=>{if(blocked)return;if(profile.equipped===id)useFront();else{profile.equipped=id;persist();}canvas.focus({preventScroll:true});};cards.append(button);
-      }
-      if(!list.length){cards.className+=' empty';cards.textContent=shopButton?'Compra poderes en ESC':'Sin poderes adquiridos';}
-      const controls=document.createElement('button');controls.className='power-cycle';controls.textContent='H · Girar   /   G · Usar';controls.onclick=()=>{if(!blocked)cyclePower();canvas.focus({preventScroll:true});};wheel.append(cards,controls);
-    }
-    for(const card of wheel.querySelectorAll('.power-card')){const id=card.dataset.power;let offset=(list.indexOf(id)-list.indexOf(profile.equipped)+list.length)%list.length;if(offset>list.length/2)offset-=list.length;card.style.setProperty('--offset',offset);card.style.zIndex=String(10-Math.abs(offset));card.hidden=Math.abs(offset)>2;card.classList.toggle('front',offset===0);card.tabIndex=offset===0?0:-1;card.setAttribute('aria-pressed',offset===0?'true':'false');const c=ArcadeProgression.catalog.find(c=>c.id===id),wait=powers.cooldowns[id]||0;card.querySelector('.power-wait').textContent=id==='cloak'&&player.cloak>0?'OCULTO · '+Math.ceil(player.cloak)+' s':id==='shield'?player.shield+'/10 · ACTIVO':id==='flame'&&(player.form==='wolf'||player.form==='zombie')?'SOLO SOLDADO':wait?wait.toFixed(1)+' s':'LISTO';card.querySelector('.power-ready').style.width=(id==='shield'?player.shield*10:100*(1-wait/(c.cooldown||1)))+'%';card.classList.toggle('cooling',wait>0);}
-  }
   let shopFlash=null;
   function drawShop(){
     // Si la misión no paga el 100 % (repetida o por dificultad), la tienda lo dice junto al saldo.
@@ -104,8 +95,7 @@ function create({player,encounter,profile,powers,canvas,score,audio,onSelect,onP
   // Golpe recibido: sacudida breve del lienzo y destello del marcador de salud.
   hitFeedback?.update(encounter,canvas,ui.health.parentElement);
   document.getElementById('fuel-value').textContent=(player.form||'soldier')!=='soldier'?'JETPACK · SOLO SOLDADO':(player.jetpackMk2?'MK II ×2 · ':'GASOLINA · ')+Math.round(player.fuel/player.fuelMax*100)+'%';document.getElementById('fuel-meter').value=player.fuel/player.fuelMax*100;
-  drawPowerWheel();for(const b of wheel.querySelectorAll('button'))b.disabled=blocked;
-  const c=ArcadeProgression.catalog.find(c=>c.id===profile.equipped),wait=powers.cooldowns[profile.equipped]||0;document.getElementById('power-status').textContent=(c?'G · '+c.name+(wait?' · '+Math.ceil(wait)+' s':' · LISTO'):'G · Sin poder equipado')+' | ESC: tienda · Escudo '+(player.shield||0)+'/10';
+
  }
  return{update,drawShop};
 }

@@ -40,14 +40,14 @@ test('rays are unlimited, aimed, stopped by solid geometry, and do not spend gun
 test('plasma sticks, slows enemy simulation, damages over time and expires',()=>{
  const {p,e}=setup(),n=N.createSoldier({x:240,y:100},0);n.hp=n.maxHp=20;e.enemies=[n];Z.combat(e,p,{kick:true},.01,[floor]);
  for(let i=0;i<40;i++)Z.combat(e,p,{},1/120,[floor]);assert.ok(n.sticky>3);assert.equal(n.hp,19);
- const normal=S.create(),slow=S.create();normal.active=slow.active=true;normal.x=slow.x=16800;slow.sticky=4;
- N.update([normal],{x:16400,y:620},.1,[],[],E.segmentHit);N.update([slow],{x:16400,y:620},.1,[],[],E.segmentHit);assert.ok(normal.x<slow.x);
+ const normal=S.create(),slow=S.create();normal.active=slow.active=true;normal.x=slow.x=14300;slow.sticky=4;
+ N.update([normal],{x:13900,y:620},.1,[],[],E.segmentHit);N.update([slow],{x:13900,y:620},.1,[],[],E.segmentHit);assert.ok(normal.x<slow.x);
  for(let i=0;i<500;i++)Z.combat(e,p,{},1/120,[floor]);assert.equal(n.sticky,0);assert.ok(Math.abs(n.hp-16.6)<.001);const hp=n.hp;Z.combat(e,p,{},1,[floor]);assert.equal(n.hp,hp);
 });
 test('both combat runtimes refuse zombie weapons while allowing native attacks',()=>{
- for(const mission of [1,2]){const {p,e}=setup();e.inventory.ammo[3]=36;e.boss={hp:0,active:false};e.finalBoss={hp:0,active:false};
- if(mission===1){const one=E.createEncounter();one.won=true;one.enemies=[];one.boss.hp=0;one.finalBoss.hp=0;E.updateEncounter(one,p,{fire:true},.02,[floor]);assert.equal(one.inventory.ammo[3],36);assert.ok(one.zombieEffects.some(f=>f.kind==='ray'));}
- else{M.update(e,p,{fire:true},.02,[floor],V.create(),Progress.fresh());assert.equal(e.inventory.ammo[3],36);assert.ok(e.zombieEffects.some(f=>f.kind==='ray'));}}
+ for(const mission of [1,2]){const {p,e}=setup();e.inventory.ammo[3]=60;e.boss={hp:0,active:false};e.finalBoss={hp:0,active:false};
+ if(mission===1){const one=E.createEncounter();one.won=true;one.enemies=[];one.boss.hp=0;one.finalBoss.hp=0;E.updateEncounter(one,p,{fire:true},.02,[floor]);assert.equal(one.inventory.ammo[3],60);assert.ok(one.zombieEffects.some(f=>f.kind==='ray'));}
+ else{M.update(e,p,{fire:true},.02,[floor],V.create(),Progress.fresh());assert.equal(e.inventory.ammo[3],60);assert.ok(e.zombieEffects.some(f=>f.kind==='ray'));}}
 });
 test('zombie can use purchased powers except flame, and none can fire underground',()=>{
  const {p,e}=setup(),profile=Progress.fresh();profile.owned=['flame','heal','wave'];profile.equipped='flame';const powers=V.create();
@@ -56,9 +56,9 @@ test('zombie can use purchased powers except flame, and none can fire undergroun
  profile.equipped='wave';p.burrow={age:1};V.update(powers,e,p,profile,true,.02,[floor]);assert.ok(!powers.cooldowns.wave);
 });
 test('storm mini boss is slightly taller than wolf, telegraphs and cycles three attacks, persists health',()=>{
- const n=S.create(),p={x:16500,y:620,h:46};assert.ok(n.h>64&&n.h<100);const bullets=[],kinds=new Set();
+ const n=S.create(),p={x:14000,y:620,h:46};assert.ok(n.h>64&&n.h<100);const bullets=[],kinds=new Set();
  for(let i=0;i<1400;i++){S.update(n,p,1/120,bullets);kinds.add(n.phase);}assert.deepEqual([...kinds].sort(),['idle','plasma','ray','ring']);assert.ok(bullets.some(b=>b.stormRay));assert.ok(bullets.some(b=>b.zombiePlasma));assert.ok(bullets.some(b=>b.y===610&&b.vx<0));
- const saved=S.create({x:n.x,hp:12});assert.equal(saved.hp,12);const e=E.createEncounter();e.enemies=[saved];D.apply(e,'fuerte');assert.equal(saved.maxHp,57);assert.ok(Math.abs(saved.hp/saved.maxHp-12/42)<1e-9);
+ const saved=S.create({x:n.x,hp:12});assert.equal(saved.hp,12);const e=E.createEncounter();e.enemies=[saved];D.apply(e,'fuerte');assert.equal(saved.maxHp,113);assert.ok(Math.abs(saved.hp/saved.maxHp-12/84)<1e-9);
  N.damage(saved,100);assert.equal(saved.hp,0);S.update(saved,p,2,bullets);assert.equal(saved.death,0);
 });
 test('zombie unlock survives progression storage and applies in any mission',()=>{

@@ -151,7 +151,10 @@ html body :is(.mobile-controls,.touch-controls) button:not(#_){border-width:3px!
   :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .jump-hud{display:none!important}
   :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .combat-hud{right:14px!important;bottom:104px!important;left:auto!important;top:auto!important}
   :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud{display:grid!important;grid-template-columns:auto auto auto;align-items:center;column-gap:12px;row-gap:2px;min-width:0!important;padding:0 6px!important;max-width:none}
-  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud :is(#ammo-unit,.ammo-icon,.ammo-bar){display:none!important}
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud :is(#ammo-unit,.ammo-icon){display:none!important}
+  /* Lo que queda dentro del cargador, bajo la cuenta de cargadores. */
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud .ammo-bar:not([hidden]){display:block!important;height:6px;margin:4px 0 6px;background:#0b0d10}
+  :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud .ammo-bar i{display:block;height:100%;background:#f1c553}
   :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud #ammo-count{line-height:1}
   :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud #fuel-value{grid-column:1/3;white-space:nowrap}
   :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .ammo-hud #fuel-meter{width:70px!important}
@@ -217,7 +220,9 @@ html body :is(.mobile-controls,.touch-controls) button:not(#_){border-width:3px!
   :root:not(.mobile-play) body.mission-fuga .game-card #context-two{top:226px!important;bottom:auto!important}
   :root:not(.mobile-play) body .game-card.in-vehicle .ammo-hud :is(#ammo-unit,.ammo-bar){display:none!important}
 }
-@media(min-width:1100px) and (max-width:1640px) and (min-height:620px){:root:not(.mobile-play) body .game-card:not(.in-vehicle) #context-two:not(.mission-fuga *){bottom:112px!important}:root:not(.mobile-play) .mission-progress .progress-objective{max-width:300px!important}}
+@media(min-width:1100px) and (max-width:1640px) and (min-height:620px){:root:not(.mobile-play) body .game-card:not(.in-vehicle) #context-two:not(.mission-fuga *){bottom:112px!important}:root:not(.mobile-play) .mission-progress .progress-objective{max-width:300px!important}
+  /* En la misión 02 el cazador va centrado: el rótulo sube para no quedar encima de él. */
+  :root:not(.mobile-play) body.mission-two .game-card:not(.in-vehicle) #context-two{top:204px!important;bottom:auto!important}}
 :root:not(.mobile-play) body #tutorial-hint{max-width:min(760px,60vw)!important}
 /* Lo que cae encima del jugador deja ver a través. */
 body .see-through:not(#_){opacity:.2!important}
@@ -228,3 +233,6 @@ body .see-through:not(#_){opacity:.2!important}
   .weapon-slots.crowded .slot-name{display:none!important}
   :root:not(.mobile-play) body:not(.in-vehicle,:has(.in-vehicle)) .game-card:has(.weapon-slots.crowded) .combat-hud{bottom:86px!important}
 }
+
+/* Cuatro mejoras: dos filas de dos, sin una ficha suelta. */
+@media(min-width:760px){.shop-grid:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))!important}}

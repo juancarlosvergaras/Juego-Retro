@@ -51,7 +51,7 @@ test('la granada enemiga hiere un poco a los suyos, pero no a sus jefes',()=>{
 test('quien puede caminar huye de la granada; la torreta y quien no tiene salida la reciben',()=>{
   const lit=x=>({x,y:616,vx:0,vy:0,gravity:500,life:3,enemy:true,slot:9,blastRadius:85,damage:2});
   for(const kind of ['rifle','knife','cityAssault','alien'])for(const off of [10,-40,70]){
-    const s=scene(3,{x:4000}),n=troop(s.e,1000+off,kind);s.e.bullets=[lit(1000)];let at=0;s.run({},150,()=>{if(!at&&s.e.explosions.length)at=Math.abs(n.x-1000);});
+    const s=scene(3,{x:2600}),n=troop(s.e,1000+off,kind);s.e.bullets=[lit(1000)];let at=0;s.run({},150,()=>{if(!at&&s.e.explosions.length)at=Math.abs(n.x-1000);});
     assert.ok(at>85,kind+off+' '+at);assert.equal(n.hp,n.maxHp,kind+off);
   }
   const s=scene(3,{x:4000}),n=troop(s.e,1010,'turret');s.e.bullets=[lit(1000)];s.run({},150);assert.equal(n.hp,2);

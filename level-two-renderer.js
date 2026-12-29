@@ -63,6 +63,14 @@
         else if(q.smoke>0)battleSprite(c,2,3,target,base,85,1,q.smoke);
       }
     }
+    // El grano del suelo se pinta una vez en una losa que se repite cada 966 px, no trazo a trazo en cada cuadro.
+    const GRAIN={w:23*42,h:261},grains=[];
+    function grain(inside){
+      const k=inside?1:0;if(grains[k])return grains[k];
+      const tile=document.createElement('canvas');tile.width=GRAIN.w;tile.height=GRAIN.h;const t=tile.getContext('2d');
+      for(let y=0;y<GRAIN.h;y+=9)for(let x=0;x<GRAIN.w;x+=23){const g=Math.abs(Math.imul(x+17,y+673))%7;t.fillStyle=inside?(g<3?'#343236':'#202529'):(g<3?'#555348':'#3d403b');t.fillRect(x+g*2,y+g%3,g+2,1);}
+      return grains[k]=tile;
+    }
     // Alternating mirrored copies share their edge pixels, avoiding a hard scrolling seam.
     function panorama(c,img,cam,w,base,height,speed,alpha=1,sky=true){
       const tile=height*img.width/img.height,offset=cam.x*speed,start=Math.floor(offset/tile);
@@ -112,10 +120,13 @@
       if(s.inside){
         panorama(c,images.interior,cam,w,base+112,650,.65,1,false);
       }else{
-        c.fillStyle='#4c505a';c.fillRect(0,base-100,w,h);
-        panorama(c,images.cityStart,cam,w,base+2,540,.24,1);
+        // Cada paisaje es opaco y llena la pantalla: solo se pinta lo que no va a quedar tapado por el siguiente.
+        if(env.cemetery<1){
+        c.fillStyle='#4c505a';c.fillRect(0,base-100,w,Math.min(h,140));
+        if(env.mechas<1)panorama(c,images.cityStart,cam,w,base+2,540,.24,1);
         if(env.mechas>0)panorama(c,images.city,cam,w,base+2,540,.24,env.mechas);
-        for(let x=-((cam.x*.24)%180);x<w;x+=180)c.drawImage(images.cityStart,0,images.cityStart.height-32,400,32,x,base-30,181,32);
+        }
+        if(env.cemetery<1)for(let x=-((cam.x*.24)%180);x<w;x+=180)c.drawImage(images.cityStart,0,images.cityStart.height-32,400,32,x,base-30,181,32);
         if(env.cemetery>0)panorama(c,images.cemetery,cam,w,base+4,550,.3,env.cemetery);
         const decor=root.ArcadeSceneryAnimation;
         if(decor){
@@ -165,11 +176,11 @@
       c.save();const shake=s.inside?(s.king?.shake||0)*3:0;c.translate(-Math.round(cam.x)+Math.sin(s.time*79)*shake,-Math.round(cam.y)+Math.cos(s.time*83)*shake*.55);
       // Draw the walking plane first; feet and pedestal bases stay visible on top.
       const start=Math.floor(cam.x/144)*144;
-      c.fillStyle=s.inside?'#27282b':'#48473e';c.fillRect(cam.x,620,w,500);
+      c.fillStyle=s.inside?'#27282b':'#48473e';c.fillRect(cam.x,620,w,Math.max(0,cam.y+h-620));
       for(let x=start;x<cam.x+w+144;x+=144){if(s.inside)c.drawImage(images.interior,0,Math.floor(images.interior.height*.94),384,35,x,620,144,18);else c.drawImage(images.cityStart,0,images.cityStart.height-22,384,22,x,620,144,20);}
       c.fillStyle=s.inside?'#8a7962':'#8b8472';c.fillRect(cam.x,620,w,2);
       // Fixed world-space asphalt/soil grain below the curb, never a screen-locked strip.
-      for(let y=642;y<cam.y+h;y+=9)for(let x=Math.floor(cam.x/23)*23;x<cam.x+w;x+=23){const grain=Math.abs(Math.imul(x+17,y+31))%7;c.fillStyle=s.inside?(grain<3?'#343236':'#202529'):(grain<3?'#555348':'#3d403b');c.fillRect(x+grain*2,y+grain%3,grain+2,1);}
+      for(let x=Math.floor(cam.x/GRAIN.w)*GRAIN.w;x<cam.x+w;x+=GRAIN.w)c.drawImage(grain(s.inside),x,642);
       if(!s.inside){
         for(const [x,n,width] of [[3580,4,290],[4030,6,330],[5410,5,355],[6840,4,310],[7140,6,300]])if(x>cam.x-450&&x<cam.x+w+450){c.fillStyle='#151b1e66';c.beginPath();c.ellipse(x,620,width*.46,5,0,0,Math.PI*2);c.fill();object(c,n,x,622,width);}
         for(const bridge of s.geometry.bridges||[]){
@@ -189,7 +200,7 @@
           for(const l of s.geometry.ladders.filter(l=>l.x>b.x&&l.x<b.x+b.w)){c.fillStyle='#303535';c.fillRect(l.x-7,l.top,2,l.bottom-l.top);c.fillRect(l.x+6,l.top,2,l.bottom-l.top);c.fillStyle='#b0a284';for(let y=l.top+5;y<l.bottom;y+=10)c.fillRect(l.x-7,y,15,2);}
         }
         root.ArcadeCemeteryBat?.drawTrees(c,images.cemeteryTrees,cam,w);
-        for(let i=0;i<40;i++){
+        for(let i=0;i<29;i++){
           const x=8500+i*215;if(x<cam.x-200||x>cam.x+w+200||ArcadeLevelTwo.CRATERS.some(a=>x+130>a.x&&x-110<a.x+a.w))continue;
           art(c,5,x,620,210,120,i%2===0,.75);
           art(c,4,x+45,623,160+(i%3)*24,90+(i%4)*14,i%2===0);

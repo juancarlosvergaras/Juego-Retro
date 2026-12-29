@@ -25,7 +25,7 @@
  function notify(text,time=3){notice=text;noticeAge=time;}
  // Las metas y la llegada pagan una sola vez por perfil.
  function reward(id,amount){const prize='cap-dollar.fuga.prize.'+id;try{if(store.getItem(prize))return;ArcadeProgression.credit(profile,amount,{difficulty:difficulty.id});if(ArcadeProgression.save(profile,store))store.setItem(prize,'1');}catch{}}
- function savePrize(){if(!profile.owned.includes('cloak')){profile.owned.push('cloak');profile.equipped='cloak';}return ArcadeProgression.save(profile,store);}
+ function savePrize(){ArcadeProgression.award(profile,'cloak');return ArcadeProgression.save(profile,store);}
  function mirror(){e.hp=Math.max(0,s.hp);e.maxHp=100;e.dead=over();p.respawnProtection=s.respawnProtection||0;}
  const hud=ArcadeMissionHud.create({player:p,encounter:e,profile,powers,canvas,audio,score:()=>points(s),onSelect(){},onPower(){},onCycle(){},onPersist(){ArcadeProgression.save(profile,store);tuneUp();}});
  function clear(){keys.clear();queue.clear();firePointers.clear();}
@@ -37,11 +37,11 @@
  function leave(url){leaving=true;try{store.removeItem(key);}catch{}location.assign(url);}
  function results(){
   scene=null;paused=true;clear();pointer?.release();canvas.inert=true;audio.loop('jeep',0);audio.loop('helicopter',0);
-  if(!prizeSaved&&!(prizeSaved=savePrize())){overlay('Premio pendiente','El navegador bloqueó el guardado de la Invisibilidad. Puedes volver a intentarlo.','Guardar premio');play.focus();return;}
+  if(!prizeSaved&&!(prizeSaved=savePrize())){overlay('Premio pendiente','El navegador bloqueó el guardado del premio. Puedes volver a intentarlo.','Guardar premio');play.focus();return;}
   save();audio.setRunning(false);
   ArcadeMissionResults.show({kicker:'ESPECIAL 02 · MISIÓN COMPLETADA',title:'La página que faltaba',
-   stats:[['Puntos',points(s).toLocaleString('es-CO')],['Vehículos del Consorcio',String(s.kills)],['Tiempo de persecución',ArcadeMissionKit.clock(s.time)],['Distancia',(Math.min(s.z,Road.finish)/1000).toFixed(1).replace('.',',')+' km'],['Poder recuperado','Invisibilidad']],
-   epilogue:'Cap guarda la página en blanco. El Notario declara esa misma noche, con nombre y apellido. En la campaña, equipa Invisibilidad y pulsa G: durante seis segundos nadie te ve y las balas te atraviesan.',
+   stats:[['Puntos',points(s).toLocaleString('es-CO')],['Vehículos del Consorcio',String(s.kills)],['Tiempo de persecución',ArcadeMissionKit.clock(s.time)],['Distancia',(Math.min(s.z,Road.finish)/1000).toFixed(1).replace('.',',')+' km'],['Recompensa',ArcadeProgression.TROPHY.toLocaleString('es-CO')+' puntos']],
+   epilogue:'Cap guarda la página en blanco. El Notario declara esa misma noche, con nombre y apellido.',
    next:{label:'Volver a la base',run:()=>leave('base.html')},retry:{label:'Repetir el especial',run:()=>leave(PAGE+'?entry=select')}});
  }
  function begin(id){scene=id;sceneTime=0;clear();pointer?.release();presentation?.reset();indicators?.reset();if(id==='ending')from=Stage.beginEnding(s);}

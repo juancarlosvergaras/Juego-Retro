@@ -39,5 +39,5 @@ test('los catorce mundos leen la sensibilidad y ninguno coloca la mira del mouse
  }
 });
 test('cada acción aparece una sola vez en la tabla de teclas y botones',()=>{
- const shown=C.groups.flatMap(([,ids])=>ids);assert.equal(new Set(shown).size,shown.length);assert.deepEqual([...shown].sort(),C.actions.map(a=>a.id).sort());
+ const shown=C.groups.flatMap(([,ids])=>ids);assert.equal(new Set(shown).size,shown.length);assert.deepEqual([...shown].sort(),C.actions.filter(a=>!a.hidden).map(a=>a.id).sort());
 });

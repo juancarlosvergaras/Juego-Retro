@@ -4,7 +4,7 @@ const N=typeof module!=='undefined'&&module.exports?require('./enemies.js'):root
 const F=typeof module!=='undefined'&&module.exports?require('./final-boss.js'):root.ArcadeFinalBoss;
 const C=typeof module!=='undefined'&&module.exports?require('./progression.js'):root.ArcadeProgression;
 // El daño del rayo orbital se declara en el catálogo, junto al texto que lo anuncia.
-const ORBITAL_DAMAGE=C.catalog.find(c=>c.id==='orbital').damage;
+const ORBITAL_DAMAGE=C.retired.find(c=>c.id==='orbital').damage;
 function create(){return{cooldowns:{},beams:[],shake:0,drones:[],turrets:[],marks:[],effects:[],flame:0,quiet:0,age:0,shieldFlash:0,lastShield:null};}
 function targets(e){return [...e.enemies.filter(n=>n.hp>0),...(e.boss.active&&e.boss.hp>0?[e.boss]:[]),...(e.finalBoss.active&&e.finalBoss.hp>0?[e.finalBoss]:[]),...(e.tank?.active&&e.tank.hp>0?[e.tank]:[]),...(e.king?.active&&e.king.hp>0&&!['descend','roar'].includes(e.king.phase)?[e.king]:[])];}
 function nearest(e,x,y,range=600){return targets(e).filter(n=>Math.hypot(n.x-x,n.y-30-y)<range).sort((a,b)=>Math.hypot(a.x-x,a.y-30-y)-Math.hypot(b.x-x,b.y-30-y))[0];}
@@ -26,7 +26,7 @@ function update(s,e,p,profile,pressed,dt,platforms=[],view={left:0,right:729,top
  animate(s,p,dt);
  for(const k in s.cooldowns)s.cooldowns[k]=Math.max(0,s.cooldowns[k]-dt);
  s.quiet=p.hurt>0?0:s.quiet+dt;if(p.regenLevel&&e.hp<e.maxHp&&s.quiet>=30-p.regenLevel*3){e.hp=Math.min(e.maxHp,e.hp+Dano.heal.small);s.quiet=0;p.healGlow=.7;s.effects.push({kind:'heal',x:p.x,y:p.y-28,r:45,life:.8,duration:.8});}
- const id=profile.equipped,c=C.catalog.find(c=>c.id===id);let message=null;
+ const id=profile.equipped,c=C.retired.find(c=>c.id===id);let message=null;
  if(pressed&&!p.burrow&&c&&profile.owned.includes(id)&&!s.cooldowns[id]&&!p.transform){
   const target=nearest(e,p.x,p.y-30);let used=true;
   if(id==='cloak'){p.cloak=6;message='Invisibilidad activa · 6 s';}else if(id==='alien'){const list=targets(e).filter(n=>Math.hypot(n.x-p.x,n.y-30-(p.y-30))<520).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)).slice(0,3);if(!list.length){used=false;message='No hay enemigos al alcance.';}else{for(const n of list){damage(e,n,7*(p.skillBonus||p.damageBonus||1));n.frozen=Math.max(n.frozen||0,1.4);s.effects.push({kind:'alien',x:p.x,y:p.y-30,tx:n.x,ty:n.y-30,r:65,life:.75,duration:.75});}message='¡PULSO DEL VACÍO!';}}else if(id==='flame'){

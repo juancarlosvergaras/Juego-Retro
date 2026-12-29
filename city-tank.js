@@ -1,6 +1,6 @@
 (function(root){
   'use strict';const Dano=typeof module!=='undefined'&&module.exports?require('./dano.js'):root.ArcadeDamage;
-  const CENTER=4050,LEFT=3770,RIGHT=4310,SIZE=1.35;
+  const HP=96,CENTER=4050,LEFT=3770,RIGHT=4310,SIZE=1.35;
   const HATCH={x:-33,y:-89},RACK={x:-82,y:-104,w:34,h:20};
   // The exposed upper body keeps human proportions on the enlarged tank.
   const CREW_SCALE=.07,CREW_RATIO=CREW_SCALE/.115;
@@ -18,7 +18,7 @@
   function fragmentSupport(f,angle=f.angle){const {w,h}=fragmentSize(f.id);return Math.max(...FRAGMENTS[f.id].outline.map(([x,y])=>Math.sin(angle)*(x-.5)*w*f.facing+Math.cos(angle)*(y-.5)*h));}
   function armorContour(c,x,y,w,h){const points=[[0,.16],[.22,0],[.48,.15],[.74,.03],[1,.25],[.88,.5],[1,.85],[.67,1],[.38,.86],[.12,1],[0,.68],[.13,.4]];points.forEach(([px,py],i)=>c[i?'lineTo':'moveTo'](x+px*w,y+py*h));c.closePath();}
   const CREW=[[28,159,288,317,168],[418,159,293,311,552],[793,159,315,311,936],[1171,159,345,311,1320],[32,603,396,301,168],[448,603,323,301,552],[791,603,296,301,936],[1194,603,287,301,1320]];
-  function create(saved={},healthScale=1){const maxHp=Math.round(48*healthScale),t={x:Number.isFinite(saved.x)?Math.max(LEFT,Math.min(RIGHT,saved.x)):CENTER,y:620,w:184*SIZE,h:102*SIZE,hp:Number.isFinite(saved.hp)?Math.max(0,Math.min(maxHp,saved.hp)):maxHp,maxHp,active:false,drive:1,speed:0,facing:-1,age:0,travel:0,treadTravel:0,cannon:1.5,missile:4.5,flash:0,launchFlash:0,hit:0,deathAge:saved.hp===0?30:0,deathEvent:saved.hp===0?DESTRUCTION.length:0,deadHandled:saved.hp===0,crewCooldown:5.6,crewAge:null,crewThrown:false,crewFacing:-1,fragments:[]};t.damageStage=stage(t);return t;}
+  function create(saved={},healthScale=1){const maxHp=Math.round(HP*healthScale),t={x:Number.isFinite(saved.x)?Math.max(LEFT,Math.min(RIGHT,saved.x)):CENTER,y:620,w:184*SIZE,h:102*SIZE,hp:Number.isFinite(saved.hp)?Math.max(0,Math.min(maxHp,saved.hp)):maxHp,maxHp,active:false,drive:1,speed:0,facing:-1,age:0,travel:0,treadTravel:0,cannon:1.5,missile:4.5,flash:0,launchFlash:0,hit:0,deathAge:saved.hp===0?30:0,deathEvent:saved.hp===0?DESTRUCTION.length:0,deadHandled:saved.hp===0,crewCooldown:5.6,crewAge:null,crewThrown:false,crewFacing:-1,fragments:[]};t.damageStage=stage(t);return t;}
   const box=t=>({x:t.x-t.w/2,y:t.y-t.h,w:t.w,thickness:t.h});
   function damage(t,amount){if(!t||t.hp<=0||!(amount>0))return;t.hp=Math.max(0,t.hp-amount);t.hit=.18;if(amount>0)t.returnFire=5;}
   function crewPose(t){if(t.hp<=0||t.crewAge===null)return null;const a=t.crewAge;return{frame:a<.3?0:a<.6?1:a<.9?2:a<1.25?3:a<1.43?4:a<1.65?5:a<1.9?6:7,rise:a<.3?a/.3:a>1.9?Math.max(0,1-(a-1.9)/.4):1};}
@@ -112,5 +112,5 @@
       for(const [i,dx]of [-42,28,63].entries()){const life=Math.max(0,1-t.deathAge/7);if(life>0&&t.deathAge>.6)root.ArcadeImpact?.draw(c,{x:t.x+dx*SIZE,y:t.y-20*SIZE,radius:(22+i*4)*life,life:.74+.07*Math.sin(t.age*9+i*2),duration:1.05,floorY:t.y});}
     }
   }
-  const api={CENTER,LEFT,RIGHT,SIZE,HATCH,RACK,FRAGMENTS,fragmentSize,fragmentSupport,create,box,damage,stage,crewPose,crewBox,grenadeOrigin,mount,update,steer,motion,draw};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeCityTank=api;
+  const api={HP,CENTER,LEFT,RIGHT,SIZE,HATCH,RACK,FRAGMENTS,fragmentSize,fragmentSupport,create,box,damage,stage,crewPose,crewBox,grenadeOrigin,mount,update,steer,motion,draw};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeCityTank=api;
 })(typeof window!=='undefined'?window:globalThis);

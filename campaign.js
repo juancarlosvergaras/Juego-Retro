@@ -23,7 +23,7 @@
       kept=both.length?{...both[0],owned:both.flatMap(i=>i.owned),ammo:Object.assign({},...both.slice().reverse().map(i=>i.ammo))}:null;}
     const inv=inventory(kept);for(const n of [1,3])if(!inv.owned.includes(n))inv.owned.push(n);
     // Nadie sale de la base con la pistola vacía.
-    inv.ammo[3]=Math.max(36,inv.ammo[3]||0);
+    inv.ammo[3]=Math.max(60,inv.ammo[3]||0);
     // La llave de oro abre la armería entera.
     const W=Weapons();if(W&&root.ArcadeProgression?.load?.(store)?.goldenKey)for(let n=1;n<W.length;n++)if(!inv.owned.includes(n)){inv.owned.push(n);if(W[n].ammo!==null)inv.ammo[n]=W[n].ammo*2;}
     return inv;
@@ -78,7 +78,7 @@
     const marked=id=>store?.getItem(completionKey(id))==='1';
     try{
       if(store&&!store.getItem(sortedKey)&&!root.ArcadeDeveloperMode?.active?.()){
-        const p=root.ArcadeProgression?.load(store),won={quimera:p?.heroUnlocked,fuga:p?.owned?.includes('cloak'),tren:p?.arsenalUnlocked,puerto:p?.goldenKey};
+        const p=root.ArcadeProgression?.load(store),won={quimera:p?.heroUnlocked,fuga:p?.trophies?.includes('cloak'),tren:p?.arsenalUnlocked,puerto:p?.goldenKey};
         for(const id of SPECIALS)if(won[id])markCompleted(store,id);store.setItem(sortedKey,'1');
       }
       return SPECIALS.filter(marked);
@@ -103,9 +103,9 @@
   function first(store){try{const s=JSON.parse(store.getItem(firstKey)||'null');return s?.version===1?s:null;}catch{return null;}}
   function transfer(store,player,encounter,score,powers){remember(store,player,encounter,score,powers);return write(store,{level:2,arrival:true,...snapshot(player,encounter,score,powers)});}
   function inventory(source){
-    if(!source||!Array.isArray(source.owned))return{selected:3,owned:[1,3],ammo:{3:36}};
+    if(!source||!Array.isArray(source.owned))return{selected:3,owned:[1,3],ammo:{3:60}};
     const owned=[...new Set(source.owned.filter(n=>Number.isInteger(n)&&n>=1&&n<=10))];if(!owned.length)owned.push(1);
-    return{owned,...(owned.includes(source.secondary)&&source.secondary>=3&&source.secondary<10?{secondary:source.secondary}:{}),selected:owned.includes(source.selected)?source.selected:owned[0],ammo:Object.fromEntries(owned.filter(n=>n>2&&n<10).map(n=>[n,Math.floor(number(source.ammo?.[n]))]))};
+    return{owned,...(owned.includes(source.secondary)&&source.secondary>=3&&source.secondary<10?{secondary:source.secondary}:{}),selected:owned.includes(source.selected)?source.selected:owned[0],ammo:Object.fromEntries(owned.filter(n=>n>2&&n<10).map(n=>[n,Math.floor(number(source.ammo?.[n]))])),...(source.mag&&typeof source.mag==='object'?{mag:Object.fromEntries(owned.filter(n=>Number.isInteger(source.mag[n])&&source.mag[n]>=0).map(n=>[n,source.mag[n]]))}:{})};
   }
   function loadout(store,entry,saved={}){const current=read(store),original=first(store);const base=entry==='campaign'?current||original||{}:entry==='select'?original||current||{}:{...original,...current,...saved};
     // Al reanudar se conserva la munición de la partida y se suma lo comprado mientras tanto en la base.

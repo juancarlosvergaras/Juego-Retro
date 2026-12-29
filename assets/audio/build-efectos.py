@@ -672,7 +672,105 @@ def missionDone(rng, i):
     return place(mix((thump(105, 30, 1.0, .06, 2.2), 0, 1.6), (lift, 0, .7), (bells(rng, (880, 1108, 1318, 1760), .09, 1.2, .8), .05, .4), (band(noise(rng, 1.2), 3000, 12000) * perc(1.2, .7, .01), 0, .25)), 'sala', .3, .9)
 
 
-SHEETS = {'acción': 'assets/audio/efectos-accion.mp3', 'criaturas': 'assets/audio/efectos-criaturas.mp3', 'mundo': 'assets/audio/efectos-mundo.mp3', 'interfaz': 'assets/audio/efectos-interfaz.mp3'}
+# ── Recarga de las armas ──
+@sound(-17, 3, 'umbral')
+def magOut(rng, i):
+    return mix((click(rng, 2100, .05, .6), 0, .9), (band(noise(rng, .09), 1500, 6000) * perc(.09, .05, .01), .02, .5), (click(rng, 1300, .06, .9), .075, .7))
+
+
+@sound(-15, 3, 'umbral')
+def magIn(rng, i):
+    return mix((band(noise(rng, .06), 1200, 5000) * perc(.06, .04, .008), 0, .5), (click(rng, 1500, .07, 1.2), .045, 1.2), (thump(210, 90, .07), .045, .7), (click(rng, 2900, .04, .3), .11, .5))
+
+
+@sound(-15, 3, 'umbral')
+def bolt(rng, i):
+    slide = band(noise(rng, .07), 1800, 7500) * perc(.07, .05, .012)
+    return mix((click(rng, 2600, .05, .4), 0, .7), (slide, .015, .6), (click(rng, 1750, .06, .9), .1, 1.2), (modal(rng, .2, plate(rng, 1900, 6, .1, 1, .7)), .1, .25))
+
+
+@sound(-17, 4, 'umbral')
+def shell(rng, i):
+    return mix((click(rng, 1250 + 90 * i, .06, 1.1), 0, 1), (band(noise(rng, .05), 900, 3800) * perc(.05, .03, .006), .01, .5), (click(rng, 2400, .04, .3), .055, .5))
+
+
+@sound(-18, 3, 'umbral')
+def arrows(rng, i):
+    out = np.zeros(n_of(.24))
+    for k in range(5):
+        x = modal(rng, .07, [(1100 + 260 * rng.random(), .5, .03), (2500 + 500 * rng.random(), .3, .02)], crack(rng, .004, 1800) * .4)
+        j = n_of(.02 + k * .03 * (.7 + .6 * rng.random()));out[j:j + len(x)] += x[:len(out) - j] * (.5 + .5 * rng.random())
+    return mix((out, 0, 1), (whoosh(rng, .2, 500, 2600, 1.2), 0, .35))
+
+
+@sound(-16, 2, 'umbral')
+def crank(rng, i):
+    return mix(*[(click(rng, 1500 + 70 * k, .045, .7), k * .045, .7 + .06 * k) for k in range(6)], (band(noise(rng, .3), 400, 1500) * swell(.3, .1, .15), 0, .3))
+
+
+@sound(-13, 2, 'umbral')
+def rocketIn(rng, i):
+    return mix((band(noise(rng, .26), 500, 3200) * swell(.26, .1, .1), 0, .6), (clank(rng, 420, .3, .14, .6, 8), .2, .8), (thump(150, 60, .16), .2, 1.1))
+
+
+# ── El rey del mausoleo ──
+def rubble(rng, seconds, size=1.0):
+    return mix((grit(rng, seconds, int(90 * size), 300, 3600), 0, .9), (band(noise(rng, seconds, 1), 40, 260) * perc(seconds, seconds * .6, .02), 0, 1.3 * size))
+
+
+@sound(-8, 2, 'umbral', True, 1.4)
+def stoneQuake(rng, i):
+    return place(mix((thump(88, 21, 1.3, .08, 2.8), 0, 2.2), (crack(rng, .04, 900), 0, .8), (rubble(rng, 1.7, 1.3), .03, 1.1), (thump(60, 24, .7), .22, .9)), 'sala', .3, .9)
+
+
+@sound(-11, 2, 'umbral', True)
+def bladeThrow(rng, i):
+    spin = mix(*[(whoosh(rng, .2, 260, 1500 + 130 * k, 1.8), k * .15, 1 - .1 * k) for k in range(5)])
+    return place(mix((spin, 0, 1.1), (thump(120, 44, .3), 0, .9), (modal(rng, .9, plate(rng, 620, 9, .5, 1, .8)), .02, .22)), 'sala', .22, .5)
+
+
+@sound(-10, 2, 'umbral', True)
+def bladeStuck(rng, i):
+    return place(mix((clank(rng, 350, 1.1, .6, .8, 14), 0, .9), (thump(170, 38, .35, .05, 2.4), 0, 1.5), (rubble(rng, .6, .6), .02, .7)), 'sala', .28, .7)
+
+
+@sound(-12, 2, 'umbral', True)
+def bladeDraw(rng, i):
+    scrape = sweep(noise(rng, .7), curve([(0, 900), (.5, 5200), (.7, 3000)], .7), 'bp', 3) * swell(.7, .2, .25) * 2.4
+    return place(mix((rubble(rng, .6, .5), 0, .6), (scrape, .08, .9), (modal(rng, 1.2, plate(rng, 760, 10, .8, 1, .85)), .55, .4)), 'sala', .26, .7)
+
+
+@sound(-9, 2, 'umbral', True, 1.2)
+def wallRise(rng, i):
+    grind = drive(band(noise(rng, 1.1, 1), 50, 900) * swell(1.1, .25, .3), 2.4) * (1 + .5 * np.sign(np.sin(2 * np.pi * 17 * times(1.1))))
+    return place(mix((grind, 0, 1), (rubble(rng, 1.2, 1), .05, .9), (thump(74, 26, .6), .9, 1.6)), 'sala', .28, .8)
+
+
+@sound(-9.5, 2, 'umbral', True, 1.2)
+def wallThrow(rng, i):
+    return place(mix((thump(110, 30, .5), 0, 1.7), (whoosh(rng, .8, 120, 900, 1.1, .35, .8), 0, 1), (rubble(rng, 1, .8), .05, .8)), 'sala', .24, .7)
+
+
+@sound(-10, 2, 'umbral', True)
+def crownSpin(rng, i):
+    ring = modal(rng, 1.1, plate(rng, 1320, 10, .8, 1, .9)) * (1 + .8 * np.sin(2 * np.pi * 11 * times(1.1)))
+    return place(mix((ring, 0, .5), (whoosh(rng, .5, 500, 3400, 1.7), 0, .9), (whoosh(rng, .45, 400, 2800, 1.7), .42, .7)), 'sala', .28, .6)
+
+
+@sound(-9.5, 3, 'umbral', True, 1.2)
+def boneSpike(rng, i):
+    snap = modal(rng, .3, [(430 + 60 * i, .6, .06), (1180, .4, .04), (2300, .25, .03)], crack(rng, .01, 1400))
+    return place(mix((snap, .02, 1), (thump(130, 40, .3), 0, 1.3), (rubble(rng, .5, .5), .02, .6), (whoosh(rng, .22, 300, 1700), 0, .6)), 'sala', .22, .5)
+
+
+@sound(-9, 2, 'umbral', True, 1.2)
+def plasmaGeyser(rng, i):
+    t = times(1.3)
+    gurgle = sweep(noise(rng, 1.3, .5), 340 + 220 * np.sin(2 * np.pi * (5 * t + 3 * t * t)), 'bp', 4) * swell(1.3, .15, .5) * 2.2
+    return place(mix((gurgle, 0, 1), (band(noise(rng, 1.3), 700, 5200) * swell(1.3, .12, .6), 0, .35), (thump(95, 34, .6), .02, 1.2)), 'sala', .26, .7)
+
+
+SHEETS = {'acción': 'assets/audio/efectos-accion.mp3', 'criaturas': 'assets/audio/efectos-criaturas.mp3', 'mundo': 'assets/audio/efectos-mundo.mp3', 'interfaz': 'assets/audio/efectos-interfaz.mp3', 'umbral': 'assets/audio/efectos-umbral.mp3'}
 
 
 def render(job):

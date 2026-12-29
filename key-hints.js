@@ -12,7 +12,7 @@
     {id:'form',label:'Cambiar de personaje',when:s=>s.forms>1},
     {id:'shop',label:'Mejoras'},
     {id:'kick',label:'Patada',when:s=>s.form==='wolf'||s.form==='fighter'},
-    {id:'power',label:'Usar el poder',when:s=>s.power},
+    {id:'reload',label:'Recargar el arma',when:s=>s.form==='soldier'||s.form==='robot'},
     {id:'restart',label:'Volver al check point',when:s=>s.checkpoint}
   ];
   const SHOWN=5;

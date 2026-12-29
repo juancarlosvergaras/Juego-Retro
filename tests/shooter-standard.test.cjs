@@ -97,7 +97,7 @@ test('los indicadores distinguen golpe, baja, daño recibido y cambio de dificul
 });
 test('la munición avisa al llegar a la cuarta parte y el cuchillo nunca se agota',()=>{
  const inventory={selected:3,ammo:{3:36}},state=()=>Hud.ammoState({inventory},{form:'soldier'}).state;
- assert.equal(state(),'ok');inventory.ammo[3]=Math.ceil(Arsenal.weapons[3].ammo*.25);assert.equal(state(),'low');inventory.ammo[3]=0;assert.equal(state(),'empty');
+ assert.equal(state(),'ok');inventory.mag[3]=2;assert.equal(state(),'low');inventory.ammo[3]=0;assert.equal(state(),'empty');
  inventory.selected=1;assert.equal(state(),'melee');assert.equal(Hud.ammoState({inventory},{form:'wolf'}).state,'free');
 });
 test('la flecha de un enemigo fuera de cuadro queda en el borde y apunta hacia él',()=>{

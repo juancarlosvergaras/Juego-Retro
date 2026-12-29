@@ -24,6 +24,8 @@
       const ep=state(e),pp=state(p),action=e.weaponAction;
       if(action&&(action.fighter?!action.soundHandled:!dischargesHandled||action.slot<3||action.slot>6)&&fresh(action)&&action.age<=dt+.02)
         emit(action.fighter?'fistSwing':root.ArcadeGoldenKey?.sound(weapons[action.slot],p)||weapons[action.slot]);
+      const change=e.reload,cues=change&&(typeof module!=='undefined'&&module.exports?require('./arsenal.js'):root.ArcadeArsenal)?.CUES[change.slot];
+      if(cues)while(change.cue<cues.length&&change.age>=cues[change.cue][0]*change.duration){emit(cues[change.cue][1],p,{gain:.55});change.cue++;}
       if(p.fighterImpact&&!action?.soundHandled&&fresh(p.fighterImpact))emit(p.fighterKick?'kick':'punch',p.fighterImpact);
       if((p.ramSound||0)>(pp.ramSound||0))emit('claw');pp.ramSound=p.ramSound;
       if((p.idleHowl||0)>(pp.idleHowl||0))emit('whiteRoar',p,{gain:.25});pp.idleHowl=p.idleHowl;

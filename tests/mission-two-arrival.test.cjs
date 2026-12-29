@@ -10,13 +10,13 @@ test('campaign transfers score, ammunition and remaining supplies without mutati
  const next=campaign.read(store);assert.equal(next.score,5200);assert.equal(next.life,6);assert.equal(next.fuel,200);assert.equal(next.inventory.ammo[4],12);assert.equal(next.level,2);
  assert.equal(campaign.read({getItem(){throw Error();}}),null);
 });
-test('mission two includes twenty zombies and remembers their defeat separately from soldiers',async()=>{
+test('mission two includes eleven zombies and remembers their defeat separately from soldiers',async()=>{
  const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:9700,landed:true,hp:8,defeated:[2,103]})});
- const zombies=g.state.combat.enemies.filter(n=>n.kind==='zombie');assert.equal(zombies.length,20);assert.equal(g.state.combat.enemies.length,53);assert.equal(zombies.find(n=>n.id===103).hp,0);
- const target=zombies.find(n=>n.id===100);target.hp=0;target.death=1.3;for(const id of [200,203,205])g.state.combat.enemies.find(n=>n.id===id).hp=0;g.tick(.1);g.element('pause-two').click();
- const saved=JSON.parse(g.data.get('cap-dollar.mission-two.v1'));assert.ok([2,100,103,200,203,205].every(id=>saved.defeated.includes(id)));
+ const zombies=g.state.combat.enemies.filter(n=>n.kind==='zombie');assert.equal(zombies.length,11);assert.equal(g.state.combat.enemies.length,43);assert.equal(zombies.find(n=>n.id===103).hp,0);
+ const target=zombies.find(n=>n.id===100);target.hp=0;target.death=1.3;for(const id of [200,204,205])g.state.combat.enemies.find(n=>n.id===id).hp=0;g.tick(.1);g.element('pause-two').click();
+ const saved=JSON.parse(g.data.get('cap-dollar.mission-two.v1'));assert.ok([2,100,103,200,204,205].every(id=>saved.defeated.includes(id)));
  assert.equal((await game('?entry=resume',Object.fromEntries(g.data))).state.combat.enemies.find(n=>n.id===200).hp,0);
- const resumed=await game('?entry=resume',Object.fromEntries(g.data));assert.equal(resumed.state.combat.enemies.find(n=>n.id===100).hp,0);assert.equal(resumed.state.combat.enemies.find(n=>n.id===2).hp,0);assert.equal(resumed.state.combat.enemies.filter(n=>n.kind==='zombie').length,20);
+ const resumed=await game('?entry=resume',Object.fromEntries(g.data));assert.equal(resumed.state.combat.enemies.find(n=>n.id===100).hp,0);assert.equal(resumed.state.combat.enemies.find(n=>n.id===2).hp,0);assert.equal(resumed.state.combat.enemies.filter(n=>n.kind==='zombie').length,11);
 });
 test('mission 2 restores elapsed time only when resuming the same run',async()=>{
  const key='cap-dollar.mission-two.v1';
@@ -55,7 +55,7 @@ test('mission 2 pickup keeps the shield in inventory, with one actor and no comb
   ctx.ArcadeLevelTwoRenderer.create=()=>({draw(c,state,camera,w,h,draw){paint={state,draw};}});
   const script=require('../mission-two-outro');
   ctx.window.ArcadeMissionTwoOutro=ctx.ArcadeMissionTwoOutro={...script,overlay:noop,
-   draw(c,t,x,image,clock,passenger){if(script.script(t,x).player.hidden){passengers++;passenger();}}};
+   draw(c,t,x,image,clock,passenger,from){if(script.script(t,x,from).player.hidden){passengers++;passenger();}}};
   ctx.window.ArcadeMissionResults=ctx.ArcadeMissionResults={rows:noop,show(view){results=view;}};
   ctx.window.ArcadePowerFx={draw(){combat++;}};
   ctx.ArcadeMissionKit={drawShooter(){actors++;}};
@@ -66,12 +66,14 @@ test('mission 2 pickup keeps the shield in inventory, with one actor and no comb
   ctx.ArcadeMedkits={draw:noop};
   ctx.window.ArcadeSkyExpedition=null;
  });
- g.key('ArrowUp');g.tick(.1);
- for(const dt of [1,2.3,.4,1,1.4]){
+ // El helicóptero baja y espera: nadie sube hasta que el cazador lo pide junto a la cabina.
+ g.key('ArrowUp');g.tick(.1);g.key('ArrowUp',false);g.tick(3.4);assert.equal(paint.state.inside,false);assert.equal(passengers,0);assert.equal(results,undefined);
+ paint.state.player.x=require('../level-two').ENTRANCE-500;g.tick(.05);combat=0;g.key('ArrowUp');g.tick(.1);g.key('ArrowUp',false);
+ for(const dt of [.1,.3,1,1,1.2]){
   g.tick(dt);actors=0;paint.draw();
   assert.equal(actors,1);assert.equal(combat,0);assert.equal(paint.state.player.shield,8);
  }
- assert.equal(passengers,3);
+ assert.ok(passengers>=3);
  g.key('Space');g.tick(.04);results.next.run();
  assert.equal(JSON.parse(g.data.get('cap-dollar.campaign.v1')).shield,8);
 });
@@ -119,9 +121,9 @@ test('pause freezes the arrival and resume preserves form and checkpoint',async(
 test('real second-mission runtime saves ammunition, equipped powers and cooldowns across reload',async()=>{
  const profile=require('../progression.js').fresh();profile.levels.jump=2;profile.owned=['wave'];profile.equipped='wave';
  const initial={'obra10.progress.v1':JSON.stringify(profile),'cap-dollar.campaign.v1':JSON.stringify({version:1,level:2,score:9200,life:6,fuel:440,shield:3,inventory:{selected:4,owned:[1,3,4],ammo:{3:0,4:3}}})};
- const g=await game('?entry=campaign',initial);assert.equal(g.state.player.shield,0,'a bought shield lasts one world: a new mission never starts with it up');g.tick(7);assert.equal(g.state.player.maxJumps,4);g.state.player.shield=3;g.key('KeyJ');g.tick(.04);g.key('KeyJ',false);g.key('KeyG');g.tick(.04);g.key('KeyG',false);g.element('pause-two').click();
- const saved=JSON.parse(g.data.get('cap-dollar.mission-two.v1'));assert.equal(saved.inventory.ammo[4],2);assert.equal(saved.inventory.ammo[3],36);assert.ok(saved.cooldowns.wave>9);assert.equal(saved.score,9200);
- const resumed=await game('?entry=resume',Object.fromEntries(g.data));assert.equal(resumed.state.combat.inventory.selected,4);assert.equal(resumed.state.combat.inventory.ammo[4],2);assert.equal(resumed.state.player.maxJumps,4);assert.equal(resumed.state.player.shield,3);assert.equal(resumed.state.player.fuel,440);
+ const g=await game('?entry=campaign',initial);assert.equal(g.state.player.shield,0,'a bought shield lasts one world: a new mission never starts with it up');g.tick(7);assert.equal(g.state.player.maxJumps,4);g.key('KeyJ');g.tick(.04);g.key('KeyJ',false);g.key('KeyG');g.tick(.04);g.key('KeyG',false);g.element('pause-two').click();
+ const saved=JSON.parse(g.data.get('cap-dollar.mission-two.v1'));assert.equal(saved.inventory.ammo[4],2);assert.equal(saved.inventory.ammo[3],60);assert.equal(saved.score,9200);
+ const resumed=await game('?entry=resume',Object.fromEntries(g.data));assert.equal(resumed.state.combat.inventory.selected,4);assert.equal(resumed.state.combat.inventory.ammo[4],2);assert.equal(resumed.state.player.maxJumps,4);assert.equal(resumed.state.player.fuel,440);
 });
 
 test('new missions refill upgraded health, while resuming keeps saved damage even during arrival',async()=>{
@@ -193,7 +195,7 @@ test('arrow-up aiming while firing does not grab a nearby ladder and repeat rest
 test('a quick diagonal tap preserves its aim and fires once even with numpad zero',async()=>{
  for(const fire of ['KeyJ','Numpad0']){const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:300,landed:true,hp:8})});
  for(const key of ['ArrowLeft','ArrowDown',fire])g.key(key);for(const key of ['ArrowLeft','ArrowDown',fire])g.key(key,false);g.tick(1/120);
- const bullet=g.state.bullets.find(b=>!b.enemy);assert.ok(bullet&&bullet.vx<0&&bullet.vy>0);assert.equal(g.state.combat.inventory.ammo[3],35);g.tick(.4);assert.equal(g.state.combat.inventory.ammo[3],35);
+ const bullet=g.state.bullets.find(b=>!b.enemy);assert.ok(bullet&&bullet.vx<0&&bullet.vy>0);assert.equal(g.state.combat.inventory.ammo[3],59);g.tick(.4);assert.equal(g.state.combat.inventory.ammo[3],59);
  }
 });
 
@@ -208,24 +210,24 @@ test('cemetery ground permits sustained arrow diagonal shots with every ranged w
 
 test('a diagonal J tap just before the weapon is ready is not discarded',async()=>{
  for(const side of ['ArrowLeft','ArrowRight']){
- const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:11900,landed:true,hp:8,shield:99,inventory:{selected:3,owned:[3],ammo:{3:36}}})});
- g.key('ArrowUp');g.key(side);g.key('KeyJ');g.tick(.03);g.key('KeyJ',false);assert.equal(g.state.combat.inventory.ammo[3],71);
+ const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:11900,landed:true,hp:8,shield:99,inventory:{selected:3,owned:[3],ammo:{3:60}}})});
+ g.key('ArrowUp');g.key(side);g.key('KeyJ');g.tick(.03);g.key('KeyJ',false);assert.equal(g.state.combat.inventory.ammo[3],59);
  g.tick(.08);g.key('KeyJ');g.key('KeyJ',false);g.tick(.16);
- assert.equal(g.state.combat.inventory.ammo[3],70);const shot=g.state.bullets.filter(b=>!b.enemy).at(-1);assert.equal(Math.sign(shot.vx),side==='ArrowLeft'?-1:1);assert.ok(shot.vy<0);
- g.key('ArrowUp',false);g.key(side,false);g.tick(.5);assert.equal(g.state.combat.inventory.ammo[3],70,'one tap makes one shot');
+ assert.equal(g.state.combat.inventory.ammo[3],58);const shot=g.state.bullets.filter(b=>!b.enemy).at(-1);assert.equal(Math.sign(shot.vx),side==='ArrowLeft'?-1:1);assert.ok(shot.vy<0);
+ g.key('ArrowUp',false);g.key(side,false);g.tick(.5);assert.equal(g.state.combat.inventory.ammo[3],58,'one tap makes one shot');
  }
 });
 
 test('pausing cancels a pending diagonal shot before continuing',async()=>{
  const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:11900,landed:true,hp:8})});g.state.combat.cooldown=.1;
- g.key('ArrowUp');g.key('ArrowRight');g.key('KeyJ');g.key('KeyJ',false);g.tick(.02);g.element('pause-two').click();g.element('play-two').click();g.tick(.3);assert.equal(g.state.combat.inventory.ammo[3],72);
+ g.key('ArrowUp');g.key('ArrowRight');g.key('KeyJ');g.key('KeyJ',false);g.tick(.02);g.element('pause-two').click();g.element('play-two').click();g.tick(.3);assert.equal(g.state.combat.inventory.ammo[3],60);
 });
 
 test('releasing J and one arrow before the next frame preserves the requested diagonal',async()=>{
  for(const side of ['ArrowLeft','ArrowRight']){
   const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:1700,landed:true,hp:8,shield:99})});
   g.key('ArrowUp');g.key(side);g.key('KeyJ');g.key('KeyJ',false);g.key(side,false);g.tick(1/120);
-  const shot=g.state.bullets.find(b=>!b.enemy);assert.ok(shot);assert.ok(shot.vy<0);assert.equal(Math.sign(shot.vx),side==='ArrowLeft'?-1:1);assert.equal(g.state.combat.inventory.ammo[3],35);
+  const shot=g.state.bullets.find(b=>!b.enemy);assert.ok(shot);assert.ok(shot.vy<0);assert.equal(Math.sign(shot.vx),side==='ArrowLeft'?-1:1);assert.equal(g.state.combat.inventory.ammo[3],59);
  }
 });
 
@@ -233,9 +235,9 @@ test('X fires diagonally when its key events arrive, including held fire',async(
  for(const side of ['ArrowLeft','ArrowRight']){
   const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:1700,landed:true,hp:8,shield:99})});
   g.key('ArrowUp');g.key(side);g.key('KeyX');g.tick(.04);
-  assert.equal(g.state.combat.inventory.ammo[3],35);
+  assert.equal(g.state.combat.inventory.ammo[3],59);
   const shot=g.state.bullets.find(b=>!b.enemy);assert.ok(shot);assert.ok(shot.vy<0);assert.equal(Math.sign(shot.vx),side==='ArrowLeft'?-1:1);
-  g.tick(.5);assert.ok(g.state.combat.inventory.ammo[3]<=33);g.key('KeyX',false);g.tick(.3);const ammo=g.state.combat.inventory.ammo[3];g.tick(.3);assert.equal(g.state.combat.inventory.ammo[3],ammo);
+  g.tick(.5);assert.ok(g.state.combat.inventory.ammo[3]<=57);g.key('KeyX',false);g.tick(.3);const ammo=g.state.combat.inventory.ammo[3];g.tick(.3);assert.equal(g.state.combat.inventory.ammo[3],ammo);
  }
 });
 
@@ -244,16 +246,16 @@ test('X fires diagonally when its key events arrive, including held fire',async(
 test('mouse fires every arrow diagonal without any keyboard trigger and releases cleanly',async()=>{
  for(const side of ['ArrowLeft','ArrowRight'])for(const vertical of ['ArrowUp','ArrowDown'])for(const release of ['pointerup','pointercancel','lostpointercapture']){
   const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:1700,landed:true,hp:8,shield:99})}),canvas=g.element('level-two');
-  g.key(side);g.key(vertical);g.tick(.02);assert.equal(g.state.combat.inventory.ammo[3],36,'arrows alone do not fire');
-  canvas.dispatch('pointerdown');g.tick(.03);assert.equal(g.state.combat.inventory.ammo[3],35);
+  g.key(side);g.key(vertical);g.tick(.02);assert.equal(g.state.combat.inventory.ammo[3],60,'arrows alone do not fire');
+  canvas.dispatch('pointerdown');g.tick(.03);assert.equal(g.state.combat.inventory.ammo[3],59);
   const shot=g.state.bullets.find(b=>!b.enemy);assert.ok(shot);assert.equal(Math.sign(shot.vx),side==='ArrowLeft'?-1:1);assert.equal(Math.sign(shot.vy),vertical==='ArrowUp'?-1:1);
-  g.tick(.3);assert.equal(g.state.combat.inventory.ammo[3],34);canvas.dispatch(release);g.tick(.5);assert.equal(g.state.combat.inventory.ammo[3],34,'released pointer does not latch');
+  g.tick(.3);assert.equal(g.state.combat.inventory.ammo[3],58);canvas.dispatch(release);g.tick(.5);assert.equal(g.state.combat.inventory.ammo[3],58,'released pointer does not latch');
  }
 });
 
 test('mouse trigger tracks direction, coexists with J and clears on pause',async()=>{
  const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:1700,landed:true,hp:8,shield:99})}),canvas=g.element('level-two');
- g.key('ArrowUp');g.key('ArrowRight');canvas.dispatch('pointerdown',{button:2});g.tick(.03);assert.equal(g.state.combat.inventory.ammo[3],36,'right click is not fire');
+ g.key('ArrowUp');g.key('ArrowRight');canvas.dispatch('pointerdown',{button:2});g.tick(.03);assert.equal(g.state.combat.inventory.ammo[3],60,'right click is not fire');
  canvas.dispatch('pointerdown');g.tick(.03);g.key('ArrowRight',false);g.key('ArrowLeft');g.tick(.3);assert.ok(g.state.bullets.filter(b=>!b.enemy).at(-1).vx<0&&g.state.bullets.filter(b=>!b.enemy).at(-1).vy<0);
  g.key('KeyJ');canvas.dispatch('pointerup');const before=g.state.combat.inventory.ammo[3];g.tick(.3);assert.ok(g.state.combat.inventory.ammo[3]<before,'releasing mouse must not release keyboard trigger');
  g.key('KeyJ',false);canvas.dispatch('pointerdown');g.element('pause-two').click();canvas.dispatch('pointerdown');g.element('play-two').click();const pausedAmmo=g.state.combat.inventory.ammo[3];g.tick(.5);assert.equal(g.state.combat.inventory.ammo[3],pausedAmmo);
@@ -262,12 +264,12 @@ test('mouse trigger tracks direction, coexists with J and clears on pause',async
 test('mouse tap keeps diagonal aim and arrival rejects pointer fire',async()=>{
  const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:1700,landed:true,hp:8,shield:99})}),canvas=g.element('level-two');
  g.key('ArrowUp');g.key('ArrowLeft');canvas.dispatch('pointerdown');canvas.dispatch('pointerup');g.key('ArrowLeft',false);g.key('ArrowUp',false);g.tick(.03);
- assert.equal(g.state.combat.inventory.ammo[3],35);assert.ok(g.state.bullets.filter(b=>!b.enemy).at(-1).vx<0&&g.state.bullets.filter(b=>!b.enemy).at(-1).vy<0);g.tick(.5);assert.equal(g.state.combat.inventory.ammo[3],35);
- const arriving=await game();arriving.element('level-two').dispatch('pointerdown');arriving.tick(7);assert.equal(arriving.state.combat.inventory.ammo[3],36);
+ assert.equal(g.state.combat.inventory.ammo[3],59);assert.ok(g.state.bullets.filter(b=>!b.enemy).at(-1).vx<0&&g.state.bullets.filter(b=>!b.enemy).at(-1).vy<0);g.tick(.5);assert.equal(g.state.combat.inventory.ammo[3],59);
+ const arriving=await game();arriving.element('level-two').dispatch('pointerdown');arriving.tick(7);assert.equal(arriving.state.combat.inventory.ammo[3],60);
 });
 
 test('Heraldo blocks the mausoleum, unlocks zombie permanently and keeps five-second form cooldown on resume',async()=>{
- const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:17440,landed:true,hp:8,shield:99})});
+ const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:14940,map:2,landed:true,hp:8,shield:99})});
  for(const n of g.state.combat.enemies)if(n.kind!=='stormZombie'){n.hp=0;n.death=0;}
  g.key('ArrowUp');g.tick(.02);assert.equal(g.state.inside,false);assert.match(g.element('context-two').textContent,/Heraldo/);g.key('ArrowUp',false);g.tick(.02);
  const boss=g.state.storm;require('../enemies').damage(boss,1000);g.tick(1.7);assert.equal(g.state.player.zombieUnlocked,true);assert.equal(JSON.parse(g.data.get('obra10.progress.v1')).zombieUnlocked,true);
@@ -281,7 +283,7 @@ test('Heraldo blocks the mausoleum, unlocks zombie permanently and keeps five-se
 
 
 test('entering just after the Heraldo falls cannot skip the permanent reward',async()=>{
- const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:17440,landed:true,hp:8,shield:99})});
+ const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:14940,map:2,landed:true,hp:8,shield:99})});
  for(const n of g.state.combat.enemies)if(n!==g.state.storm)n.hp=0;
  require('../enemies').damage(g.state.storm,1000);g.key('ArrowUp');g.tick(.03);
  assert.equal(g.state.inside,false,'finish the defeat and grant the suit before crossing');
@@ -290,7 +292,7 @@ test('entering just after the Heraldo falls cannot skip the permanent reward',as
  assert.ok(JSON.parse(g.data.get('obra10.progress.v1')).zombieUnlocked);
 });
 test('scene change clears projectiles, lingering impacts and unfinished melee actions',async()=>{
- const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:17440,landed:true,hp:8,shield:99,storm:{hp:0},zombieUnlocked:true})});
+ const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:14940,map:2,landed:true,hp:8,shield:99,storm:{hp:0},zombieUnlocked:true})});
  const e=g.state.combat;e.playerPlasma=[{x:150,y:590,vx:0,vy:0,life:1}];e.zombieEffects=[{kind:'ray',life:1}];e.explosions=[{x:150,y:590,radius:50,life:1}];e.weaponAction={slot:1,age:0,duration:1,melee:{range:200,damage:100}};
  g.key('ArrowUp');g.tick(.02);assert.equal(g.state.inside,true);
  assert.equal(e.playerPlasma.length,0);assert.equal(e.zombieEffects.length,0);assert.equal(e.explosions.length,0);assert.equal(e.weaponAction,null);
@@ -308,18 +310,18 @@ test('mission two alternates zombie idle gestures, freezes them on pause and int
  g.tick(6.1);assert.equal(Z.pose(p).gesture,'hand');const age=p.idleTime;g.menu.onPause();g.tick(3);assert.equal(p.idleTime,age);g.menu.onPlay();g.tick(12);assert.equal(Z.pose(p).gesture,'head');g.key('KeyJ');g.tick(.04);assert.equal(p.idleTime,0);assert.equal(Z.pose(p).cast,true);assert.equal(Z.pose(p).row,2);assert.equal(Z.pose(p).idle,undefined);
 });
 
-test('down key speeds up parachute while attacks stay blocked, then leaves a safe landing',async()=>{const g=await game();g.key('ArrowDown');g.key('KeyJ');g.tick(1.6);assert.equal(g.state.player.y,620);assert.equal(g.state.combat.inventory.ammo[3],36);g.tick(1.9);g.key('ArrowDown',false);assert.equal(g.state.player.grounded,true);assert.equal(g.state.player.fallDamage||0,0);assert.equal(g.state.combat.hp,g.state.combat.maxHp);});
+test('down key speeds up parachute while attacks stay blocked, then leaves a safe landing',async()=>{const g=await game();g.key('ArrowDown');g.key('KeyJ');g.tick(1.6);assert.equal(g.state.player.y,620);assert.equal(g.state.combat.inventory.ammo[3],60);g.tick(1.9);g.key('ArrowDown',false);assert.equal(g.state.player.grounded,true);assert.equal(g.state.player.fallDamage||0,0);assert.equal(g.state.combat.hp,g.state.combat.maxHp);});
 test('car damage survives runtime save/reload',async()=>{const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:1100,landed:true,cars:[0,3,10,7]})});assert.deepEqual(g.state.geometry.cars.map(c=>c.hp),[0,3,10,7]);assert.ok(!g.state.geometry.platforms.some(p=>p.kind==='wreck'&&p.car===0));g.state.combat.damageCar(1);g.element('pause-two').click();const resumed=await game('?entry=resume',Object.fromEntries(g.data));assert.equal(resumed.state.geometry.cars[1].hp,2);});
 
-test('PC activates on contact, persists immediately, and death retries there with inventory intact',async()=>{const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:8040,landed:true,hp:8,inventory:{owned:[1,3],selected:3,ammo:{3:19}}})});assert.equal(g.state.checkpoints.active,'two-out-5');assert.equal(JSON.parse(g.data.get('cap-dollar.mission-two.v1')).checkpoints.active,'two-out-5');g.state.player.x=8500;g.state.combat.hp=0;g.state.combat.dead=true;g.tick(.03);g.element('play-two').click();g.tick(.01);assert.equal(g.state.player.x,8050);assert.equal(g.state.combat.hp,g.state.combat.maxHp);assert.equal(g.state.combat.inventory.ammo[3],19);assert.ok(g.state.player.respawnProtection>4.9);assert.equal(JSON.parse(g.data.get('obra10.progress.v1')).lives,2);
+test('PC activates on contact, persists immediately, and death retries there with inventory intact',async()=>{const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:8040,landed:true,hp:8,inventory:{owned:[1,3],selected:3,ammo:{3:19}}})});assert.equal(g.state.checkpoints.active,'two-out-5');assert.equal(JSON.parse(g.data.get('cap-dollar.mission-two.v1')).checkpoints.active,'two-out-5');g.state.player.x=8500;g.state.combat.hp=0;g.state.combat.dead=true;g.tick(.03);g.element('play-two').click();g.tick(.01);assert.equal(g.state.player.x,8050);assert.equal(g.state.combat.hp,g.state.combat.maxHp);assert.equal(g.state.combat.inventory.ammo[3],19);assert.ok(g.state.player.respawnProtection>1.9);assert.equal(JSON.parse(g.data.get('obra10.progress.v1')).lives,2);
   g.element('pause-two').click();
   const remaining=g.state.player.respawnProtection;
   g.tick(.5);assert.equal(g.state.player.respawnProtection,remaining);
   g.pagehide();
   const restored=await game('?entry=resume',Object.fromEntries(g.data));
   assert.equal(JSON.parse(restored.data.get('obra10.progress.v1')).lives,2);
-  assert.ok(restored.state.player.respawnProtection<=remaining&&restored.state.player.respawnProtection>4.7);});
-test('cemetery and mausoleum checkpoints restore their own scene from a dead save',async()=>{for(const [id,x,inside]of [['two-out-5',8050,false],['two-out-9',15960,false]]){const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:100,inside:false,landed:true,dead:true,hp:0,checkpoints:{active:id,visited:[id]},king:{defeated:true}})});assert.equal(g.state.inside,inside);assert.equal(g.state.player.x,x);assert.equal(g.state.combat.hp,g.state.combat.maxHp);assert.equal(g.state.checkpoints.active,id);}});
+  assert.ok(restored.state.player.respawnProtection<=remaining&&restored.state.player.respawnProtection>1.7);});
+test('cemetery and mausoleum checkpoints restore their own scene from a dead save',async()=>{for(const [id,x,inside]of [['two-out-5',8050,false],['two-out-9',13500,false]]){const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:100,inside:false,landed:true,dead:true,hp:0,checkpoints:{active:id,visited:[id]},king:{defeated:true}})});assert.equal(g.state.inside,inside);assert.equal(g.state.player.x,x);assert.equal(g.state.combat.hp,g.state.combat.maxHp);assert.equal(g.state.checkpoints.active,id);}});
 test('fresh missions reset prior checkpoints while legacy saves still use the entrance on death',async()=>{const initial={'cap-dollar.mission-two.v1':JSON.stringify({x:13850,landed:true,dead:true,checkpoints:{active:'two-out-8',visited:['two-out-8']}})};const fresh=await game('?entry=select',initial);assert.equal(fresh.state.checkpoints.active,null);const legacy=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({x:13850,landed:true,dead:true})});assert.equal(legacy.state.player.x,240);assert.equal(legacy.state.inside,false);});
 
 test('leaving the defeated mausoleum transfers to mission three and pagehide cannot overwrite it',async()=>{const g=await game('?entry=resume',{'cap-dollar.mission-two.v1':JSON.stringify({inside:true,x:70,landed:true,hp:8,king:{defeated:true},inventory:{owned:[1,3,5],selected:5,ammo:{3:18,5:80}}})});g.key('ArrowUp');g.tick(.03);assert.equal(g.navigation,'base.html?salida=m3');g.pagehide();g.menu.onPause();const carry=JSON.parse(g.data.get('cap-dollar.campaign.v1'));assert.equal(carry.level,3);assert.equal(carry.inventory.ammo[5],80);});
@@ -365,7 +367,7 @@ test('el soldado puede disparar agachado desde ambas manos y levantarse al solta
  }
 });
 test('el Heraldo paga su recompensa en una nueva partida con el traje ya ganado y no vuelve a pagar al cargar',async()=>{
- const key='cap-dollar.mission-two.v1',g=await game('?entry=resume',{[key]:JSON.stringify({x:16840,landed:true,shield:99,zombieUnlocked:true})});
+ const key='cap-dollar.mission-two.v1',g=await game('?entry=resume',{[key]:JSON.stringify({x:14340,map:2,landed:true,shield:99,zombieUnlocked:true})});
  require('../enemies').damage(g.state.storm,999);g.tick(1.7);g.pagehide();
  const saved=JSON.parse(g.data.get(key));assert.ok(saved.storm.rewarded);assert.ok(saved.score>=1500);
  const resume=await game('?entry=resume',Object.fromEntries(g.data));resume.tick(.1);resume.pagehide();

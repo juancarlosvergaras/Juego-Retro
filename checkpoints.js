@@ -1,6 +1,6 @@
 (function(root){
  'use strict';
- const CITY=[420,2000,3500,5100,7000,8050,9900,11750,13850,15960,17360];
+ const CITY=[420,2000,3500,5100,7000,8050,9900,11750,13850,13500,14860];
  // Two PCs per mission: one near the middle and one before the final stretch.
  // The original station IDs are kept so existing saves still resolve.
  function stations(mission,platforms=[]){

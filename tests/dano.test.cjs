@@ -7,11 +7,11 @@ test('se empieza con 100 en la obra y en el resto de misiones, con cualquier for
 test('los pequeños rondan los 10, los fuertes hacen más y los jefes, más que nadie',()=>{
  const f=D.foe,small=['turret','bat','fan','burst','rifle','touch','laser','jet','knife','zombie','plasma','diver','spider','pilot'],strong=['tankShell','tankMissile','mechaMissile','stormRing','truckBash','slam'],bosses=['chiefKick','blackKick','wolfSlam','kingSword','captainLand','giantFist','voidDrop','titanFist','widowFall'];
  for(const k of small)assert.ok(f[k]>=8&&f[k]<=13,k);for(const k of strong)assert.ok(f[k]>=20&&f[k]<=26,k);for(const k of bosses)assert.ok(f[k]>=24&&f[k]<=34,k);
- assert.ok(Math.max(...strong.map(k=>f[k]))<Math.max(...bosses.map(k=>f[k])));for(const k in f)assert.ok(Number.isInteger(f[k])&&f[k]<=35,k+' no fulmina');
+ assert.ok(Math.max(...strong.map(k=>f[k]))<Math.max(...bosses.map(k=>f[k])));for(const k in f)assert.ok(Number.isInteger(f[k])&&f[k]<=40,k+' no fulmina');
 });
 test('cada arma del inventario hace un daño distinto',()=>{
  const shots=A.weapons.filter(Boolean).map(w=>w.impact||w.damage);assert.equal(new Set(shots).size,9,shots.join());
- assert.equal(D.show(A.weapons[3].damage),13);assert.equal(D.show(A.weapons[5].damage),5);assert.equal(D.show(0),0);
+ assert.equal(D.show(A.weapons[3].damage),13);assert.equal(D.show(A.weapons[5].damage),9);assert.equal(D.show(0),0);
 });
 test('ningún golpe quedó en la escala vieja de 1 a 3',()=>{
  const files=fs.readdirSync('.').filter(f=>f.endsWith('.js'));

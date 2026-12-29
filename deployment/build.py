@@ -39,8 +39,8 @@ LOSSLESS = {'assets/worlds/mundo-01-edificio-v1.png', 'assets/sprites/jefe-convo
 CUTOUT = {f'assets/sprites/{name}.png' for name in (
     'transformacion-energia-v1', 'enemigos-estilo-soldado-v2', 'poder-alien-v1',
     'mini-tanque-submarino-v1', 'robot-movilidad-v2', 'ataques-jefes-v1', 'armamento-jefes-v1')}
-KING_STRIPS = {f'assets/sprites/rey-zombi-{action}-v4.png'
-               for action in ('marcha','plasma','salto','garras','derrota')}
+KING_STRIPS = {f'assets/sprites/rey-zombi-{action}.png'
+               for action in ('marcha-v4','plasma-v4','salto-v4','garras-v4','derrota-v4','marcha-calvo-v1','garras-calvo-v1')}
 QUALITY = 82
 
 

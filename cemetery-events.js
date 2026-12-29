@@ -5,15 +5,20 @@
   // (rayos), terreno que frena (manos) y un combate cerrado a mitad de camino.
   const common=typeof module!=='undefined'&&module.exports;
   const P=common?require('./physics'):root.ArcadePhysics,Z=common?require('./cemetery-zombies'):root.ArcadeCemeteryZombies;
-  const GROUND=620,ZONE={from:9750,to:16450};
-  const TOMBS=[[10350,90,34],[10760,70,72],[11110,96,36],[12180,80,70],[12520,90,36],[13690,96,36],[14050,70,74],[14700,90,36],[15120,74,72],[15650,96,36],[16120,80,70]];
-  const STONES=[9980,10480,10990,11560,12290,12700,13600,14420,14830,15420,15820,16420];
-  const LANTERNS=[9900,10900,11450,11950,12650,13560,14600,15550,16500];
-  const HANDS=[10620,12340,14300,15480].map(x=>({x,w:110}));
+  const GROUND=620,ZONE={from:9750,to:13950};
+  const TOMBS=[[10350,90,34],[10760,70,72],[11110,96,36],[12180,80,70],[12520,90,36],[13620,80,70]];
+  const STONES=[9980,10480,10990,11560,12290,12700,13920];
+  const LANTERNS=[9900,10900,11450,11950,12650,13560,14000];
+  const HANDS=[10620,12340].map(x=>({x,w:110}));
   const PIT={left:11395,right:11975,gate:14,height:900,enterFrom:11560,enterTo:11800,leave:260,waves:[[11480,11600,11760,11880],[11520,11840]],ids:600};
   const STRIKE={warn:1.15,flash:.45,radius:28,reach:44,minWait:5.5,maxWait:9.5};
   const hash=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};
-  function platforms(){return TOMBS.map(([x,w,h],i)=>({id:6000+i,x,y:GROUND-h,w,kind:'deck',thickness:10,tomb:true}));}
+  function platforms(){return TOMBS.map(([x,w,h],i)=>({id:6000+i,x,y:GROUND-h,w,kind:'deck',thickness:h,solid:true,tomb:true}));}
+  // La lápida entera también cierra el paso; rota, no.
+  function markers(list){return list.filter(s=>s.hp>0).map(s=>({id:6200+s.id,x:s.x-8,y:GROUND-33,w:16,kind:'deck',thickness:33,solid:true,tomb:true,stone:s.id,
+    impact(shot,amount,b){if(b&&!b.enemy&&b.slot!==6&&b.slot!==9)s.struck=(s.struck||0)+(b.damage>=3?2:1);}}));}
+  function clearStones(s,platforms){for(const list of new Set([platforms,s.platforms]))drop1(s,list);}
+  function drop1(s,platforms){if(platforms)for(let i=platforms.length-1;i>=0;i--)if(platforms[i].stone!==undefined&&!(s.stones[platforms[i].stone].hp>0))platforms.splice(i,1);}
   function gates(){return [PIT.left,PIT.right].map((x,i)=>({id:6100+i,x,y:GROUND-PIT.height,w:PIT.gate,kind:'barricade',solid:true,thickness:PIT.height,gate:true}));}
   function create(saved={},exteriorDefeated=[]){
     const broken=new Set(Array.isArray(saved.stones)?saved.stones:[]);
@@ -21,8 +26,9 @@
     const kills=new Set((Array.isArray(saved.pitKills)?saved.pitKills:
       exteriorDefeated.filter(id=>id>=300&&id<300+count).map(id=>PIT.ids+id-300))
       .filter(id=>Number.isInteger(id)&&id>=PIT.ids&&id<PIT.ids+count));
-    return{stones:STONES.map((x,id)=>({id,x,y:GROUND,hp:broken.has(id)?0:2,shake:0})),
-      pit:{state:saved.pit==='done'?'done':'idle',kills,wave:0,spawned:[],gateRise:0,age:0},strike:null,strikeWait:4,strikes:0,debris:[],crows:TOMBS.filter((_,i)=>i%2===0).map(([x,w,h],id)=>({id,x:x+w*.3,y:GROUND-h,vx:0,vy:0,flying:false,gone:false})),time:0,platforms:platforms(),gates:gates()};
+    const stones=STONES.map((x,id)=>({id,x,y:GROUND,hp:broken.has(id)?0:2,shake:0}));
+    return{stones,
+      pit:{state:saved.pit==='done'?'done':'idle',kills,wave:0,spawned:[],gateRise:0,age:0},strike:null,strikeWait:4,strikes:0,debris:[],crows:TOMBS.filter((_,i)=>i%2===0).map(([x,w,h],id)=>({id,x:x+w*.3,y:GROUND-h,vx:0,vy:0,flying:false,gone:false})),time:0,platforms:[...platforms(),...markers(stones)],gates:gates()};
   }
   function snapshot(s){return{stones:s.stones.filter(x=>x.hp<=0).map(x=>x.id),pit:s.pit.state==='done'?'done':'idle',pitKills:[...s.pit.kills]};}
   function leavePit(s,enemies,platforms){
@@ -46,7 +52,7 @@
     if(inside)return events;
     // Lápidas: ceden ante balas, explosiones y golpes cuerpo a cuerpo.
     for(const stone of s.stones){
-      if(stone.hp<=0)continue;stone.shake=Math.max(0,stone.shake-dt);let hits=0;
+      if(stone.hp<=0)continue;stone.shake=Math.max(0,stone.shake-dt);let hits=stone.struck||0;stone.struck=0;
       // Los explosivos no se apagan en la piedra: el cohete revienta en ella en su último instante
       // (mission-combat hace estallar lo que agota su vida) y la granada sigue hasta su espoleta; la onda rompe la lápida.
       for(const b of e.bullets||[])if(!b.enemy&&b.life>0&&b.slot!==9&&Math.abs(b.x-stone.x)<11&&b.y>GROUND-34&&b.y<GROUND){if(b.slot===6){b.life=Math.min(b.life,.001);continue;}b.life=0;hits+=b.damage>=3?2:1;}
@@ -57,13 +63,14 @@
       for(let i=0;i<(stone.hp?4:12);i++)s.debris.push({x:stone.x+(hash(i+s.time)-.5)*14,y:GROUND-8-hash(i+3)*22,vx:(hash(i+s.time*3)-.5)*150,vy:-60-hash(i+5)*130,life:.9+hash(i)*.5,size:hash(i+8)>.6?3:2});
       if(stone.hp<=0)events.push({type:'stone',stone,drop:drop(stone.id)});
     }
+    if(ctx.platforms&&events.some(e=>e.type==='stone'))clearStones(s,ctx.platforms);
     // Rayos: avisan en el suelo, caen donde avisaron y no distinguen bandos.
     if(s.strike){
       const k=s.strike;k.age+=dt;
       if(!k.hit&&k.age>=STRIKE.warn){k.hit=true;events.push({type:'strike',x:k.x});
         if(Math.abs(p.x-k.x)<STRIKE.radius&&p.y>GROUND-70&&!p.burrow&&ctx.hurt)ctx.hurt(e,p,k.x,false,Dano.foe.strike);
         for(const n of enemies||[])if(n.hp>0&&Math.abs(n.x-k.x)<STRIKE.reach&&Math.abs(n.y-GROUND)<60&&(n.kind!=='zombie'||n.phase==='active'))ctx.damage?.(n,2);
-        for(const stone of s.stones)if(stone.hp>0&&Math.abs(stone.x-k.x)<STRIKE.reach){stone.hp=0;events.push({type:'stone',stone,drop:drop(stone.id)});}
+        for(const stone of s.stones)if(stone.hp>0&&Math.abs(stone.x-k.x)<STRIKE.reach){stone.hp=0;events.push({type:'stone',stone,drop:drop(stone.id)});if(ctx.platforms)clearStones(s,ctx.platforms);}
         for(let i=0;i<10;i++)s.debris.push({x:k.x+(hash(i+s.time)-.5)*20,y:GROUND-2,vx:(hash(i*3+s.time)-.5)*190,vy:-80-hash(i+1)*150,life:.8,size:2,hot:true});}
       if(k.age>=STRIKE.warn+STRIKE.flash)s.strike=null;
     }else if(inZone(p,inside)){

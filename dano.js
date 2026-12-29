@@ -14,7 +14,7 @@
     chopperGun:9,chopperRocket:18,mechaGun:9,mechaMissile:24,mechaTouch:18,tankTouch:18,tankMissile:22,tankShell:26,stormPlasma:14,stormRay:20,stormRing:22,truckGun:9,truckShell:20,truckBash:26,
     // Jefes
     chiefTouch:16,chiefGun:13,chiefKick:24,blackKick:24,blackClaw:22,blackMissile:20,wolfClaw:26,wolfDash:30,wolfSlam:34,
-    kingPool:12,kingFluid:15,kingWave:22,kingRock:26,kingClaw:28,kingSword:32,
+    kingPool:12,kingFluid:15,kingRain:18,kingWave:22,kingShard:20,kingBone:26,kingCrown:28,kingClaw:28,kingQuake:28,kingWall:30,kingBlade:34,kingSword:34,kingRock:40,
     roadGun:14,roadRam:30,captainSweep:9,captainShot:14,captainWave:18,captainMissile:24,captainElectric:26,captainRush:28,captainLand:32,
     giantRock:22,giantWave:24,giantThrow:26,giantFist:32,voidDefault:24,voidBite:28,voidRise:26,voidDrop:34,
     commanderGun:12,commanderSlide:18,commanderVault:28,titanWave:22,titanBlast:22,titanMissile:26,titanFist:34,

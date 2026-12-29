@@ -2,9 +2,9 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const Z=require('../cemetery-zombies'),N=require('../enemies'),P=require('../physics'),L=require('../level-two'),C=require('../mission-combat'),E=require('../encounter'),A=require('../arsenal'),V=require('../powers'),U=require('../progression');
 P.WORLD.width=18000;
 const floor=[{x:0,y:620,w:18000,kind:'ground',thickness:36}],geo=L.geometry();
-test('twenty varied cemetery zombies have stable save IDs and emerge outside solid cover',()=>{
- const zombies=Z.create([101,117],geo.platforms);assert.equal(zombies.length,20);assert.equal(new Set(zombies.map(n=>n.id)).size,20);assert.equal(new Set(zombies.map(n=>n.spawnType)).size,3);
- assert.deepEqual(zombies.filter(n=>n.hp===0).map(n=>n.id),[101,117]);
+test('eleven varied cemetery zombies have stable save IDs and emerge outside solid cover',()=>{
+ const zombies=Z.create([101,107],geo.platforms);assert.equal(zombies.length,11);assert.equal(new Set(zombies.map(n=>n.id)).size,11);assert.equal(new Set(zombies.map(n=>n.spawnType)).size,3);
+ assert.deepEqual(zombies.filter(n=>n.hp===0).map(n=>n.id),[101,107]);
  for(const n of zombies){assert.ok(n.x>=9700&&n.x<L.ENTRANCE);assert.equal(n.y,620);assert.ok(!geo.platforms.some(s=>s.solid&&n.x>s.x-25&&n.x<s.x+s.w+25));assert.ok(zombies.every(other=>other===n||Math.abs(n.x-other.x)>200));}
  assert.equal(C.cityEnemies().length,26);
 });

@@ -15,7 +15,7 @@ test('la armería vende un arma nueva con su munición inicial',()=>{
 test('con el arma en el equipo se compra munición, más barata y con tope',()=>{
   const inv=Arsenal.createInventory(),p=profile(100000);
   const offer=Armory.offer(inv,3);
-  assert.equal(offer.kind,'ammo');assert.equal(offer.have,36);
+  assert.equal(offer.kind,'ammo');assert.equal(offer.have,60);
   for(let i=0;i<10;i++)Armory.buy(p,inv,3);
   assert.equal(inv.ammo[3],Arsenal.weapons[3].ammo*Armory.AMMO_PACKS);
   const before=p.wallet,full=Armory.buy(p,inv,3);

@@ -1,11 +1,11 @@
 (function(root){
   'use strict';
   // Anchors are measured in the tree atlas: the sleeping bat's toes touch bark.
-  const TREES=[{x:10060,art:0,scale:.30},{x:11480,art:1,scale:.28},{x:12510,art:2,scale:.31},{x:14420,art:0,scale:.27},{x:16030,art:1,scale:.32}];
-  const ROOSTS=[{tree:0,x:365,y:562},{tree:1,x:173,y:448},{tree:2,x:396,y:442},{tree:3,x:365,y:562},{tree:4,x:348,y:338},{tree:2,x:157,y:604}];
+  const TREES=[{x:10060,art:0,scale:.30},{x:11480,art:1,scale:.28},{x:12510,art:2,scale:.31},{x:13530,art:1,scale:.32}];
+  const ROOSTS=[{tree:0,x:365,y:562},{tree:1,x:173,y:448},{tree:2,x:396,y:442},null,{tree:3,x:348,y:338},{tree:2,x:157,y:604}];
   function trees(){return TREES.map(t=>({...t,y:620}));}
   function create(defeated=[],index=0){const roost=ROOSTS[index],tree=TREES[roost.tree],id=200+index,x=tree.x+(roost.x-256)*tree.scale,y=620-(882-roost.y)*tree.scale+24;return{id,treeIndex:roost.tree,kind:'bat',x,y,home:{x,y},w:24,h:20,hp:defeated.includes(id)?0:1,maxHp:1,baseHp:1,phase:'sleep',age:0,anim:0,vx:0,vy:0,facing:1,hit:0,flash:0,death:0,alert:false,attackReady:false};}
-  function createAll(defeated=[]){return ROOSTS.map((_,index)=>create(defeated,index));}
+  function createAll(defeated=[]){return ROOSTS.flatMap((roost,index)=>roost?[create(defeated,index)]:[]);}
   function phase(n,value){n.phase=value;n.age=0;}
   function update(n,p,dt){
     n.anim+=dt;n.age+=dt;

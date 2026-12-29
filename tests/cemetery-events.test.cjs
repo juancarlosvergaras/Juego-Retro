@@ -20,11 +20,11 @@ test('las oleadas respetan la dificultad y las bajas de la Fosa son independient
  }
  assert.deepEqual([...C.create({},[2,300,305,400]).pit.kills],[C.PIT.ids,C.PIT.ids+5]);
 });
-test('tombs are reachable one-way platforms clear of zombies, barricades and checkpoints',()=>{
+test('las tumbas cierran el paso, se suben de un salto y quedan libres of zombies, barricades and checkpoints',()=>{
  const tombs=C.platforms(),geo=L.geometry(),zombies=Z.create([],geo.platforms);
- assert.equal(tombs.length,11);assert.equal(new Set([...geo.platforms,...tombs,...C.gates()].map(p=>p.id)).size,geo.platforms.length+tombs.length+2);
+ assert.equal(tombs.length,6);assert.equal(new Set([...geo.platforms,...tombs,...C.gates()].map(p=>p.id)).size,geo.platforms.length+tombs.length+2);
  for(const t of tombs){
-  assert.equal(t.kind,'deck');assert.ok(!t.solid);assert.ok(t.x>C.ZONE.from&&t.x+t.w<C.ZONE.to);
+  assert.equal(t.kind,'deck');assert.ok(t.solid&&t.thickness===620-t.y);assert.ok(t.x>C.ZONE.from&&t.x+t.w<C.ZONE.to);
   assert.ok(620-t.y<=86,'a single jump reaches every tomb');
   assert.ok(!geo.platforms.some(s=>s.solid&&t.x<s.x+s.w+20&&t.x+t.w>s.x-20),'clear of barricades');
   assert.ok(zombies.every(z=>z.homeX<t.x-8||z.homeX>t.x+t.w+8),'no grave under tomb at '+t.x);

@@ -64,7 +64,9 @@
     const inv=encounter.inventory,slot=inv?.selected,weapon=A?.weapons[slot],form=player.form||'soldier';
     if(!weapon||form!=='soldier'&&form!=='robot')return{slot,form,state:'free',left:Infinity,pack:0,ratio:1};
     if(weapon.ammo===null)return{slot,form,state:'melee',left:Infinity,pack:0,ratio:1};
-    const left=inv.ammo[slot]||0,pack=weapon.ammo||1;
+    const left=inv.ammo[slot]||0,pack=weapon.ammo||1,mag=A.magazine?.(inv,slot),change=encounter.reload?.slot===slot?encounter.reload:null;
+    // Con cargador, la cuenta que importa en plena pelea es la de las balas que quedan dentro.
+    if(mag&&left>0)return{slot,form,left:mag.loaded,pack:mag.size,ratio:change?clamp(change.age/change.duration):clamp(mag.loaded/mag.size),state:change?'reload':mag.loaded<=Math.max(1,Math.ceil(mag.size*.25))?'low':'ok'};
     return{slot,form,left,pack,ratio:clamp(left/pack),state:left<=0?'empty':left<=Math.max(1,Math.ceil(pack*.25))?'low':'ok'};
   }
   // Punto del borde por el que se sale hacia un objetivo fuera de cuadro (o null si se ve).
@@ -130,7 +132,7 @@
     // Retícula: forma según el arma, apertura según el retroceso y el movimiento.
     function drawSight(c,x,y,state,ammo,over){
       const {player,encounter}=state,style=K.formIcon[ammo.form]?'dot':K.sightStyle[ammo.slot]||'cross';
-      const empty=ammo.state==='empty',tint=empty?'#8b98a3':over?'#ff6a4d':null;
+      const empty=ammo.state==='empty',change=ammo.state==='reload',tint=empty?'#8b98a3':over?'#ff6a4d':null;
       const gap=Math.round((style==='wide'?13:style==='lock'?12:7)+recoil*7+Math.min(4,Math.abs(player.vx||0)/70)+(player.grounded?0:2));
       const piece=style==='lock'?'sight-corner':style==='blade'?'sight-blade':'sight-tick';
       if(style==='lock')for(let i=0;i<4;i++){const a=i*Math.PI/2;K.draw(c,piece,x+Math.cos(a+Math.PI*1.25)*gap,y+Math.sin(a+Math.PI*1.25)*gap,{rotate:a,tint});}
@@ -139,8 +141,9 @@
       K.draw(c,'sight-dot',x,y,{scale:style==='dot'?2:1,tint:tint||(style==='dot'?'#8ff0dc':null)});
       // Recarga: solo en armas lentas, donde saber cuándo vuelve a disparar importa.
       const action=encounter.weaponAction,total=action?.duration||0,left=encounter.cooldown||0;
-      if(total>.35&&left>.03){const w=22,u=clamp(1-left/total);c.fillStyle='#0b1420';c.fillRect(x-w/2-1,y+gap+9,w+2,4);c.fillStyle='#f7b64c';c.fillRect(x-w/2,y+gap+10,Math.round(w*u),2);}
-      if(setting('hud.ammo',1)&&(empty||ammo.state==='low'))text(c,empty?'SIN MUNICIÓN':String(ammo.left),x,y+gap+(total>.35&&left>.03?24:18),empty?'#ff8d73':'#ffd77a',empty?8:10);
+      if(!change&&total>.35&&left>.03){const w=22,u=clamp(1-left/total);c.fillStyle='#0b1420';c.fillRect(x-w/2-1,y+gap+9,w+2,4);c.fillStyle='#f7b64c';c.fillRect(x-w/2,y+gap+10,Math.round(w*u),2);}
+      if(change){const w=26;c.fillStyle='#0b1420';c.fillRect(x-w/2-1,y+gap+9,w+2,5);c.fillStyle='#f7e3a0';c.fillRect(x-w/2,y+gap+10,Math.round(w*ammo.ratio),3);}
+      if(setting('hud.ammo',1)&&(empty||change||ammo.state==='low'))text(c,empty?'SIN MUNICIÓN':change?'RECARGANDO':String(ammo.left),x,y+gap+(change||total>.35&&left>.03?24:18),empty?'#ff8d73':'#ffd77a',empty||change?8:10);
     }
     function dangerFrame(width,height){
       if(vignette?.width===width&&vignette.height===height)return vignette;
@@ -198,7 +201,7 @@
         }else if(player.aim&&!player.ladder&&!player.rope&&ammo.state!=='melee'&&player.form!=='wolf'&&player.form!=='fighter'){
           // Sin mouse: un punto a media distancia marca hacia dónde irá el disparo.
           K.draw(c,'sight-dot',px+player.aim.x*(player.swimming?118:86)*zoom,py+((player.swimming?-20:-28)+player.aim.y*(player.swimming?118:86))*zoom,{scale:1,tint:'#8ff0dc',alpha:.8});
-          if(setting('hud.ammo',1)&&ammo.state==='empty')text(c,'SIN MUNICIÓN',px,py-62,'#ff8d73',8);
+          if(setting('hud.ammo',1)&&(ammo.state==='empty'||ammo.state==='reload'))text(c,ammo.state==='empty'?'SIN MUNICIÓN':'RECARGANDO',px,py-62,ammo.state==='empty'?'#ff8d73':'#ffd77a',8);
         }
       }
       if(mark&&setting('hud.hits',1)){

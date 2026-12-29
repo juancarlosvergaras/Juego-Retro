@@ -29,8 +29,8 @@
     if(id==='cuartel'||id==='salir'){if(B.go(scene,id==='cuartel'?'cuartel':'base')){walkTo=null;hush();sfx('door',.5);}return;}
     if(id==='vega'){speak(B.radio(scene),null);sfx('radio',.35);return;}
     if(id==='board'){if(panel||going||!loaded)return;if(scene.place!=='cuartel')settle('cuartel',B.BOARD);open('panel-board');drawBoard();return;}
-    open('panel-shop');const upgrades=id==='shop';ArcadeShopUI.tab=upgrades?'upgrades':'armory';$('shop-title').textContent=upgrades?'Mejoras':'Armería';$('shop-text').textContent=upgrades?'Mejoras y habilidades permanentes. Valen en todas las misiones. La tecla M las abre desde cualquier sitio.':'';$('shop-text').hidden=!upgrades;
-    ArcadeShopUI.counter($('shop-host'),{store,sections:upgrades?['upgrades','powers']:['armory'],onChange(){$('base-wallet').textContent=ArcadeProgression.load(store).wallet.toLocaleString('es-CO');}});
+    open('panel-shop');const upgrades=id==='shop';ArcadeShopUI.tab=upgrades?'upgrades':'armory';$('shop-title').textContent=upgrades?'Mejoras':'Armería';$('shop-text').textContent=upgrades?'Mejoras permanentes. Valen en todas las misiones. La tecla M las abre desde cualquier sitio.':'';$('shop-text').hidden=!upgrades;
+    ArcadeShopUI.counter($('shop-host'),{store,sections:upgrades?['upgrades']:['armory'],onChange(){$('base-wallet').textContent=ArcadeProgression.load(store).wallet.toLocaleString('es-CO');}});
     ($('shop-host').querySelector('button:enabled')||$('shop-close')).focus({preventScroll:true});
   }
   // ── Diálogo con la gente ──
@@ -168,7 +168,7 @@
     const raw=panel||scene.pass?{}:pad();let input={left:!!raw.left,right:!!raw.right,run:true,jumpPressed:jump||!!raw.jumpPressed,jumpHeld:true};jump=false;
     if(walkTo&&!input.left&&!input.right){const d=walkTo.x-player.x;if(Math.abs(d)<6){const go=walkTo;walkTo=null;if(go.use)interact();}else{input.left=d<0;input.right=d>0;input.run=true;}}
     if(speech&&(input.left||input.right))hush();
-    player.speedBonus=1.12;mode=P.step(player,input,dt,place().platforms,{ladders:[],anchors:[]});player.x=Math.max(place().min,Math.min(place().width-place().min,player.x));player.aim={x:player.facing,y:0};player.crouching=false;player.aimHeight=28;ArcadeSoldierAnimation.advanceWalk(player,dt);P.updateIdle(player,input,dt);
+    player.speedBonus=1.12;mode=P.step(player,input,dt,place().platforms,{ladders:[],anchors:[]});player.x=Math.max(place().min,Math.min(place().width-place().min,player.x));player.aim={x:player.facing,y:0};player.crouching=false;player.aimHeight=28;ArcadeSoldierAnimation.advanceWalk(player,dt);/* Correr y mantener el salto van siempre puestos en la base: no cuentan como que se esté moviendo. */P.updateIdle(player,{left:input.left,right:input.right,jump:input.jumpPressed},dt);
     if(player.grounded&&Math.abs(player.vx)>20){left+=Math.abs(player.vx)*dt;if(left>34){left=0;sfx('step',.16);}}
     B.camera(scene,camera,player,canvas.width,dt);
   }

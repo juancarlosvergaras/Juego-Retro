@@ -101,6 +101,51 @@
     if(!itemSprites.has(slot)){const image=document.createElement('canvas');image.width=44;image.height=34;itemArtwork(image.getContext('2d'),slot);itemSprites.set(slot,image);}
     return itemSprites.get(slot);
   }
+  // ── Recarga ── cada arma tiene la suya. `u` va de 0 a 1; los tiempos son los de ArcadeArsenal.CUES.
+  const clamp01=u=>Math.max(0,Math.min(1,u)),ease=u=>{u=clamp01(u);return u*u*(3-2*u);},span=(u,a,b)=>clamp01((u-a)/(b-a));
+  const mixTo=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});
+  // Recorrido de la mano libre: lista de [momento, punto]; entre dos momentos se desliza con aceleración suave.
+  function follow(path,u){let i=1;while(i<path.length-1&&u>path[i][0])i++;const [t0,a]=path[i-1],[t1,b]=path[i];return mixTo(a,b,ease(span(u,t0,t1)));}
+  function shell(ctx,x,y,k=1){ctx.fillStyle='#1a1512';ctx.fillRect(x-3,y-2,7,4);ctx.fillStyle='#b8402f';ctx.fillRect(x-1,y-1,4,2);ctx.fillStyle='#e3b75e';ctx.fillRect(x-2,y-1,1,2);}
+  const parts={
+    3(ctx){ctx.fillStyle='#121c20';ctx.fillRect(-2,-4,4,8);ctx.fillStyle='#6d7f86';ctx.fillRect(-1,-3,2,6);ctx.fillStyle='#e3b75e';ctx.fillRect(-1,-4,2,1);},
+    5(ctx){ctx.fillStyle='#121c20';ctx.fillRect(-2,-4,4,4);ctx.fillRect(-1,-1,5,3);ctx.fillRect(1,1,4,3);ctx.fillStyle='#5e7178';ctx.fillRect(-1,-3,2,3);ctx.fillRect(0,0,3,2);ctx.fillRect(2,2,2,1);ctx.fillStyle='#a9bbb8';ctx.fillRect(-1,-3,1,3);ctx.fillStyle='#e3b75e';ctx.fillRect(-1,-4,2,1);},
+    6(ctx){ctx.fillStyle='#121c20';ctx.fillRect(-8,-3,15,6);ctx.fillRect(7,-2,3,4);ctx.fillStyle='#7d8a56';ctx.fillRect(-7,-2,11,4);ctx.fillStyle='#b7c07f';ctx.fillRect(-7,-2,11,1);ctx.fillStyle='#d9743b';ctx.fillRect(4,-2,3,4);ctx.fillStyle='#f3b27a';ctx.fillRect(7,-1,2,2);ctx.fillStyle='#46513a';ctx.fillRect(-10,-4,3,2);ctx.fillRect(-10,2,3,2);},
+    7(ctx){for(const [y,c] of [[-2,'#c79453'],[0,'#dfb875'],[2,'#b88444']]){ctx.fillStyle=c;ctx.fillRect(-8,y,16,1);ctx.fillStyle='#d4dfd3';ctx.fillRect(8,y-1,2,2);ctx.fillStyle='#9da991';ctx.fillRect(-9,y-1,2,3);}},
+    8(ctx){ctx.fillStyle='#121c20';ctx.fillRect(-6,-2,13,5);for(const y of [-1,1]){ctx.fillStyle='#c79453';ctx.fillRect(-5,y,9,1);ctx.fillStyle='#e1e6d6';ctx.fillRect(4,y,2,1);}}
+  };
+  function pieceAt(ctx,slot,at,angle){ctx.save();ctx.translate(at.x,at.y);ctx.rotate(angle);parts[slot](ctx);ctx.restore();}
+  // Inclinación del arma mientras se cambia: sube la boca (o la baja, el lanzamisiles) y vuelve a su sitio.
+  function reloadTilt(slot,u){const k=ease(span(u,0,.14))*(1-ease(span(u,.86,1)));return k*({3:-.5,4:-.42,5:-.46,6:.34,7:-.18,8:.4}[slot]||0)+(u>.64&&u<.72?Math.sin(span(u,.64,.72)*Math.PI)*.1:0);}
+  /** Mano libre, piezas y casquillos. `at(x,y)` lleva un punto del arma al sistema del cuerpo. */
+  function drawReload(ctx,slot,u,angle,at,age,chrome){
+    const belt={x:-3,y:-17},back={x:-9,y:-38},rest=at(...({3:[17,3],4:[15,2],5:[19,2],6:[14,3],7:[20,2],8:[16,3]}[slot]));
+    let path,held=null;
+    if(slot===3||slot===5){
+      const well=slot===3?at(18,6):at(18,4),low=slot===3?at(18,13):at(20,12),slide=slot===3?at(19,-4):at(15,-4),pull=slot===3?at(13,-4):at(9,-4);
+      path=[[0,rest],[.2,well],[.3,low],[.48,belt],[.6,low],[.67,well],[.76,slide],[.83,pull],[.88,slide],[1,rest]];
+      // El cargador vacío cae al suelo dando vueltas; el nuevo sube en la mano.
+      const t=(u-.24)*age.total;if(u>.24&&t<.75){const y=Math.min(-3,low.y-4+t*24+t*t*300);pieceAt(ctx,slot,{x:low.x+t*16,y},angle+(y<-3?t*7:1.5));}
+      if(u>.48&&u<.67)held=slot;
+    }else if(slot===4){
+      path=[[0,rest]];const port=at(12,4);for(let i=0;i<4;i++)path.push([.16+i*.17,belt],[.24+i*.17,port]);const pump=at(18,2);path.push([.8,pump],[.87,at(12,2)],[.93,pump],[1,rest]);
+      const phase=(u-.16)/.17;if(u>.16&&u<.75&&phase%1<.47)held=4;
+      const t=(u-.87)*age.total;if(t>0&&t<.4)shell(ctx,at(10,-3).x-t*46,at(10,-3).y-t*70+t*t*330);
+    }else if(slot===6){
+      const mouth=at(27,0),inside=at(15,0);path=[[0,rest],[.12,at(6,2)],[.34,back],[.54,mouth],[.72,inside],[.84,at(3,-4)],[1,rest]];if(u>.3&&u<.72)held=6;
+    }else if(slot===7){
+      path=[[0,rest],[.28,back],[.44,back],[.74,at(19,0)],[1,rest]];if(u>.3&&u<.76)held=7;
+    }else{
+      const front=at(20,-1),pulled=at(10,-1);path=[[0,rest],[.1,front],[.46,pulled],[.6,belt],[.78,at(17,-4)],[1,rest]];if(u>.58&&u<.8)held=8;
+    }
+    const hand=follow(path,u);
+    if(held===4)shell(ctx,Math.round(hand.x+3),Math.round(hand.y));else if(held)pieceAt(ctx,held,{x:hand.x+(held===6?10:2),y:hand.y-(held===3||held===5?3:1)},held===6||held===7||held===8?angle*ease(span(u,.36,.56)):angle);
+    if(chrome)return;
+    // Manga desde el hombro y guante: el brazo libre se ve entero, nunca una mano suelta.
+    const shoulder={x:-2,y:-31},bend={x:(shoulder.x+hand.x)/2-2,y:(shoulder.y+hand.y)/2+4};
+    ctx.lineCap='round';ctx.lineJoin='round';for(const [w,c] of [[6,'#23261a'],[4,'#5b6340'],[2,'#7d8655']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(shoulder.x,shoulder.y);ctx.lineTo(bend.x,bend.y);ctx.lineTo(hand.x,hand.y);ctx.stroke();}ctx.lineCap='butt';
+    ctx.fillStyle='#303421';ctx.fillRect(Math.round(hand.x)-2,Math.round(hand.y)-2,5,5);ctx.fillStyle='#8a8f5e';ctx.fillRect(Math.round(hand.x)-1,Math.round(hand.y)-1,3,2);
+  }
   function draw(ctx,p,e,body,frames,row,frame,scale){
     if(p.form==='hero'||p.form==='tank'||p.form==='fighter')return;
     // Con las dos manos en los peldaños no hay cañones que enseñar.
@@ -114,7 +159,7 @@
       const fists=R.hands(p,e),slots=[inv.selected,R.secondary(inv)],motion=R.motion(p,e);
       for(const arm of [1,0]){const slot=slots[arm];if(!slot||slot<3||slot>9||!fists[arm])continue;
         const action=e.weaponAction&&e.weaponAction.age<.5?{...e.weaponAction,slot}:null;
-        draw(ctx,{...p,form:'soldier',y:p.y+(motion.bob||0)},{inventory:{...inv,selected:slot},weaponAction:action,robotArm:arm+1,hand:{x:fists[arm].x-(motion.kick||0)*1.5,y:fists[arm].y*(motion.stretch||1)},chrome:true});}
+        draw(ctx,{...p,form:'soldier',y:p.y+(motion.bob||0)},{inventory:{...inv,selected:slot},weaponAction:action,reload:e.reload,robotArm:arm+1,hand:{x:fists[arm].x-(motion.kick||0)*1.5,y:fists[arm].y*(motion.stretch||1)},chrome:true});}
       return;
     }
     const slot=e.inventory.selected,active=e.weaponAction&&e.weaponAction.slot===slot?e.weaponAction:null;
@@ -133,6 +178,9 @@
     if(slot===4&&age>.14&&age<.5)supportX-=Math.sin((age-.14)/.36*Math.PI)*6;
     const hand=e.pickup?{x:0,y:0}:e.hand||root.ArcadeSoldierAnimation.grip(p,{},e),grip=e.pickup?{x:slot<=2||slot===10?22:slot===7?20:slot===9?16:13,y:0}:root.ArcadeSoldierAnimation.weaponGrip(slot);
     if(e.pickup)actionAngle=0;
+    const change=!e.pickup&&e.reload?.slot===slot?e.reload:null,u=change?Math.min(1,change.age/change.duration):0;
+    if(change)actionAngle+=reloadTilt(slot,u);
+    const racking=change?Math.sin(span(u,.76,.9)*Math.PI):0,bare=change&&u>.22&&u<.66;
     if(slot===7&&!e.pickup){
       // Extend the support arm along the aiming direction, keeping the bow clear of the torso.
       const dx=Math.cos(actionAngle),dy=Math.sin(actionAngle);
@@ -159,25 +207,25 @@
       const draw=age<.16?Math.max(0,1-age/.16):Math.min(1,(age-.16)/.44);
       ctx.strokeStyle='#442d23';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(20,-15);ctx.lineTo(25,-8);ctx.lineTo(26,0);ctx.lineTo(25,8);ctx.lineTo(20,15);ctx.stroke();
       ctx.strokeStyle='#be8d4b';ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle='#dfd9b2';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(20,-15);ctx.lineTo(20-draw*10,0);ctx.lineTo(20,15);ctx.stroke();
-      if(age>.2){const nock=20-draw*10;rect(nock,0,32-nock,1,'#d5c18a');rect(30,-1,3,3,'#d5ddd4');rect(nock,-2,3,1,'#9da991');rect(nock,2,3,1,'#9da991');if(p.goldenKey)root.ArcadeGoldenKey?.tip(ctx,32,2,(root.performance?.now?.()??0)/1000);}
+      if(age>.2&&!(change&&u<.74)){const nock=20-draw*10;rect(nock,0,32-nock,1,'#d5c18a');rect(30,-1,3,3,'#d5ddd4');rect(nock,-2,3,1,'#9da991');rect(nock,2,3,1,'#9da991');if(p.goldenKey)root.ArcadeGoldenKey?.tip(ctx,32,2,(root.performance?.now?.()??0)/1000);}
       if(!e.pickup){const nock=20-draw*10;rect(nock-2,-2,4,4,'#303421');rect(nock-1,-1,3,2,'#77794a');}
-    }else if(slot===8){rect(4,0,14,5,'#7f5531');rect(12,-3,14,5,'#3a454c');rect(14,-2,11,1,'#a4b6bd');rect(20,-9,3,18,'#172329');rect(21,-8,1,16,'#af8654');rect(22,-7,2,14,'#34434a');if(age>.22){rect(11,-1,16,1,'#e2ca94');if(p.goldenKey)root.ArcadeGoldenKey?.tip(ctx,27,1,(root.performance?.now?.()??0)/1000);}}
+    }else if(slot===8){rect(4,0,14,5,'#7f5531');rect(12,-3,14,5,'#3a454c');rect(14,-2,11,1,'#a4b6bd');rect(20,-9,3,18,'#172329');rect(21,-8,1,16,'#af8654');rect(22,-7,2,14,'#34434a');if(change&&u<.8){const back=20-ease(span(u,.1,.46))*9;ctx.strokeStyle='#e2ca94';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(21,-8);ctx.lineTo(back,0);ctx.lineTo(21,8);ctx.stroke();}else if(age>.22){rect(11,-1,16,1,'#e2ca94');if(p.goldenKey)root.ArcadeGoldenKey?.tip(ctx,27,1,(root.performance?.now?.()??0)/1000);}}
     else if(slot===9){if(age>.3&&!(p.arsenalUnlocked&&root.ArcadeArsenalPrize?.held(ctx,9))){rect(13,-4,7,8,'#233425');rect(14,-3,5,6,'#8a9654');rect(15,-6,3,2,'#b5bba3');}}
     else{
       const ink='#121c20',steel='#506369',light='#9daea7',wood='#795335';
       if((slot===3||slot===5)&&p.goldenKey&&root.ArcadeGoldenKey?.held(ctx,slot,recoil,age)){
       }else if(slot===3){
-        rect(15,-3,11,4,ink);rect(16,-2,9,2,steel);rect(17-recoil,-3,8,1,light);
+        rect(15,-3,11,4,ink);rect(16,-2,9,2,steel);rect(17-recoil-racking*4,-3,8,1,light);if(racking>.2)rect(23,-2,2,1,'#e3b75e');
         rect(16,1,4,5,ink);rect(17,1,2,4,wood);rect(20,1,3,3,ink);rect(21,1,1,1,'#a5a28a');rect(24,-4,1,1,ink);
       }else if(slot===4){
         rect(-1,-1,10,5,ink);rect(0,0,8,3,wood);rect(1,0,5,1,'#ad8050');
         rect(8,-3,19,4,ink);rect(9,-2,16,1,light);rect(10,-1,16,1,steel);
-        rect(10,1,4,4,ink);rect(11,1,2,3,wood);rect(supportX-3,0,7,3,wood);rect(supportX-2,0,1,2,'#be945d');
+        rect(10,1,4,4,ink);rect(11,1,2,3,wood);if(change)supportX=18-Math.sin(span(u,.8,.93)*Math.PI)*6;rect(supportX-3,0,7,3,wood);rect(supportX-2,0,1,2,'#be945d');
       }else if(slot===5){
         rect(-2,-1,11,5,ink);rect(-1,0,9,3,wood);rect(0,0,6,1,'#a67b46');
         rect(8,-3,13,5,ink);rect(9,-2,10,2,steel);rect(10,-3,8,1,light);
         rect(20,-2,7,2,ink);rect(21,-2,4,1,light);rect(24,-4,1,3,ink);
-        rect(11,1,3,5,ink);rect(12,2,1,3,wood);rect(16,2,4,4,ink);rect(17,5,4,3,ink);rect(17,2,2,4,steel);rect(18,6,2,1,steel);
+        rect(11,1,3,5,ink);rect(12,2,1,3,wood);if(!bare){rect(16,2,4,4,ink);rect(17,5,4,3,ink);rect(17,2,2,4,steel);rect(18,6,2,1,steel);}if(racking)rect(14-racking*4,-4,3,2,light);
         rect(18,0,5,2,wood);rect(19,0,3,1,'#aa7d49');
       }else if(slot===6&&p.arsenalUnlocked&&root.ArcadeArsenalPrize?.held(ctx,6)){
       }else if(slot===6){
@@ -195,6 +243,7 @@
       }
     }
     ctx.restore();
+    if(change){const c=Math.cos(actionAngle),s=Math.sin(actionAngle);drawReload(ctx,slot,u,actionAngle,(x,y)=>({x:hand.x+c*(x-grip.x)-s*(y-grip.y),y:hand.y+s*(x-grip.x)+c*(y-grip.y)}),{total:change.duration},!!e.chrome);}
     // Fingers cover the handle, connecting it to the glove in the full-body sprite.
     if(!e.pickup&&(slot!==9||age>.3)){
       // Steel knuckles for the robot, an olive glove for the soldier.

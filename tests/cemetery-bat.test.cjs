@@ -24,15 +24,15 @@ test('one pistol bullet or one melee hit kills a bat in real mission combat',()=
   assert.equal(n.hp,0,'slot '+slot);if(slot===3)assert.equal(e.inventory.ammo[3],0);
  }
 });
-test('five grounded cemetery trees and one persistent bat attached to first branch',()=>{
- const trees=B.trees(),n=B.create();assert.equal(trees.length,5);assert.equal(new Set(trees.map(t=>t.x)).size,5);for(const t of trees){assert.equal(t.y,620);assert.ok(t.x>9700&&t.x<17000);}assert.ok(n.x>trees[0].x);assert.ok(n.y<600);assert.equal(B.create([200]).hp,0);
+test('four grounded cemetery trees and one persistent bat attached to first branch',()=>{
+ const trees=B.trees(),n=B.create();assert.equal(trees.length,4);assert.equal(new Set(trees.map(t=>t.x)).size,4);for(const t of trees){assert.equal(t.y,620);assert.ok(t.x>9700&&t.x<17000);}assert.ok(n.x>trees[0].x);assert.ok(n.y<600);assert.equal(B.create([200]).hp,0);
 });
 
-test('six bats cover all five trees with separate branches, stable IDs and independent saved defeats',()=>{
- const bats=B.createAll([200,202,205]),trees=B.trees();assert.equal(bats.length,6);assert.equal(new Set(bats.map(n=>n.treeIndex)).size,5);
- assert.deepEqual(bats.map(n=>n.id),[200,201,202,203,204,205]);assert.deepEqual(bats.filter(n=>n.hp===0).map(n=>n.id),[200,202,205]);assert.deepEqual(bats[0],B.create([200]));
+test('five bats cover all four trees with separate branches, stable IDs and independent saved defeats',()=>{
+ const bats=B.createAll([200,202,205]),trees=B.trees();assert.equal(bats.length,5);assert.equal(new Set(bats.map(n=>n.treeIndex)).size,4);
+ assert.deepEqual(bats.map(n=>n.id),[200,201,202,204,205]);assert.deepEqual(bats.filter(n=>n.hp===0).map(n=>n.id),[200,202,205]);assert.deepEqual(bats[0],B.create([200]));
  for(const n of bats){const t=trees[n.treeIndex];assert.ok(Math.abs(n.x-t.x)<256*t.scale);assert.ok(n.y<600&&n.y>420);assert.deepEqual(n.home,{x:n.x,y:n.y});}
- assert.ok(Math.hypot(bats[2].x-bats[5].x,bats[2].y-bats[5].y)>70);
+ assert.ok(Math.hypot(bats[2].x-bats[4].x,bats[2].y-bats[4].y)>70);
  const alive=B.createAll();for(const n of alive){const target={x:n.home.x+80,y:620,h:46};step(n,target,1.4);assert.notEqual(n.phase,'sleep');step(n,{...target,x:8000},8);assert.equal(n.phase,'sleep');assert.equal(n.x,n.home.x);assert.equal(n.y,n.home.y);}
 });
 test('bat sleeps, warns nearby player, dives continuously, strikes once and recovers',()=>{

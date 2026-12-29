@@ -8,6 +8,7 @@
     skill:['.....##..','....##...','...##....','..######.','.######..','....##...','...##....','..##.....','.##......'],
     jump:['....#....','...###...','..#####..','.#######.','...###...','...###...','.........','..#####..','.#######.'],
     jet:['..##.##..','..##.##..','.#######.','.#######.','.#######.','.#######.','..#...#..','.###.###.','..#...#..'],
+    vida:['.........','.##...##.','####.####','#########','#########','.#######.','..#####..','...###...','....#....'],
     life:['.........','.##...##.','####.####','#########','#########','.#######.','..#####..','...###...','....#....'],
     speed:['.....###.','....###..','...###...','..######.','....###..','...###...','..###....','.###.....','.#.......'],
     damage:['#...#...#','.#..#..#.','..#.#.#..','...###...','#########','...###...','..#.#.#..','.#..#..#.','#...#...#'],
@@ -15,7 +16,7 @@
     regen:['...###...','...###...','...###...','#########','#########','#########','...###...','...###...','...###...'],
     shield:['#########','#########','#########','#########','.#######.','.#######.','..#####..','...###...','....#....']
   };
-  const tints={melee:'#ff9a86',skill:'#8fe0ff',jump:'#8fe3cf',jet:'#f1c553',life:'#ff8a7a',speed:'#ffe08a',damage:'#ff9f5a',rate:'#b9c8ff',regen:'#a8f0a0',shield:'#9fd0ff'};
+  const tints={melee:'#ff9a86',skill:'#8fe0ff',jump:'#8fe3cf',jet:'#f1c553',life:'#ff8a7a',vida:'#ff6a78',speed:'#ffe08a',damage:'#ff9f5a',rate:'#b9c8ff',regen:'#a8f0a0',shield:'#9fd0ff'};
   function glyph(canvas,id){const c=canvas.getContext('2d'),map=glyphs[id];if(!map)return false;c.clearRect(0,0,canvas.width,canvas.height);const s=Math.floor(Math.min(canvas.width,canvas.height)/11),ox=Math.floor((canvas.width-9*s)/2),oy=Math.floor((canvas.height-9*s)/2);
     c.fillStyle='#0b141c';map.forEach((line,y)=>[...line].forEach((ch,x)=>{if(ch==='#')c.fillRect(ox+x*s+1,oy+y*s+2,s,s);}));
     c.fillStyle=tints[id]||'#ffd58a';map.forEach((line,y)=>[...line].forEach((ch,x)=>{if(ch==='#')c.fillRect(ox+x*s,oy+y*s,s,s);}));return true;}
@@ -25,14 +26,15 @@
   function el(tag,cls,text){const node=doc.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;}
   function pips(level,max){const row=el('div','shop-pips');row.setAttribute('aria-label','Nivel '+level+' de '+max);for(let i=0;i<max;i++)row.append(el('i',i<level?'on':''));return row;}
   function bar(label,value,top){const row=el('div','shop-stat'),track=el('span','shop-stat-track'),fill=el('i');fill.style.width=Math.round(Math.max(.08,Math.min(1,value/top))*100)+'%';track.append(fill);row.append(el('span','shop-stat-label',label),track);return row;}
-  const tabs=[['upgrades','Mejoras','Permanentes, en todas las misiones'],['powers','Habilidades','Tecla G · se recargan solas'],['armory','Armería','Armas y munición']];
+  // Las mejoras se compran en cualquier sitio; las armas y la munición, solo en la armería de la base.
+  const tabs=[['upgrades','Mejoras','Permanentes, en todas las misiones'],['armory','Armería','Armas y munición']],OPEN=['upgrades'];
   let active='upgrades';
   // state: {profile,inventory,catalog,onBuy(id),onEquip(id),onBuyWeapon(slot),flash}
   function render(host,state){
     const {profile,inventory,catalog}=state,wallet=profile.wallet;host.replaceChildren();
     const nav=el('div','shop-tabs');nav.setAttribute('role','tablist');
-    // `sections`: qué mostradores se enseñan; sin él, los tres.
-    const shown=tabs.filter(t=>!state.sections||state.sections.includes(t[0]));if(!shown.some(t=>t[0]===active))active=shown[0][0];
+    // `sections`: qué mostradores se enseñan; sin él, solo las mejoras.
+    const shown=tabs.filter(t=>(state.sections||OPEN).includes(t[0]));if(!shown.some(t=>t[0]===active))active=shown[0][0];
     for(const [id,label,hint] of shown){const b=el('button','shop-tab'+(id===active?' active':''));b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===active));b.append(el('strong','',label),el('small','',hint));b.onclick=()=>{active=id;render(host,state);host.querySelector('.shop-tab.active')?.focus({preventScroll:true});};nav.append(b);}
     const grid=el('div','shop-grid');
     if(!state.permanent&&shown.length>1)host.append(nav);
@@ -93,7 +95,7 @@
       status.textContent=!level?'Fuerza refuerza el blindaje, Agilidad mejora el motor y Poder de armas, los cañones del bote y el avión.':
         !kit.missing?'Equipo listo. Puedes iniciar la misión.':
         kit.shortfall?'Te faltan al menos '+money(kit.shortfall)+' puntos. Repite una misión completada para conseguirlos.':
-        'Compra '+kit.missing+(kit.missing===1?' mejora':' mejoras')+' a tu elección. Cada nivel comprado y cada poder de pago cuentan para toda la campaña.';
+        'Compra '+kit.missing+(kit.missing===1?' mejora':' mejoras')+' a tu elección. Cada nivel comprado cuenta para toda la campaña.';
       render(list,{profile,catalog,permanent:true,flash,onBuy(id){
         const next=JSON.parse(JSON.stringify(profile)),result=P.buy(next,id);
         if(!result.ok){status.textContent=result.message;root.ArcadeInterfaceSound?.play('uiDeny');return;}

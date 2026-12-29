@@ -1,11 +1,11 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),L=require('../level-two.js'),P=require('../physics.js');
 test('the horizontal route preserves a long city and cemetery with an interior beyond the entrance',()=>{
- assert.equal(L.WORLD.width,18000);assert.ok(L.WORLD.width/L.WORLD.height>20);
+ assert.equal(L.WORLD.width,15500);assert.ok(L.WORLD.width/L.WORLD.height>19);
  assert.equal(L.atmosphere(0).rain,0);assert.equal(L.atmosphere(7600).rain,0);
  assert.ok(L.atmosphere(8500).rain>0&&L.atmosphere(8500).rain<1);
  assert.equal(L.atmosphere(11000).rain,1);assert.equal(L.atmosphere(11000).cemetery,1);
  assert.equal(L.atmosphere(11000,true).rain,0);assert.ok(L.ENTRANCE>L.WORLD.width*.9);
- for(let x=0;x<18000;x+=10){assert.ok(Math.abs(L.atmosphere(x).rain-L.atmosphere(x+10).rain)<.01);}
+ for(let x=0;x<15500;x+=10){assert.ok(Math.abs(L.atmosphere(x).rain-L.atmosphere(x+10).rain)<.01);}
 });
 test('open buildings can be traversed and every interior floor reached by both forms',()=>{
  const oldWorld={...P.WORLD};Object.assign(P.WORLD,L.WORLD);

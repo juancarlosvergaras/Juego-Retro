@@ -26,7 +26,7 @@
  function inventory(inv){inv.ammo=inv.ammo||{};for(const n of inv.owned)if(n>=3&&n<=9)inv.ammo[n]=9999;}
  function bless(profile,progression){  profile.goldenKey=true;profile.arsenalUnlocked=true;profile.heroUnlocked=true;profile.tankUnlocked=true;profile.fighterUnlocked=true;profile.robotUnlocked=true;profile.zombieUnlocked=true;profile.jetpackMk2=true;profile.webLauncher=true;profile.wallet=Math.max(profile.wallet||0,99999);profile.levels=profile.levels||{};
   for(const c of progression.catalog)if(c.kind==='upgrade')progression.raise(profile.levels,c,c.max);
-  profile.owned=progression.catalog.filter(c=>c.kind==='power').map(c=>c.id);if(!profile.owned.includes(profile.equipped))profile.equipped=profile.owned[0];profile.shield=10;
+  profile.owned=[];profile.equipped=null;profile.shield=0;
  }
  function grant(profile,p,e,powers,progression){
   bless(profile,progression);

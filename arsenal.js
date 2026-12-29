@@ -9,9 +9,10 @@
   const weapons=[null,
     {name:'Cuchillo',ammo:null,damage:2,range:48,rate:.32,row:0,noise:QUIET_NOISE},
     {name:'Hacha',ammo:null,damage:4,range:68,rate:.5,row:1,noise:QUIET_NOISE},
-    {name:'Pistola',ammo:36,damage:1.3,speed:510,rate:.24,row:3},
+    {name:'Pistola',ammo:60,damage:1.3,speed:510,rate:.24,row:3},
     {name:'Escopeta',ammo:16,damage:1.1,speed:420,rate:.7,pellets:5,life:.55,row:2},
-    {name:'AK',ammo:90,damage:.5,speed:600,rate:.13,row:4},
+    // La AK reparte su daño en muchas balas: en conjunto rinde un 20 % más que la pistola.
+    {name:'AK',ammo:150,damage:.845,speed:600,rate:.13,row:4},
     {name:'Lanzamisiles',short:'Misiles',ammo:6,damage:5,impact:15,speed:300,rate:1,row:5},
     {name:'Arco',ammo:20,damage:2.4,speed:420,rate:.6,bow:3,noise:QUIET_NOISE},
     {name:'Ballesta',ammo:15,damage:3.5,speed:540,rate:.85,bow:4,noise:220},
@@ -19,11 +20,44 @@
     // Pega como el cuchillo, pero su tajo barre casi el doble de sitio.
     {name:'Espada larga',short:'Espada',ammo:null,damage:2,range:92,rate:.44,contact:.34,row:0,noise:QUIET_NOISE}
   ];
+  // Cargador de cada arma y lo que tarda en cambiarse. La munición sigue contándose entera en `ammo`; `mag` dice
+  // cuántas de esas balas están ya dentro. Las granadas se lanzan de una en una y no llevan.
+  const MAGS={3:10,4:8,5:30,6:2,7:10,8:5},RELOAD={3:.8,4:1.4,5:1.15,6:1.7,7:1,8:1.2};
+  // En qué momento del cambio (de 0 a 1) suena cada pieza; el dibujo de weapon-renderer.js sigue los mismos tiempos.
+  const CUES={3:[[.24,'magOut'],[.66,'magIn'],[.82,'bolt']],4:[[.24,'shell'],[.41,'shell'],[.58,'shell'],[.75,'shell'],[.88,'bolt']],5:[[.24,'magOut'],[.66,'magIn'],[.82,'bolt']],
+    6:[[.16,'magOut'],[.6,'rocketIn'],[.84,'magIn']],7:[[.3,'arrows'],[.72,'arrows']],8:[[.16,'crank'],[.36,'crank'],[.8,'magIn']]};
+  function magazine(inv,slot=inv?.selected){
+    const size=MAGS[slot];if(!size||!inv)return null;
+    const total=inv.ammo?.[slot]||0;inv.mag??={};const held=inv.mag[slot],loaded=Math.max(0,Math.min(size,total,Number.isFinite(held)?held:size));
+    inv.mag[slot]=loaded;return{size,loaded,total,count:Math.ceil(total/size)};
+  }
+  /** Cambia el cargador: lo que quedaba vuelve a la reserva y el arma no dispara hasta terminar. */
+  function reload(e,slot=e.inventory?.selected){
+    const m=magazine(e.inventory,slot);
+    if(!m||!m.total||m.loaded>=Math.min(m.size,m.total)||e.reload?.slot===slot||e.dead)return false;
+    e.reload={slot,age:0,duration:RELOAD[slot],from:m.loaded,cue:0};e.inventory.mag[slot]=0;return true;
+  }
+  let asked=0;const clock=()=>root.performance?.now?.()??Date.now();
+  /** Tecla R, botón del mando o del teléfono. Caduca enseguida si la partida no la recoge. */
+  function askReload(){asked=clock();}
+  function tickReload(e,dt){
+    const inv=e.inventory;if(!inv||e.dead)return;
+    const want=asked&&clock()-asked<260;if(want)asked=0;
+    if(e.reload){
+      const r=e.reload;
+      // Guardar el arma interrumpe el cambio: al volver a empuñarla empieza otra vez.
+      if(r.slot!==inv.selected&&r.slot!==inv.secondary){e.reload=null;return;}
+      r.age+=dt;if(r.age>=r.duration){const m=magazine(inv,r.slot);inv.mag[r.slot]=Math.min(m.size,m.total);e.reload=null;}
+      return;
+    }
+    for(const slot of [inv.selected,inv.secondary]){const m=slot&&magazine(inv,slot);if(m&&m.total&&!m.loaded&&reload(e,slot))return;}
+    if(want)reload(e);
+  }
   const SWORD=10,gun=n=>n>=3&&n<SWORD;
   function noiseRadius(slot){return weapons[slot]?.noise??GUN_NOISE;}
   // El proyectil conserva en damage las mejoras del jugador: el impacto directo guarda la misma proporción.
   function impactDamage(bullet){if(bullet?.stuck)return Prize.carried(bullet);const w=weapons[bullet?.slot],base=bullet?.damage||w?.damage||1;return w?.impact?base*w.impact/w.damage:base;}
-  function createInventory(){return{selected:3,owned:[1,3],ammo:{3:36}};}
+  function createInventory(){return{selected:3,owned:[1,3],ammo:{3:60}};}
   function createPickups(options={}){
     const common=typeof module!=='undefined'&&module.exports;
     const P=common?require('./physics.js'):root.ArcadePhysics,C=common?require('./challenges.js'):root.ArcadeChallenges,M=common?require('./medkits.js'):root.ArcadeMedkits;
@@ -77,7 +111,7 @@
   }
   // Devuelve de qué arma ha sido la munición.
   function grantAmmo(inventory,slot,amount){
-    const own=supply(inventory,slot),dose=own===slot?amount:Math.max(1,Math.round(weapons[own].ammo*amount/(weapons[slot].ammo||36)));
+    const own=supply(inventory,slot),dose=own===slot?amount:Math.max(1,Math.round(weapons[own].ammo*amount/(weapons[slot].ammo||60)));
     if(!inventory.owned.includes(own))inventory.owned.push(own);
     inventory.ammo[own]=(inventory.ammo[own]||0)+load(dose);return own;
   }
@@ -96,7 +130,7 @@
       tick(dt,p,e,previousAction){
         remaining=Math.max(0,remaining-dt);
         // Luchador, tanque y héroe no gastan munición; el robot dispara mientras le quede algún cañón cargado.
-        const loaded=n=>!!weapons[n]&&(weapons[n].ammo===null||e.inventory.ammo[n]>0);
+        const loaded=n=>!!weapons[n]&&(weapons[n].ammo===null||e.inventory.ammo[n]>0&&magazine(e.inventory,n)?.loaded!==0);
         const armed=p.form==='fighter'||p.form==='tank'||p.form==='hero'||loaded(slot)||p.form==='robot'&&e.inventory.owned.some(n=>gun(n)&&loaded(n));
         if(e.weaponAction!==previousAction||e.dead||p.form==='wolf'||p.transform>0||hanging(p,slot)||p.ladder||slot!==e.inventory.selected||!armed)remaining=0;
         return remaining>0;
@@ -158,14 +192,15 @@
   }
   function fire(inv,p){
       if(p.form==='tank'||p.form==='fighter'||p.form==='hero')return (typeof module!=='undefined'&&module.exports?require('./advanced-forms'):root.ArcadeAdvancedForms).shot(p);
-      if(p.form==='robot'&&!p.singleArm){const guns=inv.owned.filter(gun),primary=guns.includes(inv.selected)?inv.selected:guns[0];if(!primary)return null;const secondary=guns.includes(inv.secondary)?inv.secondary:primary;const a=fire({...inv,selected:primary},{...p,singleArm:true,robotArm:0}),b=fire({...inv,selected:secondary},{...p,singleArm:true,robotArm:1});if(!a&&!b)return null;return{weapon:{...(a||b).weapon,rate:Math.max(a?.weapon.rate||0,b?.weapon.rate||0)},bullets:[...(a?.bullets||[]),...(b?.bullets||[])]};}
-      const gold=!!p.goldenKey&&!!Gold.GUNS[inv.selected],w=gold?Gold.tuned(weapons[inv.selected],inv.selected):weapons[inv.selected];if(gold){if(!Gold.spend(inv,inv.selected))return null;}else if(w.ammo!==null){if(!(inv.ammo[inv.selected]>0))return null;inv.ammo[inv.selected]--;}const bullets=[],a=p.aim||{x:p.facing,y:0},origin=p.form==='robot'?robotMuzzle(p,p.robotArm||0,inv.selected):muzzle(p,inv.selected);
+      if(p.form==='robot'&&!p.singleArm){inv.mag??={};const guns=inv.owned.filter(gun),primary=guns.includes(inv.selected)?inv.selected:guns[0];if(!primary)return null;const secondary=guns.includes(inv.secondary)?inv.secondary:primary;const a=fire({...inv,selected:primary},{...p,singleArm:true,robotArm:0}),b=fire({...inv,selected:secondary},{...p,singleArm:true,robotArm:1});if(!a&&!b)return null;return{weapon:{...(a||b).weapon,rate:Math.max(a?.weapon.rate||0,b?.weapon.rate||0)},bullets:[...(a?.bullets||[]),...(b?.bullets||[])]};}
+      const mag=magazine(inv);if(mag&&mag.total>0&&!mag.loaded)return null;
+      const gold=!!p.goldenKey&&!!Gold.GUNS[inv.selected],w=gold?Gold.tuned(weapons[inv.selected],inv.selected):weapons[inv.selected];if(gold){if(!Gold.spend(inv,inv.selected))return null;}else if(w.ammo!==null){if(!(inv.ammo[inv.selected]>0))return null;inv.ammo[inv.selected]--;}if(mag)inv.mag[inv.selected]=Math.max(0,mag.loaded-(mag.total-(inv.ammo[inv.selected]||0)));const bullets=[],a=p.aim||{x:p.facing,y:0},origin=p.form==='robot'?robotMuzzle(p,p.robotArm||0,inv.selected):muzzle(p,inv.selected);
     if(!w.range)for(let i=0;i<(w.pellets||1);i++){const angle=Math.atan2(a.y,a.x)+(i-((w.pellets||1)-1)/2)*.08;bullets.push({x:origin.x,y:origin.y,vx:Math.cos(angle)*w.speed,vy:Math.sin(angle)*w.speed-(inv.selected===9&&a.y===0?150:0),gravity:w.gravity||0,life:w.life||1.8,damage:w.damage*(p.damageBonus||1),slot:inv.selected,robotArm:p.robotArm,enemy:false});Prize?.upgrade(bullets[bullets.length-1],p);Gold?.upgrade(bullets[bullets.length-1],p);}
     return{weapon:w,bullets};
   }
-  function tickRobot(e,dt){if(e.robotWait)e.robotWait=e.robotWait.map(n=>Math.max(0,n-dt));}
+  function tickRobot(e,dt){tickReload(e,dt);if(e.robotWait)e.robotWait=e.robotWait.map(n=>Math.max(0,n-dt));}
   function fireRobot(e,p){
-    const inv=e.inventory,guns=inv.owned.filter(gun),primary=guns.includes(inv.selected)?inv.selected:guns[0];if(!primary)return null;
+    const inv=e.inventory;inv.mag??={};const guns=inv.owned.filter(gun),primary=guns.includes(inv.selected)?inv.selected:guns[0];if(!primary)return null;
     const slots=[primary,guns.includes(inv.secondary)?inv.secondary:primary],shots=[];e.robotWait??=[0,0];
     for(let arm=0;arm<2;arm++)if(e.robotWait[arm]<=.00001){const shot=fire({...inv,selected:slots[arm]},{...p,singleArm:true,robotArm:arm});if(shot){shots.push(shot);e.robotWait[arm]=shot.weapon.rate/(p.rateBonus||1);}else e.robotWait[arm]=.1;}
     if(!shots.length)return null;
@@ -191,6 +226,6 @@
     if(fighter&&onShot)onShot(p,'fistSwing');
     return true;
   }
-  const api={SWORD,gun,hanging,GUN_NOISE,noiseRadius,impactDamage,supplyRolls,carry,supply,get carried(){return carried;},grantAmmo,reflect,robotMuzzle,controlCode,fireKeys,triggerInput,createFireBuffer,movementInput,firingAim,aimInput,playerAim,weapons,createInventory,createPickups,canEquip,selectWeapon,collect,aimDirection,barrel,muzzle,fire,tickRobot,fireRobot,startAttack};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeArsenal=api;root.ArcadeBalance?.linkWeapons?.(weapons);}
+  const api={MAGS,RELOAD,CUES,magazine,reload,askReload,tickReload,SWORD,gun,hanging,GUN_NOISE,noiseRadius,impactDamage,supplyRolls,carry,supply,get carried(){return carried;},grantAmmo,reflect,robotMuzzle,controlCode,fireKeys,triggerInput,createFireBuffer,movementInput,firingAim,aimInput,playerAim,weapons,createInventory,createPickups,canEquip,selectWeapon,collect,aimDirection,barrel,muzzle,fire,tickRobot,fireRobot,startAttack};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.ArcadeArsenal=api;root.ArcadeBalance?.linkWeapons?.(weapons);root.addEventListener?.('keydown',ev=>{if(!ev.repeat&&controlCode(ev)==='KeyR')askReload();});}
 })(typeof window!=='undefined'?window:globalThis);
 

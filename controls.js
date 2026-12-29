@@ -10,21 +10,22 @@
   // C hace lo mismo que Control: en una ventana normal, Ctrl+W es del navegador y cierra la pestaña.
   ['aimHold','Mantener para apuntar quieto','ControlLeft',['ControlLeft','ControlRight','KeyC'],null],
   ['hook','Gancho','KeyE',['KeyE'],2],['jet','Activar jetpack','KeyF',['KeyF'],10],
-  ['form','Cambiar forma','KeyT',['KeyT'],3],['power','Usar poder','KeyG',['KeyG'],6],
-  ['cyclePower','Cambiar poder','KeyH',['KeyH','KeyB'],4],['nextWeapon','Arma siguiente','BracketRight',['BracketRight'],11],
+  ['form','Cambiar forma','KeyT',['KeyT'],3],['reload','Recargar','KeyR',['KeyR'],4],
+  // Solo las cabinas y las peleas de los mundos especiales (freno, granada, giro, barrido): no salen en la tabla.
+  ['power','Acción especial','KeyG',['KeyG'],6],['cyclePower','Segunda acción especial','KeyH',['KeyH','KeyB'],null],['nextWeapon','Arma siguiente','BracketRight',['BracketRight'],11],
   ['prevWeapon','Arma anterior','BracketLeft',['BracketLeft'],8],['pause','Pausa / continuar','Escape',['Escape','KeyP'],9],
   ['shop','Mejoras','KeyM',['KeyM'],null],
   ['restart','Checkpoint (misión 1)','KeyZ',['KeyZ'],null],
   ...Array.from({length:9},(_,i)=>['weapon'+(i+1),'Arma '+(i+1),'Digit'+(i+1),['Digit'+(i+1),'Numpad'+(i+1)],null])
- ].map(([id,label,code,keys,button])=>({id,label,code,keys,button}));
+ ].map(([id,label,code,keys,button])=>({id,label,code,keys,button,...(id==='power'||id==='cyclePower'?{hidden:true}:{})}));
  const buttonNames=['A','B','X','Y','LB','RB','LT','RT','Vista','Menú','Stick izquierdo','Stick derecho','Cruceta ↑','Cruceta ↓','Cruceta ←','Cruceta →'];
  // mouse: 'free' apunta con el puntero; 'classic' dispara hacia donde apuntan las teclas.
- // rightButton: 'auto' usa el golpe o el poder según la forma; también puede ser gancho.
+ // rightButton: 'auto' usa el golpe de la forma y, con el soldado, recarga; también puede ser gancho.
  // sensX y sensY: cuánto corre la mira por cada centímetro de mouse; stick: velocidad de la mira con el mando.
  const fresh=()=>({mode:'auto',deadzone:.24,mouse:'free',sensX:1,sensY:1,stick:1,rightButton:'auto',keyboard:{},gamepad:{}});
  function clean(value){const result=fresh();if(!value||typeof value!=='object')return result;
   if(['auto','keyboard','gamepad'].includes(value.mode))result.mode=value.mode;
-  if(['free','classic'].includes(value.mouse))result.mouse=value.mouse;if(['auto','power','kick','hook'].includes(value.rightButton))result.rightButton=value.rightButton;
+  if(['free','classic'].includes(value.mouse))result.mouse=value.mouse;if(['auto','kick','hook'].includes(value.rightButton))result.rightButton=value.rightButton;
   if(Number.isFinite(value.deadzone))result.deadzone=Math.max(.1,Math.min(.6,value.deadzone));
   for(const id of ['sensX','sensY','stick'])if(Number.isFinite(value[id]))result[id]=Math.max(.25,Math.min(3,value[id]));
   for(const a of actions){const k=value.keyboard?.[a.id],b=value.gamepad?.[a.id];if(typeof k==='string'&&/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|Arrow(Up|Down|Left|Right)|Space|Shift(Left|Right)|Control(Left|Right)|Bracket(Left|Right)|Comma|Period|Semicolon|Quote|Slash|Backslash|Minus|Equal|Enter|Backspace)$/.test(k))result.keyboard[a.id]=k;if(b===null||Number.isInteger(b)&&b>=0&&b<16)result.gamepad[a.id]=b;}
@@ -71,7 +72,7 @@
   map[id]=value;return{ok:true,message:conflict&&value!==null?(kind==='key'?'Teclas intercambiadas: ':'Botones intercambiados: ')+action.label+' y '+conflict.label+'.':''};
  }
  // Orden de la tabla de asignaciones: cada acción aparece una sola vez.
- const groups=[['Movimiento',['left','right','up','down','jump','run','hook','jet']],['Combate',['fire','kick','aimHold']],['Formas, poderes y armas',['form','shop','power','cyclePower','nextWeapon','prevWeapon',...Array.from({length:9},(_,i)=>'weapon'+(i+1))]],['Partida',['pause','restart']]];
+ const groups=[['Movimiento',['left','right','up','down','jump','run','hook','jet']],['Combate',['fire','kick','aimHold']],['Formas, poderes y armas',['form','shop','reload','nextWeapon','prevWeapon',...Array.from({length:9},(_,i)=>'weapon'+(i+1))]],['Partida',['pause','restart']]];
  // A controller has no native browser focus navigation. Keep an explicit selection,
  // including after a purchase replaces its button or a mouse click blurs the menu.
  function createMenuFocus(doc,visible){
@@ -106,8 +107,8 @@
    const range=(id,label,min,max,step)=>'<label class="control-range"><span>'+label+'</span><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'"><output id="'+id+'-value"></output></label>';
    dialog.innerHTML='<div class="controls-panel"><h2 id="controls-title">Mouse, teclado y mando</h2><p>Valen para las catorce misiones y se guardan al momento.</p>'
     +'<fieldset><legend>Mouse</legend>'+range('control-sens-x','Sensibilidad horizontal',25,300,5)+range('control-sens-y','Sensibilidad vertical',25,300,5)
-    +'<label>Puntería <select id="control-mouse"><option value="free">Apuntar con el puntero</option><option value="classic">Solo disparar (apuntan las teclas)</option></select></label><label>Clic derecho <select id="control-right"><option value="auto">Automático: golpe o poder según la forma</option><option value="power">Usar poder</option><option value="kick">Golpe secundario</option><option value="hook">Gancho</option></select></label>'
-    +'<p class="menu-tip">Al 100 % la mira sigue al puntero del sistema. Con otro valor el juego toma el mouse al hacer clic; Esc lo suelta y pausa. Clic izquierdo: disparar. Rueda: cambiar de arma. Clic de la rueda: cambiar de poder.</p></fieldset>'
+    +'<label>Puntería <select id="control-mouse"><option value="free">Apuntar con el puntero</option><option value="classic">Solo disparar (apuntan las teclas)</option></select></label><label>Clic derecho <select id="control-right"><option value="auto">Automático: golpe o recarga según la forma</option><option value="kick">Golpe secundario</option><option value="hook">Gancho</option></select></label>'
+    +'<p class="menu-tip">Al 100 % la mira sigue al puntero del sistema. Con otro valor el juego toma el mouse al hacer clic; Esc lo suelta y pausa. Clic izquierdo: disparar. Rueda: cambiar de arma. Clic de la rueda: recargar.</p></fieldset>'
     +'<fieldset><legend>Mando</legend><p id="controller-status" role="status"></p><label>Dispositivo <select id="control-device"><option value="auto">Teclado + mando (automático)</option><option value="keyboard">Solo teclado</option><option value="gamepad">Mando + teclado de respaldo</option></select></label>'
     +range('control-deadzone','Zona muerta de los sticks',10,60,2)+range('control-stick','Velocidad de la mira en Puerto Cobalto',25,300,5)
     +'<p class="menu-tip">Stick izquierdo: moverse. Stick derecho: apuntar. Cruceta: moverse y navegar. En menús: A aceptar, B volver, Menú continuar. En ajustes: ↑/↓ elegir y ←/→ cambiar valores. Conecta el mando por USB o Bluetooth y pulsa un botón para detectarlo.</p></fieldset>'

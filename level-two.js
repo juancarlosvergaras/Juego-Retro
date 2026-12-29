@@ -1,12 +1,14 @@
 (function(root){
   'use strict';
-  const WORLD={top:-640,width:18000,height:800,ground:620,roof:120,floors:0};
+  // Al cementerio se le quitó un tramo entero (de 13450 a 15950): lo que venía después está 2500 más cerca.
+  const CUT={from:13450,to:15950};
+  const WORLD={top:-640,width:15500,height:800,ground:620,roof:120,floors:0};
   const AIRSHIP={x:8600,w:800,y:-230,sourceWidth:2172,sourceDeck:566,deckLeft:720,deckRight:1390,rewardX:9000};
   function airshipPlatform(){const s=AIRSHIP.w/AIRSHIP.sourceWidth;return{id:5000,x:AIRSHIP.x+AIRSHIP.deckLeft*s,y:AIRSHIP.y,w:(AIRSHIP.deckRight-AIRSHIP.deckLeft)*s,kind:'deck',thickness:12,airship:true};}
-  const INTERIOR_WIDTH=2500,ENTRANCE=17440;
+  const INTERIOR_WIDTH=2500,ENTRANCE=14940;
   // The sprite is wider at the bottom steps; only the upper cornice supports feet.
   const PEDESTAL={x:2055,y:524,w:250,h:96,topInset:26};
-  function pedestalPlatform(){return{id:4200,x:PEDESTAL.x+PEDESTAL.topInset,y:PEDESTAL.y,w:PEDESTAL.w-PEDESTAL.topInset*2,kind:'deck',thickness:12,pedestal:true};}
+  function pedestalPlatform(){return{id:4200,x:PEDESTAL.x+PEDESTAL.topInset,y:PEDESTAL.y,w:PEDESTAL.w-PEDESTAL.topInset*2,kind:'deck',thickness:PEDESTAL.h,solid:true,pedestal:true};}
   const CRATER={x:5550,w:347.52,road:620,surface:628,profile:[[5550,620],[5598,620],[5614,622.56],[5630,628.96],[5654,643.84],[5678,651.68],[5710,652.32],[5742,652.8],[5774,652.64],[5798,649.12],[5822,635.36],[5838,620],[5897.52,620]]};
   // Extend only the basin: the banks retain their original slope and rock scale.
   const LONG_CRATER={x:8280,w:1120,road:620,surface:628};
@@ -15,7 +17,7 @@
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   function smooth(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
   function atmosphere(x,inside=false){return{rain:inside?0:smooth(7700,9500,x),dusk:inside?1:smooth(8100,11000,x),cemetery:smooth(8000,9700,x),mechas:smooth(2700,3400,x)};}
-  function zone(x,inside=false){return inside?'El mausoleo del rey':x<3300?'Ciudad en ruinas':x<8100?'Los gigantes dormidos':x<9700?'La última avenida':x<16500?'Cementerio de los caídos':'El umbral del rey';}
+  function zone(x,inside=false){return inside?'El mausoleo del rey':x<3300?'Ciudad en ruinas':x<8100?'Los gigantes dormidos':x<9700?'La última avenida':x<14000?'Cementerio de los caídos':'El umbral del rey';}
   function barricades(){return[
     {id:'city',image:'barricadeCity',x:2340,y:620,w:420,frame:[16,218,2142,400],baseline:616,guardLedges:[4,6],ledges:[[28,130,534],[130,260,458],[260,363,382],[363,524,334],[524,1010,270],[1010,1165,354],[1165,1650,270],[1650,1810,334],[1810,1913,382],[1913,2045,458],[2045,2144,534]]},
     {id:'cemetery',image:'barricadeCemetery',x:12900,y:620,w:520,frame:[16,230,2140,386],baseline:614,guardLedges:[3,7],ledges:[[32,105,554],[105,225,480],[225,350,370],[350,816,245],[816,885,488],[885,1115,400],[1115,1360,488],[1360,1820,245],[1820,1960,392],[1960,2065,493],[2065,2145,562]]}
@@ -77,6 +79,8 @@
     p.x=clamp(p.x,roof.x+p.w/2+2,roof.x+roof.w-p.w/2-2);p.y=roof.y;p.vx=0;p.vy=0;p.grounded=true;p.ground=roof;p.jumps=0;p.fallPeak=p.y;
   }
   function canExit(p,inside){return inside&&p.x<170&&atDoorHeight(p);}
-  const api={WORLD,INTERIOR_WIDTH,ENTRANCE,PEDESTAL,pedestalPlatform,CRATER,CRATERS,AIRSHIP,airshipPlatform,geometry,barricades,scaffolds,wreckedCars,atmosphere,zone,solidWalls,finishClimb,canEnter,canExit,createCivilians,updateCivilians};
+  // Una partida guardada con el recorrido largo se reanuda en el mismo sitio del corto.
+  function resume(x,map){return map===2||!Number.isFinite(x)||x<=CUT.from?x:Math.max(CUT.from,x-(CUT.to-CUT.from));}
+  const api={CUT,resume,WORLD,INTERIOR_WIDTH,ENTRANCE,PEDESTAL,pedestalPlatform,CRATER,CRATERS,AIRSHIP,airshipPlatform,geometry,barricades,scaffolds,wreckedCars,atmosphere,zone,solidWalls,finishClimb,atDoorHeight,canEnter,canExit,createCivilians,updateCivilians};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeLevelTwo=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -14,22 +14,26 @@
   // corredor se lanza al cuerpo a cuerpo y el acechador se queda a medio camino.
   const ROLES=[{name:'spitter',stop:205,pace:1,spitFrom:0},{name:'runner',stop:34,pace:1.9,spitFrom:140},{name:'lurker',stop:110,pace:1.25,spitFrom:0}];
   const LUNGE={reach:78,windup:.3,dash:.25,recover:.35,wait:1.6};
+  const COUNT=11;
+  // Los muertos conocen su cementerio: se cruzan entre las tumbas que a Cap le cierran el paso.
+  const paths=new WeakMap();
+  function between(platforms){let known=paths.get(platforms);if(!known||known.size!==platforms.length){known={size:platforms.length,open:platforms.filter(s=>!s.tomb)};paths.set(platforms,known);}return known.open;}
   function role(n){return ROLES[n.variant%ROLES.length]||ROLES[0];}
   function create(defeated=[],platforms=[],loot=[]){
     const ground=platforms.find(s=>s.kind==='ground');
-    const positions=Array.from({length:20},(_,i)=>i<9?9820+i*365:13500+(i-9)*350);
-    return Array.from({length:20},(_,i)=>{
+    const positions=Array.from({length:COUNT},(_,i)=>i<9?9820+i*365:13760+(i-9)*300);
+    return Array.from({length:COUNT},(_,i)=>{
       // Two groups span the route while keeping the large barricade clear.
       const at=positions[i];
       const candidates=Array.from({length:41},(_,j)=>at+(j%2?1:-1)*Math.ceil(j/2)*16);
-      const x=i%3===2?(candidates.find(x=>x>=9700&&x<=17200&&positions.every((other,j)=>j===i||Math.abs(other-x)>=110)&&loot.every(item=>Math.abs(item.x-x)>75)&&!platforms.some(s=>s.solid&&x>s.x-35&&x<s.x+s.w+35))??at):at;
+      const x=i%3===2?(candidates.find(x=>x>=9700&&x<=14600&&positions.every((other,j)=>j===i||Math.abs(other-x)>=110)&&loot.every(item=>Math.abs(item.x-x)>75)&&!platforms.some(s=>s.solid&&x>s.x-35&&x<s.x+s.w+35))??at):at;
       const y=ground?P.surfaceY(ground,x):620,id=100+i,hp=defeated.includes(id)?0:3,speed=.34+(i%3)*.025;
       return Object.assign(P.createPlayer(),{id,kind:'zombie',spawnType:TYPES[i%3],variant:i%3,x,y,homeX:x,homeY:y,facing:-1,h:49,w:24,hp,maxHp:3,phase:'dormant',wakeAge:0,attackAge:null,lunge:null,biteWait:0,recoil:0,shot:1.1,flash:0,hit:0,death:0,alert:false,runCycle:0,speedBonus:speed,baseSpeed:speed});
     });
   }
   function targetable(n){return n.kind!=='zombie'||n.phase==='active'||n.spawnType==='sleep'||n.phase==='waking'&&n.wakeAge>DURATION*.4;}
   function update(n,p,dt,platforms,bullets){
-    const dx=p.x-n.x,dy=p.y-n.y,kind=role(n),base=n.baseSpeed??(n.baseSpeed=n.speedBonus||.34);
+    platforms=between(platforms);const dx=p.x-n.x,dy=p.y-n.y,kind=role(n),base=n.baseSpeed??(n.baseSpeed=n.speedBonus||.34);
     if(n.phase==='dormant'){
       if(Math.abs(dx)<370&&Math.abs(dy)<260||n.hit>0){n.phase='waking';n.wakeAge=0;n.facing=Math.sign(dx)||-1;n.graveFacing=n.facing;n.alert=true;}
       n.vx=0;return;

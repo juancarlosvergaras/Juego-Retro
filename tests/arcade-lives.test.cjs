@@ -48,7 +48,7 @@ test('old profiles keep the remainder, and reloading a death cannot charge two l
   assert.equal(progress.restartLives(profile, store), false);
 });
 
-test('five seconds of protection cover bullets, falls, motorcycle and underwater hits', () => {
+test('two seconds of protection cover bullets, falls, motorcycle and underwater hits', () => {
   const player = {form: 'soldier', shield: 0}, combat = {hp: 6}, world = {events: []};
   const hits = [() => encounter.hurtPlayer(combat, player, 80, true),
     () => {player.fallDamage=2; return encounter.applyFallDamage(combat, player);},
@@ -57,9 +57,9 @@ test('five seconds of protection cover bullets, falls, motorcycle and underwater
     Object.assign(combat, {hp: 6, dead: false, invincible: 0});
     world.hitWait=0;
     progress.protect(player);
-    assert.ok(progress.respawnAlpha(player) < .25);
+    assert.ok(progress.respawnAlpha(player) < .45);
     assert.equal(hit(), false);
-    progress.tickProtection(player, 4.9);
+    progress.tickProtection(player, 1.9);
     assert.equal(hit(), false);
     assert.equal(combat.hp, 6);
     progress.tickProtection(player, .11);

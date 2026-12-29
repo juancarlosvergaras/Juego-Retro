@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),P=require('../physics'),L=require('../level-two'),S=require('../sky-expedition'),U=require('../progression'),Z=require('../zombie-form'),E=require('../mission-combat'),N=require('../enemies');
 const original={...P.WORLD};test.beforeEach(()=>Object.assign(P.WORLD,L.WORLD));test.afterEach(()=>Object.assign(P.WORLD,original));
 test('sky route adds a taller climbable tower and a distant high platform without changing old building IDs',()=>{
- const g=L.geometry(),tower=g.buildings.at(-1),ship=L.airshipPlatform();assert.ok(tower.tall);assert.ok(tower.h>Math.max(...g.buildings.slice(0,-1).map(b=>b.h))*1.5);assert.equal(tower.decks.length,8);assert.ok(ship.y<tower.y-280);assert.equal(L.AIRSHIP.rewardX,L.WORLD.width/2);assert.equal(g.platforms.filter(p=>p.airship).length,1);assert.equal(L.geometry(true).platforms.filter(p=>p.airship).length,0);assert.equal(new Set(g.platforms.map(p=>p.id)).size,g.platforms.length);
+ const g=L.geometry(),tower=g.buildings.at(-1),ship=L.airshipPlatform();assert.ok(tower.tall);assert.ok(tower.h>Math.max(...g.buildings.slice(0,-1).map(b=>b.h))*1.5);assert.equal(tower.decks.length,8);assert.ok(ship.y<tower.y-280);assert.equal(L.AIRSHIP.rewardX,9000);assert.equal(g.platforms.filter(p=>p.airship).length,1);assert.equal(L.geometry(true).platforms.filter(p=>p.airship).length,0);assert.equal(new Set(g.platforms.map(p=>p.id)).size,g.platforms.length);
 });
 test('multiple upgraded jumps or the basic jetpack reach the dirigible from the tall roof',()=>{
  const g=L.geometry(),tower=g.buildings.at(-1),roof=g.platforms.filter(p=>p.building===g.buildings.length-1).at(-1),ship=L.airshipPlatform();

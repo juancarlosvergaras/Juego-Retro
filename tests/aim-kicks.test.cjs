@@ -3,7 +3,7 @@ const A=require('../arsenal.js'),P=require('../physics.js'),E=require('../encoun
 test('eight directions preserve projectile speed and consume one round',()=>{
   for(const input of [{right:true},{left:true},{aimUp:true},{aimDown:true},{aimUp:true,right:true},{aimUp:true,left:true},{aimDown:true,right:true},{aimDown:true,left:true}]){
     const inv=A.createInventory(),p=P.createPlayer();p.aim=A.aimDirection(input);const b=A.fire(inv,p).bullets[0];
-    assert.ok(Math.abs(Math.hypot(b.vx,b.vy)-510)<.001);assert.equal(inv.ammo[3],35);
+    assert.ok(Math.abs(Math.hypot(b.vx,b.vy)-510)<.001);assert.equal(inv.ammo[3],59);
     assert.ok(Math.abs(b.vx/510-p.aim.x)<.001&&Math.abs(b.vy/510-p.aim.y)<.001);
     assert.deepEqual({x:b.x,y:b.y},A.muzzle(p));
   }
@@ -37,7 +37,7 @@ test('sustained diagonal fire keeps shooting while walking in both directions',(
 });
 
 test('arrow controls honor actual navigation keys even when physical codes belong to the keypad',()=>{for(const [key,code] of [['ArrowRight','Numpad6'],['ArrowLeft','Numpad4'],['ArrowUp','Numpad8'],['ArrowDown','Numpad2']]){assert.equal(A.controlCode({key,code}),key);assert.equal(A.controlCode({key,code:key}),key);}assert.equal(A.controlCode({key:'6',code:'Numpad6'}),'Numpad6');});
-test('arrow diagonal chords shoot symmetrically regardless of which key arrives first',()=>{for(const right of [true,false]){const horizontal=right?'ArrowRight':'ArrowLeft';for(const order of [[horizontal,'ArrowUp','KeyJ'],['KeyJ',horizontal,'ArrowUp'],['ArrowUp','KeyJ',horizontal]]){const held=new Set(order.map(code=>A.controlCode({code,key:code}))),p=P.createPlayer();p.facing=right?1:-1;p.aim=A.aimDirection({right:held.has('ArrowRight'),left:held.has('ArrowLeft'),aimUp:held.has('ArrowUp')},p.facing);const inv=A.createInventory(),b=A.fire(inv,p).bullets[0];assert.equal(inv.ammo[3],35);assert.equal(Math.sign(b.vx),right?1:-1);assert.ok(b.vy<0);}}});
+test('arrow diagonal chords shoot symmetrically regardless of which key arrives first',()=>{for(const right of [true,false]){const horizontal=right?'ArrowRight':'ArrowLeft';for(const order of [[horizontal,'ArrowUp','KeyJ'],['KeyJ',horizontal,'ArrowUp'],['ArrowUp','KeyJ',horizontal]]){const held=new Set(order.map(code=>A.controlCode({code,key:code}))),p=P.createPlayer();p.facing=right?1:-1;p.aim=A.aimDirection({right:held.has('ArrowRight'),left:held.has('ArrowLeft'),aimUp:held.has('ArrowUp')},p.facing);const inv=A.createInventory(),b=A.fire(inv,p).bullets[0];assert.equal(inv.ammo[3],59);assert.equal(Math.sign(b.vx),right?1:-1);assert.ok(b.vy<0);}}});
 
 test('shared shooting movement preserves aim and leaves aerial and hook controls available',()=>{
  const input={fire:true,up:true,down:true,right:true};const p={form:'soldier'};const move=A.movementInput(p,input);assert.equal(move.up,false);assert.equal(move.down,false);assert.equal(move.right,true);assert.equal(input.up,true);
@@ -48,7 +48,7 @@ test('shared shooting movement preserves aim and leaves aerial and hook controls
 test('first mission buffers one diagonal tap during cooldown without extra shots',()=>{
  const p=Object.assign(P.createPlayer(),{form:'soldier',aim:A.aimDirection({aimUp:true,right:true})}),e=E.createEncounter(),buffer=A.createFireBuffer();e.enemies=[];e.boss.hp=0;e.finalBoss.hp=0;e.cooldown=.1;buffer.press(3);let queued=true;
  for(let i=0;i<60;i++){const before=e.weaponAction;E.updateEncounter(e,p,{fire:queued},1/120,[]);queued=buffer.tick(1/120,p,e,before);}
- assert.equal(e.inventory.ammo[3],35);assert.ok(Math.abs(e.lastAim.x-Math.SQRT1_2)<1e-10);assert.ok(Math.abs(e.lastAim.y+Math.SQRT1_2)<1e-10);assert.equal(queued,false);
+ assert.equal(e.inventory.ammo[3],59);assert.ok(Math.abs(e.lastAim.x-Math.SQRT1_2)<1e-10);assert.ok(Math.abs(e.lastAim.y+Math.SQRT1_2)<1e-10);assert.equal(queued,false);
 });
 
 test('fire buffer cancels on weapon changes, no ammunition, pause clear and expiry',()=>{

@@ -80,10 +80,8 @@
   function notify(text){notice=text;noticeAge=3;context.textContent=text;}
   function cycleWeapon(step){const inv=stats.inventory,list=inv.owned.filter(s=>ArcadeArsenal.canEquip(player.form,s)).sort((a,b)=>a-b);if(list.length)chooseWeapon(list[(list.indexOf(inv.selected)+step+list.length)%list.length]);}
   function chooseWeapon(slot){if(state.endingAge>=0||['fighter','hero','tank'].includes(player.form))return;if(player.form==='robot'&&(slot<3||slot>9)){notify('Robot · Elige un arma de disparo');return;}if(paused||arrival?.active||player.transform>0)return;if(player.form==='wolf'||player.form==='zombie'){notify('Vuelve al soldado con T para usar armas.');return;}if(ArcadeArsenal.selectWeapon(stats.inventory,slot,player.form)){save();hud.update(false);}else notify('Todavía no has recogido esa arma.');}
-  function cyclePower(){if(paused||arrival?.active)return;const list=[...profile.owned,...(player.shield>0?['shield']:[])];profile.equipped=list[(list.indexOf(profile.equipped)+1)%list.length]||null;save();}
-  function usePower(){if(paused||arrival?.active)return;if(profile.equipped==='shield')notify('Escudo antibalas · '+player.shield+' impactos restantes');else queue.add('power');}
-  const hud=ArcadeMissionHud.create({hints:true,player,encounter:stats,profile,powers,canvas,audio,score:()=>score.total,onSelect:chooseWeapon,onPower:usePower,onCycle:cyclePower,onPersist:save});
-  function controls(){return{left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp')||queue.has('up'),down:keys.has('KeyS')||keys.has('ArrowDown'),run:keys.has('ShiftLeft')||keys.has('ShiftRight'),jumpPressed:queue.has('jump'),jumpHeld:queue.has('jump')||keys.has('Space'),hookPressed:queue.has('hook'),jetpackPressed:queue.has('jet'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire')),kick:player.form!=='robot'&&(queue.has('kick')||keys.has('KeyL')),power:queue.has('power')||keys.has('KeyG')};}
+  const hud=ArcadeMissionHud.create({hints:true,player,encounter:stats,profile,powers,canvas,audio,score:()=>score.total,onSelect:chooseWeapon,onPersist:save});
+  function controls(){return{left:keys.has('KeyA')||keys.has('ArrowLeft'),right:keys.has('KeyD')||keys.has('ArrowRight'),up:keys.has('KeyW')||keys.has('ArrowUp')||queue.has('up'),down:keys.has('KeyS')||keys.has('ArrowDown'),run:keys.has('ShiftLeft')||keys.has('ShiftRight'),jumpPressed:queue.has('jump'),jumpHeld:queue.has('jump')||keys.has('Space'),hookPressed:queue.has('hook'),jetpackPressed:queue.has('jet'),...ArcadeArsenal.triggerInput(keys,firePointers.size>0,queue.has('fire')),kick:player.form!=='robot'&&(queue.has('kick')||keys.has('KeyL'))};}
   // Teclado, mando y táctil, con la mira del mouse encima si es lo último que se ha usado.
   function commands(){const raw=window.ArcadeControls?.decorate(controls())||controls();return pointer?pointer.apply(raw,player,stats.inventory.selected):raw;}
   function pause(){if(!loaded)return;pointer?.release();paused=true;player.wolfQueued=null;keys.clear();firePointers.clear();queue.clear();queuedAim=null;fireBuffer.clear();save();menu.hidden=false;canvas.inert=true;audio.rest();wheel.update(player.form,true,true,player.zombieUnlocked,player.formCooldown,player.robotUnlocked,player.tankUnlocked,player.fighterUnlocked,player.heroUnlocked);play.textContent='Continuar';document.getElementById('level-two-title').textContent='Partida en pausa';message.textContent='Tu partida queda detenida mientras consultas el menú.';document.getElementById('pause-options').hidden=false;document.getElementById('shop').hidden=true;document.getElementById('shortcuts').hidden=true;const shortcuts=document.getElementById('show-shortcuts');shortcuts.textContent='Ver controles';shortcuts.setAttribute('aria-expanded','false');play.focus();}
@@ -102,7 +100,7 @@
   function queueFire(){queue.add('fire');fireBuffer.press(stats.inventory.selected);queuedAim=ArcadeArsenal.aimDirection(ArcadeArsenal.aimInput(commands(),player),player.facing);}
   function press(code){
     if(paused)return;if(state.endingAge>=0){if(code==='Space'||code==='Enter')state.endingAge=Math.max(state.endingAge,ENDING);return;}if(arrival?.active){if(code==='KeyS'||code==='ArrowDown')keys.add(code);if(code==='Space'||code==='Enter')arrivalAge=L.INSERTION.duration;return;}keys.add(code);
-    if(code==='BracketRight'||code==='BracketLeft')cycleWeapon(code==='BracketRight'?1:-1);if(/^Digit[0-9]$/.test(code))chooseWeapon(Number(code.slice(-1))||10);if(/^Numpad[0-9]$/.test(code))chooseWeapon(Number(code.slice(-1))||10);if(code==='KeyH')cyclePower();if(code==='KeyG')usePower();if(code==='KeyL'){if(player.form==='robot'){ArcadeRobotForm.cycle(stats.inventory);save();}else queue.add('kick');}if(code==='KeyT')switchForm();if(code==='KeyF')queue.add('jet');
+    if(code==='BracketRight'||code==='BracketLeft')cycleWeapon(code==='BracketRight'?1:-1);if(/^Digit[0-9]$/.test(code))chooseWeapon(Number(code.slice(-1))||10);if(/^Numpad[0-9]$/.test(code))chooseWeapon(Number(code.slice(-1))||10);if(code==='KeyL'){if(player.form==='robot'){ArcadeRobotForm.cycle(stats.inventory);save();}else queue.add('kick');}if(code==='KeyT')switchForm();if(code==='KeyF')queue.add('jet');
     if(code==='Space')queue.add('jump');if(code==='KeyE')queue.add('hook');if(ArcadeArsenal.fireKeys.includes(code))queueFire();if(code==='KeyW'||code==='ArrowUp')queue.add('up');
   }
   window.addEventListener('keydown',e=>{
@@ -120,12 +118,12 @@
   const playable=()=>loaded&&!paused&&!stats.dead&&!arrival?.active&&state.endingAge<0&&!mainMenu?.isOpen();
   function secondary(down){
     const choice=window.ArcadeControls?.pointer?.().right||'auto',strikes=(player.form||'soldier')!=='soldier';
-    const code=choice==='hook'?'KeyE':choice==='power'?'KeyG':choice==='kick'||strikes?'KeyL':'KeyG';
-    if(down&&playable())press(code);else for(const id of ['KeyE','KeyG','KeyL'])keys.delete(id);
+    const code=choice==='hook'?'KeyE':choice==='kick'||strikes?'KeyL':'KeyR';
+    if(down&&playable()){if(code==='KeyR')ArcadeArsenal.askReload();else press(code);}else for(const id of ['KeyE','KeyL'])keys.delete(id);
   }
   pointer=window.ArcadeMouseAim?.bind(canvas,{enabled:playable,settings:()=>window.ArcadeControls?.pointer?.()||{aim:'free'},toWorld:p=>({x:p.x+camera.x,y:p.y+camera.y}),
     onPrimary(e){e.preventDefault?.();canvas.focus({preventScroll:true});canvas.setPointerCapture?.(e.pointerId);firePointers.add('mouse');queueFire();},
-    onRelease:()=>firePointers.clear(),onSecondary:secondary,onWheel:step=>cycleWeapon(step),onMiddle:cyclePower})||null;
+    onRelease:()=>firePointers.clear(),onSecondary:secondary,onWheel:step=>cycleWeapon(step),onMiddle:()=>ArcadeArsenal.askReload()})||null;
 
   window.addEventListener('blur',()=>{if(!paused&&!window.__keepRunning)pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&!window.__keepRunning)pause();});
   window.addEventListener('pagehide',()=>{if(started)save();});

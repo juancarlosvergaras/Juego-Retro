@@ -20,10 +20,10 @@ test('el láser no gasta carga y la cinta rinde tres balas por cartucho, tambié
 });
 test('abre la tienda entera: mejoras, poderes, formas, armas y precio cero, y sobrevive al guardado',()=>{
  const p=P.fresh();P.unlockAll(p);
- for(const c of P.catalog)if(c.kind==='upgrade')assert.equal(p.levels[c.id],c.max);else if(c.kind==='power')assert.ok(p.owned.includes(c.id),c.id);
+ for(const c of P.catalog)if(c.kind==='upgrade')assert.equal(p.levels[c.id],c.max);assert.deepEqual(p.owned,[]);
  for(const flag of ['tank','hero','fighter','robot','zombie','arsenal'])assert.equal(p[flag+'Unlocked'],true,flag);
  const store={data:{},getItem(k){return this.data[k]??null;},setItem(k,v){this.data[k]=v;}};P.save(p,store);const q=P.load(store);assert.equal(q.goldenKey,true);
- P.beginWorld(q);assert.equal(q.shield,10);assert.ok(q.equipped);q.shield=0;q.wallet=0;assert.equal(P.buy(q,'shield').ok,true,'el escudo no cuesta');assert.equal(q.wallet,0);
+ P.beginWorld(q);assert.equal(q.shield,0);q.levels.vida=0;q.wallet=0;assert.equal(P.buy(q,'vida').ok,true,'las mejoras no cuestan');assert.equal(q.wallet,0);
  const e=E.createEncounter(),player=Physics.createPlayer();P.apply(q,player,e,true);assert.equal(player.goldenKey,true);assert.deepEqual(e.inventory.owned,[1,3],'en la misión se lleva lo elegido');const C=require('../campaign');globalThis.ArcadeProgression=P;try{const all=C.locker(store);assert.equal(all.owned.length,10,'en la base está todo');for(let i=3;i<=9;i++)assert.ok(all.ammo[i]>0,'munición '+i);}finally{delete globalThis.ArcadeProgression;}
  const poor=P.fresh();assert.equal(poor.goldenKey,false);assert.equal(P.buy(poor,'life').ok,false);const mine=E.createEncounter();P.apply(poor,Physics.createPlayer(),mine,true);assert.deepEqual(mine.inventory.owned,[1,3]);
 });

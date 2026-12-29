@@ -19,7 +19,7 @@ test('los cinco corazones suman cincuenta puntos de vida y curan lo que añaden'
 test('munición, combustible, daño, poderes, puntos, protección y vidas mejoran de verdad',()=>{
  const profile=Progression.fresh(),p=body(),e=gear();Progression.apply(profile,p,e,true);const before={fuel:p.fuelMax,damage:p.damageBonus,power:p.powerRecharge,grace:Difficulty.get('normal').grace,lives:Progression.lifeInterval(profile),car:Progression.vehicle(profile).armor};
  for(const s of Secrets.list)Secrets.grant(profile,s.id);Progression.apply(profile,p,e);
- assert.ok(p.fuelMax>before.fuel);assert.ok(p.damageBonus>before.damage);assert.ok(p.powerRecharge<before.power);assert.ok(Difficulty.get('normal').grace>before.grace);assert.equal(Progression.lifeInterval(profile),4000);assert.ok(before.lives>4000);assert.ok(Progression.vehicle(profile).armor>before.car);
+ assert.ok(p.fuelMax>before.fuel);assert.ok(p.damageBonus>before.damage);assert.ok(Difficulty.get('normal').grace>before.grace);assert.equal(Progression.lifeInterval(profile),4000);assert.ok(before.lives>4000);assert.ok(Progression.vehicle(profile).armor>before.car);
  assert.equal(Secrets.ammo(20),30);assert.equal(Secrets.ammo(null),null,'la munición infinita sigue infinita');assert.ok(Secrets.points()>1);reset();assert.equal(Secrets.ammo(20),20);
 });
 test('una rejilla aguanta tres golpes, no cuenta balas enemigas y solo entonces suelta el objeto',()=>{

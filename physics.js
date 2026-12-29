@@ -109,12 +109,20 @@
     for(let i=1;i<points.length;i++){const [ax,ay]=points[i-1],[bx,by]=points[i];if(bx<=ax)continue;const slope=(by-ay)/(bx-ax),t=test(x,y-ay-(x-ax)*slope,dx,dy-dx*slope,{x:ax,y:0,w:bx-ax,h:box.h,thickness:box.thickness});if(t!==null&&(first===null||t<first))first=t;}
     return first;
   }
-  function land(p,oldY,platforms){
+  // Un suelo en cuesta (la orilla del agua, una rampa) no se atraviesa: quien estaba encima sigue encima aunque la
+  // pendiente suba más deprisa que sus pies, también mientras sube de un salto.
+  function bank(p,oldX,oldY,platforms){
+    for(const pl of platforms){
+      if(pl.kind!=='ground'||!pl.terrain||pl.roof||p.x<pl.x||p.x>pl.x+pl.w||oldY>surfaceY(pl,oldX)+.5)continue;
+      const y=surfaceY(pl,p.x);if(p.y<=y||p.vy>=0)continue;p.y=y;
+    }
+  }
+  function land(p,oldY,platforms,oldX=p.x){
     const previous=p.grounded?p.ground:null;
     p.grounded=false;p.ground=null;
-    if(p.vy<0)return;
+    if(p.vy<0){bank(p,oldX,oldY,platforms);return;}
     let hit=null,hitY=Infinity;
-    for(const pl of platforms){const y=surfaceY(pl,p.x),follow=previous===pl&&pl.terrain&&Math.abs(p.y-y)<12;if(p.x+p.w/2>pl.x&&p.x-p.w/2<pl.x+pl.w&&(follow||oldY<=y+.5&&p.y>=y)&&y<hitY){hit=pl;hitY=y;}}
+    for(const pl of platforms){const y=surfaceY(pl,p.x),follow=previous===pl&&pl.terrain&&Math.abs(p.y-y)<12;if(p.x+p.w/2>pl.x&&p.x-p.w/2<pl.x+pl.w&&(follow||(oldY<=y+.5||pl.kind==='ground'&&pl.terrain&&!pl.roof&&oldY<=surfaceY(pl,oldX)+.5)&&p.y>=y)&&y<hitY){hit=pl;hitY=y;}}
     if(hit){if(p.vy>210){p.landing=.24;p.impact=Math.min(1,p.vy/720);}p.y=hitY;p.vy=0;p.grounded=true;p.jumps=0;p.ground=hit;p.dropping=false;if(!p.hookHeld)p.rope=null;}
   }
   function step(p,input,dt,platforms,environment={}){
@@ -286,7 +294,7 @@
     if(hero){p.fallPeak=p.y;if(!input.down)p.vy=Math.min(p.vy,heroFloat);}
     p.x=Math.max(p.w/2+8,Math.min(WORLD.width-p.w/2-8,p.x+p.vx*dt));
     p.y+=p.vy*dt;
-    land(p,oldY,platforms);
+    land(p,oldY,platforms,oldX);
     if(p.grounded){p.fallDamage=Math.floor(Math.max(0,p.y-p.fallPeak+1e-7)/(EXTENSION.tileHeight*2));p.fallPeak=p.y;}else p.fallPeak=Math.min(p.fallPeak,p.y);
     if(p.grounded&&!(p.landing>0))p.wolfSprintJump=false;
     p.sprinting=!!input.run&&!!dir&&p.grounded&&!crouching&&p.slide<=0;

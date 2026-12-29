@@ -34,7 +34,7 @@
  window.__arcadeSlot=()=>s.rig?e.inventory.selected:null;
  function save(){if(leaving||!started)return;if(e.dead)ArcadeProgression.loseLife(profile,e,key);try{profile.shield=p.shield;ArcadeProgression.save(profile,store);const shared=ArcadeCampaign.snapshot(p,e,score,powers);store.setItem(key,JSON.stringify({...shared,respawnProtection:p.respawnProtection,dead:e.dead,horizon:World.snapshot(s)}));ArcadeCampaign.write(store,{...shared,level:9,arrival:false,complete:s.ending>=Stage.ENDING});}catch(error){if(window.__game)console.error(error);}}
  function notify(text){notice=text;noticeAge=3;}
- function locked(){return paused||opening()||boarding()||ending()||p.transform>0;}
+ function locked(){return paused||opening()||boarding()||ending();}
  // Al pisar la torre el cazador pasa de la cabina a la cubierta con sus armas, formas y poderes.
  function step(r,retry=false){
   const at=r.p;Object.assign(p,{x:at.x,y:at.y,ground:at.ground,grounded:true,fallPeak:at.y,vx:0,vy:0,facing:1,jumps:0,rope:null,ladder:null,burrow:null,jetpack:false,heroFlight:false,crouching:false,slide:0,kick:0,claw:0,hurt:0,transform:0,ram:null,wolfAttack:null,jumpTurn:null,cockpit:null,gadget:'Granada'});
@@ -161,7 +161,7 @@
   }else{
    const scene=opening()?s.opening:null,landing=boarding()?Rig.ARRIVAL-s.rig.arrival:null,playing=aboard();
    if(scene!==null){const h=Stage.intro(scene).hero;Object.assign(p,{vx:h.vx,vy:h.vy,grounded:h.grounded,facing:1});ArcadeSoldierAnimation.advanceWalk(p,dt);}
-   const events=World.update(s,locked()&&!(p.transform>0)?{}:orders(),dt);
+   const events=World.update(s,locked()?{}:ArcadeZombieForm.steer(p,orders()),dt);
    if(scene!==null)sceneSounds(scene,s.opening??Stage.INTRO,openingCues);
    if(landing!==null){ArcadeSoldierAnimation.advanceWalk(p,dt);sceneSounds(landing,Rig.ARRIVAL-s.rig.arrival,boardingCues);audio.loop('jetpack',boarding()&&landing>Stage.LEAP[0]&&landing<Stage.LEAP[1]&&p.form==='soldier'?.2:0);}
    // El motor sube de tono con la velocidad.

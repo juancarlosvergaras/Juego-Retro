@@ -11,7 +11,7 @@
     {name:'Hacha',ammo:null,damage:4,range:68,rate:.5,row:1,noise:QUIET_NOISE},
     {name:'Pistola',ammo:36,damage:1.3,speed:510,rate:.24,row:3},
     {name:'Escopeta',ammo:16,damage:1.1,speed:420,rate:.7,pellets:5,life:.55,row:2},
-    {name:'AK',ammo:90,damage:1,speed:600,rate:.11,row:4},
+    {name:'AK',ammo:90,damage:.5,speed:600,rate:.13,row:4},
     {name:'Lanzamisiles',short:'Misiles',ammo:6,damage:5,impact:15,speed:300,rate:1,row:5},
     {name:'Arco',ammo:20,damage:2.4,speed:420,rate:.6,bow:3,noise:QUIET_NOISE},
     {name:'Ballesta',ammo:15,damage:3.5,speed:540,rate:.85,bow:4,noise:220},

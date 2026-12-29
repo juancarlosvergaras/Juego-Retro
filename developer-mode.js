@@ -22,14 +22,17 @@
   function option(name,value){if(!['god','resources'].includes(name)||!active())return;const s=read();s[name]=!!value;session.setItem(KEY,JSON.stringify(s));}
   return{start,stop,storage,active,option,get isolated(){return isolated;},get settings(){return read();},get remaining(){return Math.max(0,(read()?.expires||0)-now());}};
  }
- function inventory(inv,refill=true){inv.owned=Array.from({length:10},(_,i)=>i+1);inv.ammo=inv.ammo||{};if(!inv.owned.includes(inv.selected))inv.selected=3;if(refill)for(let i=3;i<=9;i++)inv.ammo[i]=9999;}
- function grant(profile,p,e,powers,progression){
-  profile.goldenKey=true;profile.arsenalUnlocked=true;profile.heroUnlocked=true;profile.tankUnlocked=true;profile.fighterUnlocked=true;profile.robotUnlocked=true;profile.zombieUnlocked=true;profile.jetpackMk2=true;profile.webLauncher=true;profile.wallet=Math.max(profile.wallet||0,99999);profile.levels=profile.levels||{};
+ // La munición sobra, pero las armas son las que se eligieron en la base: una por hueco, como en la partida normal.
+ function inventory(inv){inv.ammo=inv.ammo||{};for(const n of inv.owned)if(n>=3&&n<=9)inv.ammo[n]=9999;}
+ function bless(profile,progression){  profile.goldenKey=true;profile.arsenalUnlocked=true;profile.heroUnlocked=true;profile.tankUnlocked=true;profile.fighterUnlocked=true;profile.robotUnlocked=true;profile.zombieUnlocked=true;profile.jetpackMk2=true;profile.webLauncher=true;profile.wallet=Math.max(profile.wallet||0,99999);profile.levels=profile.levels||{};
   for(const c of progression.catalog)if(c.kind==='upgrade')progression.raise(profile.levels,c,c.max);
   profile.owned=progression.catalog.filter(c=>c.kind==='power').map(c=>c.id);if(!profile.owned.includes(profile.equipped))profile.equipped=profile.owned[0];profile.shield=10;
+ }
+ function grant(profile,p,e,powers,progression){
+  bless(profile,progression);
   progression.apply(profile,p,e,true);inventory(e.inventory);p.formCooldown=0;p.fallDamage=0;if(powers)for(const id of Object.keys(powers.cooldowns))powers.cooldowns[id]=0;
  }
- function sustain(p,e,config){e.developerInvulnerable=!!config?.god;if(!config)return;if(e.inventory.owned.length<10)inventory(e.inventory,false);if(config.resources){p.fuel=p.fuelMax;for(let i=3;i<=9;i++)e.inventory.ammo[i]=9999;}if(p.transform<=0)p.formCooldown=0;}
+ function sustain(p,e,config){e.developerInvulnerable=!!config?.god;if(!config)return;if(config.resources){p.fuel=p.fuelMax;inventory(e.inventory);}if(p.transform<=0)p.formCooldown=0;}
  function install(){let persistent,session;try{persistent=root.ArcadeProfiles?.storage()||root.localStorage;session=root.ArcadeProfiles?.temporary()||root.sessionStorage;}catch{}
   const mode=create(persistent,session),doc=root.document;let refill=null,navigating=false,status,lastSecond=-1,cached=mode.settings;
   const reload=()=>{navigating=true;root.location.reload();};
@@ -45,7 +48,14 @@
   }
   function poll(){if(navigating)return;const second=Math.max(0,Math.ceil(((cached?.expires||0)-Date.now())/1000));if(second===lastSecond)return;lastSecond=second;if(mode.isolated){cached=mode.settings;if(!cached||cached.expires<=Date.now()){mode.stop();reload();return;}}if(status)status.textContent=mode.isolated?'ACTIVO · '+Math.floor(second/60)+':'+String(second%60).padStart(2,'0')+' restantes · No guarda en tu partida normal.':'Desactivado. Tu partida conserva sus reglas y desbloqueos normales.';}
   // settings se copia al publicar el objeto; options() da siempre las opciones vigentes de la sesión de prueba.
-  mount();return{...mode,poll,options(){return mode.isolated?cached:null;},prepare(profile,p,e,powers){if(!mode.active())return;grant(profile,p,e,powers,root.ArcadeProgression);sustain(p,e,cached);refill=()=>{grant(profile,p,e,powers,root.ArcadeProgression);sustain(p,e,cached);};},tick(p,e){if(mode.isolated&&cached&&cached.expires>Date.now())sustain(p,e,cached);else e.developerInvulnerable=false;}};
+  // La primera vez que se usa la partida de prueba se llena el armario: todas las armas compradas y el perfil al máximo,
+  // también en la base, donde antes salían bloqueadas y con cero puntos.
+  function stock(){
+   const P=root.ArcadeProgression,s=mode.settings;if(!P||!mode.isolated||!mode.active()||!s||s.stocked)return;
+   session.setItem(KEY,JSON.stringify({...s,stocked:true}));cached=mode.settings;const store=mode.storage(),profile=P.load(store);bless(profile,P);P.save(profile,store);
+   store.setItem('cap-dollar.armory.v1',JSON.stringify({selected:5,owned:Array.from({length:10},(_,i)=>i+1),ammo:Object.fromEntries([3,4,5,6,7,8,9].map(n=>[n,9999]))}));
+  }
+  mount();return{...mode,storage(base){try{stock();}catch{}return mode.storage(base);},poll,options(){return mode.isolated?cached:null;},prepare(profile,p,e,powers){if(!mode.active())return;grant(profile,p,e,powers,root.ArcadeProgression);sustain(p,e,cached);refill=()=>{grant(profile,p,e,powers,root.ArcadeProgression);sustain(p,e,cached);};},tick(p,e){if(mode.isolated&&cached&&cached.expires>Date.now())sustain(p,e,cached);else e.developerInvulnerable=false;}};
  }
  const api={MARKS,create,grant,sustain,inventory,KEY,PREFIX,SAVE_KEYS};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ArcadeDeveloperMode={...api,...install()};
 })(typeof window!=='undefined'?window:globalThis);

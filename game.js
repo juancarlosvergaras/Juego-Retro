@@ -451,6 +451,7 @@
     for(const l of ArcadePhysics.availableLadders(ladders,encounter)){if(l.bottom<camera.y||l.top>camera.y+canvas.height)continue;ArcadeBuildingRenderer.ladder(ctx,building,l);}
   }
   function drawRope(){
+    if(player.rope?.surface&&player.rope.length<=4){ArcadeWebLauncher.hang(ctx,player);return;}
     if(player.rope&&(!player.rope.surface||player.rope.length>4)){const pose=ArcadeSoldierAnimation.pose(player),cell=CLIMB_FRAMES[1][pose.frame],handX=player.form==='wolf'?player.x:player.x-player.facing*cell[2]*CLIMB_SCALE*.12,handY=player.form==='wolf'?player.y-30:player.y-cell[3]*CLIMB_SCALE+3;ArcadeWebLauncher.rope(ctx,handX,handY,player.rope.x,player.rope.y,!!player.web,player.anim);}
   }
   function sprite(image,frames,row,frame,x,y,scale,facing,hit=0){const [sx,sy,sw,sh,outline,anchor]=frames[row][frame];ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(facing,1);if(outline){ctx.beginPath();outline.forEach(([px,py],i)=>ctx[i?'lineTo':'moveTo']((px-sx-(anchor??sw/2))*scale,(py-sy-sh)*scale));ctx.closePath();ctx.clip();}ArcadeImpact.hitSprite(ctx,hit,image,sx,sy,sw,sh,-(anchor??sw/2)*scale,-sh*scale,sw*scale,sh*scale);ctx.restore();return sh*scale;}

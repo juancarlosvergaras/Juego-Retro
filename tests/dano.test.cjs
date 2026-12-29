@@ -11,7 +11,7 @@ test('los pequeños rondan los 10, los fuertes hacen más y los jefes, más que 
 });
 test('cada arma del inventario hace un daño distinto',()=>{
  const shots=A.weapons.filter(Boolean).map(w=>w.impact||w.damage);assert.equal(new Set(shots).size,9,shots.join());
- assert.equal(D.show(A.weapons[3].damage),13);assert.equal(D.show(A.weapons[5].damage),10);assert.equal(D.show(0),0);
+ assert.equal(D.show(A.weapons[3].damage),13);assert.equal(D.show(A.weapons[5].damage),5);assert.equal(D.show(0),0);
 });
 test('ningún golpe quedó en la escala vieja de 1 a 3',()=>{
  const files=fs.readdirSync('.').filter(f=>f.endsWith('.js'));

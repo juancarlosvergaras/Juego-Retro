@@ -224,13 +224,12 @@
     window.ArcadeDeveloperMode?.tick(player,stats);narrate(dt);
     if(outro){runOutro(dt);return;}
     state.civilians=L.updateCivilians(state.civilians,dt,p=>{if(Math.abs(p.x-player.x)<700)audio.play('scream',{gain:.22,pan:Math.max(-1,Math.min(1,(p.x-player.x)/500)),variant:p.sex?2:0});});
-    state.time+=dt;returnAge+=dt;if(state.weather)window.ArcadeWorldLighting.update(state.weather,dt,!state.inside&&player.x>=9700,camera,canvas.width);state.fade=Math.max(0,state.fade-dt*2);shotWait=Math.max(0,shotWait-dt);const input=commands();
+    state.time+=dt;returnAge+=dt;if(state.weather)window.ArcadeWorldLighting.update(state.weather,dt,!state.inside&&player.x>=9700,camera,canvas.width);state.fade=Math.max(0,state.fade-dt*2);shotWait=Math.max(0,shotWait-dt);const input=ArcadeZombieForm.steer(player,commands());
     ArcadeZombieForm.tick(player,dt);
     player.transform=Math.max(0,(player.transform||0)-dt);player.claw=Math.max(0,(player.claw||0)-dt);player.kick=Math.max(0,(player.kick||0)-dt);noticeAge=Math.max(0,noticeAge-dt);
     wheel.update(player.form,true,paused||arrival?.active||player.transform>0||!!player.rope||!!player.ladder||!!player.burrow,player.zombieUnlocked,player.formCooldown,player.robotUnlocked,player.tankUnlocked,player.fighterUnlocked,player.heroUnlocked);
 
     if(arrival?.active){const wasFlying=arrival.flight;arrivalAge=ArcadeParachute.advance(arrivalAge,dt,input.down);arrival=ArcadeParachute.sample(arrivalAge);player.x=arrival.x;player.y=arrival.y;player.grounded=arrival.landed;follow(dt);if(wasFlying&&arrival.landed)presentation?.title('MISIÓN 02','EL UMBRAL DEL REY','Ciudad en ruinas');if(wasFlying&&arrival.landed)audio.play('land',{gain:.35});context.textContent=arrival.flight?'Mantén ↓ / S para descender más rápido':arrival.active?'Aterrizando…':'A/D o flechas · Avanzar  |  T · Soldado / Lobo';queue.clear();queuedAim=null;fireBuffer.clear();if(!arrival.active){player.ground=state.geometry.platforms[0];player.fallPeak=620;player.coyote=.1;save();}return;}
-    if(player.transform>0){queue.clear();queuedAim=null;fireBuffer.clear();return;}
     if(!input.up)doorLatch=false;
     if(input.up&&!input.fire&&!player.burrow&&!doorLatch&&(L.canEnter(player,state.inside)||L.canExit(player,state.inside))){if(!state.inside&&(storm.hp>0||storm.death>0||!profile.zombieUnlocked||!gateOpen())){doorLatch=true;notify(storm.hp>0?'Derrota al Heraldo Eléctrico para abrir el mausoleo.':storm.death>0?'El Heraldo está cayendo… Recoge su poder antes de entrar.':'Las rejas se están abriendo…');}else{if(state.inside&&king.defeated){ArcadeCampaign.markCompleted(store,2);
         // With the outro available the hunter walks out to his pickup; otherwise leave at once.

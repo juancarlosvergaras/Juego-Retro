@@ -27,7 +27,7 @@
  window.__arcadeSlot=()=>e.inventory.selected;
  function save(){if(leaving||!started)return;if(e.dead)ArcadeProgression.loseLife(profile,e,key);try{profile.shield=p.shield;ArcadeProgression.save(profile,store);const shared=ArcadeCampaign.snapshot(p,e,score,powers);store.setItem(key,JSON.stringify({...shared,respawnProtection:p.respawnProtection,dead:e.dead,newYork:ArcadeNewYorkWorld.snapshot(s,p)}));ArcadeCampaign.write(store,{...shared,level:8,arrival:false,complete:s.complete});}catch{}}
  function notify(text){notice=text;noticeAge=3;}
- function locked(){return paused||s.intro<City.INTRO||s.travel>=0||s.ending>=0||p.transform>0;}
+ function locked(){return paused||s.intro<City.INTRO||s.travel>=0||s.ending>=0;}
  function switchForm(target){if(locked())return;p.previousForm=p.form;if(ArcadeZombieForm.change(e,p,target)){notify(ArcadeZombieForm.label(p.form)+' · Nueva York'+' · T en 2 s');save();}else if(p.formCooldown>0)notify('Transformación en '+Math.ceil(p.formCooldown)+' s');}
  const wheel=ArcadeCharacterWheel.create($('characters-two'),switchForm);
  function chooseWeapon(slot){if(locked())return;if(ArcadeArsenal.selectWeapon(e.inventory,slot,p.form))save();}
@@ -123,7 +123,7 @@
   if(!staged.fence&&s.floor<2&&s.intro>=City.INTRO&&s.barriers.some(b=>b.hp>0&&p.grounded&&Math.abs(p.x-b.at)<36&&p.y>City.FLOOR-4)){staged.fence=true;notify('Valla policial · Salta por encima o rómpela a tiros');}
   // Se pasa al siguiente distrito con solo seguir caminando.
   queue.delete('interact');if(p.vx>20&&City.atExit(s,p))interact();
-  if(s.intro>=City.INTRO&&s.travel<0&&s.ending<0){const actual=p.transform>0?{}:input;ArcadeArsenal.playerAim(p,actual,{queuedAim,turn:false});s.mode=ArcadePhysics.step(p,ArcadeArsenal.movementInput(p,actual),dt,s.geometry.platforms,{anchors:[],ladders:[]});p.crouching=!!s.mode.crouching;p.aimHeight=p.crouching?20:28;if(p.aim.x&&p.form!=='wolf'&&!p.rope)p.facing=Math.sign(p.aim.x);ArcadeSoldierAnimation.advanceWalk(p,dt);
+  if(s.intro>=City.INTRO&&s.travel<0&&s.ending<0){const actual=ArcadeZombieForm.steer(p,input);ArcadeArsenal.playerAim(p,actual,{queuedAim,turn:false});s.mode=ArcadePhysics.step(p,ArcadeArsenal.movementInput(p,actual),dt,s.geometry.platforms,{anchors:[],ladders:[]});p.crouching=!!s.mode.crouching;p.aimHeight=p.crouching?20:28;if(p.aim.x&&p.form!=='wolf'&&!p.rope)p.facing=Math.sign(p.aim.x);ArcadeSoldierAnimation.advanceWalk(p,dt);
    ArcadeNewYorkWorld.updateCamera(s,p);
    const message=ArcadeMissionCombat.update(e,p,actual,dt,s.geometry.platforms,powers,profile,{left:s.camera.x,right:s.camera.x+960,top:0,bottom:540},(source,sound)=>audio.play(sound,ArcadeSoundEvents.spatial(source,p)));if(message)notify(message);ArcadePhysics.updateIdle(p,actual,dt);
   }else if(s.ending>=0)ArcadeMissionCombat.aftermath(e,p,powers,dt,s.geometry.platforms);

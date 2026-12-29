@@ -159,3 +159,19 @@ test('cada persona de la base se dibuja una sola vez',()=>{
  const code=read('base-renderer.js');assert.equal((code.match(/n\.id==='mora'/g)||[]).length,1);assert.match(code,/if\(n\.behind\|\|n\.place!==s\.place\)continue;/);
  assert.equal((code.match(/[^n]\scrowd\(c,s\)|;crowd\(c,s\)/g)||[]).length,2,'una vez fuera y otra dentro');
 });
+test('las frases de la base salen barajadas, sin repetir hasta oírlas todas',()=>{
+ const s=B.create(['m1','m8','m10']);let differ=0;
+ for(const n of s.people){const total=n.lines(s.done).length;if(total<3)continue;assert.ok(total>=4,n.id+' tiene de qué hablar');
+  const round=()=>Array.from({length:total},()=>B.talk(s,n).text);let last=null;const orders=[];
+  for(let k=0;k<6;k++){const r=round();assert.equal(new Set(r).size,total,'las dice todas');assert.notEqual(r[0],last,'no repite al volver a empezar');last=r.at(-1);orders.push(r.join());}
+  differ+=new Set(orders).size>1;}
+ assert.ok(differ>=5,'el orden cambia');const v=new Set(Array.from({length:6},()=>B.radio(s).text));assert.equal(v.size,6);
+});
+test('en el tablero el círculo es de la siguiente, y en modo desarrollador el armario está lleno',()=>{
+ const css=read('base.css');assert.match(css,/\.poster\.next::after\{content:''/);assert.doesNotMatch(css,/aria-pressed=true\]::after/);
+ const b=B.board({level:4,completed:[1,2,3]});assert.equal(b.next.id,'m4');assert.deepEqual(b.done,['m1','m2','m3']);
+ const dev=read('developer-mode.js');assert.match(dev,/cap-dollar\.armory\.v1',JSON\.stringify\(\{selected:5,owned:Array\.from\(\{length:10\}/);
+ // Con todo comprado, de la base sale una cosa por hueco.
+ const Kit=require('../equipo'),full={owned:[1,2,3,4,5,6,7,8,9,10],ammo:{3:9999,4:9999,5:9999,6:9999,7:9999,8:9999,9:9999},selected:5},pack=Kit.pack(full,Kit.settle({},full.owned));
+ assert.equal(pack.owned.length,4);assert.equal(new Set(pack.owned.map(n=>Kit.groupOf(n).id)).size,4);
+});

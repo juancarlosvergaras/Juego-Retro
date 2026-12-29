@@ -31,6 +31,8 @@ test('las armas permiten atravesar el delta, abordar y ganar solo después de co
     events.push(...notes);
   }
   assert.equal(s.phase,'play');assert.equal(s.checkpoint,3);assert.equal(s.rig.deck,0);
+  // Sube con la pistola: la AK que se entrega en la torre es de apoyo desde que hace la mitad de daño.
+  const arm=q=>Object.assign(Rig.equip(q).e.inventory,{owned:[1,3,5],selected:3,ammo:{3:600,5:300}});arm(s);
   const count=type=>events.filter(e=>e.type===type).length;
   assert.ok(count('jump')>=8&&count('gate')===0);assert.equal(count('splash'),count('jump'));
   assert.ok(count('torpedo')>10&&count('stern')>2);assert.ok([...s.awards].some(id=>id.startsWith('patrol-')));
@@ -40,7 +42,7 @@ test('las armas permiten atravesar el delta, abordar y ganar solo después de co
   // y, como nunca cambia de arma, vuelve con el cargador que trajo a la torre.
   if(s.phase==='lost'){
     assert.equal(s.hp,0);assert.equal(s.checkpoint,5);
-    s=W.retry(s);Rig.equip(s).e.inventory.ammo[5]=300;
+    s=W.retry(s);arm(s);
     while(s.phase==='play'&&s.t<90)events.push(...W.update(s,climb(s),step));
   }
   assert.equal(s.checkpoint,5);assert.equal(s.phase,'won');assert.equal(count('won'),1);

@@ -10,7 +10,7 @@
   const STONES=[9980,10480,10990,11560,12290,12700,13600,14420,14830,15420,15820,16420];
   const LANTERNS=[9900,10900,11450,11950,12650,13560,14600,15550,16500];
   const HANDS=[10620,12340,14300,15480].map(x=>({x,w:110}));
-  const PIT={left:11395,right:11975,gate:14,height:232,enterFrom:11560,enterTo:11800,leave:260,waves:[[11480,11600,11760,11880],[11520,11840]],ids:600};
+  const PIT={left:11395,right:11975,gate:14,height:900,enterFrom:11560,enterTo:11800,leave:260,waves:[[11480,11600,11760,11880],[11520,11840]],ids:600};
   const STRIKE={warn:1.15,flash:.45,radius:28,reach:44,minWait:5.5,maxWait:9.5};
   const hash=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};
   function platforms(){return TOMBS.map(([x,w,h],i)=>({id:6000+i,x,y:GROUND-h,w,kind:'deck',thickness:10,tomb:true}));}
@@ -128,7 +128,13 @@
     for(const cr of s.crows){if(cr.gone||!seen(cr.x))continue;const flap=cr.flying?Math.floor(s.time*12)%2:0,x=Math.round(cr.x),y=Math.round(cr.y);c.fillStyle='#0d0f12';
       if(cr.flying){c.fillRect(x-2,y-4,5,2);c.fillRect(x-7,y-(flap?7:3),5,2);c.fillRect(x+3,y-(flap?7:3),5,2);}else{c.fillRect(x-2,y-6,5,5);c.fillRect(x+2,y-8,3,3);c.fillRect(x-5,y-3,3,2);c.fillStyle='#c9a14a';c.fillRect(x+5,y-7,2,1);}}
     // Rejas de la Fosa: suben desde el suelo y vuelven a hundirse.
-    if(s.pit.gateRise>.02)for(const g of s.gates){if(!seen(g.x))continue;const h=Math.round(PIT.height*s.pit.gateRise),top=GROUND-h;c.fillStyle='#16181a';c.fillRect(g.x,top,g.w,h);c.fillStyle='#3a3d40';for(let k=0;k<3;k++)c.fillRect(g.x+2+k*4,top,2,h);c.fillStyle='#55595c';for(let y=top+8;y<GROUND;y+=26)c.fillRect(g.x-2,y,g.w+4,3);c.fillStyle='#8a8f92';for(let k=0;k<3;k++){c.fillRect(g.x+2+k*4,top-5,2,5);c.fillRect(g.x+1+k*4,top-2,4,1);}}
+    if(s.pit.gateRise>.02)for(const g of s.gates){if(!seen(g.x))continue;const h=Math.round(PIT.height*s.pit.gateRise),top=GROUND-h,from=Math.max(top,view.top-40);
+      // Barrotes redondos de forja, travesaños con remaches y pie de piedra. Llega más alto que cualquier salto: no se puede pasar por encima.
+      c.fillStyle='#0c0e12';c.fillRect(g.x-1,from,g.w+2,GROUND-from);
+      for(let k=0;k<3;k++){const bx=g.x+1+k*5;c.fillStyle='#23272d';c.fillRect(bx,from,3,GROUND-from);c.fillStyle='#59626b';c.fillRect(bx,from,1,GROUND-from);c.fillStyle='#8b959d';for(let y=from-(from%9);y<GROUND;y+=9)c.fillRect(bx,y+(k*3),1,4);}
+      for(let y=GROUND-30;y>from-6;y-=38){c.fillStyle='#0c0e12';c.fillRect(g.x-4,y-1,g.w+8,8);c.fillStyle='#4a525a';c.fillRect(g.x-3,y,g.w+6,6);c.fillStyle='#8b959d';c.fillRect(g.x-3,y,g.w+6,1);c.fillStyle='#7a4a34';c.fillRect(g.x+(y%3)*3,y+3,4,2);c.fillStyle='#b9c2c8';for(const rx of [g.x-1,g.x+6,g.x+13])c.fillRect(rx,y+2,1,2);}
+      if(top>=view.top-10)for(let k=0;k<3;k++){const bx=g.x+1+k*5;c.fillStyle='#59626b';c.fillRect(bx,top-6,3,6);c.fillRect(bx+1,top-10,1,4);}
+      const base=Math.min(16,h);c.fillStyle='#1a1c1a';c.fillRect(g.x-8,GROUND-base,g.w+16,base);stone(c,g.x-7,GROUND-base+1,g.w+14,Math.max(4,base-1));}
   }
   function drawFront(c,s,view){
     const seen=x=>x>view.left-140&&x<view.right+140;

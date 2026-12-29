@@ -104,6 +104,8 @@
     const f=q.endpoint?endpoints[q.endpoint]:atlas[q.row][q.frame],s=q.endpoint?f.height/f.h:f.scale,move=shudder(q.t);
     aura(c,p,q.t);
     c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.facing||1,1);
+    // En marcha, el cuerpo que cambia va a zancadas y echado hacia delante; en el aire solo se inclina.
+    if(Math.abs(p.vx||0)>15){if(p.grounded!==false)c.translate(0,-Math.round(Math.abs(Math.sin((p.walkCycle||0)*Math.PI*2))*4));c.rotate(.09*Math.sign(p.vx)*(p.facing||1));}
     // The shudder stretches the body from the soles, so the feet never leave their spot.
     const tall=Math.round(f.h*s*move.stretch);
     c.drawImage(f.image,f.x,f.y,f.w,f.h,Math.round((f.x-f.pivot)*s),-tall,Math.round(f.w*s),tall);

@@ -18,10 +18,17 @@
   if(e.dead||p.transform>0||p.formCooldown>0||p.burrow||p.rope||p.ladder||target===from||!list.includes(target))return false;
   e.robotWait=null;p.wolfSprintJump=false;p.ramCooldown=0;p.ramBuffer=0;p.idleTime=0;p.idleGesture=false;p.transformFrom=from;setBody(p,target);p.transform=1.2;p.formCooldown=2;
   if(target==='robot'&&(e.inventory?.selected<3||e.inventory?.selected>9))e.inventory.selected=e.inventory.owned.find(n=>n>=3&&n<10)||e.inventory.selected;
-  p.fighterImpact=null;p.fighterPose=0;p.fighterFreeze=0;p.heroFlight=false;p.jetpack=false;p.claw=0;p.kick=0;p.slide=0;p.ram=null;p.wolfAttack=null;p.wolfQueued=null;p.vx=0;e.weaponAction=null;e.cooldown=0;
+  p.fighterImpact=null;p.fighterPose=0;p.fighterFreeze=0;p.heroFlight=false;p.jetpack=false;p.claw=0;p.kick=0;p.slide=0;p.ram=null;p.wolfAttack=null;p.wolfQueued=null;e.weaponAction=null;e.cooldown=0;
   return true;
  }
- function tick(p,dt){apiOf('ArcadeAdvancedForms','./advanced-forms')?.tick(p,dt);p.formCooldown=Math.max(0,(p.formCooldown||0)-dt);p.zombiePose=Math.max(0,(p.zombiePose||0)-dt);p.emerging=Math.max(0,(p.emerging||0)-dt);}
+ // El cambio de forma no detiene la partida: se sigue corriendo y saltando; lo que espera es atacar, colgarse y volar.
+ function steer(p,input,free=false){
+  if(!(p.transform>0))return input;
+  const out={...input,fire:false,fireHeld:false,firePressed:false,kick:false,kickHeld:false,power:false,hookPressed:false,hookHeld:false,jetpackPressed:false,grenade:false};
+  if(!free)out.up=out.down=false;return out;
+ }
+ const HASTE=.6;   // el cambio dura unos tres cuartos de segundo
+ function tick(p,dt){if(p.transform>0)p.transform=Math.max(0,p.transform-dt*HASTE);apiOf('ArcadeAdvancedForms','./advanced-forms')?.tick(p,dt);p.formCooldown=Math.max(0,(p.formCooldown||0)-dt);p.zombiePose=Math.max(0,(p.zombiePose||0)-dt);p.emerging=Math.max(0,(p.emerging||0)-dt);}
  function step(p,input,dt,platforms,world,surfaceY){
   if(p.form!=='zombie'){p.burrow=null;p.burrowLatch=false;return null;}
   if(!input.down)p.burrowLatch=false;
@@ -185,5 +192,5 @@ for(const n of targets(e))if(n.sticky>0){c.fillStyle='#6fcc5370';c.fillRect(n.x-
    else{const age=.4-f.life;for(let i=0;i<9;i++){const a=i*2.4,speed=20+(i%4)*14,x=f.x+Math.cos(a)*speed*age,y=f.y-Math.abs(Math.sin(a))*speed*age+100*age*age;c.fillStyle=i%2?'#9bd946':'#538833';c.fillRect(Math.round(x),Math.round(y),i%3===0?3:2,3);}}
   }c.restore();}
 
- const api={forms,label,setBody,restoreBody,change,tick,step,combat,advancePlasma,targets,setSheet,setExtra,setPlayerSheets,setIdleSheet,setRunSheet,setShockSheet,setCastSheet,castPose,castRows,setForms,icon,pose,idlePose,burial,castOrigin,draw,drawPlayer,drawEffects};if(common)module.exports=api;else root.ArcadeZombieForm=api;
+ const api={steer,forms,label,setBody,restoreBody,change,tick,step,combat,advancePlasma,targets,setSheet,setExtra,setPlayerSheets,setIdleSheet,setRunSheet,setShockSheet,setCastSheet,castPose,castRows,setForms,icon,pose,idlePose,burial,castOrigin,draw,drawPlayer,drawEffects};if(common)module.exports=api;else root.ArcadeZombieForm=api;
 })(typeof window!=='undefined'?window:globalThis);

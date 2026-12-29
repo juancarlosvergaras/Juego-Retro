@@ -5,7 +5,7 @@ const dt=1/120;
 function lab({stage='door',owned=[1,3,5],hp=400,seed=1,health=1}={}){
  const old={...P.WORLD};Object.assign(P.WORLD,Nest.WORLD);
  let r=seed;const random=()=>(r=(r*16807)%2147483647)/2147483647;
- const s=Nest.create({health,stage,random}),e=Combat.create({selected:5,owned,ammo:{3:999,5:9999}}),p=P.createPlayer(),powers=Powers.create(),profile=Progression.fresh();
+ const s=Nest.create({health,stage,random}),e=Combat.create({selected:3,owned,ammo:{3:9999,5:9999}}),p=P.createPlayer(),powers=Powers.create(),profile=Progression.fresh();
  e.hp=e.maxHp=hp;Nest.start(s,e);Object.assign(p,Nest.spawn(s));p.maxJumps=2;
  const events=[],log=new Set();let used=false;
  function step(input={}){

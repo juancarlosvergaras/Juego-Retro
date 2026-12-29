@@ -9,7 +9,7 @@
   //  · t son segundos reales desde que empezó el plano; v.dur, su duración prevista;
   //  · las franjas de cine tapan y < TOP y y > BOTTOM: lo importante va entre ambas,
   //    los pies en FLOOR y nada esencial más allá de v.cx ± 340 (ventanas 4:3).
-  const doc=root.document,TOP=58,BOTTOM=436,FLOOR=428,TAU=Math.PI*2;
+  const doc=root.document,TOP=58,BOTTOM=436,FLOOR=428,STONE=606/* mitad de la losa de la cripta: donde se pisa */,TAU=Math.PI*2;
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   const lerp=(a,b,u)=>a+(b-a)*u;
   const ease=u=>{u=clamp(u);return u*u*(3-2*u);};
@@ -531,7 +531,7 @@
         fill(c,v,'#1a1410','#0c0a0c');
         const push=1+.12*drift(t,v.dur);
         c.save();c.translate(v.cx,FLOOR);c.scale(push,push);c.translate(-v.cx,-FLOOR);
-        const bg=plate(c,images.crypt,v,{u:.47,ground:[592,FLOOR]}),floor=bg?bg.py(592):FLOOR;
+        const bg=plate(c,images.crypt,v,{u:.47,ground:[592,FLOOR]}),floor=bg?bg.py(STONE):FLOOR;
         shade(c,v,'rgba(6,8,22,.5)');
         const statue=atlas('atlas02',4,2,6)?.frames[7],king=images.kingGuard,k=1.12,wake=ramp(t,3.9,5.4),x=v.cx;
         let step=floor;
@@ -568,7 +568,7 @@
       // 1 · La cripta: el rey caído y unas cajas que no tienen siglos.
       {id:'cripta',dur:8,draw(c,t,v){
         fill(c,v,'#1a1410','#0c0a0c');
-        const bg=plate(c,images.crypt,v,{u:lerp(.3,.55,drift(t,v.dur)),ground:[592,FLOOR]}),floor=bg?bg.py(592):FLOOR;
+        const bg=plate(c,images.crypt,v,{u:lerp(.3,.55,drift(t,v.dur)),ground:[592,FLOOR]}),floor=bg?bg.py(STONE):FLOOR;
         shade(c,v,'rgba(10,8,20,.38)');
         const king=images.kingFallen;
         if(king){
@@ -602,11 +602,11 @@
       {id:'rumbos',dur:8,draw(c,t,v){
         // «La mordida, no»: Cap vuelve por la cripta y la sombra que proyecta la antorcha no es la suya.
         if(t>4.7){
-          const a=t-4.7,floor=FLOOR+4,walk=Math.min(a,2.3)*46,x=v.cx-150+walk,flame=.82+.1*Math.sin(t*11)+.08*Math.sin(t*17.3);
-          plate(c,images.crypt,v,{u:.16,ground:[592,FLOOR],zoom:1.3});shade(c,v,'rgba(6,6,16,.34)');
+          let floor=FLOOR+4;const a=t-4.7,walk=Math.min(a,2.3)*46,x=v.cx-150+walk,flame=.82+.1*Math.sin(t*11)+.08*Math.sin(t*17.3);
+          const bg=plate(c,images.crypt,v,{u:.16,ground:[592,FLOOR],zoom:1.3});if(bg)floor=bg.py(STONE);shade(c,v,'rgba(6,6,16,.34)');
           glow(c,x-150,FLOOR-120,330,'255,140,60',.42*flame);
           const grow=ease(ramp(a,.2,1.5)),wolf=root.ACTION_FRAMES?.wolf?.[0][7];
-          if(wolf)silhouette(c,images.wolf,wolf,x+150+grow*18+Math.sin(t*9)*2,floor-14,(1.05+.35*grow),'#04050b',.74*grow);
+          if(wolf)silhouette(c,images.wolf,wolf,x+150+grow*18+Math.sin(t*9)*2,floor-1,(1.05+.35*grow),'#04050b',.74*grow);
           shadow(c,x,floor,96,.6);calm(c,x,floor,150,a,v.data,a<2.3?{walk}:{look:true});
           if(a>2.6)for(const dx of [168,190])glow(c,x+dx+18,floor-258,9,'255,214,90',.8*ramp(a,2.6,2.9));
           vignette(c,v,.9);return;

@@ -28,7 +28,7 @@
   ].map((car,id)=>{const scale=car.w/car.frame[2],y=WORLD.ground;return{...car,id,y,smoke:{x:car.x+(car.smoke[0]-car.frame[0])*scale,y:y-(car.baseline-car.smoke[1])*scale},platforms:car.ledges.map(([left,right,top],i)=>({id:2000+id*10+i,x:car.x+(left-car.frame[0])*scale,y:y-(car.baseline-top)*scale,w:(right-left)*scale,thickness:(car.baseline-top)*scale,kind:'wreck',solid:true,car:id}))};});}
   function scaffolds(){return [[900,250],[1280,250]].map(([x,w],i)=>{
     const frame=[36,89,1465,819],scale=w/frame[2],base=908,at=(sx,sy)=>({x:x+(sx-frame[0])*scale,y:WORLD.ground-(base-sy)*scale}),id=4100+i*10;
-    const ledges=[[50,1490,600,true],[176,1354,144,false],[66,184,90,true],[1354,1470,90,true]],platforms=ledges.map(([left,right,top,solid],j)=>({...at(left,top),id:id+j,w:(right-left)*scale,kind:solid?'scaffold':'deck',solid,thickness:solid?(base-top)*scale:12*scale,scaffold:i}));
+    const /* Solo el murete de abajo cierra el paso, y se sube de un salto. Las torres se cruzan por delante y su remate es un apoyo. */ledges=[[50,1490,600,true],[176,1354,144,false],[66,184,90,false],[1354,1470,90,false]],platforms=ledges.map(([left,right,top,solid],j)=>({...at(left,top),id:id+j,w:(right-left)*scale,kind:solid?'scaffold':'deck',solid,thickness:solid?(base-top)*scale:12*scale,scaffold:i}));
     const roosts=[{...at(128,255),side:-1},{...at(1406,255),side:1}];return{id:i,x,w,y:WORLD.ground,frame,scale,platforms,roost:roosts[0],roosts};
   });}
   function geometry(inside=false){

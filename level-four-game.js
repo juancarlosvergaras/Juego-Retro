@@ -27,7 +27,7 @@
  window.__arcadeSlot=()=>e.inventory.selected;
  function save(){if(leaving||!started)return;if(e.dead)ArcadeProgression.loseLife(profile,e,key);try{profile.shield=p.shield;ArcadeProgression.save(profile,store);const shared=ArcadeCampaign.snapshot(p,e,score,powers);store.setItem(key,JSON.stringify({...shared,respawnProtection:p.respawnProtection,dead:e.dead,road:ArcadeRoadWar.snapshot(s)}));ArcadeCampaign.write(store,{...shared,level:4,arrival:false,complete:s.complete});}catch{}}
  function notify(text){notice=text;noticeAge=3;}
- function locked(){return paused||s.crash>0||s.intro<5||s.ending>=0||p.transform>0;}
+ function locked(){return paused||s.crash>0||s.intro<5||s.ending>=0;}
  function switchForm(target){if(locked())return;p.previousForm=p.form;if(ArcadeZombieForm.change(e,p,target)){notify(ArcadeZombieForm.label(p.form)+' en moto · T en 2 s');save();}else if(p.formCooldown>0)notify('Transformación en '+Math.ceil(p.formCooldown)+' s');}
  const wheel=ArcadeCharacterWheel.create($('characters-two'),switchForm);
  function chooseWeapon(slot){if(locked()||p.form==='wolf'||p.form==='zombie')return;if(p.form==='robot'&&(slot<3||slot>9))return;if(ArcadeArsenal.selectWeapon(e.inventory,slot,p.form))save();}
@@ -104,7 +104,7 @@
   e.enemies=s.enemies;e.tank=s.boss.active?s.boss:null;e.bullets=s.bullets;
   audio.music?.follow?.(dt,p,s,{quiet:s.intro<ArcadeRoadWar.INTRO,boss:s.boss.active||!!buitre(),victory:s.ending>=0,pressure:input.run||s.crash>0});
   if(s.intro>=5&&s.ending<0){const text=ArcadePowers.update(powers,e,p,profile,!locked()&&input.power,dt,[],{left:0,right:960,top:0,bottom:540});if(text)notify(text);}
-  const cue=s.ending;const events=ArcadeRoadWar.update(s,p,e,p.transform>0?{}:input,dt);
+  const cue=s.ending;const events=ArcadeRoadWar.update(s,p,e,ArcadeZombieForm.steer(p,input,true),dt);
   e.cooldown=s.shootWait;if(e.weaponAction?.road)e.weaponAction.age+=dt;indicators?.update(dt,combatView());if(s.ending>=0)exitSounds(cue,s.ending);for(const ev of events){if(ev.type==='unlock'){profile.tankUnlocked=true;p.tankUnlocked=true;save();}if(ev.type==='points'){if(/^Estrella/.test(ev.text||''))audio.play('star',{gain:.7});score.total+=ev.amount;ArcadeProgression.credit(profile,ev.amount);notify(ev.text+' · +'+ev.amount);save();}if(ev.type==='checkpoint'){notify('CHECK POINT · Puesto '+(ArcadeRoadWar.CHECKPOINTS.indexOf(s.checkpoint)+1)+' de '+ArcadeRoadWar.CHECKPOINTS.length);audio.play('pickup',{gain:.5});save();}if(ev.type==='warning'||ev.type==='pickup')notify(ev.text);if(ev.type==='rear'){notify('← Motoristas por detrás');audio.play('brake',{gain:.22,pan:-.8});}if(ev.type==='hurt')audio.play('hurt',{gain:.35});
    // Each weapon sounds like itself, and wrecks, jumps and the boss have a voice too.
    if(ev.type==='attack')audio.play(ev.sound||'pistol',{gain:ev.sound==='rocket'?.34:.22,pan:-.25});if(ev.type==='pickup')audio.play('pickup',{gain:.35});if(ev.type==='jump')audio.play('jump',{gain:.2});if(ev.type==='skid')audio.play('debris',{gain:.45});if(ev.type==='land')audio.play('land',{gain:.25});if(ev.type==='ram')audio.play('brake',{gain:.4,pan:.3});if(ev.type==='warning'&&ev.text.startsWith('¡BACHE'))audio.play('brake',{gain:.35});

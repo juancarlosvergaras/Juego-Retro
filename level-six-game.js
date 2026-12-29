@@ -26,7 +26,7 @@
  window.__arcadeSlot=()=>e.inventory.selected;
  function save(){if(leaving||!started)return;if(e.dead)ArcadeProgression.loseLife(profile,e,key);try{profile.shield=p.shield;ArcadeProgression.save(profile,store);const shared=ArcadeCampaign.snapshot(p,e,score,powers);store.setItem(key,JSON.stringify({...shared,respawnProtection:p.respawnProtection,dead:e.dead,mall:ArcadeMallWorld.snapshot(s,p)}));ArcadeCampaign.write(store,{...shared,level:6,arrival:false,complete:s.complete});}catch{}}
  function notify(text){notice=text;noticeAge=3;}
- function locked(){return paused||s.intro<Mall.INTRO||s.ending>=0||p.transform>0||!!arcade?.active;}
+ function locked(){return paused||s.intro<Mall.INTRO||s.ending>=0||!!arcade?.active;}
  function switchForm(target){if(locked()||s.stairs.active)return;p.previousForm=p.form;if(ArcadeZombieForm.change(e,p,target)){notify(ArcadeZombieForm.label(p.form)+' · Centro comercial'+' · T en 2 s');save();}else if(p.formCooldown>0)notify('Transformación en '+Math.ceil(p.formCooldown)+' s');}
  const wheel=ArcadeCharacterWheel.create($('characters-two'),switchForm);
  function chooseWeapon(slot){if(locked())return;if(ArcadeArsenal.selectWeapon(e.inventory,slot,p.form))save();}
@@ -122,7 +122,7 @@
  function update(dt){ArcadeProgression.tickProtection(p,dt);ArcadeDeveloperMode.tick(p,e);const input=controls();narrate(dt);ArcadeZombieForm.tick(p,dt);for(const k of ['transform','claw','kick','healGlow'])p[k]=Math.max(0,(p[k]||0)-dt);noticeAge=Math.max(0,noticeAge-dt);
   audio.music?.follow?.(dt,p,e,{quiet:s.intro<Mall.INTRO||s.stairs.active,boss:s.boss.active,victory:s.ending>=0});
   if(queue.has('interact')){interact();queue.delete('interact');if(arcade.active)return;}
-  if(s.intro>=Mall.INTRO&&s.ending<0){const actual=p.transform>0||s.stairs.active?{}:input;ArcadeArsenal.playerAim(p,actual,{queuedAim,turn:false});s.mode=ArcadeMallWorld.stepPlayer(s,p,ArcadeArsenal.movementInput(p,actual),dt);p.crouching=!!s.mode.crouching;p.aimHeight=p.crouching?20:28;if(p.aim.x&&p.form!=='wolf'&&!p.rope)p.facing=Math.sign(p.aim.x);ArcadeSoldierAnimation.advanceWalk(p,dt);
+  if(s.intro>=Mall.INTRO&&s.ending<0){const actual=s.stairs.active?{}:ArcadeZombieForm.steer(p,input);ArcadeArsenal.playerAim(p,actual,{queuedAim,turn:false});s.mode=ArcadeMallWorld.stepPlayer(s,p,ArcadeArsenal.movementInput(p,actual),dt);p.crouching=!!s.mode.crouching;p.aimHeight=p.crouching?20:28;if(p.aim.x&&p.form!=='wolf'&&!p.rope)p.facing=Math.sign(p.aim.x);ArcadeSoldierAnimation.advanceWalk(p,dt);
    const message=ArcadeMissionCombat.update(e,p,actual,dt,s.geometry.platforms,powers,profile,{left:s.camera.x,right:s.camera.x+960,top:s.camera.y,bottom:s.camera.y+540},gunshot);if(message)notify(message);ArcadePhysics.updateIdle(p,actual,dt);
   }else if(s.ending>=0)ArcadeMissionCombat.aftermath(e,p,powers,dt,s.geometry.platforms);
   // La sirena suena tres veces y se calla: las luces siguen girando.

@@ -162,7 +162,7 @@
     audio.music?.follow?.(dt,player,stats,{quiet:arrival?.active,boss:mecha.active&&mecha.hp>0,victory:mecha.defeated||state.endingAge>=0});
     narrate(dt);
     window.ArcadeDeveloperMode?.tick(player,stats);
-    state.time+=dt;state.fade=Math.max(0,state.fade-dt*2);shotWait=Math.max(0,shotWait-dt);const input=commands();
+    state.time+=dt;state.fade=Math.max(0,state.fade-dt*2);shotWait=Math.max(0,shotWait-dt);const input=ArcadeZombieForm.steer(player,commands());
     ArcadeZombieForm.tick(player,dt);
     player.transform=Math.max(0,(player.transform||0)-dt);player.claw=Math.max(0,(player.claw||0)-dt);player.kick=Math.max(0,(player.kick||0)-dt);noticeAge=Math.max(0,noticeAge-dt);
     wheel.update(player.form,true,paused||arrival?.active||player.transform>0||!!player.rope||!!player.ladder||!!player.burrow,player.zombieUnlocked,player.formCooldown,player.robotUnlocked,player.tankUnlocked,player.fighterUnlocked,player.heroUnlocked);
@@ -182,7 +182,6 @@
       if(arrivalAge>=L.INSERTION.duration){arrival=null;audio.loop('helicopter',0);player.fallPeak=floor;save();}
       return;
     }
-    if(player.transform>0){queue.clear();queuedAim=null;fireBuffer.clear();return;}
     ArcadeArsenal.playerAim(player,input,{queuedAim,turn:false});
     if(input.hookPressed&&!player.noHook&&(player.form==='wolf'||player.form==='zombie'))notify('La telaraña solo está disponible para el soldado');
     mode=P.step(player,ArcadeArsenal.movementInput(player,input),dt,state.geometry.platforms,{ladders:state.geometry.ladders,anchors:[]});

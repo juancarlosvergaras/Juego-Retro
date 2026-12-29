@@ -4,7 +4,7 @@
   const B=root.ArcadeBase,{FLOOR,CORK,RACK,BODY,PAD,HQ,ARM,QUAY,ROOM}=B;
   const FILES={base:'assets/worlds/base-militar.webp',room:'assets/worlds/base-cuartel.webp',sky:'assets/worlds/base-cielo.webp',far:'assets/worlds/base-lejos.webp',boats:'assets/sprites/base-barcos.webp',soldier:'assets/sprites/soldado-v2.png',walk:'assets/sprites/soldado-pasos-v3.png',slide:'assets/sprites/soldado-deslizamiento-v1.png',climb:'assets/sprites/soldado-escalada-v2.png',
     crouch:'assets/sprites/soldado-agachado-pasos-v1.png',melee:'assets/sprites/soldado-cuerpo-a-cuerpo-v2.webp',worker:'assets/sprites/trabajadores-descanso-huida-v3.png',mora:'assets/sprites/armero-base-5.webp',police:'assets/sprites/nueva-york-policias-soldados-v1.png',march:'assets/sprites/tropa-marcha-nueva-york.webp',
-    heli:'assets/sprites/helicoptero-piezas-v1.webp',jeep:'assets/sprites/jeep-llegada-v1.png',powers:'assets/sprites/poderes-v1.png'};
+    heli:'assets/sprites/helicoptero-piezas-v1.webp',jeep:'assets/sprites/jeep-llegada-v1.png',powers:'assets/sprites/poderes-v1.png',salute:'assets/sprites/cine-cap-saludo-12.webp'};
   const images={};
   const ok=img=>img&&(img.naturalWidth>0||img.width>0);
   // Cuadrícula de cada hoja y tamaño en pantalla: columnas, filas y alto de la figura.
@@ -22,6 +22,26 @@
   function person(c,kind,row,frame,x,y,facing){
     const f=trimmed[kind][row][frame],k=CAST[kind][2]/Math.max(...trimmed[kind][row].map(q=>q[3]));
     c.save();c.translate(Math.round(x),Math.round(y));c.scale(facing<0?-1:1,1);const cell=images[kind].width/CAST[kind][0],left=AXIS[kind]?f[0]-frame*cell-AXIS[kind][frame]:-f[2]/2;c.drawImage(images[kind],...f,left*k,-f[3]*k,f[2]*k,f[3]*k);c.restore();
+  }
+  // Reposo de Cap en la base: respira, descansa el peso, se ajusta el casco, se mira las manos y echa un vistazo atrás.
+  // [segundos, qué hace]; el ciclo no se repite igual porque cada vuelta empieza en un gesto distinto.
+  const REST=[[3.4,'calm'],[2.2,'helmet'],[2.6,'calm'],[2.4,'hands'],[2.8,'calm'],[2.6,'back'],[2.2,'shift']],RESTS=REST.reduce((n,a)=>n+a[0],0);
+  function resting(p){return p.grounded&&Math.abs(p.vx)<=15&&!p.jetpack&&!(p.landing>0)&&!p.transform&&(!p.form||p.form==='soldier')&&(p.idleTime||0)>.18;}
+  function rest(c,p){
+    const F=root.SOLDIER_V2_FRAMES;if(!F||!images.soldier)return false;let t=((p.idleTime||0)-.18)%RESTS,act='calm',left=0;for(const [long,id] of REST){if(t<long){act=id;left=long;break;}t-=long;}
+    const u=t/left,k=46/145,breath=Math.sin((p.idleTime||0)*2.5),hold=(a,b)=>Math.max(0,Math.min(1,Math.min((u-a)/.16,(b-u)/.16)));
+    const back=act==='back'?hold(.08,.94):0,face=(p.facing||1)*(back>.5?-1:1),lean=act==='shift'?Math.sin(u*Math.PI*2)*1.3:Math.sin((p.idleTime||0)*.7)*.45;
+    c.save();c.translate(p.x,p.y);c.fillStyle='rgba(12,9,20,.4)';c.beginPath();c.ellipse(0,1,15,2.4,0,0,7);c.fill();c.scale(face,1);
+    let img=images.soldier,f=F[0][0],anchor=f[2]/2;
+    if(act==='helmet'&&images.salute){const n=Math.round(hold(.04,.96)*11);img=images.salute;f=[n*144,10,144,144];anchor=62;}
+    else if(act==='hands')f=F[0][[0,1,5,5,1,0][Math.min(5,Math.floor(u*6))]],anchor=f[2]/2;
+    else if(act==='calm')f=F[0][u>.42&&u<.62?4:0],anchor=f[2]/2;
+    // Las botas no se mueven; del cinturón para arriba el pecho sube y baja, y la cabeza llega un poco después.
+    const legs=Math.round(f[3]*.3),chest=Math.round(f[3]*.36),head=f[3]-legs-chest,lift=.55+.55*breath,nod=.3+.45*Math.sin((p.idleTime||0)*2.5-.7);
+    c.drawImage(img,f[0],f[1]+head+chest,f[2],legs,-anchor*k,-legs*k,f[2]*k,legs*k);
+    c.drawImage(img,f[0],f[1]+head,f[2],chest+2,-anchor*k+lean*.6,-(legs+chest)*k-lift,f[2]*k,(chest+2)*k+lift);
+    c.drawImage(img,f[0],f[1],f[2],head+1,-anchor*k+lean,-f[3]*k-lift-nod,f[2]*k,(head+1)*k+nod*.5);
+    c.restore();return true;
   }
   function shadow(c,x,y,w){c.fillStyle='rgba(12,9,20,.45)';c.beginPath();c.ellipse(x,y+1,w,3.4,0,0,7);c.fill();}
   function halo(c,x,y,r,color,a){const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,'rgba('+color+','+a+')');g.addColorStop(.35,'rgba('+color+','+a*.34+')');g.addColorStop(1,'rgba('+color+',0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
@@ -141,7 +161,7 @@
     const {camera,w,h}=v,x=Math.round(camera.x),top=h-B.HEIGHT,room=s.place==='cuartel';c.imageSmoothingEnabled=false;c.fillStyle=room?'#100c12':'#34324a';c.fillRect(0,0,w,h);
     c.save();c.translate(0,top);(room?inside:outside)(c,s,v,x,w,top);
     // Cap se pinta a la misma escala que la gente, creciendo desde los pies.
-    c.save();c.translate(v.player.x,FLOOR);c.scale(BODY,BODY);c.translate(-v.player.x,-FLOOR);root.ArcadeMissionKit.drawShooter(c,v.player,v.mode,v.stats,images,v.powers,B.PLACES[s.place].platforms);c.restore();
+    c.save();c.translate(v.player.x,FLOOR);c.scale(BODY,BODY);c.translate(-v.player.x,-FLOOR);if(!(resting(v.player)&&rest(c,v.player)))root.ArcadeMissionKit.drawShooter(c,v.player,v.mode,v.stats,images,v.powers,B.PLACES[s.place].platforms);c.restore();
     c.save();c.globalCompositeOperation='screen';const f=.88+.12*Math.sin(s.time*7.3)*Math.sin(s.time*2.1);
     if(room){for(const lx of [B.BOARD-86,B.BOARD+86])halo(c,lx,108,110,'255,206,130',.34*f);leaving(c,s.time);halo(c,132,276,74,'255,132,58',.4+.16*Math.sin(s.time*11)*Math.sin(s.time*3.7));halo(c,617,226,56,'255,214,140',.34);
       for(let i=0;i<16;i++){const t=(s.time*.03+i*.173)%1;c.fillStyle='rgba(255,226,170,'+(.34*Math.sin(t*Math.PI)).toFixed(2)+')';c.fillRect(Math.round(B.BOARD-150+(i*61)%300+Math.sin(s.time*.5+i)*8),Math.round(120+t*170),1,1);}}

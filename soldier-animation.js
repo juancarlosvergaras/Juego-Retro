@@ -32,8 +32,7 @@
     shuffle:{split:27,arms:[0,0,2,3,1,4,4,4,1,3,2,5],
       hands:[[[-10,10,8],[12,9,4]],[[-1,17,4]],[[-7,10,7],[11,9,2]],[[-1,11,5],[12,10,4]],[[13,15,3]],[[-9,11,8],[12,13,4]]]},
     charge:{split:26,arms:[2,2,0,1,3,4,4,4,3,1,0,5],
-      hands:[[[-16,11,2]],[[-7,9,6]],[],[],[],[]]},
-    jump:{split:20,arms:[0,0,1,1,2,2,2,3,3,4,4,4]}
+      hands:[[[-16,11,2]],[[-7,9,6]],[],[],[],[]]}
   };
   function drawStride(c,sheet,row,style,frame){
     const stride=root.ArcadePixelStride,torso=torsos[style==='fighterRun'?'fighter':style];
@@ -95,7 +94,7 @@
     const poseNow=pose(p,mode,encounter);
     if(poseNow.sheet==='slide')return baseSprite(c,p,3,1-p.slide/.44,{once:true});
     if(poseNow.sheet==='crouch')return baseSprite(c,p,2,p.walkCycle||0);
-    if(!p.grounded&&!poseNow.armed&&!poseNow.sheet)return baseSprite(c,p,5,(p.vy+430)/860,{once:true,style:'jump'});
+    if(!p.grounded&&!poseNow.armed&&!poseNow.sheet)return baseSprite(c,p,5,(p.vy+430)/860,{once:true});
     if(poseNow.row===5&&!poseNow.sheet&&resting(p,encounter))return baseSprite(c,p,4,0);
     return false;
   }

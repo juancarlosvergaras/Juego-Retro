@@ -61,6 +61,8 @@
       // A contact shadow belongs to the supporting floor, never to airborne feet.
       if(player.grounded&&!player.jetpack&&!player.rope&&!player.ladder){ctx.fillStyle='#16202255';ctx.beginPath();ctx.ellipse(player.x,player.y+1,16,3,0,0,Math.PI*2);ctx.fill();}
       if(player.transform>0){const t=Math.min(7,Math.floor((1-player.transform/1.2)*8)),pose=ArcadeSoldierAnimation.transformation(player.form==='wolf'?t:7-t),frames={soldier:SOLDIER_V2_FRAMES,wolf:ACTION_FRAMES.wolf,transformation:ArcadeSoldierAnimation.transformationFrames};sprite(images[pose.sheet],frames[pose.sheet],pose.row,pose.frame,pose.scale);return;}
+      // La telaraña va antes que el cuerpo: colgado, el cuerpo lo pinta basePose y aquí se acaba.
+      root.ArcadeWebLauncher?.hang(ctx,player);
       if(ArcadeSoldierAnimation.basePose(ctx,player,mode,stats))return;
       if(player.form==='wolf'){
         ctx.save();ArcadeSoldierAnimation.applyWolfMotion(ctx,player,mode);drawWolf();ctx.restore();return;
@@ -83,7 +85,6 @@
     }
     function drawSoldier(){
       const pose=ArcadeSoldierAnimation.pose(player,mode,stats);if(player.jetpack)drawJetpack();
-      if(player.rope&&player.rope.length>4){if(player.web)root.ArcadeWebLauncher?.rope(ctx,player.x,player.y-44,player.rope.x,player.rope.y,true,player.anim);else{ctx.strokeStyle='#a6c5c2';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(player.x,player.y-44);ctx.lineTo(player.rope.x,player.rope.y);ctx.stroke();}}
       if(pose.sheet==='mobility')sprite(images.climb,CLIMB_FRAMES,pose.row,pose.frame,CLIMB_SCALE);
       else{
         const gait=ArcadeSoldierAnimation.gait(player,mode,stats);

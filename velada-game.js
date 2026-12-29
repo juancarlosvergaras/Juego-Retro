@@ -152,11 +152,11 @@
   let waiting=false;
   function start(){waiting=false;ready();fx.setRunning(true);begin();}
   async function load(){
-    let done=0;const total=5,tick=()=>{$('v-progress').textContent='Abriendo la puerta… '+Math.round(100*++done/total)+' %';},breath=()=>new Promise(r=>setTimeout(r));
+    let done=0;const total=5,tick=()=>{if($('v-loading').querySelector('button'))return;$('v-progress').textContent='Abriendo la puerta… '+Math.round(100*++done/total)+' %';},breath=()=>new Promise(r=>setTimeout(r));
     try{motor=VeladaMotor.create(canvas);}catch(e){console.warn(e);}
     if(!motor){$('v-progress').textContent='Este navegador no puede mostrar La Velada en 3D. Prueba con Chrome, Edge, Firefox o Safari al día.';const b=document.createElement('button');b.type='button';b.textContent='Volver al mausoleo';b.onclick=()=>go(HOME);$('v-loading').append(b);return;}
-    fit();const image=src=>new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>bad(Error(src));i.src=src;});
-    const [img,bin]=await Promise.all([image('assets/modelos/velada-texturas.webp').then(async i=>{await i.decode?.().catch(()=>{});tick();return i;}),fetch('assets/modelos/velada.bin').then(r=>{if(!r.ok)throw Error('modelos');return r.arrayBuffer();}).then(b=>VeladaMotor.unzip(b)).then(b=>{tick();return b;}),sound.load(VeladaSonido.GROUPS.start).then(tick)]);
+    fit();const again=VeladaSonido.again,image=src=>again(()=>new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>bad(Error(src));i.src=src;}));
+    const [img,bin]=await Promise.all([image('assets/modelos/velada-texturas.webp').then(async i=>{await i.decode?.().catch(()=>{});tick();return i;}),again(()=>fetch('assets/modelos/velada.bin').then(r=>{if(!r.ok)throw Error('modelos');return r.arrayBuffer();})).then(b=>VeladaMotor.unzip(b)).then(b=>{tick();return b;}),sound.load(VeladaSonido.GROUPS.start).then(tick)]);
     motor.textures(img,16);await breath();const lib=motor.models(bin);C=VeladaReparto.create(lib);C.lib=lib;C.props=K.props(motor);await breath();
     VeladaMundo.letters(motor);C.world={};for(const k of ['crypt','cliff','shaft','town','club']){C.world[k]=VeladaMundo[k](motor);await breath();}tick();
     cine=K.create(C,stage);E.sheet();E.portraits(motor,C,canvas);

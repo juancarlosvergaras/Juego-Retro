@@ -12,6 +12,8 @@
   const LOOPS={club:30,pueblo:24*3*60/126};
   const GROUPS={start:['caza','caida','portal','latido','pueblo','club','brillo'],club:['publico','rayado','abucheo','fallo1','fallo2','fallo3','final'],duelo1:['duelo1-base','duelo1-dj','duelo1-cap'],duelo2:['duelo2-base','duelo2-dj','duelo2-cap']};
   const LEVEL=1.5;
+  /** Un corte de red de un instante no deja la noche a medias: se vuelve a pedir, cada vez con más calma. */
+  async function again(job,tries=5,wait=350){for(let i=1;;i++)try{return await job();}catch(e){if(i>=tries)throw e;await new Promise(r=>setTimeout(r,wait*i));}}
   function create(storage){
     const AC=root.AudioContext||root.webkitAudioContext;let ctx=null;try{ctx=AC?new AC({latencyHint:'interactive'}):null;}catch{}
     const buffers=new Map(),jobs=new Map(),read=()=>{let fx=.55,muted=false;try{const s=JSON.parse(storage?.getItem('obra10-audio')||'null');if(s){fx=min1(s.volume);muted=!!s.muted;}}catch{}return{fx:muted?0:fx,music:muted?0:root.ArcadeMusic?root.ArcadeMusic.readVolume(storage):.45};};
@@ -20,7 +22,7 @@
     if(ctx){const press=ctx.createDynamicsCompressor();press.threshold.value=-10;press.ratio.value=4;press.attack.value=.004;press.release.value=.14;press.connect(ctx.destination);music=ctx.createGain();fx=ctx.createGain();music.connect(press);fx.connect(press);volumes();}
     function soft(on){hushed=on;volumes();}
     function volumes(){if(!ctx)return;const v=read();music.gain.setTargetAtTime(v.music*LEVEL*(hushed?.55:1),ctx.currentTime,.02);fx.gain.setTargetAtTime(v.fx*LEVEL,ctx.currentTime,.02);}
-    function load(names){return Promise.all(names.map(name=>{if(!ctx||buffers.has(name))return null;if(!jobs.has(name))jobs.set(name,fetch(FILES[name]).then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer();}).then(b=>ctx.decodeAudioData(b)).then(b=>{buffers.set(name,b);}).catch(e=>{console.warn('Sonido sin cargar:',name,e?.message||e);}).finally(()=>jobs.delete(name)));return jobs.get(name);}));}
+    function load(names){return Promise.all(names.map(name=>{if(!ctx||buffers.has(name))return null;if(!jobs.has(name))jobs.set(name,again(()=>fetch(FILES[name]).then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer();})).then(b=>ctx.decodeAudioData(b)).then(b=>{buffers.set(name,b);}).catch(e=>{console.warn('Sonido sin cargar:',name,e?.message||e);}).finally(()=>jobs.delete(name)));return jobs.get(name);}));}
     const drop=names=>{for(const n of names)buffers.delete(n);};
     function voice(name,out,{gain=1,rate=1,loop=0,at=0,lowpass=0}={}){
       const buffer=buffers.get(name);if(!ctx||!buffer)return null;const src=ctx.createBufferSource(),level=ctx.createGain();src.buffer=buffer;src.playbackRate.value=rate;level.gain.value=gain;let tail=level,filter=null;
@@ -54,5 +56,5 @@
       pause(){try{ctx?.suspend();}catch{}},resume(){try{ctx?.resume();}catch{}},
       silence(fade=.1){background(null,{fade});for(const v of [...live])v.stop(fade);}};
   }
-  const api={create,FILES,GROUPS};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.VeladaSonido=api;
+  const api={create,again,FILES,GROUPS};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.VeladaSonido=api;
 })(typeof window!=='undefined'?window:globalThis);

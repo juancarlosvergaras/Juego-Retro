@@ -107,3 +107,7 @@ test('el duelo se pinta sin tapar a nadie y las cuatro cuerdas caben en pantalla
 test('cada vecino tiene su figura y una versión ligera para verse de lejos',()=>{
  const lib=read();for(const n of ['cap','dj',...Cast.NAMES]){assert.ok(lib[n]&&lib[n+'-lejos'],n);assert.ok(lib[n+'-lejos'].index<lib[n].index*.35);assert.deepEqual(lib[n].bones.map(b=>b.name),lib[n+'-lejos'].bones.map(b=>b.name));}for(const k of ['L','R'])for(const h of ['mano-abierta','mano-floja','mano-puno','mano-mastil','mano-pua','zarpa-abierta','zarpa-garra','zarpa-senala','zarpa-plato'])assert.ok(lib[h+'-'+k],h);
 });
+test('un corte de red pasajero no impide entrar: se reintenta y solo se rinde al final',async()=>{
+ let n=0;assert.equal(await Sound.again(async()=>{if(++n<3)throw Error('corte');return 'listo';},5,1),'listo');assert.equal(n,3);n=0;await assert.rejects(Sound.again(async()=>{n++;throw Error('caído');},4,1),/caído/);assert.equal(n,4);
+ assert.match(fs.readFileSync('velada-game.js','utf8'),/again\(\(\)=>fetch\('assets\/modelos\/velada\.bin'\)/);
+});

@@ -103,10 +103,12 @@
       const n=row?9:12,u=k/LOOP;film=tile(Math.ceil((W+200)*q),Math.ceil((H-y0+60)*q));const g=film.getContext('2d');g.scale(q,q);g.translate(100,-y0);
       for(let i=0;i<n;i++){const x=(i+.5)/n*(W+(row?160:-40))-(row?80:-20)+(hash(i+row*30)-.5)*40;zombie(g,{x,y:row?H+116+hash(i+5)*20:y,s:row?1.32:.62,seed:i*3+row*41+2,t:u*2,time:u,rate:2,beat:Math.pow(1-(u*2)%1,2),act:hash(i+row)>.8&&act==='dance'?'cheer':act,flip:x>face,look:.5,res:1.1});}
       g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=row?'rgba(20,8,48,.7)':'rgba(30,10,60,.16)';g.fillRect(0,0,film.width,film.height);
-      if(reel.size>47){const old=reel.keys().next().value;reel.get(old).width=0;reel.delete(old);}reel.set(key,film);if(k===LOOP-1)V.forget(id=>/^·v:.*1\.1$/.test(id));
+      if(reel.size>90){const old=reel.keys().next().value;reel.get(old).width=0;reel.delete(old);}reel.set(key,film);
     }
     c.drawImage(film,-100+(o.shift||0),y0,W+200,H-y0+60);
   }
-  const {buildHall,interior,floorLights}=C,api={W,H,GROUND,WORLD,PLAZA,CLUB,DOOR,FOLK,BLOCK,LAMPS,build,buildHall,town,backdrop,interior,floorLights,crowd};
+  /** Pinta por adelantado los bailes que van a salir, a trozos para no parar la página. Así ningún aplauso da un tirón en pleno duelo. */
+  async function rehearse(list){const c=tile(8,8).getContext('2d');for(const [row,act,y] of list)for(let k=0;k<LOOP;k++){const n=reel.size;crowd(c,0,0,{row,act,y,time:(k+.5)/LOOP});if(reel.size!==n)await new Promise(r=>setTimeout(r));}V.forget(id=>/^·v:.*1\.1$/.test(id));}
+  const {buildHall,interior,floorLights}=C,api={W,H,GROUND,WORLD,PLAZA,CLUB,DOOR,FOLK,BLOCK,LAMPS,build,buildHall,town,backdrop,interior,floorLights,crowd,rehearse};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.VeladaPueblo=api;
 })(typeof window!=='undefined'?window:globalThis);

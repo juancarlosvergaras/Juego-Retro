@@ -67,6 +67,8 @@
   // La postura no se cambia de golpe: el cuerpo la persigue con su propio peso.
   function chase(who,t,rest,dt){if(t>who.until&&who.to!==rest){who.to=rest;who.at=t;}who.body||(who.body={});return V.follow(who.body,who.to,dt);}
   function heads(){if(icons[0].length)return icons;for(const [i,list] of [[CAPS.idle,CAPS.cheer,CAPS.miss],[DJS.idle,DJS.laugh,DJS.beaten]].entries())for(const p of list){const q=V.keep(150,150);const c=q.getContext('2d');if(i)dj(c,{x:75-(p.headX||0)*.36-p.lean*60,y:235-(p.headY||0)*.36-(p.drop||0)*.36,s:.37,pose:{...p,a:[-190,-60],b:[190,-60]},t:1});else cap(c,{x:78,y:336,s:1.02,flip:true,pose:{...V.CAPS.idle,eyes:p.eyes,mouth:p.mouth,brow:p.brow,still:1},t:1});const g=c.globalCompositeOperation;c.globalCompositeOperation='destination-in';c.beginPath();c.arc(75,75,70,0,TAU);c.fill();c.globalCompositeOperation='destination-over';c.fillStyle=i?'#5a2f86':'#2f8a5a';c.beginPath();c.arc(75,75,70,0,TAU);c.fill();c.globalCompositeOperation=g;c.strokeStyle=LINE;c.lineWidth=9;c.beginPath();c.arc(75,75,69,0,TAU);c.stroke();icons[i].push(q);}return icons;}
+  /** Pasa una vez por todas las posturas, en pequeño, para que manos y guitarra estén pintadas antes de tocar. */
+  function rehearse(){const c=V.keep(8,8).getContext('2d');c.scale(.05,.05);for(const p of Object.values(CAPS))cap(c,{x:0,y:0,pose:p,t:0});for(const p of Object.values(DJS))dj(c,{x:0,y:0,pose:p,t:0});}
   function stepDuel(d,dt){d.t+=dt;chase(d.cap,d.s.time,CAPS.play,dt);chase(d.dj,d.s.time,DJS.idle,dt);d.shake=max(0,d.shake-dt);d.lean+=((d.s.turn?1:-1)-d.lean)*min(1,dt*2.6);d.lifeShown+=(d.s.life-d.lifeShown)*min(1,dt*9);d.splash=d.splash.filter(q=>d.s.time-q.t<.34);d.pops=d.pops.filter(q=>d.s.time-q.t<.75);}
   function drawDuel(c,d,o={}){
     const s=d.s,t=s.time,spb=60/s.sheet.bpm,at=(t-s.sheet.lead)/spb,frac=((at%1)+1)%1,beat=t<0?0:Math.pow(1-frac,2.4),bar=max(0,floor(at/4)),strong=((floor(at)%4)+4)%4===0?beat:0,heat=d.heat,wobble=d.shake>0?d.shake*28:0;
@@ -103,5 +105,5 @@
     const I=heads(),r=80+beat*9,low=s.life<.3,high=s.life>.72;c.drawImage(I[1][low?1:high?2:0],m-r-3,y-r/2-6,r,r);c.drawImage(I[0][low?2:high?1:0],m+3,y-r/2-6,r,r);
     letters(c,s.score.toLocaleString('es-CO')+' puntos',1262,y+10,22,{fill:'#fff',w:9,align:'right',drop:null});letters(c,'Aciertos '+round(B.accuracy(s)*100)+' %',18,y+10,22,{fill:'#fff',w:9,align:'left',drop:null});
   }
-  root.VeladaEscena={town,target,stepTown,drawTown,dog,duel,react,stepDuel,drawDuel,pick,SPOTS,plates,heads};
+  root.VeladaEscena={town,target,stepTown,drawTown,dog,duel,react,stepDuel,drawDuel,pick,SPOTS,plates,heads,rehearse};
 })(window);

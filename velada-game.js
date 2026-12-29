@@ -32,9 +32,9 @@
     town=E.town(memory);if(!fresh&&memory.x)Object.assign(town,{x:memory.x,cam:Math.max(0,Math.min(P.WORLD-1280,memory.x-560))});setMode('town');sound.background('pueblo',{gain:.8,fade:1.2});sound.ambient('club',0,420);
     toast(body.classList.contains('touch')?'Pasea por el pueblo y busca de dónde sale la música':'A y D para caminar · W para hablar y entrar · busca de dónde sale la música');
   }
-  function enterClub(){effect('door',.7);memory.x=P.DOOR-150;remember();sound.load(VeladaSonido.GROUPS.duelo1);movie('second',()=>fight(0));}
+  async function enterClub(){effect('door',.7);memory.x=P.DOOR-150;remember();sound.load(VeladaSonido.GROUPS.duelo1);setMode('ready');ready('Abriendo la puerta del club…');await P.rehearse([[1,'dance'],[0,'dance'],[0,'cheer',646]]);if(mode!=='ready')return;ready();movie('second',()=>fight(0));}
   async function fight(n){
-    round=n;setMode('ready');sound.background(null,{fade:.2});const id=n?'duelo2':'duelo1';ready('Afinando…');await sound.load(VeladaSonido.GROUPS[id]);await sound.unlock();if(mode!=='ready')return;ready();
+    round=n;setMode('ready');sound.background(null,{fade:.2});const id=n?'duelo2':'duelo1';ready('Afinando…');await Promise.all([sound.load(VeladaSonido.GROUPS[id]),P.rehearse([[1,'dance'],[1,'cheer'],[1,'idle']])]);await sound.unlock();if(mode!=='ready')return;ready();
     const state=B.create(VeladaPartitura[id],difficulty);if(!n&&memory.dog==='home')state.life=.62;duel=E.duel(state,{heat:n});setMode('duel');song=sound.song(id);sound.load(VeladaSonido.GROUPS[n?'club':'duelo2']);
   }
   function ready(text){$('v-loading').classList.toggle('gone',!text);if(text)$('v-progress').textContent=text;}
@@ -134,7 +134,7 @@
   const cartoon=()=>!PIXEL.has(cine.shot);
   // En un duelo manda el ritmo: si el equipo no llega a 50 cuadros por segundo, se pinta con menos puntos.
   let sharp=1,slow=0,seen=0;
-  function pace(ms){if(mode!=='duel'&&mode!=='cine'||paused||ms>200)return;seen++;if(ms>21)slow++;if(seen<90)return;if(slow>45&&sharp>.55){sharp=sharp>.9?.75:.55;canvas.width=Math.round(1280*sharp);canvas.height=Math.round(720*sharp);}seen=slow=0;}
+  function pace(ms){if(mode!=='duel'&&mode!=='cine'||paused||ms>200)return;seen++;if(ms>21)slow++;if(ms>45)slow++;if(seen<60&&slow<40)return;if(slow>30&&sharp>.55){sharp=sharp>.9?.75:.55;canvas.width=Math.round(1280*sharp);canvas.height=Math.round(720*sharp);}seen=slow=0;}
   function render(){
     ctx.setTransform(sharp,0,0,sharp,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     if(mode==='cine')cine.draw(ctx);else if(mode==='town')E.drawTown(ctx,town,{target:E.target(town),quiet:paused,touch:touching()});else if(mode==='duel')E.drawDuel(ctx,duel,{help:!round&&!memory.record,touch:touching()});else if(mode==='fall'||mode==='end'&&fall>2.6)E.drawDuel(ctx,duel,{lost:true});
@@ -146,7 +146,7 @@
     body.dataset.world='pixel';let done=0;const files=Object.entries(VeladaCine.FILES),total=files.length+3,tick=()=>{$('v-progress').textContent='Abriendo la puerta… '+Math.round(100*++done/total)+' %';};
     const image=([k,src])=>new Promise((ok,bad)=>{const i=new Image();i.onload=()=>i.decode?.().catch(()=>{}).then(()=>{art[k]=i;tick();ok();})??ok();i.onerror=()=>bad(Error(src));i.src=src;});
     await Promise.all([...files.map(image),ArcadeSoldierAnimation.loadBase('soldier').then(tick),sound.load(VeladaSonido.GROUPS.start).then(tick)]);
-    P.build();await new Promise(r=>setTimeout(r));P.buildHall();E.plates();E.heads();tick();sound.load(VeladaSonido.GROUPS.club);
+    P.build();await new Promise(r=>setTimeout(r));P.buildHall();await new Promise(r=>setTimeout(r));E.plates();E.heads();E.rehearse();tick();sound.load(VeladaSonido.GROUPS.club);
     mode='ready';await sound.unlock();
     // Si el navegador exige una pulsación para dejar sonar la música, se pide aquí y no a mitad de escena.
     if(sound.ready)start();else{waiting=true;$('v-progress').textContent='Pulsa una tecla o toca la pantalla para entrar';}

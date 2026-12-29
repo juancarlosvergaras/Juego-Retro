@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261229T000031Z
+
+Once arreglos de la cuarta ronda de evaluación: cambio de forma sin pausa, telaraña visible, reja, puestos del mausoleo, base y modo desarrollador. Pasaron las 1576 pruebas y se verificaron los 813 archivos públicos. [Cambios y verificación](releases/20261229T000031Z.md).
+
 ## Publicado en Mac mini · 20261228T170741Z
 
 La obra: un solo tablón colgado por piso en los diez pisos centrales. Pasaron las 1570 pruebas y se verificaron los 813 archivos públicos. [Cambios y verificación](releases/20261228T170741Z.md).

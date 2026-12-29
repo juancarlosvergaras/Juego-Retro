@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261229T043400Z
+
+La Velada: bailes y posturas preparados de antemano, sin tirones Pasaron las 1591 pruebas y se verificaron los 853 archivos públicos. [Cambios y verificación](releases/20261229T043400Z.md).
+
 ## Publicado en Mac mini · 20261229T042751Z
 
 La Velada: personajes, pueblo, club y efectos redibujados; Cap rediseñado como un solo sprite Pasaron las 1591 pruebas y se verificaron los 853 archivos públicos. [Cambios y verificación](releases/20261229T042751Z.md).

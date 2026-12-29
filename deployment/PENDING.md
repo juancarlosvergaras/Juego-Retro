@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261229T042751Z
+
+La Velada: personajes, pueblo, club y efectos redibujados; Cap rediseñado como un solo sprite Pasaron las 1591 pruebas y se verificaron los 853 archivos públicos. [Cambios y verificación](releases/20261229T042751Z.md).
+
 ## Publicado en Mac mini · 20261229T004838Z
 
 La Velada: nivel secreto de la misión 2, con pueblo zombi en dibujo animado y dos duelos de guitarra Pasaron las 1588 pruebas y se verificaron los 847 archivos públicos. [Cambios y verificación](releases/20261229T004838Z.md).

@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261229T004838Z
+
+La Velada: nivel secreto de la misión 2, con pueblo zombi en dibujo animado y dos duelos de guitarra Pasaron las 1588 pruebas y se verificaron los 847 archivos públicos. [Cambios y verificación](releases/20261229T004838Z.md).
+
 ## Publicado en Mac mini · 20261229T000031Z
 
 Once arreglos de la cuarta ronda de evaluación: cambio de forma sin pausa, telaraña visible, reja, puestos del mausoleo, base y modo desarrollador. Pasaron las 1576 pruebas y se verificaron los 813 archivos públicos. [Cambios y verificación](releases/20261229T000031Z.md).

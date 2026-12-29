@@ -1,5 +1,9 @@
 # Estado de publicación
 
+## Publicado en Mac mini · 20261229T201518Z
+
+La Velada se rehizo en 3D: cinemáticas por partes, pueblo corto, duelo con práctica, dificultad más baja y portón gótico en el mausoleo. Pasaron las 1.615 pruebas y se verificaron los 854 archivos públicos. [Cambios y verificación](releases/20261229T201518Z.md).
+
 ## Publicado en Mac mini · 20261229T191007Z
 
 Quinta ronda de la evaluación: misión 2 más corta y con jefes más duros, cargadores y recarga en todas las armas y tienda solo de mejoras. Pasaron las 1.609 pruebas y se verificaron los 858 archivos públicos. [Cambios y verificación](releases/20261229T191007Z.md).

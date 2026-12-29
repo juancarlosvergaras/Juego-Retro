@@ -1,19 +1,17 @@
 /* La Velada: una dimensión de dibujo animado. Sus carteles van con trazo gordo, no con la chapa del resto del juego. */
 .velada{margin:0;background:#07040f;overflow:hidden;height:100dvh;--tinta:#1d1029;--tebeo:"Arial Black","Segoe UI Black",Impact,"Trebuchet MS",sans-serif}
 .velada main{position:fixed;inset:0;display:block;max-width:none;padding:0!important;margin:0!important}
-#velada{position:absolute;inset:0;margin:auto;width:min(100vw,177.78dvh);height:min(100dvh,56.25vw);outline:none;touch-action:none;display:block}
+:is(#velada,#velada-top){position:absolute;inset:0;margin:auto;width:min(100vw,177.78dvh);height:min(100dvh,56.25vw);outline:none;touch-action:none;display:block}
+#velada-top{pointer-events:none}
+#v-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 22px}#v-keys span{display:grid;justify-items:center;gap:8px;padding:12px 6px;border:5px solid var(--tinta);border-radius:18px!important;background:#ff5cba;color:#fff}#v-keys span:nth-child(2){background:#3fd0ff}#v-keys span:nth-child(3){background:#6cf08c}#v-keys span:nth-child(4){background:#ffd93d}#v-keys b{font-size:40px;line-height:1;color:#fff;-webkit-text-stroke:8px var(--tinta);paint-order:stroke fill}#v-keys kbd{min-width:44px;text-align:center;background:#fff8e6;color:var(--tinta);border:4px solid var(--tinta);border-radius:10px!important;padding:2px 8px;font-size:22px;box-sizing:border-box}.velada.touch #v-keys kbd{display:none}
 body.velada :is(button,h2,p,strong,span,label,output,small,dt,dd,kbd,div):not(#_){font-family:var(--tebeo)!important}
-body.velada[data-world=pixel] :is(#v-line,#v-skip) *:not(#_),body.velada[data-world=pixel] #v-skip:not(#_){font-family:'Cap Dollar',Consolas,monospace!important}
 .velada [hidden]{display:none!important}
 #v-line{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-.5deg);width:min(860px,calc(100vw - 32px));box-sizing:border-box;text-align:left;background:#fff8e6;color:var(--tinta);border:6px solid var(--tinta);border-radius:26px!important;padding:18px 26px 20px;box-shadow:0 8px 0 #1d102999;cursor:pointer;z-index:3}
 #v-line strong{display:inline-block;transform:translateY(-34px) rotate(-1.5deg);margin-bottom:-26px;background:#ff4fb0;color:#fff;border:5px solid var(--tinta);border-radius:14px!important;padding:3px 14px;font-size:20px;letter-spacing:.04em}
 #v-line p{margin:0;font-size:24px;line-height:1.35;color:var(--tinta);min-height:32px}
-body.velada[data-world=pixel] #v-line{bottom:auto;top:max(26px,env(safe-area-inset-top));background:#14121df5;color:#f1ead9;border:4px solid #57503f;border-radius:0!important;transform:translateX(-50%);box-shadow:0 0 0 4px #0e0c12}
-body.velada[data-world=pixel] #v-line strong{background:none;border:0;transform:none;margin:0 0 4px;padding:0;color:#ffd27a}body.velada[data-world=pixel] #v-line p{color:#f1ead9}
 .velada button:not(#v-line){font-weight:900;color:var(--tinta);background:#ffe14d;border:5px solid var(--tinta);border-radius:16px!important;padding:10px 20px;font-size:20px;cursor:pointer;box-shadow:0 5px 0 var(--tinta)}
 .velada button:not(#v-line):is(:hover,:focus-visible){background:#fff08a;translate:0 -2px}
 #v-skip{position:fixed;right:max(18px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:4;opacity:.86}
-body.velada[data-world=pixel] #v-skip{background:#15130feb;color:#f1ead9;border:4px solid #6d6350;border-radius:0!important;box-shadow:0 0 0 3px #0e0c12}
 #v-toast{position:fixed;left:50%;top:24px;transform:translate(-50%,-130px) rotate(-.6deg);background:#7dffb0;color:var(--tinta);border:5px solid var(--tinta);border-radius:18px!important;padding:12px 22px;font-size:20px;max-width:min(720px,84vw);text-align:center;transition:transform .35s cubic-bezier(.3,1.5,.5,1);z-index:3;box-shadow:0 6px 0 #1d102999}#v-toast.on{transform:translate(-50%,0) rotate(-.6deg)}
 #v-panel{position:fixed;inset:0;display:grid;place-items:center;background:#12062acc;z-index:6;padding:16px;box-sizing:border-box;overflow:auto}
 .v-card{width:min(640px,100%);box-sizing:border-box;background:#fff8e6;color:var(--tinta);border:8px solid var(--tinta);border-radius:30px!important;padding:26px 32px 30px;box-shadow:0 12px 0 var(--tinta),inset 0 0 0 6px #ff9bd4;transform:rotate(-.4deg)}

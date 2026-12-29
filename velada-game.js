@@ -1,7 +1,8 @@
 (()=>{
   'use strict';
   // La Velada, de principio a fin: caída → pueblo → club → dos duelos → vuelta a la misión 2.
-  const $=id=>document.getElementById(id),V=VeladaDibujo,P=VeladaPueblo,B=VeladaBatalla,E=VeladaEscena,canvas=$('velada'),ctx=canvas.getContext('2d',{alpha:false}),body=document.body;
+  const $=id=>document.getElementById(id),B=VeladaBatalla,E=VeladaEscena,K=VeladaCine,canvas=$('velada'),top=$('velada-top'),ctx=top.getContext('2d'),body=document.body;
+  let motor=null,C=null,cine=null,view=null;
   const KEY='cap-dollar.velada.v1',HOME='level-two.html?entry=resume',query=new URLSearchParams(location.search),store=ArcadeDeveloperMode.storage(localStorage);
   let memory={};try{memory=JSON.parse(store.getItem(KEY)||'{}')||{};}catch{}
   const profile=ArcadeProgression.load(store);
@@ -10,18 +11,18 @@
   const remember=()=>{try{store.setItem(KEY,JSON.stringify(memory));}catch{}};
   const difficulty=ArcadeDifficulty.get(ArcadeDifficulty.load(store)).id,sound=VeladaSonido.create(store),fx=ArcadeAudio.create({storage:store,music:null});
   const effect=(name,gain=.4)=>{fx.play(name,{gain});};
-  const art={},cine=VeladaCine.create(art,{effect,fx:(n,g=.6)=>sound.cue(n,{gain:g}),bed:(n,g=1,fade=.6,loop=true,low=0)=>sound.background(n,{gain:g,fade,loop,lowpass:low}),hush:()=>sound.silence(.12)});
+  const stage={effect,fx:(n,g=.6)=>sound.cue(n,{gain:g}),bed:(n,g=1,fade=.6,loop=true,low=20000)=>sound.background(n,{gain:g,fade,loop,lowpass:low}),hush:()=>sound.silence(.12)};
   // mode: loading, ready, cine, town, duel, fall (derrota) o end.
   const touching=()=>body.classList.contains('touch');
   let mode='loading',town=null,duel=null,song=null,round=0,paused=false,last=0,fall=0,results=[],leaving=false,speech=null,wonAt=0,padBefore=[];const held={left:false,right:false,run:false};
   const offset=()=>(Number(memory.offset)||0)/1000;
 
-  function setMode(next){mode=next;if(next!=='cine')body.dataset.world='toon';body.classList.toggle('town',next==='town');body.classList.toggle('duel',next==='duel');$('v-skip').hidden=next!=='cine';held.left=held.right=held.run=false;}
+  function setMode(next){mode=next;body.classList.toggle('town',next==='town');body.classList.toggle('duel',next==='duel');$('v-skip').hidden=next!=='cine';held.left=held.right=held.run=false;}
   let later='';
   // Un aviso no pisa una conversación: espera a que se cierre.
   function toast(text){if(speech){later=text;return;}const el=$('v-toast');el.textContent=text;el.classList.add('on');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('on'),4600);}
   function line(who,text){const el=$('v-line');if(!who){el.hidden=true;return;}$('v-who').textContent=who;if($('v-text').textContent!==text)$('v-text').textContent=text;el.hidden=false;}
-  function movie(id,end){speech=null;line();sound.ambient(null);setMode('cine');cine.play(id,()=>{line();end();});}
+  function movie(id,end){speech=null;later='';$('v-toast').classList.remove('on');line();sound.ambient(null);setMode('cine');cine.play(id,()=>{line();end();});}
 
   // ── Recorrido ──
   function begin(){
@@ -29,13 +30,18 @@
     movie('first',()=>{memory.town=true;remember();walk(true);});
   }
   function walk(fresh=false){
-    town=E.town(memory);if(!fresh&&memory.x)Object.assign(town,{x:memory.x,cam:Math.max(0,Math.min(P.WORLD-1280,memory.x-560))});setMode('town');sound.background('pueblo',{gain:.8,fade:1.2});sound.ambient('club',0,420);
-    toast(body.classList.contains('touch')?'Pasea por el pueblo y busca de dónde sale la música':'A y D para caminar · W para hablar y entrar · busca de dónde sale la música');
+    town=E.town(memory);if(!fresh&&memory.at!==undefined)town=E.town({...memory,x:memory.at});setMode('town');sound.background('pueblo',{gain:.8,fade:1.2,lowpass:20000});sound.ambient('club',0,420);
+    toast(body.classList.contains('touch')?'El club está al final de la calle, a la derecha':'A y D para caminar · W para hablar y entrar');
   }
-  async function enterClub(){effect('door',.7);memory.x=P.DOOR-150;remember();sound.load(VeladaSonido.GROUPS.duelo1);setMode('ready');ready('Abriendo la puerta del club…');await P.rehearse([[1,'dance'],[0,'dance'],[0,'cheer',646]]);if(mode!=='ready')return;ready();movie('second',()=>fight(0));}
+  async function enterClub(){effect('door',.7);memory.at=E.DOOR-1.6;remember();sound.load(VeladaSonido.GROUPS.duelo1);movie('second',()=>fight(0));}
+  /** La primera vez, una ficha explica las teclas antes de que suene nada. */
+  function lesson(){return new Promise(go=>panel({title:'Cómo se toca',keys:true,text:touching()?'Las púas suben por cuatro cuerdas. Cuando una llegue a su hueco de arriba, toca su botón.':'Las púas suben por cuatro cuerdas. Cuando una llegue a su hueco de arriba, pulsa su flecha o su letra.',main:['¡A tocar!',()=>{closePanel();go();}]}));}
   async function fight(n){
-    round=n;setMode('ready');sound.background(null,{fade:.2});const id=n?'duelo2':'duelo1';ready('Afinando…');await Promise.all([sound.load(VeladaSonido.GROUPS[id]),P.rehearse([[1,'dance'],[1,'cheer'],[1,'idle']])]);await sound.unlock();if(mode!=='ready')return;ready();
-    const state=B.create(VeladaPartitura[id],difficulty);if(!n&&memory.dog==='home')state.life=.62;duel=E.duel(state,{heat:n});setMode('duel');song=sound.song(id);sound.load(VeladaSonido.GROUPS[n?'club':'duelo2']);
+    round=n;setMode('ready');sound.background(null,{fade:.2});const id=n?'duelo2':'duelo1',job=sound.load(VeladaSonido.GROUPS[id]);
+    if(!n&&!memory.record){view=K.compose(C,E.viewDuel(C,E.duel(B.create(VeladaPartitura[id],difficulty,true))),1);await lesson();}
+    ready('Afinando…');await job;await sound.unlock();if(mode!=='ready')return;ready();
+    // El primer duelo enseña: su primera mitad es una práctica que no se puede perder.
+    const state=B.create(VeladaPartitura[id],difficulty,!n);if(!n&&memory.dog==='home')state.life=.62;duel=E.duel(state,{heat:n});setMode('duel');song=sound.song(id);sound.load(VeladaSonido.GROUPS[n?'club':'duelo2']);
   }
   function ready(text){$('v-loading').classList.toggle('gone',!text);if(text)$('v-progress').textContent=text;}
   function won(){
@@ -54,7 +60,7 @@
   // ── Paneles ──
   function panel(o){
     $('v-title').textContent=o.title;$('v-message').textContent=o.text;const list=$('v-stats');list.hidden=!o.stats;list.replaceChildren(...(o.stats||[]).map(([k,v])=>{const d=document.createElement('div'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;d.append(a,b);return d;}));
-    $('v-settings').hidden=!o.settings;for(const [id,b] of [['v-main',o.main],['v-second',o.second],['v-third',o.third]]){const el=$(id);el.hidden=!b;if(b){el.textContent=b[0];el.onclick=b[1];}}
+    $('v-settings').hidden=!o.settings;$('v-keys').hidden=!o.keys;for(const [id,b] of [['v-main',o.main],['v-second',o.second],['v-third',o.third]]){const el=$(id);el.hidden=!b;if(b){el.textContent=b[0];el.onclick=b[1];}}
     $('v-panel').hidden=false;$('v-main').focus({preventScroll:true});
   }
   const closePanel=()=>{$('v-panel').hidden=true;canvas.focus({preventScroll:true});};
@@ -68,13 +74,13 @@
   $('v-fx').oninput=e=>{fx.setVolume?.(e.target.value/100);sound.volumes();};
   $('v-offset').oninput=e=>{memory.offset=Number(e.target.value);remember();showOffset();};
   function finish(){
-    setMode('end');sound.background('pueblo',{gain:.5,fade:1});const n=v=>v.toLocaleString('es-CO'),all=results.filter(Boolean),pct=v=>Math.round(v*100)+' %';
+    setMode('end');sound.background('pueblo',{gain:.5,fade:1,lowpass:20000});const n=v=>v.toLocaleString('es-CO'),all=results.filter(Boolean),pct=v=>Math.round(v*100)+' %';
     panel({title:'¡Te ganaste la noche!',text:paid?'Vuelves con la púa de La Velada y '+n(paid)+' puntos para la tienda. Nadie va a creerte.':'La púa de La Velada ya era tuya. Esta vez tocaste por gusto.',
       stats:[['Puntos',n(all.reduce((s,r)=>s+r.score,0))],['Récord',n(memory.record||0)],...all.flatMap((r,i)=>[[(i?'Segunda':'Primera')+' canción',r.rank+' · '+pct(r.accuracy)],['Mejor racha',n(r.best)]])],
       main:['Volver al mausoleo',()=>go(HOME)],second:['Tocar otra vez',()=>{closePanel();results=[];paid=0;fight(0);}]});
   }
   function defeat(){
-    setMode('end');panel({title:'El club te abuchea',text:round?'La segunda canción no perdona. DJ Mortaja te deja repetirla.':'DJ Mortaja se ríe, pero te guarda el sitio. Toca solo cuando la púa llegue a su hueco de arriba.',main:['Tocar otra vez',()=>{closePanel();fight(round);}],second:['Salir a la calle',()=>{closePanel();sound.silence(.1);walk();}],third:['Volver al mausoleo',()=>go(HOME)]});
+    setMode('end');panel({title:'El club te abuchea',text:round?'La segunda canción no perdona. DJ Mortaja te deja repetirla.':'DJ Mortaja se ríe, pero te guarda el sitio. Toca cada púa justo cuando encaje en su hueco de arriba.',main:['Tocar otra vez',()=>{closePanel();fight(round);}],second:['Salir a la calle',()=>{closePanel();sound.silence(.1);walk();}],third:['Volver al mausoleo',()=>go(HOME)]});
   }
   function go(url){if(leaving)return;leaving=true;sound.silence(.2);remember();location.assign(url);}
 
@@ -114,7 +120,7 @@
   for(const b of document.querySelectorAll('[data-hold]')){b.onpointerdown=e=>{e.preventDefault();held[b.dataset.hold]=true;};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{held[b.dataset.hold]=false;};}
   document.querySelector('[data-tap=use]').onclick=()=>use();
   for(const b of document.querySelectorAll('[data-lane]')){const l=Number(b.dataset.lane);b.onpointerdown=e=>{e.preventDefault();b.classList.add('held');hit(l);};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{b.classList.remove('held');if(duel)B.release(duel.s,l);};}
-  canvas.addEventListener('pointerdown',e=>{if(mode!=='town'||paused)return;canvas.focus({preventScroll:true});if(speech){use();return;}const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1280+town.cam,q=E.target(town);if(q&&Math.abs(q.x-x)<120)use();});
+  canvas.addEventListener('pointerdown',e=>{if(mode!=='town'||paused)return;canvas.focus({preventScroll:true});if(speech){use();return;}const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1280,q=E.target(town);if(q&&lastCam&&Math.abs(E.screen(lastCam,[q.x,q.y,q.z])[0]-x)<150)use();});
   // Mando: cruceta o botones para las cuerdas; palanca para andar.
   const PAD={14:'ArrowLeft',15:'ArrowRight',13:'ArrowDown',12:'ArrowUp',2:'KeyA',1:'KeyD',0:'KeyS',3:'KeyW',9:'Escape'};
   function pollPad(){const g=[...(navigator.getGamepads?.()||[])].find(Boolean);if(!g)return;const next=g.buttons.map(b=>b.pressed);next[14]=next[14]||g.axes[0]<-.5;next[15]=next[15]||g.axes[0]>.5;
@@ -124,37 +130,48 @@
   // ── Bucle ──
   function step(dt){
     if(paused)return;clock+=dt;sound.tick(dt);
-    if(mode==='cine'){cine.update(dt);const q=cine.line;if(mode==='cine'){body.dataset.world=cartoon()?'toon':'pixel';if(q)line(q.who,q.text.slice(0,Math.ceil(q.age*38)));else line();}}
-    else if(mode==='town'){E.stepTown(town,dt,held);for(const e of town.events.splice(0))if(e==='step')effect('step',.22);if(speech){speech.age+=dt;line(speech.name,speech.text.slice(0,Math.ceil(speech.age*42)));}const near=Math.max(0,1-Math.abs(town.x-P.DOOR)/2300);sound.background('pueblo',{gain:.85-near*.6,fade:.3});sound.ambient('club',near**1.6*.75,300+near**3*1500);}
-    else if(mode==='duel'){B.update(duel.s,now());flush();if(mode==='duel')E.stepDuel(duel,dt);}
-    else if(mode==='fall'){fall+=dt;duel.t+=dt;duel.lost=fall;if(fall>2.6)defeat();}
+    if(mode==='cine'){cine.update(dt);const q=cine.line;if(mode==='cine'){const p=cine.parts;$('v-part').textContent=p.at+' de '+p.all;if(q)line(q.who,q.text.slice(0,Math.ceil(q.age*38)));else line();}}
+    else if(mode==='town'){E.stepTown(town,dt,held);for(const e of town.events.splice(0))if(e==='step')effect('step',.22);if(speech){speech.age+=dt;line(speech.name,speech.text.slice(0,Math.ceil(speech.age*42)));}const near=Math.max(0,1-Math.abs(town.x-E.DOOR)/13);sound.background('pueblo',{gain:.85-near*.6,fade:.3,lowpass:20000});sound.ambient('club',near**1.6*.75,300+near**3*1500);}
+    else if(mode==='duel'){B.update(duel.s,now());flush();if(mode==='duel')E.stepDuel(duel,dt,C);}
+    else if(mode==='fall'){fall+=dt;duel.lost=fall;E.stepDuel(duel,dt,C);if(fall>2.6)defeat();}
   }
-  // En la primera y la última cinemática hay planos de los dos mundos.
-  const PIXEL=new Set(['sala','alerta','pelea','calma','emboscada','arma','huida','campo','borde','miedo','piedra','cede','sima','desdeArriba','portal','negro','casa']);
-  const cartoon=()=>!PIXEL.has(cine.shot);
-  // En un duelo manda el ritmo: si el equipo no llega a 50 cuadros por segundo, se pinta con menos puntos.
-  let sharp=1,slow=0,seen=0;
-  function pace(ms){if(mode!=='duel'&&mode!=='cine'||paused||ms>200)return;seen++;if(ms>21)slow++;if(ms>45)slow++;if(seen<60&&slow<40)return;if(slow>30&&sharp>.55){sharp=sharp>.9?.75:.55;canvas.width=Math.round(1280*sharp);canvas.height=Math.round(720*sharp);}seen=slow=0;}
+  // En un duelo manda el ritmo: si el equipo no sostiene 50 cuadros por segundo, la escena se pinta con menos puntos.
+  // Las púas van en su propio lienzo, siempre nítidas. Si el tropiezo era pasajero, recupera la nitidez.
+  const FINE=[1,.84,.7,.58];let fine=0,slow=0,seen=0,calm=0,patience=1,lastCam=null;
+  const fit=()=>motor.size(Math.round(1280*FINE[fine]),Math.round(720*FINE[fine]));
+  function pace(ms){if(!motor||paused||!['cine','town','duel'].includes(mode)||ms>250)return;seen++;if(ms>21)slow++;if(ms>34)slow++;if(seen<60&&slow<30)return;if(slow>22){calm=0;if(fine<FINE.length-1){fine++;fit();}}else if(slow<2){if(++calm>(patience*8)&&fine>0){calm=0;patience*=2;fine--;fit();}}else calm=0;seen=slow=0;}
   function render(){
-    ctx.setTransform(sharp,0,0,sharp,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-    if(mode==='cine')cine.draw(ctx);else if(mode==='town')E.drawTown(ctx,town,{target:E.target(town),quiet:paused,touch:touching()});else if(mode==='duel')E.drawDuel(ctx,duel,{help:!round&&!memory.record,touch:touching()});else if(mode==='fall'||mode==='end'&&fall>2.6)E.drawDuel(ctx,duel,{lost:true});
+    if(!motor||motor.lost())return;let s=null;
+    if(mode==='cine'){const v=cine.view();if(v)s=K.compose(C,v,clock);}else if(mode==='town')s=K.compose(C,E.viewTown(C,town),town.t);else if(duel&&(mode==='duel'||mode==='fall'||mode==='end'&&fall>2.6))s=K.compose(C,E.viewDuel(C,duel),duel.t);
+    if(s)view=s;if(view)lastCam=motor.frame(view);
+    ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,1280,720);
+    if(mode==='town')E.overTown(ctx,town,lastCam,{target:E.target(town),quiet:paused,touch:touching()});else if(mode==='duel')E.overDuel(ctx,duel,{touch:touching()});
+    else if(mode==='cine'&&cine.title){const q=cine.title,a=Math.min(1,q.age*3,q.left*2.5);ctx.globalAlpha=Math.max(0,a);q.lines.forEach((l,i)=>{const small=q.lines.length===3&&i===1;E.letters(ctx,l,640,q.lines.length===1?372:[250,356,462][i],small?38:88,{fill:['#ffe14d','#fff','#ff6ad0'][q.lines.length===1?0:i]});});ctx.globalAlpha=1;}
   }
-  function loop(t){const dt=Math.min(.05,(t-last)/1000||0);pace(t-last);last=t;pollPad();if(mode!=='loading'){step(dt);if(!paused)render();}requestAnimationFrame(loop);}
+  function loop(t){const dt=Math.min(.05,(t-last)/1000||0);pace(t-last);last=t;pollPad();if(mode!=='loading'){step(dt);if(!paused||!view)render();}requestAnimationFrame(loop);}
   let waiting=false;
   function start(){waiting=false;ready();fx.setRunning(true);begin();}
   async function load(){
-    body.dataset.world='pixel';let done=0;const files=Object.entries(VeladaCine.FILES),total=files.length+3,tick=()=>{$('v-progress').textContent='Abriendo la puerta… '+Math.round(100*++done/total)+' %';};
-    const image=([k,src])=>new Promise((ok,bad)=>{const i=new Image();i.onload=()=>i.decode?.().catch(()=>{}).then(()=>{art[k]=i;tick();ok();})??ok();i.onerror=()=>bad(Error(src));i.src=src;});
-    await Promise.all([...files.map(image),ArcadeSoldierAnimation.loadBase('soldier').then(tick),sound.load(VeladaSonido.GROUPS.start).then(tick)]);
-    P.build();await new Promise(r=>setTimeout(r));P.buildHall();await new Promise(r=>setTimeout(r));E.plates();E.heads();E.rehearse();tick();sound.load(VeladaSonido.GROUPS.club);
+    let done=0;const total=5,tick=()=>{$('v-progress').textContent='Abriendo la puerta… '+Math.round(100*++done/total)+' %';},breath=()=>new Promise(r=>setTimeout(r));
+    try{motor=VeladaMotor.create(canvas);}catch(e){console.warn(e);}
+    if(!motor){$('v-progress').textContent='Este navegador no puede mostrar La Velada en 3D. Prueba con Chrome, Edge, Firefox o Safari al día.';const b=document.createElement('button');b.type='button';b.textContent='Volver al mausoleo';b.onclick=()=>go(HOME);$('v-loading').append(b);return;}
+    fit();const image=src=>new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>bad(Error(src));i.src=src;});
+    const [img,bin]=await Promise.all([image('assets/modelos/velada-texturas.webp').then(async i=>{await i.decode?.().catch(()=>{});tick();return i;}),fetch('assets/modelos/velada.bin').then(r=>{if(!r.ok)throw Error('modelos');return r.arrayBuffer();}).then(b=>VeladaMotor.unzip(b)).then(b=>{tick();return b;}),sound.load(VeladaSonido.GROUPS.start).then(tick)]);
+    motor.textures(img,16);await breath();const lib=motor.models(bin);C=VeladaReparto.create(lib);C.lib=lib;C.props=K.props(motor);await breath();
+    VeladaMundo.letters(motor);C.world={};for(const k of ['crypt','cliff','shaft','town','club']){C.world[k]=VeladaMundo[k](motor);await breath();}tick();
+    cine=K.create(C,stage);E.sheet();E.portraits(motor,C,canvas);
+    // Un cuadro de cada lugar antes de empezar: así la tarjeta gráfica no se para a prepararlo a mitad de escena.
+    for(const [a,b] of [['first','sala'],['first','campo'],['first','sima'],['first','pueblo'],['second','cartel']]){const q=K.create(C);q.play(a,()=>{});q.jump(b,1);motor.frame(K.compose(C,q.view(),1));await breath();}
+    tick();sound.load(VeladaSonido.GROUPS.club);
     mode='ready';await sound.unlock();
     // Si el navegador exige una pulsación para dejar sonar la música, se pide aquí y no a mitad de escena.
     if(sound.ready)start();else{waiting=true;$('v-progress').textContent='Pulsa una tecla o toca la pantalla para entrar';}
     canvas.focus({preventScroll:true});
   }
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(leaving)return;pause();$('v-loading').classList.remove('gone');$('v-progress').textContent='La imagen se ha perdido. Vuelve a cargar la página: el paseo sigue donde estaba.';});
   requestAnimationFrame(loop);
   load().catch(e=>{console.error(e);$('v-progress').textContent='La puerta se ha atascado. Vuelve a intentarlo.';const b=document.createElement('button');b.type='button';b.textContent='Reintentar';b.onclick=()=>location.reload();$('v-loading').append(b);});
-  if(query.has('debug'))window.__velada={get mode(){return mode;},get town(){return town;},get duel(){return duel;},get cine(){return cine;},get song(){return song;},get memory(){return memory;},get sharp(){return sharp;},profile,sound,fight:n=>{resume();closePanel();line();return fight(n);},walk,movie,enterClub,use,step,render,now,start:()=>{if(waiting)start();},results:finish,
+  if(query.has('debug'))window.__velada={get mode(){return mode;},get town(){return town;},get duel(){return duel;},get cine(){return cine;},get song(){return song;},get memory(){return memory;},get fine(){return fine;},get motor(){return motor;},get stage(){return C;},profile,sound,fight:n=>{resume();closePanel();line();return fight(n);},walk,movie,enterClub,use,step,render,now,start:()=>{if(waiting)start();},results:finish,
     // Toca sola: útil para repasar el duelo entero sin manos.
     auto(late=0){const id=setInterval(()=>{if(mode!=='duel'||paused)return;const t=now();for(const n of duel.s.notes)if(n.who===1&&n.state==='wait'&&t>=n.t+late){hit(n.lane);const l=n.lane;setTimeout(()=>duel&&B.release(duel.s,l),n.hold*1000+30);}},8);return id;}};
 })();

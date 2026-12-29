@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path(__file__).resolve().parent / 'cache'
 ENTRY = 'index.html'
 HTML_REF = re.compile(r'''(?:src|href)=["']([^"'?#]+\.(?:js|css|html|png|webp|jpg|webmanifest))(?:[?#][^"']*)?["']''')
-ASSET_REF = re.compile(r'''["'](assets/[^"']+\.(?:png|webp|jpg|ogg|mp3|wav))["']''')
+ASSET_REF = re.compile(r'''["'](assets/[^"']+\.(?:png|webp|jpg|ogg|mp3|wav|bin))["']''')
 # Nombre de recurso suelto ('hoja.webp'): su ruta se arma al vuelo y el paquete no la encontraría.
 LOOSE_REF = re.compile(r'''["'`]((?!\.?/?(?:assets|icons)/)[\w./-]*\w\.(?:png|webp|jpg|ogg|mp3|wav))["'`]''')
 PAGE_REF = re.compile(r'''["']([a-z0-9-]+\.html)(?:[?#][^"']*)?["']''')

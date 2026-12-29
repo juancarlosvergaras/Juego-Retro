@@ -259,7 +259,7 @@
     }
     window.ArcadeDeveloperMode?.tick(player,stats);narrate(dt);
     if(outro){runOutro(dt);return;}
-    if(oak&&oak.age!==null){if(VeladaPuerta.update(oak,dt,cue=>audio.play(cue==='star'?'star':'door',{gain:.6}))&&!leavingMission){VeladaPuerta.unlock(store);save();leavingMission=true;location.assign('velada.html');}state.fade=VeladaPuerta.fade(oak);follow(dt);return;}
+    if(oak&&oak.age!==null){context.textContent='';if(VeladaPuerta.update(oak,dt,cue=>audio.play(cue==='star'?'star':'door',{gain:.6}))&&!leavingMission){VeladaPuerta.unlock(store);save();leavingMission=true;location.assign('velada.html');}state.fade=VeladaPuerta.fade(oak);follow(dt);return;}
     state.civilians=L.updateCivilians(state.civilians,dt,p=>{if(Math.abs(p.x-player.x)<700)audio.play('scream',{gain:.22,pan:Math.max(-1,Math.min(1,(p.x-player.x)/500)),variant:p.sex?2:0});});
     state.time+=dt;returnAge+=dt;if(state.weather)window.ArcadeWorldLighting.update(state.weather,dt,!state.inside&&player.x>=9700,camera,canvas.width);state.fade=Math.max(0,state.fade-dt*2);shotWait=Math.max(0,shotWait-dt);const input=ArcadeZombieForm.steer(player,commands());
     ArcadeZombieForm.tick(player,dt);
